@@ -179,7 +179,7 @@ def analyze_corners(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None)
             findings.append(f)
 
         # ---- whitening ----
-        if frac is not None and frac >= 0.05:
+        if frac is not None and frac >= 0.04:
             lvl = 2 if frac >= 0.10 else 1
             level = max(level, lvl)
             if not lights:
@@ -209,7 +209,7 @@ def analyze_corners(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None)
             missing_mm2 = float(((~outside_ideal) & (ins_loc == 0)).sum() / ppm ** 2)
             c["missing_area_mm2"] = missing_mm2
             ab = max(8, int(0.8 * ppm * 2))
-            if dr > thr_dr and missing_mm2 >= 1.0:
+            if dr > thr_dr and missing_mm2 >= 0.8:
                 level = max(level, 2)
                 emit("corner_missing_stock", "moderate", {"radius_mm": round(v["r_mm"], 2), "median_other_radius_mm": round(med_o, 2),
                      "missing_area_mm2": round(missing_mm2, 2), "strength": missing_mm2},

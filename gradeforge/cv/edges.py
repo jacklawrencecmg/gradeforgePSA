@@ -159,7 +159,7 @@ def analyze_edges(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None, c
                      f"{length_mm:.1f} mm run of near-white pixels, about {depth_mm:.2f} mm deep"
                      + (" (exposed-cardstock-like)." if exposed else "."),
                      _box(name, a0 + r0, a0 + r1, d, w, h), cls, max(2.0, depth_mm * ppm), why)
-            if run_mm < 0.5 and frac >= 0.04:
+            if run_mm < 0.5 and frac >= 0.03:
                 level = max(level, 1)
         # ---- notches / rough cut ----
         resid = prof[name]["resid"]
