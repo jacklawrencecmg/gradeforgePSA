@@ -417,7 +417,7 @@ function authDialog(mode, after) {
     try { await api('/api/auth/' + mode, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:email.value, password:pw.value, code:code.value})});
       d.close(); await refreshMe(); if (after && !(ME.user && ME.user.subscribed)) after(); }
     catch (x) { err.textContent = x.message; if (/admin setup code/.test(x.message)) code.classList.remove('hidden'); } btn.disabled = false; };
-  d.append(form); d.addEventListener('close', () => d.remove()); document.body.append(d); d.showModal(); email.focus();
+  d.append(form); d.addEventListener('close', () => d.remove()); d.className = document.body.className; document.body.append(d); d.showModal(); email.focus();
 }
 function showPaywall(detail, root) {
   const d = typeof detail === 'object' && detail ? detail : {code:'', message:String(detail || '')};
@@ -808,6 +808,7 @@ async function loadStandards() {
   const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
 
   function setTheme(theme) {
+    document.querySelectorAll('dialog').forEach(d => d.className = theme === 'dark' ? 'dark-mode' : 'light-mode');
     if (theme === 'dark') {
       body.classList.remove('light-mode');
       body.classList.add('dark-mode');
