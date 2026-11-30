@@ -54,7 +54,7 @@ def _centering_status(pct, unc, limit, leeway=0.0):
 
 # Per-finding model caps (conservative, optimistic) by review state and severity. UNCALIBRATED assumptions.
 FINDING_CAPS = {
-    "confirmed": {"minor": (9, 9), "moderate": (8, 8), "info": (10, 10)},
+    "confirmed": {"minor": (9, 10), "moderate": (8, 9), "info": (10, 10)},
     "candidate": {"minor": (9, 10), "moderate": (8, 9), "info": (10, 10)},
     "unresolved": {"minor": (9, 10), "moderate": (9, 10), "info": (10, 10)},
 }
