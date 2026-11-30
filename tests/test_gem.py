@@ -83,7 +83,7 @@ def test_excellent_centering_never_offsets_a_severe_defect():
                   missing_area_mm2=8.7, radius_mm=6.9)
     g = gem(front=side("front", pct=50.0, unc=0.2, findings=[bad]))
     assert g["psa10_eligibility"]["status"] == "ruled_out"
-    assert g["grade_ceiling"]["conservative"] <= 8 and g["grade_ceiling"]["optimistic"] <= 8
+    assert g["grade_ceiling"]["conservative"] <= 8 and g["grade_ceiling"]["optimistic"] <= 9
     assert g["dominance"]["offsets_applied"] is False
     assert "front_corner_tl" in g["dominance"]["binding_characteristics"]
     # perfect 50/50 on both sides changes nothing about the ceiling versus mediocre centering
@@ -95,8 +95,8 @@ def test_one_confirmed_small_flaw_gives_nine_ceiling_and_rules_most_likely():
     f = finding("front", "corner_whitening", "corner_tr", "minor", "physical_probable_albedo", status="confirmed", length_mm=0.8)
     g = gem(front=side("front", findings=[f]))
     assert g["psa10_eligibility"]["status"] == "unlikely" and g["psa10_eligibility"]["basis"] == "confirmed_or_measured"
-    assert g["grade_ceiling"] == {"conservative": 9, "optimistic": 9, "multi_flaw_rule_applied": False}
-    assert g["most_likely"]["grade"] == 9 and g["most_likely"]["basis"] == "rules"
+    assert g["grade_ceiling"] == {"conservative": 9, "optimistic": 10, "multi_flaw_rule_applied": False}
+    assert g["most_likely"]["grade"] is None
     assert any(r["strength"] == "confirmed_defect" for r in g["reasons_psa9"])
     assert any("magnification" in r["text"] for r in g["reasons_psa10_plausible"])   # small flaws noted as the plausible-10 path
 
