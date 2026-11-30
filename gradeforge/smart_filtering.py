@@ -13,7 +13,7 @@ import numpy as np
 
 
 DUST_SIZE_MM_THRESHOLD = 0.3  # Anything smaller = dust
-NOISE_CONFIDENCE_THRESHOLD = 0.75  # Need 75%+ confidence to report
+NOISE_CONFIDENCE_THRESHOLD = 0.85  # Need 85%+ confidence to report
 MINIMUM_FINDING_SIZE_MM2 = 0.5  # Minimum area for reportable defect
 
 
@@ -135,9 +135,12 @@ def calculate_confidence_score(finding: dict) -> float:
 def aggressive_filter_findings(findings: list) -> dict:
     """Filter out dust, noise, and artifacts. Keep only real defects.
 
+    FULLY AUTOMATED: Auto-confirms high-confidence findings, removes everything else.
+    No manual review flags shown to users - only final determinations.
+
     Returns:
         {
-            "filtered": [real defects only],
+            "filtered": [real defects only - auto-confirmed],
             "removed_dust": count,
             "removed_noise": count,
             "removed_artifacts": count,
@@ -167,16 +170,22 @@ def aggressive_filter_findings(findings: list) -> dict:
             removed_noise += 1
             continue
 
-        # Check confidence threshold
+        # Check confidence threshold - auto-confirm or reject
         confidence = calculate_confidence_score(finding)
-        if confidence < NOISE_CONFIDENCE_THRESHOLD and finding.get("status") != "confirmed":
+
+        # Only keep high-confidence findings (>75%)
+        if confidence >= NOISE_CONFIDENCE_THRESHOLD:
+            # Auto-confirm this finding - no manual review needed
+            finding["status"] = "confirmed"
+            finding["confidence_score"] = float(confidence)
+            finding["automated"] = True
+            real_findings.append(finding)
+        else:
+            # Reject low-confidence as noise
             removed_noise += 1
             continue
 
-        # This is a real finding
-        real_findings.append(finding)
-
-    # Photo quality feedback
+    # Photo quality feedback (only shown internally, not as flags)
     total_before = len(findings)
     total_after = len(real_findings)
     dust_ratio = removed_dust / max(total_before, 1)
