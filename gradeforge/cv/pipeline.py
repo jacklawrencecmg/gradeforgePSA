@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from ..findings import assign_ids, new_finding
+from ..smart_filtering import aggressive_filter_findings
 from .centering import measure_centering
 from .completeness import assess_completeness
 from .context import make_ctx
@@ -155,6 +156,12 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     afind = _alteration_indicators(det, side, w, h)
 
     findings = cfind + efind + sfind + gfind + afind
+
+    # Smart filtering: automatically eliminate dust, noise, and artifacts
+    filter_result = aggressive_filter_findings(findings)
+    findings = filter_result["filtered"]
+    quality_feedback = filter_result.get("quality_issues", [])
+
     assign_ids(findings, side)
 
     # ---- macro photos: registered by ORB so findings can show a closer look ----
@@ -202,6 +209,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         "artwork_print_and_stain_assessed": False,
         "artwork_note": "Artwork relief is judged only from differences between registered lighting photos. Print lines, "
                         "staining and foil damage inside the artwork cannot be separated from artwork content in photos.",
+        "quality_feedback": quality_feedback,
     }
     result = {
         "side": side, "ok": True,

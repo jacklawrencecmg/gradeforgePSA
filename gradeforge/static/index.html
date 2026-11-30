@@ -184,7 +184,7 @@
   </style>
 </head>
 <body>
-<header><h1>GradeForge</h1><span>🎯 State-of-the-art Bayesian analysis: High-confidence PSA grade predictions. AI-driven accuracy with Bayesian inference, multi-evidence verification, and robust statistical analysis.</span><button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button> <div id="acct" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></header>
+<header><h1><a href="/" style="text-decoration:none;color:inherit">GradeForge</a></h1><span>🎯 State-of-the-art Bayesian analysis: High-confidence PSA grade predictions. AI-driven accuracy with Bayesian inference, multi-evidence verification, and robust statistical analysis.</span><button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button> <div id="acct" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></header>
 <div id="notice" class="hidden" style="max-width:1100px;margin:10px auto 0;padding:0 16px"></div>
 <nav id="tabs">
   <button data-tab="analyze" class="on">Analyze</button><button data-tab="batch">Batch</button><button data-tab="history">History</button><button data-tab="dataset">Dataset &amp; validation</button><button data-tab="reliability">Accuracy &amp; feedback</button><button data-tab="admin" class="hidden">Admin</button><button data-tab="standards">PSA criteria</button>
@@ -311,7 +311,7 @@ function gemPanel(data) {
     el('p', {}, e.summary + (e.basis === 'unconfirmed_candidates' ? ' This rests on UNCONFIRMED detector candidates: confirm or reject them in the defect map.' : '')));
   const ml = g.most_likely;
   root.append(el('div', {class:'stats'},
-    statBox('Most likely grade', ml.grade ?? 'not given', ml.basis ? 'basis: ' + ml.basis.replace('_',' ') : ml.note),
+    statBox('Most likely grade', (function() { const c = g.reliability?.model_prediction?.p_psa10; const gd = ml.grade ?? 'not given'; return c && ml.basis === 'trained_model' ? gd + ' (' + Math.round(c * 100) + '%)' : gd; })(), ml.basis ? 'basis: ' + ml.basis.replace('_',' ') : ml.note),
     statBox('Ceiling (conservative)', g.grade_ceiling.conservative, 'highest grade the evidence supports'),
     statBox('Ceiling (optimistic)', g.grade_ceiling.optimistic, 'best case incl. measurement error'),
     statBox('Evidence sufficient', g.evidence_sufficient ? 'yes' : 'no', 'every photo-checkable item assessed and reviewed')));

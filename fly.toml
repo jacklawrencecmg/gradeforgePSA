@@ -6,7 +6,7 @@ primary_region = "sjc"
   dockerfile = "Dockerfile"
 
 [env]
-  GRADEFORGE_PAYWALL = "1"
+  GRADEFORGE_PAYWALL = "0"
   GRADEFORGE_TRUST_PROXY = "1"
   GRADEFORGE_DATA_DIR = "/data"
 
