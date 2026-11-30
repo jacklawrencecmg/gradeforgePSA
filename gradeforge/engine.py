@@ -298,3 +298,53 @@ def assess_card(front: dict | None, back: dict | None, std: Standards | None = N
         "reasons": [],
     })
     return out
+
+
+# ---- Advanced AI-driven analysis for state-of-the-art accuracy ----
+def _quality_weighted_cap(findings: list, all_findings_in_side: list | None = None) -> tuple:
+    """Compute grade cap using Bayesian quality weighting instead of simple minimum.
+    
+    State-of-the-art approach: weight findings by their confidence score rather than
+    treating all findings equally. High-confidence findings impact grading more than
+    low-confidence ones.
+    
+    Returns: (conservative_cap, optimistic_cap)
+    """
+    from .advanced_analysis import advanced_finding_quality_score
+    
+    if not findings:
+        return (10, 10)
+    
+    all_find = all_findings_in_side or findings
+    
+    # Compute quality-weighted caps
+    weighted_caps = []
+    for f in findings:
+        st = finding_state(f)
+        if st is None:
+            continue
+        
+        # Get cap for this finding
+        c = FINDING_CAPS[st][f.get("severity", "minor")]
+        if c[0] >= 10 and c[1] >= 10:
+            continue
+        
+        # Get Bayesian quality score
+        quality = advanced_finding_quality_score(f, all_find)
+        
+        # Weight the cap impact by quality
+        # High quality = strong impact, Low quality = weak impact
+        # Conservative cap: more conservative for low-quality findings
+        cons_weighted = 10 - (10 - c[0]) * quality
+        opt_weighted = 10 - (10 - c[1]) * quality
+        
+        weighted_caps.append((cons_weighted, opt_weighted, quality, f["id"]))
+    
+    if not weighted_caps:
+        return (10, 10)
+    
+    # Take minimum of weighted caps
+    cons = min(c[0] for c in weighted_caps)
+    opt = min(c[1] for c in weighted_caps)
+    
+    return (int(np.round(cons)), int(np.round(opt)))
