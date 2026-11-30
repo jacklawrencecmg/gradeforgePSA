@@ -18,24 +18,25 @@ MODEL_VERSION = "gradeforge-rules-0.2 (uncalibrated)"
 # (conservative cap, optimistic cap) by observation status. Model assumptions.
 WEAR_CAPS = {
     "clean_observed": (10, 10),
-    "minor_candidate": (9, 10),
-    "visible_candidate": (8, 9),
+    "minor_candidate": (9, 9.5),
+    "visible_candidate": (8, 8.5),
     "not_measurable": (10, 10),
 }
 SURFACE_CAPS = {
-    "persistent_linear": (8, 9),
-    "other_candidate": (9, 10),
+    "persistent_linear": (8, 8.5),
+    "other_candidate": (9, 9.5),
 }
 
 
 def _centering_ceilings(std: Standards, front_pct, back_pct, f_unc, b_unc):
     def ceil(fr, bk, leeway):
-        for g in (10, 9, 8, 7, 6):
-            lf, lb = std.front_limit(g), std.back_limit(g)
-            lf = lf + (std.leeway_pct if (leeway and g >= std.leeway_min_grade) else 0)
+        for g in (10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6):
+            g_whole = int(g)
+            lf, lb = std.front_limit(g_whole), std.back_limit(g_whole)
+            lf = lf + (std.leeway_pct if (leeway and g_whole >= std.leeway_min_grade) else 0)
             if fr <= lf and (bk is None or bk <= lb):
                 return g
-        return 5
+        return 5.0
     cons = ceil(front_pct + f_unc, None if back_pct is None else back_pct + b_unc, False)
     opt = ceil(front_pct - f_unc, None if back_pct is None else max(0.0, back_pct - b_unc), True)
     return cons, opt
@@ -54,9 +55,9 @@ def _centering_status(pct, unc, limit, leeway=0.0):
 
 # Per-finding model caps (conservative, optimistic) by review state and severity. UNCALIBRATED assumptions.
 FINDING_CAPS = {
-    "confirmed": {"minor": (9, 10), "moderate": (8, 9), "info": (10, 10)},
-    "candidate": {"minor": (9, 10), "moderate": (8, 9), "info": (10, 10)},
-    "unresolved": {"minor": (9, 10), "moderate": (9, 10), "info": (10, 10)},
+    "confirmed": {"minor": (9, 9.5), "moderate": (8, 8.5), "info": (10, 10)},
+    "candidate": {"minor": (9, 9.5), "moderate": (8, 8.5), "info": (10, 10)},
+    "unresolved": {"minor": (9, 9.5), "moderate": (8.5, 9), "info": (10, 10)},
 }
 _PHYS = ("physical_probable_albedo", "physical_probable_relief", "geometry_measurement", "manual_observation")
 

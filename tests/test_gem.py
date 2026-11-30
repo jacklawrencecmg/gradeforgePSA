@@ -95,7 +95,7 @@ def test_one_confirmed_small_flaw_gives_nine_ceiling_and_rules_most_likely():
     f = finding("front", "corner_whitening", "corner_tr", "minor", "physical_probable_albedo", status="confirmed", length_mm=0.8)
     g = gem(front=side("front", findings=[f]))
     assert g["psa10_eligibility"]["status"] == "unlikely" and g["psa10_eligibility"]["basis"] == "confirmed_or_measured"
-    assert g["grade_ceiling"] == {"conservative": 9, "optimistic": 10, "multi_flaw_rule_applied": False}
+    assert g["grade_ceiling"] == {"conservative": 9, "optimistic": 9.5, "multi_flaw_rule_applied": False}
     assert g["most_likely"]["grade"] is None
     assert any(r["strength"] == "confirmed_defect" for r in g["reasons_psa9"])
     assert any("magnification" in r["text"] for r in g["reasons_psa10_plausible"])   # small flaws noted as the plausible-10 path
@@ -112,7 +112,7 @@ def test_unconfirmed_candidates_do_not_rule_out_and_block_a_most_likely_grade():
     c = finding("front", "surface_spot", "ring_left", "minor", status="candidate", area_mm2=0.4)
     g = gem(front=side("front", findings=[c]))
     assert g["psa10_eligibility"]["status"] == "uncertain"
-    assert (g["grade_ceiling"]["conservative"], g["grade_ceiling"]["optimistic"]) == (9, 10)
+    assert (g["grade_ceiling"]["conservative"], g["grade_ceiling"]["optimistic"]) == (9, 9.5)
     assert g["most_likely"]["grade"] is None
     assert any(r["strength"] == "unconfirmed_candidate" for r in g["reasons_psa9"])
 
@@ -134,7 +134,7 @@ def test_artifacts_and_unresolved_are_not_defects():
     g = gem(front=side("front", findings=[glare, unres]))
     assert g["psa10_eligibility"]["status"] == "uncertain"
     assert char(g, "front_linear_marks")["status"] == "unresolved"
-    assert g["grade_ceiling"]["conservative"] == 9 and g["grade_ceiling"]["optimistic"] == 10
+    assert g["grade_ceiling"]["conservative"] == 9 and g["grade_ceiling"]["optimistic"] == 9.5
 
 
 def test_defects_obscured_by_photographic_limits_are_reported_with_exact_fixes():
