@@ -19,15 +19,15 @@
   body.light-mode button.primary { color:#fff; }
   body.light-mode button.ghost { color:#0f172a; border-color:#e2e8f0; }
   body.light-mode details summary { color:#2563eb; }
-  body.dark-mode { --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#3b82f6; --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; --unk:#6b7280; }
-  body.dark-mode header { background:linear-gradient(135deg, #1e293b 0%, rgba(59,130,246,0.1) 100%); }
+  body.dark-mode { --bg:#0d0221; --panel:#16213e; --line:#4a148c; --text:#f1f5f9; --muted:#94a3b8; --accent:#00d9ff; --ok:#00ff88; --warn:#f59e0b; --bad:#ef4444; --unk:#6b7280; }
+  body.dark-mode header { background:linear-gradient(135deg, #16213e 0%, rgba(0,217,255,0.15) 100%); }
   body.dark-mode nav { background:#1e293b; }
   body.dark-mode .panel { background:#1e293b; color:#f1f5f9; }
   body.dark-mode main section { background:#0f172a; color:#f1f5f9; }
   body.dark-mode input, body.dark-mode select, body.dark-mode textarea { background:#0f172a; color:#f1f5f9; border-color:#334155; }
-  body.dark-mode button.primary { color:#fff; background:#2563eb; }
+  body.dark-mode button.primary { color:#fff; background:#00d9ff; color:#0d0221; }
   body.dark-mode button.ghost { color:#f1f5f9; border-color:#334155; }
-  body.dark-mode details summary { color:#3b82f6; }
+  body.dark-mode details summary { color:#00d9ff; }
   
    }
   * { box-sizing:border-box; }
@@ -94,7 +94,7 @@
   .rangebox b { display:block; font-size:24px; color:var(--accent); margin-bottom:4px; } .rangebox small { color:var(--muted); font-weight:500; }
   .acctbar { font-size:14px; display:flex; gap:8px; align-items:center; } .acctbar .chip { margin:0; }
   .pricing { border:2px solid var(--accent); border-radius:12px; padding:24px; max-width:520px; background:linear-gradient(135deg, rgba(59,130,246,0.05) 0%, transparent 100%); box-shadow:var(--shadow); } .pricing .price { font-size:40px; font-weight:900; color:var(--accent); margin:12px 0; } .pricing .price small { font-size:16px; font-weight:500; color:var(--muted); }
-  dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:24px; width:min(420px,92vw); box-shadow:var(--shadow-lg); } dialog::backdrop { background:rgba(0,0,0,0.6); } dialog.light-mode { --bg:#f8fafc; --panel:#fff; --line:#e2e8f0; --text:#0f172a; --muted:#64748b; --accent:#2563eb; --ok:#059669; --warn:#d97706; --bad:#dc2626; --unk:#4b5563; } dialog.dark-mode { --bg:#0f172a; --panel:#1e293b; --line:#334155; --text:#f1f5f9; --muted:#94a3b8; --accent:#3b82f6; --ok:#10b981; --warn:#f59e0b; --bad:#ef4444; --unk:#6b7280; }
+  dialog { border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--text); padding:24px; width:min(420px,92vw); box-shadow:var(--shadow-lg); } dialog::backdrop { background:rgba(0,0,0,0.6); } dialog.light-mode { --bg:#f8fafc; --panel:#fff; --line:#e2e8f0; --text:#0f172a; --muted:#64748b; --accent:#2563eb; --ok:#059669; --warn:#d97706; --bad:#dc2626; --unk:#4b5563; } dialog.dark-mode { --bg:#0f172a; --panel:#16213e; --line:#4a148c; --text:#f1f5f9; --muted:#94a3b8; --accent:#00d9ff; --ok:#00ff88; --warn:#f59e0b; --bad:#ef4444; --unk:#6b7280; }
   dialog input, dialog select { width:100%; margin:8px 0 14px; } .err { color:var(--bad); font-size:14px; min-height:1.4em; font-weight:500; }
   .big { font-size:24px; font-weight:800; margin:8px 0; color:var(--text); }
   textarea { width:100%; padding:12px 14px; background:var(--bg); color:var(--text); border:1.5px solid var(--line); border-radius:8px; font:inherit; }
