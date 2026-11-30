@@ -18,6 +18,10 @@ def analyze_cardstock_density(img: np.ndarray, mask: np.ndarray, ppm: float) -> 
     """
     if img is None or mask is None:
         return {"found": False, "regions": []}
+    
+    # Skip analysis on uniform images (no real contrast)
+    if not _has_sufficient_contrast(img, mask):
+        return {"found": False, "regions": []}
 
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
     gray = gray / 255.0
@@ -191,3 +195,20 @@ def deep_photo_analysis(img: np.ndarray, mask: np.ndarray, ppm: float) -> dict:
         "timestamp": "automated_analysis",
         "methods": ["multi_scale_laplacian", "sobel_gradient", "texture_variance"]
     }
+
+
+def _has_sufficient_contrast(img: np.ndarray, mask: np.ndarray, threshold: float = 30.0) -> bool:
+    """Check if image has sufficient contrast to analyze (not perfectly uniform).
+    
+    Returns False for perfectly uniform images which shouldn't have missing cardstock detected.
+    """
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+    gray_masked = gray * (mask.astype(np.float32) / 255.0)
+    
+    # Calculate contrast (standard deviation of pixel values)
+    valid_pixels = gray_masked[gray_masked > 0]
+    if len(valid_pixels) == 0:
+        return False
+    
+    contrast = np.std(valid_pixels)
+    return contrast > threshold
