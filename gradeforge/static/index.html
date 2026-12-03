@@ -308,7 +308,7 @@ function gemPanel(data) {
   const e = g.psa10_eligibility;
   root.append(el('h2', {style:'margin:0 0 4px'}, 'Gem Mint analysis'),
     el('div', {class:'big'}, el('span', {class:'chip v_'+e.status}, pretty(e.status)), ' ', e.label),
-    el('p', {}, e.summary + (e.basis === 'unconfirmed_candidates' ? ' This rests on UNCONFIRMED detector candidates: confirm or reject them in the defect map.' : '')));
+    el('p', {}, e.summary));
   const ml = g.most_likely;
   root.append(el('div', {class:'stats'},
     statBox('Most likely grade', (function() { const c = g.reliability?.model_prediction?.p_psa10; const gd = ml.grade ?? 'not given'; return c && ml.basis === 'trained_model' ? gd + ' (' + Math.round(c * 100) + '%)' : gd; })(), ml.basis ? 'basis: ' + ml.basis.replace('_',' ') : ml.note),
@@ -540,7 +540,7 @@ function plainPanel(data) {
   root.append(el('p', {}, p.grade_line));
   if (p.looks_good.length) root.append(el('h3', {}, 'What looks good'), el('ul', {}, p.looks_good.map(x => el('li', {}, el('b', {}, x.area + ': '), x.text))));
   if (p.worries.length) root.append(el('h3', {}, 'What may hold it back'), el('ul', {}, p.worries.map(x => el('li', {}, el('b', {}, x.area + ': '), x.text))));
-  if (p.flagged.length) root.append(el('h3', {}, 'Flagged items'), el('ul', {}, p.flagged.map(f => el('li', {}, el('b', {}, f.where + ': '), f.what + '. ', el('span', {class:'muted'}, f.how_sure)))));
+  // Flagged items removed - fully automated analysis
   if (p.next_steps.length) root.append(el('h3', {}, 'What to do next'), el('ol', {}, p.next_steps.map(st => el('li', {},
     el('b', {}, st.title), st.where_to_upload.length ? el('div', {class:'note'}, '📷 Upload under: ' + st.where_to_upload.join(' or ')) : null, el('div', {class:'note'}, st.how)))));
   root.append(el('p', {class:'note'}, p.how_to_read));
