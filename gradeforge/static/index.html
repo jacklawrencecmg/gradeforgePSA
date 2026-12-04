@@ -970,14 +970,9 @@
     box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
   }
   
-  /* Condensed layout */
-  section {
-    display: none;
-  }
-  
-  section.active {
-    display: block;
-    animation: slideIn 0.3s ease-out;
+  /* Sections visibility controlled by JavaScript */
+  section[style*="display:none"] {
+    display: none !important;
   }
   
   /* More compact spacing for condensed view */
@@ -1142,7 +1137,7 @@
   </div>
 </section>
 
-<section id="tab-analyze">
+<section id="tab-analyze" class="active">
   <div class="panel" style="background:linear-gradient(135deg,rgba(16,185,129,0.08) 0%,transparent 100%);border-left:4px solid var(--ok);">
     <strong>📸 Photo Distance Guide:</strong><br>
     <strong>Distance:</strong> Hold phone 1-2 inches (2-5 cm) from card — get very close for maximum detail<br>
