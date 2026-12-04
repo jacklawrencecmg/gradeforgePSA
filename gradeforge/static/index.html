@@ -734,6 +734,185 @@
     --accent-primary: #2563eb;
     --accent-secondary: #0ea5e9;
   }
+
+
+  /* Professional UI Redesign */
+  body {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+  
+  body.light-mode {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 50%, #f8fafc 100%);
+  }
+  
+  /* Better spacing and layout */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  
+  section {
+    background: rgba(59, 130, 246, 0.03);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    backdrop-filter: blur(10px);
+  }
+  
+  body.light-mode section {
+    background: rgba(248, 250, 252, 0.8);
+    border-color: rgba(226, 232, 240, 0.5);
+  }
+  
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+  }
+  
+  .panel:hover {
+    border-color: var(--accent);
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+  }
+  
+  /* Better typography */
+  h1, h2, h3, h4 {
+    font-family: "Poppins", sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+  }
+  
+  h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.25rem; }
+  
+  p, label, span {
+    color: var(--text);
+    line-height: 1.6;
+  }
+  
+  .muted, small { color: var(--muted); }
+  
+  /* Professional buttons */
+  button {
+    font-family: "Inter", sans-serif;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+  }
+  
+  button.primary {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+    padding: 12px 28px;
+    font-size: 15px;
+    border: none;
+    min-width: 160px;
+  }
+  
+  button.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+  }
+  
+  button.ghost {
+    background: transparent;
+    color: var(--accent);
+    border: 2px solid var(--line);
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  
+  button.ghost:hover {
+    border-color: var(--accent);
+    background: rgba(59, 130, 246, 0.08);
+  }
+  
+  /* Input fields */
+  input, select, textarea {
+    font-family: "Inter", sans-serif;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 14px;
+    transition: all 0.3s ease;
+  }
+  
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    outline: none;
+  }
+  
+  /* Cards and content boxes */
+  .card, .frow, .slot {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+  }
+  
+  .card:hover, .frow:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.12);
+  }
+  
+  /* Stats and metrics */
+  .stat {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), transparent);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  
+  .stat b {
+    color: var(--accent);
+    font-size: 1.75rem;
+  }
+  
+  /* Smooth animations */
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  section, .panel, .card, .frow {
+    animation: slideIn 0.4s ease-out;
+  }
+  
+  /* Better color contrast */
+  .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--line);
+  }
+  
+  .chip.pass_observed {
+    color: var(--ok);
+    border-color: var(--ok);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  
+  .chip.fail_observed {
+    color: var(--bad);
+    border-color: var(--bad);
+    background: rgba(239, 68, 68, 0.1);
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
