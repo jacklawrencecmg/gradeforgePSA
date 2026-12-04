@@ -1035,6 +1035,69 @@
   details > * {
     margin-top: 1rem;
   }
+
+
+  /* Improved Dark Mode Colors */
+  body.dark-mode {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --line: #334155;
+    --text: #f1f5f9;
+    --muted: #cbd5e1;
+    --accent: #3b82f6;
+    --text-secondary: #cbd5e1;
+  }
+  
+  body.dark-mode h1,
+  body.dark-mode h2,
+  body.dark-mode h3,
+  body.dark-mode h4,
+  body.dark-mode h5,
+  body.dark-mode h6 {
+    color: #f1f5f9;
+  }
+  
+  body.dark-mode p,
+  body.dark-mode span,
+  body.dark-mode label,
+  body.dark-mode a {
+    color: #e2e8f0;
+  }
+  
+  body.dark-mode .muted,
+  body.dark-mode small {
+    color: #cbd5e1;
+  }
+  
+  body.dark-mode button.primary {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: #ffffff;
+  }
+  
+  body.dark-mode button.ghost {
+    color: #3b82f6;
+    border-color: #334155;
+  }
+  
+  body.dark-mode button.ghost:hover {
+    border-color: #3b82f6;
+    background: rgba(59, 130, 246, 0.1);
+  }
+  
+  body.dark-mode input,
+  body.dark-mode select,
+  body.dark-mode textarea {
+    background: #1e293b;
+    color: #f1f5f9;
+    border-color: #334155;
+  }
+  
+  body.dark-mode input:focus,
+  body.dark-mode select:focus,
+  body.dark-mode textarea:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
