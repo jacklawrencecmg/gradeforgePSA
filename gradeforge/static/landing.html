@@ -561,6 +561,88 @@
     body.light-mode .section-title p {
       color: #334155;
     }
+  
+    /* Enhanced Flow Animations */
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    section {
+      animation: slideInUp 0.6s ease-out;
+    }
+
+    .feature-card {
+      animation: slideInUp 0.5s ease-out 0.1s backwards;
+    }
+
+    .tech-item {
+      animation: slideInUp 0.5s ease-out 0.15s backwards;
+    }
+
+    .pricing-card {
+      animation: slideInUp 0.5s ease-out 0.2s backwards;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pricing-card:hover {
+      box-shadow: 0 30px 60px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+      z-index: -1;
+    }
+
+    .btn:hover::after {
+      width: 300px;
+      height: 300px;
+    }
+
+    .hero-visual {
+      animation: slideInDown 0.8s ease-out;
+    }
+
+    @keyframes slideInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .feature-card:hover {
+      animation: none;
+    }
+
+    .tech-item:hover {
+      animation: none;
+    }
+
   </style>
 </head>
 <body>
