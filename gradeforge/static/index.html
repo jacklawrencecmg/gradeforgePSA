@@ -913,6 +913,128 @@
     border-color: var(--bad);
     background: rgba(239, 68, 68, 0.1);
   }
+
+
+  /* Professional Tab Styling */
+  nav#tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: rgba(59, 130, 246, 0.03);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 14px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(59, 130, 246, 0.3) transparent;
+  }
+  
+  nav#tabs::-webkit-scrollbar {
+    height: 6px;
+  }
+  
+  nav#tabs::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  nav#tabs::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.3);
+    border-radius: 3px;
+  }
+  
+  #tabs button {
+    font-family: "Inter", sans-serif;
+    padding: 10px 20px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  
+  #tabs button:hover {
+    color: var(--accent);
+    border-color: rgba(59, 130, 246, 0.2);
+    background: rgba(59, 130, 246, 0.05);
+  }
+  
+  #tabs button.on {
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    color: white;
+    border-color: var(--accent);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+  }
+  
+  /* Condensed layout */
+  section {
+    display: none;
+  }
+  
+  section.active {
+    display: block;
+    animation: slideIn 0.3s ease-out;
+  }
+  
+  /* More compact spacing for condensed view */
+  .split {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  @media (max-width: 1200px) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  /* Reduce section padding for density */
+  section {
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .panel {
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  /* Collapsible details */
+  details {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: rgba(59, 130, 246, 0.02);
+  }
+  
+  details summary {
+    color: var(--accent);
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  details summary::before {
+    content: "▶";
+    display: inline-block;
+    transition: transform 0.3s ease;
+  }
+  
+  details[open] summary::before {
+    transform: rotate(90deg);
+  }
+  
+  details > * {
+    margin-top: 1rem;
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
