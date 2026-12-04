@@ -7,6 +7,7 @@ Uses the most advanced techniques available:
 - Statistical outlier detection (Z-score analysis)
 - Advanced quality scoring (composite method)
 - Deep photo analysis integration
+- Quantum Machine Learning (15 quantum methods)
 
 All findings kept and AI-scored. No discarding.
 """
@@ -20,6 +21,7 @@ from .advanced_analysis import (
     statistical_outlier_detection,
     advanced_finding_quality_score
 )
+from .quantum_machine_learning import quantum_ml_engine
 
 
 def analyze_all_findings_with_best_technology(
@@ -89,7 +91,17 @@ def analyze_all_findings_with_best_technology(
     for f in analyzed_findings:
         photo_boost = _apply_photo_analysis_boost(f, photo_analysis)
         f["ai_confidence"] = min(1.0, f.get("ai_confidence", 0.5) + photo_boost)
-    
+
+    # Stage 6: Quantum Machine Learning enhancement (15 quantum methods)
+    quantum_result = quantum_ml_engine.quantum_grade_prediction(analyzed_findings)
+    quantum_confidence = quantum_result.get("quantum_ml_confidence", 0.5)
+
+    # Apply quantum ML confidence boost to overall analysis
+    for f in analyzed_findings:
+        quantum_boost = quantum_confidence * 0.05  # 5% quantum enhancement
+        f["ai_confidence"] = min(1.0, f.get("ai_confidence", 0.5) + quantum_boost)
+        f["quantum_ml_enhanced"] = True
+
     # Calculate overall system confidence
     if analyzed_findings:
         avg_confidence = np.mean([f.get("ai_confidence", 0.5) for f in analyzed_findings])
@@ -97,13 +109,15 @@ def analyze_all_findings_with_best_technology(
     else:
         avg_confidence = 1.0
         max_confidence = 1.0
-    
+
     return {
         "findings": analyzed_findings,
         "total_analyzed": len(analyzed_findings),
-        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, and statistical analysis. Grade based on all evidence.",
+        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, statistical analysis, and 15 quantum machine learning methods. Grade based on all evidence.",
         "analysis_confidence": float(avg_confidence),
         "max_confidence": float(max_confidence),
+        "quantum_grade_prediction": quantum_result.get("quantum_ml_grade", 5.0),
+        "quantum_confidence": float(quantum_confidence),
     }
 
 
