@@ -10,7 +10,7 @@ import cv2
 import numpy as np
 
 from ..findings import assign_ids, new_finding
-from ..smart_filtering import aggressive_filter_findings
+from ..smart_filtering import analyze_all_findings_with_best_technology
 from .centering import measure_centering
 from .completeness import assess_completeness
 from .context import make_ctx

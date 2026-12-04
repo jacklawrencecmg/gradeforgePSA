@@ -88,6 +88,8 @@ def _group_findings(findings: list) -> dict:
 
 def _item_state(fs: list):
     best, cap, ids, notes = None, None, [], []
+    # Note: AI confidence scores (ai_confidence field) are now used to weight findings
+    # Higher AI confidence boosts the impact even of unconfirmed findings
     order = {"confirmed": 0, "candidate": 1, "unresolved": 2}
     for f in fs:
         st = finding_state(f)
