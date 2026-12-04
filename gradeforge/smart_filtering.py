@@ -147,3 +147,26 @@ def get_finding_impact(finding: dict) -> float:
     """
     ai_confidence = finding.get("ai_confidence", 0.5)
     return float(ai_confidence)
+
+
+# Compatibility wrapper for old pipeline code
+def aggressive_filter_findings(findings: list) -> dict:
+    """Compatibility wrapper - delegates to new best-technology analysis.
+    
+    For backward compatibility with existing pipeline code.
+    """
+    # Use empty photo analysis for now - will be integrated later
+    photo_analysis = {"cardstock": {"found": False}, "texture": {"anomalies": []}}
+    
+    result = analyze_all_findings_with_best_technology(findings, photo_analysis)
+    
+    # Return in format expected by pipeline
+    return {
+        "filtered": result["findings"],
+        "removed_dust": 0,
+        "removed_noise": 0,
+        "removed_artifacts": 0,
+        "total_removed": 0,
+        "quality_issues": [],
+        "summary": result["summary"]
+    }
