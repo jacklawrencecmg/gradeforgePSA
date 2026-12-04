@@ -181,7 +181,126 @@
     .chip { font-size:9px; padding:1px 4px; }
     dialog { width:min(98vw, 350px); padding:10px; }
   }
-  </style>
+  
+    /* PREMIUM UPLOAD INTERFACE */
+    #form {
+      background: linear-gradient(135deg, var(--surface) 0%, rgba(0,217,255,0.05) 100%);
+      border: 2px solid var(--accent);
+      box-shadow: 0 8px 32px rgba(0,217,255,0.15);
+      transition: all 0.3s ease;
+    }
+    
+    #form:hover {
+      box-shadow: 0 12px 48px rgba(0,217,255,0.25);
+    }
+    
+    #slots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    
+    #slots .slot {
+      padding: 20px;
+      border: 2px dashed var(--accent);
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      background: rgba(0,217,255,0.03);
+    }
+    
+    #slots .slot:hover {
+      background: rgba(0,217,255,0.1);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    
+    #go {
+      background: linear-gradient(135deg, var(--accent) 0%, #00b8d4 100%);
+      border: none;
+      padding: 14px 32px;
+      font-size: 1.1em;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 16px rgba(0,217,255,0.3);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    
+    #go:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,217,255,0.4);
+    }
+    
+    #go:active {
+      transform: translateY(0);
+    }
+    
+    /* PREMIUM RESULTS DISPLAY */
+    #result .panel.gem {
+      background: linear-gradient(135deg, var(--surface) 0%, rgba(0,217,255,0.05) 100%);
+      border: 2px solid var(--accent);
+      box-shadow: 0 12px 48px rgba(0,217,255,0.2);
+      animation: slideIn 0.5s ease-out;
+    }
+    
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .stat {
+      background: rgba(0,217,255,0.08);
+      border-left: 3px solid var(--accent);
+      padding: 16px;
+      border-radius: 6px;
+      transition: all 0.3s ease;
+    }
+    
+    .stat:hover {
+      background: rgba(0,217,255,0.12);
+      transform: translateX(4px);
+    }
+    
+    .chip {
+      background: rgba(0,217,255,0.15);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.85em;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .chip:hover {
+      background: rgba(0,217,255,0.25);
+    }
+    
+    /* CATEGORY SCORES STYLING */
+    #result div[style*="grid-template-columns"] > div {
+      background: linear-gradient(135deg, rgba(0,217,255,0.1) 0%, rgba(0,217,255,0.03) 100%);
+      border: 1px solid rgba(0,217,255,0.3);
+      transition: all 0.3s ease;
+    }
+    
+    #result div[style*="grid-template-columns"] > div:hover {
+      background: linear-gradient(135deg, rgba(0,217,255,0.15) 0%, rgba(0,217,255,0.08) 100%);
+      border: 1px solid var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,217,255,0.15);
+    }
+    </style>
 </head>
 <body>
 <header><h1><a href="/" style="text-decoration:none;color:inherit">GradeForge</a></h1><span>🎯 State-of-the-art Bayesian analysis: High-confidence PSA grade predictions. AI-driven accuracy with Bayesian inference, multi-evidence verification, and robust statistical analysis.</span><button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button> <div id="acct" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></header>
