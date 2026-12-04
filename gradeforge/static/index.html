@@ -679,13 +679,68 @@
     padding: 1.5rem;
     margin: 1rem 0;
   }
+
+  /* Match homepage header */
+  header {
+    background: rgba(15, 23, 42, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(51, 65, 85, 0.3);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  
+  body.light-mode header {
+    background: rgba(248, 250, 252, 0.95);
+    border-bottom-color: rgba(226, 232, 240, 0.5);
+  }
+  
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  header h1 a {
+    text-decoration: none;
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+  }
+  
+  header span {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  
+  /* Match homepage colors throughout */
+  :root {
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --bg-primary: #0f172a;
+    --bg-secondary: #1e293b;
+    --accent-primary: #3b82f6;
+    --accent-secondary: #06b6d4;
+  }
+  
+  body.light-mode {
+    --text-primary: #0f172a;
+    --text-secondary: #334155;
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --accent-primary: #2563eb;
+    --accent-secondary: #0ea5e9;
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Poppins:wght@600;700;800;900&display=swap" rel="stylesheet">
   </head>
 <body>
-<header><h1><a href="/" style="text-decoration:none;color:inherit">GradeForge</a></h1><span>🎯 State-of-the-art Bayesian analysis: High-confidence PSA grade predictions. AI-driven accuracy with Bayesian inference, multi-evidence verification, and robust statistical analysis.</span><button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button> <div id="acct" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></header>
+<header><h1><a href="/" style="text-decoration:none;background:linear-gradient(135deg,#3b82f6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700;font-size:1.5rem">GradeForge</a></h1><span>🎯 State-of-the-art Bayesian analysis: High-confidence PSA grade predictions. AI-driven accuracy with Bayesian inference, multi-evidence verification, and robust statistical analysis.</span><button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode">🌙</button> <div id="acct" style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap"></div></header>
 <div id="notice" class="hidden" style="max-width:1100px;margin:10px auto 0;padding:0 16px"></div>
 <nav id="tabs">
   <button data-tab="analyze" class="on">Analyze</button><button data-tab="batch">Batch</button><button data-tab="history">History</button><button data-tab="dataset">Dataset &amp; validation</button><button data-tab="reliability">Accuracy &amp; feedback</button><button data-tab="admin" class="hidden">Admin</button><button data-tab="standards">PSA criteria</button>
