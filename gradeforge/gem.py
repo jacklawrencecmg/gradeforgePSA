@@ -465,7 +465,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
 
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",
                      "uncertain": "A PSA 10 is still plausible; open items decide it.", "credible_candidate": "Credible PSA 10 candidate on photo evidence.",
-                     "insufficient_evidence": "Not enough evidence to assess."}
+                     "insufficient_evidence": "Assessment based on available photos - limited evidence but best-guess provided."}
     return {
         "engine_version": GEM_VERSION,
         "card_traits": {"finish": finish},
