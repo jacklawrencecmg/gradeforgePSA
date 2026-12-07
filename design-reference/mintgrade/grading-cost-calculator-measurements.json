@@ -1,0 +1,152 @@
+{
+  "header": {
+    "height": 66.078125,
+    "width": 1440,
+    "padding": "12px 40px",
+    "backgroundColor": "rgba(247, 248, 252, 0.86)",
+    "borderBottom": "1px solid rgb(227, 230, 239)",
+    "position": "sticky",
+    "top": "0px",
+    "zIndex": "20"
+  },
+  "hero": {
+    "padding": "76px 40px 20px",
+    "backgroundColor": "rgba(0, 0, 0, 0)",
+    "minHeight": "0px",
+    "display": "block"
+  },
+  "cards": [
+    {
+      "borderRadius": "0px",
+      "boxShadow": "none",
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "padding": "0px",
+      "border": "0px none rgb(14, 19, 33)",
+      "borderColor": "rgb(14, 19, 33)"
+    },
+    {
+      "borderRadius": "14px",
+      "boxShadow": "none",
+      "backgroundColor": "rgb(243, 250, 248)",
+      "padding": "12px 14px",
+      "border": "1px solid rgb(191, 233, 220)",
+      "borderColor": "rgb(191, 233, 220)"
+    },
+    {
+      "borderRadius": "14px",
+      "boxShadow": "none",
+      "backgroundColor": "rgb(255, 255, 255)",
+      "padding": "12px 14px",
+      "border": "1px solid rgb(227, 230, 239)",
+      "borderColor": "rgb(227, 230, 239)"
+    },
+    {
+      "borderRadius": "20px",
+      "boxShadow": "rgba(14, 19, 33, 0.06) 0px 1px 2px 0px, rgba(14, 19, 33, 0.08) 0px 2px 8px -2px",
+      "backgroundColor": "rgb(255, 255, 255)",
+      "padding": "0px",
+      "border": "1px solid rgb(227, 230, 239)",
+      "borderColor": "rgb(227, 230, 239)"
+    },
+    {
+      "borderRadius": "20px",
+      "boxShadow": "rgba(14, 19, 33, 0.06) 0px 1px 2px 0px, rgba(14, 19, 33, 0.08) 0px 2px 8px -2px",
+      "backgroundColor": "rgb(255, 255, 255)",
+      "padding": "0px",
+      "border": "1px solid rgb(227, 230, 239)",
+      "borderColor": "rgb(227, 230, 239)"
+    }
+  ],
+  "buttons": [
+    {
+      "backgroundColor": "rgb(240, 240, 240)",
+      "color": "rgb(0, 0, 0)",
+      "padding": "1px 6px",
+      "borderRadius": "0px",
+      "border": "2px outset rgb(0, 0, 0)",
+      "fontSize": "13.3333px",
+      "fontWeight": "400",
+      "height": 0,
+      "width": 0
+    },
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "color": "rgb(14, 19, 33)",
+      "padding": "12px 20px",
+      "borderRadius": "12px",
+      "border": "1px solid rgb(211, 216, 229)",
+      "fontSize": "16px",
+      "fontWeight": "700",
+      "height": 45,
+      "width": 158
+    },
+    {
+      "backgroundColor": "rgb(14, 19, 33)",
+      "color": "rgb(255, 255, 255)",
+      "padding": "12px 20px",
+      "borderRadius": "12px",
+      "border": "1px solid rgb(14, 19, 33)",
+      "fontSize": "16px",
+      "fontWeight": "700",
+      "height": 56,
+      "width": 163
+    }
+  ],
+  "inputs": [
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "borderColor": "rgb(211, 216, 229)",
+      "borderRadius": "10px",
+      "padding": "10px 12px 10px 28px",
+      "fontSize": "17px",
+      "height": 50
+    },
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "borderColor": "rgb(211, 216, 229)",
+      "borderRadius": "10px",
+      "padding": "10px 12px 10px 28px",
+      "fontSize": "17px",
+      "height": 50
+    },
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "borderColor": "rgb(211, 216, 229)",
+      "borderRadius": "10px",
+      "padding": "10px 12px 10px 28px",
+      "fontSize": "17px",
+      "height": 50
+    },
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "borderColor": "rgb(211, 216, 229)",
+      "borderRadius": "10px",
+      "padding": "10px 12px 10px 28px",
+      "fontSize": "17px",
+      "height": 50
+    },
+    {
+      "backgroundColor": "rgb(255, 255, 255)",
+      "borderColor": "rgb(211, 216, 229)",
+      "borderRadius": "10px",
+      "padding": "10px 12px 10px 28px",
+      "fontSize": "17px",
+      "height": 50
+    }
+  ],
+  "containers": [
+    {
+      "maxWidth": "none",
+      "padding": "0px",
+      "marginLeft": "0px",
+      "marginRight": "0px"
+    }
+  ],
+  "footer": {
+    "backgroundColor": "rgb(14, 19, 33)",
+    "color": "rgb(217, 221, 235)",
+    "padding": "0px",
+    "borderTop": "0px none rgb(217, 221, 235)",
+    "borderTopColor": "rgb(217, 221, 235)"
+  }
+}
