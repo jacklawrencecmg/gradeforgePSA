@@ -42,8 +42,8 @@
 
     /* Input Panel */
     .input-panel {
-      background: var(--color-bg-white);
-      border: 1px solid var(--color-border-standard);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
       padding: var(--space-6);
     }
@@ -51,7 +51,7 @@
     .input-section {
       margin-bottom: var(--space-6);
       padding-bottom: var(--space-6);
-      border-bottom: 1px solid var(--color-border-standard);
+      border-bottom: 1px solid var(--color-border);
     }
 
     .input-section:last-child {
@@ -61,11 +61,11 @@
     }
 
     .input-section h3 {
-      font-size: var(--size-h5);
+      font-size: var(--size-label);
       margin-bottom: var(--space-4);
-      color: var(--color-emerald);
+      color: var(--color-primary);
       text-transform: uppercase;
-      letter-spacing: var(--letter-spacing-mono-light);
+      letter-spacing: var(--ls-mono);
     }
 
     .input-group {
@@ -92,30 +92,30 @@
     }
 
     .input-wrapper label {
-      font-weight: var(--font-weight-semibold);
-      color: var(--color-text-primary);
+      font-weight: 600;
+      color: var(--color-heading);
       font-size: var(--size-label);
     }
 
     .input-wrapper input,
     .input-wrapper select {
       padding: var(--space-3) var(--space-4);
-      border: 1px solid var(--color-border-standard);
-      border-radius: var(--radius-md);
-      font-size: var(--size-body-sm);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius);
+      font-size: var(--size-caption);
       font-family: var(--font-body);
     }
 
     .input-wrapper input:focus,
     .input-wrapper select:focus {
       outline: none;
-      border-color: var(--color-emerald);
+      border-color: var(--color-primary);
       box-shadow: 0 0 0 3px rgba(11, 138, 108, 0.2);
     }
 
     .input-hint {
       font-size: var(--size-caption);
-      color: var(--color-text-muted);
+      color: var(--color-muted);
       margin-top: var(--space-1);
     }
 
@@ -129,8 +129,8 @@
       left: var(--space-3);
       top: 50%;
       transform: translateY(-50%);
-      color: var(--color-text-muted);
-      font-weight: var(--font-weight-semibold);
+      color: var(--color-muted);
+      font-weight: 600;
       pointer-events: none;
       margin-top: 10px;
     }
@@ -141,8 +141,8 @@
 
     /* Results Panel */
     .results-panel {
-      background: var(--color-bg-white);
-      border: 1px solid var(--color-border-standard);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
       padding: var(--space-6);
       display: flex;
@@ -162,25 +162,25 @@
     .result-metric {
       text-align: center;
       padding: var(--space-5);
-      background: var(--color-panel-bg);
+      background: var(--color-panel);
       border-radius: var(--radius-card);
-      border: 1px solid var(--color-border-standard);
+      border: 1px solid var(--color-border);
     }
 
     .result-label {
       font-size: var(--size-caption);
-      color: var(--color-text-muted);
+      color: var(--color-muted);
       text-transform: uppercase;
-      letter-spacing: var(--letter-spacing-mono-light);
+      letter-spacing: var(--ls-mono);
       margin-bottom: var(--space-2);
-      font-weight: var(--font-weight-semibold);
+      font-weight: 600;
     }
 
     .result-value {
-      font-family: var(--font-heading);
+      font-family: var(--font-display);
       font-size: 32px;
-      font-weight: var(--font-weight-black);
-      background: var(--gradient-brand);
+      font-weight: 800;
+      background: var(--gradient-holo);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
@@ -188,37 +188,37 @@
     }
 
     .result-subtext {
-      font-size: var(--size-body-sm);
-      color: var(--color-text-secondary);
+      font-size: var(--size-caption);
+      color: var(--color-text);
     }
 
     .profit-positive {
-      border: 2px solid var(--color-emerald);
+      border: 2px solid var(--color-primary);
       background: rgba(11, 138, 108, 0.05);
     }
 
     .profit-negative {
-      border: 2px solid var(--color-error);
+      border: 2px solid var(--color-coral);
       background: rgba(228, 87, 61, 0.05);
     }
 
     .profit-positive .result-value {
-      color: var(--color-emerald);
+      color: var(--color-primary);
       background: none;
-      -webkit-text-fill-color: var(--color-emerald);
+      -webkit-text-fill-color: var(--color-primary);
     }
 
     .profit-negative .result-value {
-      color: var(--color-error);
+      color: var(--color-coral);
       background: none;
-      -webkit-text-fill-color: var(--color-error);
+      -webkit-text-fill-color: var(--color-coral);
     }
 
     /* Scenario Comparison */
     .scenarios-section {
       margin-top: var(--space-8);
       padding-top: var(--space-8);
-      border-top: 1px solid var(--color-border-standard);
+      border-top: 1px solid var(--color-border);
     }
 
     .scenario-grid {
@@ -229,8 +229,8 @@
     }
 
     .scenario-card {
-      background: var(--color-bg-white);
-      border: 2px solid var(--color-border-standard);
+      background: var(--color-surface);
+      border: 2px solid var(--color-border);
       border-radius: var(--radius-card);
       padding: var(--space-5);
       text-align: center;
@@ -238,119 +238,119 @@
     }
 
     .scenario-card:hover {
-      border-color: var(--color-emerald);
-      box-shadow: var(--shadow-md);
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-sm);
       transform: translateY(-2px);
     }
 
     .scenario-title {
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-primary);
+      font-weight: 700;
+      color: var(--color-heading);
       margin-bottom: var(--space-2);
       font-size: var(--size-label);
     }
 
     .scenario-price {
-      font-family: var(--font-heading);
+      font-family: var(--font-display);
       font-size: 24px;
-      font-weight: var(--font-weight-black);
-      color: var(--color-emerald);
+      font-weight: 800;
+      color: var(--color-primary);
       margin-bottom: var(--space-2);
     }
 
     .scenario-details {
       font-size: var(--size-caption);
-      color: var(--color-text-muted);
+      color: var(--color-muted);
       line-height: 1.6;
     }
 
     .scenario-profit {
       margin-top: var(--space-3);
       padding-top: var(--space-3);
-      border-top: 1px solid var(--color-border-standard);
-      font-weight: var(--font-weight-bold);
+      border-top: 1px solid var(--color-border);
+      font-weight: 700;
     }
 
     .scenario-profit.positive {
-      color: var(--color-emerald);
+      color: var(--color-primary);
     }
 
     .scenario-profit.negative {
-      color: var(--color-error);
+      color: var(--color-coral);
     }
 
     /* Breakdown Table */
     .breakdown-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: var(--size-body-sm);
+      font-size: var(--size-caption);
       margin-top: var(--space-6);
     }
 
     .breakdown-table thead {
-      background: var(--color-panel-bg);
-      border-bottom: 2px solid var(--color-border-strong);
+      background: var(--color-panel);
+      border-bottom: 2px solid var(--color-border);
     }
 
     .breakdown-table th {
       padding: var(--space-3) var(--space-4);
       text-align: left;
-      font-weight: var(--font-weight-bold);
-      color: var(--color-text-primary);
+      font-weight: 700;
+      color: var(--color-heading);
       text-transform: uppercase;
       font-size: var(--size-caption);
-      letter-spacing: var(--letter-spacing-mono-light);
+      letter-spacing: var(--ls-mono);
     }
 
     .breakdown-table td {
       padding: var(--space-3) var(--space-4);
-      border-bottom: 1px solid var(--color-border-standard);
+      border-bottom: 1px solid var(--color-border);
     }
 
     .breakdown-table tbody tr:hover {
-      background: var(--color-panel-bg);
+      background: var(--color-panel);
     }
 
     .breakdown-label {
-      font-weight: var(--font-weight-semibold);
-      color: var(--color-text-primary);
+      font-weight: 600;
+      color: var(--color-heading);
     }
 
     .breakdown-value {
       font-family: var(--font-mono);
       text-align: right;
-      color: var(--color-text-secondary);
+      color: var(--color-text);
     }
 
     .breakdown-total {
-      background: var(--color-panel-bg);
-      font-weight: var(--font-weight-bold);
+      background: var(--color-panel);
+      font-weight: 700;
     }
 
     /* Educational Content */
     .education-section {
       margin-top: var(--space-16);
       padding-top: var(--space-12);
-      border-top: 2px solid var(--color-border-standard);
+      border-top: 2px solid var(--color-border);
     }
 
     .info-panel {
       background: var(--color-mint-light);
-      border: 1px solid var(--color-mint);
+      border: 1px solid var(--color-primary);
       border-radius: var(--radius-card);
       padding: var(--space-6);
       margin-bottom: var(--space-6);
     }
 
     .info-panel h3 {
-      color: var(--color-emerald);
+      color: var(--color-primary);
       margin-bottom: var(--space-3);
     }
 
     .info-panel p {
-      color: var(--color-text-secondary);
-      font-size: var(--size-body-sm);
-      line-height: var(--line-height-comfortable);
+      color: var(--color-text);
+      font-size: var(--size-caption);
+      line-height: var(--lh-comfortable);
       margin-bottom: var(--space-3);
     }
 
@@ -359,16 +359,16 @@
     }
 
     .formula-box {
-      background: var(--color-bg-white);
-      border-radius: var(--radius-md);
+      background: var(--color-surface);
+      border-radius: var(--radius);
       padding: var(--space-4);
       font-family: var(--font-mono);
-      font-size: var(--size-body-sm);
-      color: var(--color-text-secondary);
+      font-size: var(--size-caption);
+      color: var(--color-text);
       overflow-x: auto;
       margin: var(--space-3) 0;
       line-height: 1.8;
-      border: 1px solid var(--color-border-standard);
+      border: 1px solid var(--color-border);
     }
 
     .tips-grid {
@@ -379,16 +379,16 @@
     }
 
     .tip-card {
-      background: var(--color-bg-white);
-      border: 1px solid var(--color-border-standard);
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
       border-radius: var(--radius-card);
       padding: var(--space-5);
       transition: all var(--transition-normal);
     }
 
     .tip-card:hover {
-      border-color: var(--color-emerald);
-      box-shadow: var(--shadow-md);
+      border-color: var(--color-primary);
+      box-shadow: var(--shadow-sm);
       transform: translateY(-2px);
     }
 
@@ -403,8 +403,8 @@
     }
 
     .tip-card p {
-      font-size: var(--size-body-sm);
-      color: var(--color-text-secondary);
+      font-size: var(--size-caption);
+      color: var(--color-text);
     }
 
     /* Responsive adjustments */
@@ -451,7 +451,7 @@
         <a href="/" class="logo">GradeForge</a>
 
         <nav class="nav-items">
-          <span style="font-size: var(--size-caption); color: var(--color-text-muted);">Profitability Calculator</span>
+          <span style="font-size: var(--size-caption); color: var(--color-muted);">Profitability Calculator</span>
         </nav>
 
         <div class="nav-buttons" style="gap: var(--space-3);">
@@ -603,7 +603,7 @@
               <div class="input-group full">
                 <div class="input-wrapper currency-input">
                   <label for="baseFee">Base Fee per Card</label>
-                  <input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel-bg); cursor: not-allowed;">
+                  <input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel); cursor: not-allowed;">
                   <div class="input-hint">Calculated based on company and service tier</div>
                 </div>
               </div>
