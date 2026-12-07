@@ -543,9 +543,16 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def landing():
         return FileResponse(STATIC / "landing.html")
 
+    @app.get("/calculator")
+    def calculator():
+        return FileResponse(STATIC / "calculator.html")
+
+    @app.get("/profitability-calc")
+    def profitability_calc():
+        return FileResponse(STATIC / "profitability-calc.html")
+
     @app.get("/app")
     @app.get("/admin")
-@app.get("/calculator")    def calculator():        return FileResponse(STATIC / "calculator.html")
     def index():
         return FileResponse(STATIC / "index.html")
 

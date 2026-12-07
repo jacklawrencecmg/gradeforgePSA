@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GradeForge Grading Profitability Calculator - Determine ROI on professional card grading">
+  <meta name="theme-color" content="#F7F8FC">
+  <title>Grading Profitability Calculator - GradeForge</title>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+
+  <style>
+    /* ============================================================
+       PROFITABILITY CALCULATOR SPECIFIC STYLES
+       ============================================================ */
+
+    .calculator-hero {
+      text-align: center;
+      margin-bottom: var(--space-12);
+      padding-top: var(--space-8);
+    }
+
+    .calculator-hero h1 {
+      margin-bottom: var(--space-4);
+    }
+
+    .calculator-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-8);
+      margin-bottom: var(--space-12);
+    }
+
+    @media (max-width: 1200px) {
+      .calculator-container {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+      }
+    }
+
+    /* Input Panel */
+    .input-panel {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+    }
+
+    .input-section {
+      margin-bottom: var(--space-6);
+      padding-bottom: var(--space-6);
+      border-bottom: 1px solid var(--color-border-standard);
+    }
+
+    .input-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .input-section h3 {
+      font-size: var(--size-h5);
+      margin-bottom: var(--space-4);
+      color: var(--color-emerald);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+    }
+
+    .input-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+      margin-bottom: var(--space-4);
+    }
+
+    .input-group.full {
+      grid-template-columns: 1fr;
+    }
+
+    @media (max-width: 768px) {
+      .input-group {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-wrapper {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .input-wrapper label {
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+      font-size: var(--size-label);
+    }
+
+    .input-wrapper input,
+    .input-wrapper select {
+      padding: var(--space-3) var(--space-4);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-md);
+      font-size: var(--size-body-sm);
+      font-family: var(--font-body);
+    }
+
+    .input-wrapper input:focus,
+    .input-wrapper select:focus {
+      outline: none;
+      border-color: var(--color-emerald);
+      box-shadow: 0 0 0 3px rgba(11, 138, 108, 0.2);
+    }
+
+    .input-hint {
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      margin-top: var(--space-1);
+    }
+
+    .currency-input {
+      position: relative;
+    }
+
+    .currency-input::before {
+      content: '$';
+      position: absolute;
+      left: var(--space-3);
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--color-text-muted);
+      font-weight: var(--font-weight-semibold);
+      pointer-events: none;
+      margin-top: 10px;
+    }
+
+    .currency-input input {
+      padding-left: var(--space-6);
+    }
+
+    /* Results Panel */
+    .results-panel {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+      position: sticky;
+      top: 100px;
+    }
+
+    @media (max-width: 1200px) {
+      .results-panel {
+        position: relative;
+        top: auto;
+      }
+    }
+
+    .result-metric {
+      text-align: center;
+      padding: var(--space-5);
+      background: var(--color-panel-bg);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--color-border-standard);
+    }
+
+    .result-label {
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+      margin-bottom: var(--space-2);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .result-value {
+      font-family: var(--font-heading);
+      font-size: 32px;
+      font-weight: var(--font-weight-black);
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: var(--space-2);
+    }
+
+    .result-subtext {
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .profit-positive {
+      border: 2px solid var(--color-emerald);
+      background: rgba(11, 138, 108, 0.05);
+    }
+
+    .profit-negative {
+      border: 2px solid var(--color-error);
+      background: rgba(228, 87, 61, 0.05);
+    }
+
+    .profit-positive .result-value {
+      color: var(--color-emerald);
+      background: none;
+      -webkit-text-fill-color: var(--color-emerald);
+    }
+
+    .profit-negative .result-value {
+      color: var(--color-error);
+      background: none;
+      -webkit-text-fill-color: var(--color-error);
+    }
+
+    /* Scenario Comparison */
+    .scenarios-section {
+      margin-top: var(--space-8);
+      padding-top: var(--space-8);
+      border-top: 1px solid var(--color-border-standard);
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: var(--space-5);
+      margin-top: var(--space-6);
+    }
+
+    .scenario-card {
+      background: var(--color-bg-white);
+      border: 2px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+      text-align: center;
+      transition: all var(--transition-normal);
+    }
+
+    .scenario-card:hover {
+      border-color: var(--color-emerald);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .scenario-title {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-2);
+      font-size: var(--size-label);
+    }
+
+    .scenario-price {
+      font-family: var(--font-heading);
+      font-size: 24px;
+      font-weight: var(--font-weight-black);
+      color: var(--color-emerald);
+      margin-bottom: var(--space-2);
+    }
+
+    .scenario-details {
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      line-height: 1.6;
+    }
+
+    .scenario-profit {
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border-standard);
+      font-weight: var(--font-weight-bold);
+    }
+
+    .scenario-profit.positive {
+      color: var(--color-emerald);
+    }
+
+    .scenario-profit.negative {
+      color: var(--color-error);
+    }
+
+    /* Breakdown Table */
+    .breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--size-body-sm);
+      margin-top: var(--space-6);
+    }
+
+    .breakdown-table thead {
+      background: var(--color-panel-bg);
+      border-bottom: 2px solid var(--color-border-strong);
+    }
+
+    .breakdown-table th {
+      padding: var(--space-3) var(--space-4);
+      text-align: left;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-primary);
+      text-transform: uppercase;
+      font-size: var(--size-caption);
+      letter-spacing: var(--letter-spacing-mono-light);
+    }
+
+    .breakdown-table td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--color-border-standard);
+    }
+
+    .breakdown-table tbody tr:hover {
+      background: var(--color-panel-bg);
+    }
+
+    .breakdown-label {
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-primary);
+    }
+
+    .breakdown-value {
+      font-family: var(--font-mono);
+      text-align: right;
+      color: var(--color-text-secondary);
+    }
+
+    .breakdown-total {
+      background: var(--color-panel-bg);
+      font-weight: var(--font-weight-bold);
+    }
+
+    /* Educational Content */
+    .education-section {
+      margin-top: var(--space-16);
+      padding-top: var(--space-12);
+      border-top: 2px solid var(--color-border-standard);
+    }
+
+    .info-panel {
+      background: var(--color-mint-light);
+      border: 1px solid var(--color-mint);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .info-panel h3 {
+      color: var(--color-emerald);
+      margin-bottom: var(--space-3);
+    }
+
+    .info-panel p {
+      color: var(--color-text-secondary);
+      font-size: var(--size-body-sm);
+      line-height: var(--line-height-comfortable);
+      margin-bottom: var(--space-3);
+    }
+
+    .info-panel p:last-child {
+      margin-bottom: 0;
+    }
+
+    .formula-box {
+      background: var(--color-bg-white);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      font-family: var(--font-mono);
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+      overflow-x: auto;
+      margin: var(--space-3) 0;
+      line-height: 1.8;
+      border: 1px solid var(--color-border-standard);
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-5);
+      margin-top: var(--space-6);
+    }
+
+    .tip-card {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+      transition: all var(--transition-normal);
+    }
+
+    .tip-card:hover {
+      border-color: var(--color-emerald);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .tip-icon {
+      font-size: 32px;
+      margin-bottom: var(--space-2);
+    }
+
+    .tip-card h4 {
+      font-size: var(--size-label);
+      margin-bottom: var(--space-2);
+    }
+
+    .tip-card p {
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .scenario-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .result-value {
+        font-size: 24px;
+      }
+
+      .breakdown-table {
+        font-size: 11px;
+      }
+
+      .breakdown-table th,
+      .breakdown-table td {
+        padding: var(--space-2) var(--space-2);
+      }
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+
+        <nav class="nav-items">
+          <span style="font-size: var(--size-caption); color: var(--color-text-muted);">Profitability Calculator</span>
+        </nav>
+
+        <div class="nav-buttons" style="gap: var(--space-3);">
+          <a href="/calculator" class="btn btn-secondary">Centering Tool</a>
+          <a href="/" class="btn btn-primary">Home</a>
+        </div>
+
+        <button class="hamburger" aria-label="Menu" style="display: none;">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="calculator-hero">
+      <div class="container">
+        <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content; margin-left: auto; margin-right: auto;">
+          FREE TOOL
+        </div>
+
+        <h1>Grading Profitability Calculator</h1>
+        <p class="text-secondary">Determine if professional grading is worth the cost. Compare raw vs. graded sale values and calculate your ROI.</p>
+      </div>
+    </section>
+
+    <!-- Calculator Interface -->
+    <section class="calculator-container">
+      <div class="container">
+        <!-- Left: Input Panel -->
+        <div>
+          <div class="input-panel">
+            <!-- Grading Company Selection -->
+            <div class="input-section">
+              <h3>Grading Service</h3>
+
+              <div class="input-group full">
+                <div class="input-wrapper">
+                  <label for="company">Grading Company</label>
+                  <select id="company" onchange="updatePrices()">
+                    <option value="psa">PSA</option>
+                    <option value="cgc">CGC</option>
+                    <option value="beckett">Beckett (BGS/BVG)</option>
+                    <option value="sgc">SGC</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="input-group full">
+                <div class="input-wrapper">
+                  <label for="service">Service Tier</label>
+                  <select id="service">
+                    <option value="standard">Standard (30-60 days)</option>
+                    <option value="express">Express (15-30 days)</option>
+                    <option value="turbo">Turbo (5-10 days)</option>
+                    <option value="same-day">Same Day/Next Day</option>
+                  </select>
+                  <div class="input-hint">Faster services cost more</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Information -->
+            <div class="input-section">
+              <h3>Card Details</h3>
+
+              <div class="input-group">
+                <div class="input-wrapper">
+                  <label for="quantity">Number of Cards</label>
+                  <input type="number" id="quantity" value="1" min="1" max="1000" onchange="recalculate()">
+                  <div class="input-hint">Bulk submissions often have per-card discounts</div>
+                </div>
+                <div class="input-wrapper">
+                  <label for="grade">Expected Grade</label>
+                  <select id="grade" onchange="recalculate()">
+                    <option value="10">PSA 10 (Gem Mint)</option>
+                    <option value="9">PSA 9 (Mint)</option>
+                    <option value="8">PSA 8 (NM-MT)</option>
+                    <option value="7">PSA 7 (NM)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card Values -->
+            <div class="input-section">
+              <h3>Card Values</h3>
+
+              <div class="input-group">
+                <div class="input-wrapper currency-input">
+                  <label for="rawValue">Raw Card Value</label>
+                  <input type="number" id="rawValue" value="100" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Current market price, ungraded</div>
+                </div>
+                <div class="input-wrapper currency-input">
+                  <label for="gradedValue">Graded Card Value</label>
+                  <input type="number" id="gradedValue" value="250" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Estimated price after grading</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Additional Costs -->
+            <div class="input-section">
+              <h3>Additional Costs</h3>
+
+              <div class="input-group">
+                <div class="input-wrapper currency-input">
+                  <label for="shippingCost">Shipping (to grader)</label>
+                  <input type="number" id="shippingCost" value="5" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Cost to send cards in</div>
+                </div>
+                <div class="input-wrapper currency-input">
+                  <label for="returnShipping">Return Shipping</label>
+                  <input type="number" id="returnShipping" value="8" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Cost to receive graded cards</div>
+                </div>
+              </div>
+
+              <div class="input-group">
+                <div class="input-wrapper currency-input">
+                  <label for="insuranceCost">Insurance</label>
+                  <input type="number" id="insuranceCost" value="10" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Optional protection during shipping</div>
+                </div>
+                <div class="input-wrapper currency-input">
+                  <label for="platformFees">Selling Platform Fees</label>
+                  <input type="number" id="platformFees" value="37.50" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">eBay, TCGPlayer, etc. (12-15% typical)</div>
+                </div>
+              </div>
+
+              <div class="input-group full">
+                <div class="input-wrapper currency-input">
+                  <label for="membershiplName">Membership/Subscription Cost</label>
+                  <input type="number" id="membershipCost" value="0" step="0.01" onchange="recalculate()">
+                  <div class="input-hint">Annual cost amortized across cards</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Base Grading Fee -->
+            <div class="input-section">
+              <h3>Grading Fee</h3>
+
+              <div class="input-group full">
+                <div class="input-wrapper currency-input">
+                  <label for="baseFee">Base Fee per Card</label>
+                  <input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel-bg); cursor: not-allowed;">
+                  <div class="input-hint">Calculated based on company and service tier</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Results Panel -->
+        <div>
+          <div class="results-panel">
+            <!-- Total Investment -->
+            <div class="result-metric">
+              <div class="result-label">Total Investment</div>
+              <div class="result-value" id="totalCost">$0</div>
+              <div class="result-subtext">All costs combined</div>
+            </div>
+
+            <!-- Per-Card Cost -->
+            <div class="result-metric">
+              <div class="result-label">Cost per Card</div>
+              <div class="result-value" id="costPerCard">$0</div>
+              <div class="result-subtext">Total investment ÷ quantity</div>
+            </div>
+
+            <!-- Profit Analysis -->
+            <div class="result-metric" id="profitMetric">
+              <div class="result-label">Incremental Profit</div>
+              <div class="result-value" id="incrementalProfit">$0</div>
+              <div class="result-subtext">Graded revenue - raw revenue - all costs</div>
+            </div>
+
+            <!-- ROI -->
+            <div class="result-metric">
+              <div class="result-label">Return on Investment</div>
+              <div class="result-value" id="roiValue">0%</div>
+              <div class="result-subtext">Profit ÷ investment</div>
+            </div>
+
+            <!-- Break-Even -->
+            <div class="result-metric">
+              <div class="result-label">Break-Even Grade</div>
+              <div class="result-value" id="breakEvenGrade">—</div>
+              <div class="result-subtext">Minimum grade to profit</div>
+            </div>
+
+            <!-- Summary Box -->
+            <div class="info-panel">
+              <h3>Summary</h3>
+              <p id="summaryText">Enter your card details to see detailed profitability analysis.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scenario Comparison -->
+    <section class="scenarios-section">
+      <div class="container">
+        <h2 style="margin-bottom: var(--space-6);">Scenario Comparison</h2>
+        <p class="text-secondary" style="margin-bottom: var(--space-6);">See how different expected grades affect your profit</p>
+
+        <div class="scenario-grid" id="scenarioGrid">
+          <!-- Populated by JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Cost Breakdown -->
+    <section>
+      <div class="container">
+        <h2 style="margin-bottom: var(--space-6);">Detailed Cost Breakdown</h2>
+
+        <table class="breakdown-table">
+          <thead>
+            <tr>
+              <th>Cost Category</th>
+              <th style="text-align: right;">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="breakdown-label">Grading Fee</td>
+              <td class="breakdown-value" id="breakdownGrading">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Shipping (Outbound)</td>
+              <td class="breakdown-value" id="breakdownShippingOut">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Shipping (Return)</td>
+              <td class="breakdown-value" id="breakdownShippingReturn">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Insurance</td>
+              <td class="breakdown-value" id="breakdownInsurance">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Membership Cost</td>
+              <td class="breakdown-value" id="breakdownMembership">$0</td>
+            </tr>
+            <tr class="breakdown-total">
+              <td class="breakdown-label">Total Grading Costs</td>
+              <td class="breakdown-value" id="breakdownTotalGrading">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Raw Sale Revenue</td>
+              <td class="breakdown-value" id="breakdownRawRevenue">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Graded Sale Revenue</td>
+              <td class="breakdown-value" id="breakdownGradedRevenue">$0</td>
+            </tr>
+            <tr>
+              <td class="breakdown-label">Platform Fees</td>
+              <td class="breakdown-value" id="breakdownPlatformFees">$0</td>
+            </tr>
+            <tr class="breakdown-total">
+              <td class="breakdown-label">Net Graded Revenue</td>
+              <td class="breakdown-value" id="breakdownNetGraded">$0</td>
+            </tr>
+            <tr class="breakdown-total">
+              <td class="breakdown-label"><strong>Total Profit</strong></td>
+              <td class="breakdown-value" id="breakdownTotalProfit">$0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Educational Content -->
+    <section class="education-section">
+      <div class="container">
+        <div class="section-title">
+          <div class="divider divider-center"></div>
+          <h2>Grading Economics Explained</h2>
+          <p>Understand the financial factors that affect grading profitability</p>
+        </div>
+
+        <!-- When to Grade -->
+        <div class="info-panel">
+          <h3>When Is Grading Profitable?</h3>
+          <p>Grading makes financial sense when the increase in card value significantly exceeds all associated costs. As a general rule:</p>
+          <div class="formula-box">
+Profit = (Graded Value - Platform Fees) - (Raw Value) - Total Costs
+
+Profitable when:
+Graded Value > Raw Value + All Costs
+          </div>
+          <p><strong>Example:</strong> A card worth $100 raw might be worth $250 graded. With $50 in total costs, your profit is $100 (250 - 100 - 50 = 100), or a 100% ROI.</p>
+        </div>
+
+        <!-- Cost Factors -->
+        <h3 style="margin-top: var(--space-8); margin-bottom: var(--space-4);">Key Cost Factors</h3>
+
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon">💳</div>
+            <h4>Grading Fee</h4>
+            <p>The base cost from the grading company. Varies by service tier (standard, express, turbo, same-day). Faster services cost significantly more.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📦</div>
+            <h4>Shipping Costs</h4>
+            <p>Both outbound and return shipping add up. Insured, tracked shipping is recommended but costs more than standard shipping.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">🛡️</div>
+            <h4>Insurance</h4>
+            <p>Protects valuable cards during transit. The small additional cost is often worth it for high-value submissions.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">🏪</div>
+            <h4>Platform Fees</h4>
+            <p>eBay, TCGPlayer, and other platforms charge 12-15% commission on graded cards. This significantly reduces net profit.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📊</div>
+            <h4>Bulk Discounts</h4>
+            <p>Many graders offer lower per-card fees for bulk submissions (10+, 25+, 50+ cards). This improves profitability significantly.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📈</div>
+            <h4>Market Timing</h4>
+            <p>Card values fluctuate. Grading a card when demand is high and supply is low maximizes graded value potential.</p>
+          </div>
+        </div>
+
+        <!-- Risk Factors -->
+        <div class="info-panel" style="margin-top: var(--space-8);">
+          <h3>Risk Considerations</h3>
+          <p><strong>Grade Risk:</strong> You may not achieve your expected grade. A card you think is PSA 9 might receive a PSA 8, reducing potential profit.</p>
+          <p><strong>Market Risk:</strong> Card values can decrease. A graded card might not sell for the estimated price.</p>
+          <p><strong>Liquidity Risk:</strong> Graded cards take longer to sell than raw cards, tying up capital.</p>
+          <p><strong>Time Value:</strong> Even if profitable, consider whether your capital could earn better returns elsewhere during the grading turnaround time.</p>
+        </div>
+
+        <!-- Profitability Tips -->
+        <h3 style="margin-top: var(--space-8); margin-bottom: var(--space-4);">Tips to Maximize Profitability</h3>
+
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon">🎯</div>
+            <h4>Be Selective</h4>
+            <p>Only grade cards with significant upside potential. Cards barely above breakeven might not be worth the risk and hassle.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📦</div>
+            <h4>Batch Submissions</h4>
+            <p>Submit 10+ cards together to get bulk discounts from grading companies. This significantly improves per-card economics.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">⚡</div>
+            <h4>Standard Service</h4>
+            <p>Use standard (30-60 day) service unless you have pressing inventory needs. Express services cost 50-100% more.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">🔍</div>
+            <h4>Know Your Cards</h4>
+            <p>Use GradeForge's AI analysis before submitting to get realistic grade predictions. Avoid submitting cards unlikely to improve much.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">💰</div>
+            <h4>Monitor Comps</h4>
+            <p>Research comparable sold listings for the exact card/grade. Don't assume estimated values—base calculations on real recent sales.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">🎓</div>
+            <h4>Learn Grading Standards</h4>
+            <p>Understand what constitutes each grade (PSA 10 vs. 9 vs. 8). This helps you make more accurate predictions and better submissions.</p>
+          </div>
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="alert alert-info" style="margin-top: var(--space-8);">
+          <div class="alert-icon">ℹ️</div>
+          <div class="alert-content">
+            <div class="alert-title">Important Disclaimer</div>
+            <div class="alert-message">
+              This calculator provides estimates based on your inputs. Actual grading fees, card values, and market demand may vary. Past performance does not guarantee future results. Professional card grading carries financial risk. This tool should inform your decision but not be your sole basis for grading submissions. Market values, grading fees, and service tiers change frequently—verify current information with the grading company before submitting.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section>
+      <div class="container">
+        <div class="cta-section">
+          <h2>Ready to Submit Cards?</h2>
+          <p>Use GradeForge's AI analysis to get realistic grade predictions before spending on grading.</p>
+          <a href="/admin" class="btn btn-primary">Analyze My Card</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>Tools</h4>
+          <a href="/calculator">Centering Calculator</a>
+          <a href="/profitability-calc">Profitability Calculator</a>
+          <a href="#standards">Grading Standards</a>
+        </div>
+        <div class="footer-section">
+          <h4>Company</h4>
+          <a href="#">About</a>
+          <a href="#">Blog</a>
+          <a href="#">Contact</a>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <a href="#">Terms</a>
+          <a href="#">Privacy</a>
+          <a href="#">Disclaimer</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 GradeForge. All rights reserved. | Make informed grading decisions.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Grading Profitability Calculator
+     * Analyzes financial ROI of professional card grading
+     */
+
+    // Grading company pricing (per card, standard service)
+    const companyPrices = {
+      psa: {
+        standard: 20,
+        express: 50,
+        turbo: 100,
+        'same-day': 200
+      },
+      cgc: {
+        standard: 18,
+        express: 48,
+        turbo: 90,
+        'same-day': 180
+      },
+      beckett: {
+        standard: 25,
+        express: 60,
+        turbo: 120,
+        'same-day': 250
+      },
+      sgc: {
+        standard: 22,
+        express: 55,
+        turbo: 110,
+        'same-day': 220
+      }
+    };
+
+    // DOM Elements
+    const companySelect = document.getElementById('company');
+    const serviceSelect = document.getElementById('service');
+    const baseFeeInput = document.getElementById('baseFee');
+
+    // Event Listeners
+    companySelect.addEventListener('change', updatePrices);
+    serviceSelect.addEventListener('change', updatePrices);
+
+    // Update pricing based on selections
+    function updatePrices() {
+      const company = companySelect.value;
+      const service = serviceSelect.value;
+      const fee = companyPrices[company][service];
+      baseFeeInput.value = fee.toFixed(2);
+      recalculate();
+    }
+
+    // Main calculation function
+    function recalculate() {
+      // Get all input values
+      const quantity = parseInt(document.getElementById('quantity').value) || 1;
+      const baseFee = parseFloat(baseFeeInput.value) || 0;
+      const rawValue = parseFloat(document.getElementById('rawValue').value) || 0;
+      const gradedValue = parseFloat(document.getElementById('gradedValue').value) || 0;
+      const shippingCost = parseFloat(document.getElementById('shippingCost').value) || 0;
+      const returnShipping = parseFloat(document.getElementById('returnShipping').value) || 0;
+      const insuranceCost = parseFloat(document.getElementById('insuranceCost').value) || 0;
+      const platformFees = parseFloat(document.getElementById('platformFees').value) || 0;
+      const membershipCost = parseFloat(document.getElementById('membershipCost').value) || 0;
+      const expectedGrade = document.getElementById('grade').value;
+
+      // Calculate costs
+      const totalGradingFee = baseFee * quantity;
+      const totalShippingOut = shippingCost * quantity;
+      const totalReturnShip = returnShipping * quantity;
+      const totalInsurance = insuranceCost * quantity;
+      const totalMembership = membershipCost / quantity; // Per card
+      const totalPlatformFees = platformFees * quantity;
+
+      const totalCosts = totalGradingFee + totalShippingOut + totalReturnShip + totalInsurance + (totalMembership * quantity);
+
+      // Calculate revenues
+      const rawRevenue = rawValue * quantity;
+      const gradedRevenue = gradedValue * quantity;
+      const netGradedRevenue = gradedRevenue - totalPlatformFees;
+
+      // Calculate profit
+      const incrementalProfit = netGradedRevenue - rawRevenue - totalCosts;
+      const costPerCard = totalCosts / quantity;
+      const roi = totalCosts > 0 ? (incrementalProfit / totalCosts * 100) : 0;
+
+      // Update results display
+      document.getElementById('totalCost').textContent = formatCurrency(totalCosts);
+      document.getElementById('costPerCard').textContent = formatCurrency(costPerCard);
+      document.getElementById('incrementalProfit').textContent = formatCurrency(incrementalProfit);
+      document.getElementById('roiValue').textContent = roi.toFixed(1) + '%';
+
+      // Update profit metric styling
+      const profitMetric = document.getElementById('profitMetric');
+      if (incrementalProfit > 0) {
+        profitMetric.classList.remove('profit-negative');
+        profitMetric.classList.add('profit-positive');
+      } else {
+        profitMetric.classList.remove('profit-positive');
+        profitMetric.classList.add('profit-negative');
+      }
+
+      // Break-even calculation
+      const breakEvenValue = rawValue + (totalCosts / quantity);
+      document.getElementById('breakEvenGrade').textContent = formatCurrency(breakEvenValue);
+
+      // Summary text
+      let summaryText = '';
+      if (incrementalProfit > 0) {
+        summaryText = `Grading could net $${incrementalProfit.toFixed(2)} profit per card or ${roi.toFixed(1)}% ROI.`;
+      } else if (incrementalProfit === 0) {
+        summaryText = 'Grading would break even.';
+      } else {
+        summaryText = `Grading would result in a loss of $${Math.abs(incrementalProfit).toFixed(2)} per card.`;
+      }
+      document.getElementById('summaryText').textContent = summaryText;
+
+      // Update cost breakdown
+      updateCostBreakdown(
+        totalGradingFee, totalShippingOut, totalReturnShip, totalInsurance,
+        totalMembership * quantity, rawRevenue, gradedRevenue, totalPlatformFees,
+        netGradedRevenue, incrementalProfit
+      );
+
+      // Update scenarios
+      updateScenarios(quantity, baseFee, rawValue, shippingCost, returnShipping, insuranceCost, membershipCost, platformFees);
+    }
+
+    // Update cost breakdown table
+    function updateCostBreakdown(grading, shippingOut, shippingReturn, insurance, membership, rawRev, gradedRev, platformFees, netGraded, profit) {
+      document.getElementById('breakdownGrading').textContent = formatCurrency(grading);
+      document.getElementById('breakdownShippingOut').textContent = formatCurrency(shippingOut);
+      document.getElementById('breakdownShippingReturn').textContent = formatCurrency(shippingReturn);
+      document.getElementById('breakdownInsurance').textContent = formatCurrency(insurance);
+      document.getElementById('breakdownMembership').textContent = formatCurrency(membership);
+      document.getElementById('breakdownTotalGrading').textContent = formatCurrency(grading + shippingOut + shippingReturn + insurance + membership);
+
+      document.getElementById('breakdownRawRevenue').textContent = formatCurrency(rawRev);
+      document.getElementById('breakdownGradedRevenue').textContent = formatCurrency(gradedRev);
+      document.getElementById('breakdownPlatformFees').textContent = formatCurrency(platformFees);
+      document.getElementById('breakdownNetGraded').textContent = formatCurrency(netGraded);
+      document.getElementById('breakdownTotalProfit').textContent = formatCurrency(profit);
+    }
+
+    // Generate scenario cards
+    function updateScenarios(quantity, baseFee, rawValue, shippingOut, shippingReturn, insurance, membership, platformFees) {
+      const grades = [
+        { label: 'PSA 10', multiplier: 2.5 },
+        { label: 'PSA 9', multiplier: 1.5 },
+        { label: 'PSA 8', multiplier: 1.0 },
+        { label: 'PSA 7', multiplier: 0.6 }
+      ];
+
+      const container = document.getElementById('scenarioGrid');
+      container.innerHTML = '';
+
+      grades.forEach(grade => {
+        const gradedValue = rawValue * grade.multiplier;
+        const totalCosts = (baseFee * quantity) + (shippingOut * quantity) + (shippingReturn * quantity) + (insurance * quantity);
+        const netGradedRevenue = (gradedValue * quantity) - (platformFees * quantity);
+        const rawRevenue = rawValue * quantity;
+        const profit = netGradedRevenue - rawRevenue - totalCosts;
+
+        const card = document.createElement('div');
+        card.className = 'scenario-card';
+        card.innerHTML = `
+          <div class="scenario-title">${grade.label}</div>
+          <div class="scenario-price">${formatCurrency(gradedValue)}</div>
+          <div class="scenario-details">
+            Estimated graded value<br>
+            Raw value: ${formatCurrency(rawValue)}
+          </div>
+          <div class="scenario-profit ${profit >= 0 ? 'positive' : 'negative'}">
+            ${profit >= 0 ? '+' : ''}${formatCurrency(profit)}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // Format as currency
+    function formatCurrency(value) {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency',
+        currency: 'USD',
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      }).format(value);
+    }
+
+    // Initialize calculator
+    updatePrices();
+  </script>
+</body>
+</html>
