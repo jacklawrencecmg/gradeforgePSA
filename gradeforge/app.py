@@ -545,6 +545,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/app")
     @app.get("/admin")
+@app.get("/calculator")    def calculator():        return FileResponse(STATIC / "calculator.html")
     def index():
         return FileResponse(STATIC / "index.html")
 

@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GradeForge Card Centering Calculator - Measure card centering ratios and determine grading compatibility">
+  <meta name="theme-color" content="#F7F8FC">
+  <title>Card Centering Calculator - GradeForge</title>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+
+  <style>
+    /* ============================================================
+       CALCULATOR SPECIFIC STYLES
+       ============================================================ */
+
+    .calculator-hero {
+      text-align: center;
+      margin-bottom: var(--space-12);
+      padding-top: var(--space-8);
+    }
+
+    .calculator-hero h1 {
+      margin-bottom: var(--space-4);
+    }
+
+    .calculator-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-8);
+      margin-bottom: var(--space-12);
+    }
+
+    @media (max-width: 1200px) {
+      .calculator-container {
+        grid-template-columns: 1fr;
+        gap: var(--space-6);
+      }
+    }
+
+    /* Image Upload Area */
+    .upload-controls {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .upload-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+    }
+
+    .upload-buttons .btn {
+      flex: 1;
+      min-width: 150px;
+    }
+
+    @media (max-width: 768px) {
+      .upload-buttons {
+        flex-direction: column;
+      }
+
+      .upload-buttons .btn {
+        min-width: auto;
+      }
+    }
+
+    /* Image Canvas Container */
+    .image-container {
+      position: relative;
+      background: var(--color-panel-bg);
+      border: 2px dashed var(--color-border-strong);
+      border-radius: var(--radius-panel);
+      padding: var(--space-6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 500px;
+      overflow: auto;
+    }
+
+    .image-container.drag-over {
+      border-color: var(--color-emerald);
+      background: rgba(11, 138, 108, 0.05);
+    }
+
+    #canvas {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      cursor: crosshair;
+      background: white;
+      box-shadow: 0 4px 12px rgba(15, 18, 32, 0.1);
+      border-radius: var(--radius-card);
+    }
+
+    .image-controls {
+      display: flex;
+      gap: var(--space-3);
+      justify-content: center;
+      margin-top: var(--space-4);
+      flex-wrap: wrap;
+    }
+
+    .image-controls button {
+      padding: var(--space-2) var(--space-4);
+      font-size: var(--size-label);
+    }
+
+    /* Results Panel */
+    .results-panel {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-6);
+    }
+
+    .measurement-display {
+      text-align: center;
+      padding: var(--space-6);
+      background: var(--color-panel-bg);
+      border-radius: var(--radius-card);
+      border: 1px solid var(--color-border-standard);
+    }
+
+    .grade-number {
+      font-family: var(--font-heading);
+      font-size: 64px;
+      font-weight: var(--font-weight-black);
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: var(--space-2) 0;
+    }
+
+    .measurement-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--space-4);
+      padding: var(--space-4);
+      background: white;
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-md);
+    }
+
+    .measurement-item {
+      text-align: center;
+    }
+
+    .measurement-label {
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      font-weight: var(--font-weight-semibold);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+      margin-bottom: var(--space-2);
+    }
+
+    .measurement-value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-emerald);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-pill);
+      font-size: var(--size-caption);
+      font-weight: var(--font-weight-semibold);
+      margin-top: var(--space-2);
+    }
+
+    .status-within {
+      background: rgba(11, 138, 108, 0.1);
+      color: var(--color-emerald);
+      border: 1px solid var(--color-mint);
+    }
+
+    .status-borderline {
+      background: rgba(246, 203, 89, 0.1);
+      color: var(--color-gold);
+      border: 1px solid rgba(246, 203, 89, 0.3);
+    }
+
+    .status-outside {
+      background: rgba(228, 87, 61, 0.1);
+      color: var(--color-error);
+      border: 1px solid rgba(228, 87, 61, 0.3);
+    }
+
+    /* Standards Reference Table */
+    .standards-section {
+      margin-top: var(--space-8);
+      padding-top: var(--space-8);
+      border-top: 1px solid var(--color-border-standard);
+    }
+
+    .standards-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: var(--size-body-sm);
+    }
+
+    .standards-table thead {
+      background: var(--color-panel-bg);
+      border-bottom: 2px solid var(--color-border-strong);
+    }
+
+    .standards-table th {
+      padding: var(--space-3) var(--space-4);
+      text-align: left;
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-primary);
+      text-transform: uppercase;
+      font-size: var(--size-caption);
+      letter-spacing: var(--letter-spacing-mono-light);
+    }
+
+    .standards-table td {
+      padding: var(--space-3) var(--space-4);
+      border-bottom: 1px solid var(--color-border-standard);
+    }
+
+    .standards-table tbody tr:hover {
+      background: var(--color-panel-bg);
+    }
+
+    .grade-cell {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-emerald);
+    }
+
+    .ratio-cell {
+      font-family: var(--font-mono);
+      color: var(--color-text-secondary);
+    }
+
+    /* Segmented Control for Front/Back */
+    .segment-control {
+      display: flex;
+      background: var(--color-panel-bg);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-pill);
+      padding: 2px;
+      width: fit-content;
+      margin-bottom: var(--space-6);
+    }
+
+    .segment-control button {
+      flex: 1;
+      padding: var(--space-3) var(--space-4);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: var(--font-weight-semibold);
+      color: var(--color-text-muted);
+      border-radius: calc(var(--radius-pill) - 2px);
+      transition: all var(--transition-normal);
+      font-size: var(--size-label);
+    }
+
+    .segment-control button.active {
+      background: var(--color-bg-white);
+      color: var(--color-emerald);
+      box-shadow: 0 2px 4px rgba(15, 18, 32, 0.08);
+    }
+
+    /* Educational Content */
+    .education-section {
+      margin-top: var(--space-16);
+      padding-top: var(--space-12);
+      border-top: 2px solid var(--color-border-standard);
+    }
+
+    .info-panel {
+      background: var(--color-mint-light);
+      border: 1px solid var(--color-mint);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+
+    .info-panel h3 {
+      color: var(--color-emerald);
+      margin-bottom: var(--space-3);
+    }
+
+    .info-panel p {
+      color: var(--color-text-secondary);
+      font-size: var(--size-body-sm);
+      line-height: var(--line-height-comfortable);
+    }
+
+    .example-box {
+      background: var(--color-bg-white);
+      border: 2px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+      margin: var(--space-4) 0;
+    }
+
+    .example-title {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-2);
+      font-size: var(--size-label);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+    }
+
+    .measurement-formula {
+      background: var(--color-panel-bg);
+      border-radius: var(--radius-md);
+      padding: var(--space-4);
+      font-family: var(--font-mono);
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+      overflow-x: auto;
+      margin: var(--space-3) 0;
+      line-height: 1.6;
+    }
+
+    /* Tips and Instructions */
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: var(--space-5);
+      margin-top: var(--space-6);
+    }
+
+    .tip-card {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+      transition: all var(--transition-normal);
+    }
+
+    .tip-card:hover {
+      border-color: var(--color-emerald);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .tip-icon {
+      font-size: 32px;
+      margin-bottom: var(--space-2);
+    }
+
+    .tip-card h4 {
+      font-size: var(--size-label);
+      margin-bottom: var(--space-2);
+    }
+
+    .tip-card p {
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+    }
+
+    /* Loading and Empty States */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-12);
+      color: var(--color-text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: var(--space-4);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 768px) {
+      .measurement-row {
+        grid-template-columns: 1fr;
+      }
+
+      .grade-number {
+        font-size: 48px;
+      }
+
+      .image-container {
+        min-height: 300px;
+      }
+
+      .calculator-hero {
+        padding-top: var(--space-4);
+      }
+
+      .standards-table {
+        font-size: 12px;
+      }
+
+      .standards-table th,
+      .standards-table td {
+        padding: var(--space-2) var(--space-3);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+
+        <nav class="nav-items">
+          <span style="font-size: var(--size-caption); color: var(--color-text-muted);">Centering Calculator</span>
+        </nav>
+
+        <div class="nav-buttons" style="gap: var(--space-3);">
+          <a href="/admin" class="btn btn-secondary">Analyze Card</a>
+          <a href="/" class="btn btn-primary">Home</a>
+        </div>
+
+        <button class="hamburger" aria-label="Menu" style="display: none;">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="calculator-hero">
+      <div class="container">
+        <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content; margin-left: auto; margin-right: auto;">
+          FREE TOOL
+        </div>
+
+        <h1>Card Centering Calculator</h1>
+        <p class="text-secondary">Measure card centering ratios and determine which grading standards your card meets. No account required.</p>
+      </div>
+    </section>
+
+    <!-- Calculator Interface -->
+    <section class="calculator-container">
+      <div class="container">
+        <!-- Left: Upload and Canvas -->
+        <div>
+          <div class="segment-control">
+            <button class="active" data-side="front">Front</button>
+            <button data-side="back">Back</button>
+          </div>
+
+          <div class="upload-controls">
+            <!-- Upload Area -->
+            <div class="upload-area" id="uploadArea">
+              <div class="upload-icon">📸</div>
+              <div class="upload-title">Upload Card Photo</div>
+              <div class="upload-hint">Drag and drop or click to select</div>
+              <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            </div>
+
+            <!-- Canvas -->
+            <div class="image-container">
+              <canvas id="canvas" width="600" height="600"></canvas>
+              <div class="empty-state hidden">
+                <div class="empty-state-icon">🖼️</div>
+                <p>Upload an image to begin measuring</p>
+              </div>
+            </div>
+
+            <!-- Image Controls -->
+            <div class="image-controls">
+              <button class="btn btn-secondary" id="resetBtn" style="display: none;">Reset</button>
+              <button class="btn btn-secondary" id="rotateBtn" style="display: none;">↻ Rotate</button>
+              <button class="btn btn-secondary" id="clearBtn" style="display: none;">Clear Guides</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Results Panel -->
+        <div>
+          <div class="results-panel">
+            <!-- Measurements Display -->
+            <div>
+              <h3 style="margin-bottom: var(--space-4);">Centering Measurements</h3>
+
+              <div class="measurement-row">
+                <div class="measurement-item">
+                  <div class="measurement-label">Horizontal</div>
+                  <div class="measurement-value" id="horizontalRatio">—</div>
+                </div>
+                <div class="measurement-item">
+                  <div class="measurement-label">Vertical</div>
+                  <div class="measurement-value" id="verticalRatio">—</div>
+                </div>
+              </div>
+
+              <div class="measurement-row">
+                <div class="measurement-item">
+                  <div class="measurement-label">Left Border</div>
+                  <div class="measurement-value" id="leftBorder">—</div>
+                </div>
+                <div class="measurement-item">
+                  <div class="measurement-label">Right Border</div>
+                  <div class="measurement-value" id="rightBorder">—</div>
+                </div>
+              </div>
+
+              <div class="measurement-row">
+                <div class="measurement-item">
+                  <div class="measurement-label">Top Border</div>
+                  <div class="measurement-value" id="topBorder">—</div>
+                </div>
+                <div class="measurement-item">
+                  <div class="measurement-label">Bottom Border</div>
+                  <div class="measurement-value" id="bottomBorder">—</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Grade Eligibility -->
+            <div class="measurement-display" id="gradeDisplay" style="display: none;">
+              <div style="font-size: var(--size-label); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--letter-spacing-mono-light); margin-bottom: var(--space-2);">Potential Grade</div>
+              <div class="grade-number" id="gradeNumber">10</div>
+              <div style="color: var(--color-text-secondary); font-size: var(--size-body-sm);">Based on centering measurements</div>
+            </div>
+
+            <!-- Standards Comparison -->
+            <div id="standardsDisplay" style="display: none;">
+              <h4 style="margin-bottom: var(--space-4);">Grading Standards Compatibility</h4>
+              <table class="standards-table">
+                <thead>
+                  <tr>
+                    <th>Company</th>
+                    <th>Grade</th>
+                    <th>Requirements</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="standardsBody">
+                  <!-- Populated by JavaScript -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Instructions -->
+            <div class="info-panel">
+              <h3>How to Use</h3>
+              <p><strong>1. Upload:</strong> Select or drag a clear photo of your card (front or back)</p>
+              <p><strong>2. Mark Boundaries:</strong> Click to place outer and inner boundary guides</p>
+              <p><strong>3. Adjust:</strong> Drag guides to match your card's exact edges</p>
+              <p><strong>4. Review:</strong> See your centering ratios and grading compatibility</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Educational Content -->
+    <section class="education-section">
+      <div class="container">
+        <div class="section-title">
+          <div class="divider divider-center"></div>
+          <h2>Understanding Card Centering</h2>
+          <p>Centering is one of the four critical grading factors. Learn how it affects your card's grade.</p>
+        </div>
+
+        <!-- What is Centering -->
+        <div class="info-panel">
+          <h3>What is Centering?</h3>
+          <p>Centering refers to the equal distribution of borders around a card's printed area. Perfect centering (50/50 horizontal and vertical) is rare and highly valued. Even slight variations can significantly impact a card's grade.</p>
+
+          <div class="example-box">
+            <div class="example-title">Example: 55/45 Centering</div>
+            <p>If your card has 55% border on the left and 45% on the right (horizontal), it's considered 55/45 centering. This means the left border is slightly wider than the right.</p>
+            <div class="measurement-formula">
+Left % = 55<br>
+Right % = 45<br>
+Total = 100% ✓
+            </div>
+          </div>
+        </div>
+
+        <!-- How to Measure -->
+        <div class="info-panel">
+          <h3>Measurement Guidelines</h3>
+          <p>To get accurate measurements:</p>
+          <div style="margin-top: var(--space-4);">
+            <div style="margin-bottom: var(--space-3);"><strong>• Outer Boundaries:</strong> Mark the absolute outer edges of the card (including any printing)</div>
+            <div style="margin-bottom: var(--space-3);"><strong>• Inner Boundaries:</strong> Mark where the printed area begins (the actual card design area)</div>
+            <div style="margin-bottom: var(--space-3);"><strong>• Even Lighting:</strong> Use flat, even lighting to see card edges clearly</div>
+            <div><strong>• Multiple Angles:</strong> Check centering from front and back for complete assessment</div>
+          </div>
+        </div>
+
+        <!-- Grading Standards -->
+        <h3 style="margin-top: var(--space-8); margin-bottom: var(--space-4);">Grading Standards Reference</h3>
+
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon">💎</div>
+            <h4>PSA 10 (Gem Mint)</h4>
+            <p><strong>Front:</strong> 55/45 or better<br><strong>Back:</strong> 75/25 or better<br>Perfect or near-perfect centering</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">✨</div>
+            <h4>PSA 9 (Mint)</h4>
+            <p><strong>Front:</strong> 60/40 or better<br><strong>Back:</strong> 90/10 or better<br>Slight centering irregularities allowed</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">⭐</div>
+            <h4>PSA 8 (NM-MT)</h4>
+            <p><strong>Front:</strong> 65/35 or better<br><strong>Back:</strong> 90/10 or better<br>Minor centering issues acceptable</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">👍</div>
+            <h4>PSA 7 (NM)</h4>
+            <p><strong>Front:</strong> 70/30 or better<br><strong>Back:</strong> 90/10 or better<br>Noticeable but not severe centering</p>
+          </div>
+        </div>
+
+        <!-- Photography Tips -->
+        <h3 style="margin-top: var(--space-8); margin-bottom: var(--space-4);">Photography Tips for Accurate Measurements</h3>
+
+        <div class="tips-grid">
+          <div class="tip-card">
+            <div class="tip-icon">💡</div>
+            <h4>Lighting</h4>
+            <p>Use bright, even lighting. Avoid harsh shadows on the card edges that can distort measurements.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📐</div>
+            <h4>Alignment</h4>
+            <p>Keep the card parallel to your camera. Angled photos make border measurements inaccurate.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">🎯</div>
+            <h4>Focus</h4>
+            <p>Ensure the entire card is in sharp focus, especially the edges where borders are measured.</p>
+          </div>
+
+          <div class="tip-card">
+            <div class="tip-icon">📏</div>
+            <h4>Fill Frame</h4>
+            <p>Fill most of the frame with the card to maximize visible detail for accurate edge detection.</p>
+          </div>
+        </div>
+
+        <!-- Important Note -->
+        <div class="alert alert-info" style="margin-top: var(--space-8);">
+          <div class="alert-icon">ℹ️</div>
+          <div class="alert-content">
+            <div class="alert-title">Important Note</div>
+            <div class="alert-message">
+              This calculator measures centering only. Official PSA, CGC, Beckett, and other grading companies evaluate all four factors: centering, corners, edges, and surface condition. A card may not achieve your target grade based on centering alone if other factors are compromised.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section>
+      <div class="container">
+        <div class="cta-section">
+          <h2>Ready for Comprehensive Analysis?</h2>
+          <p>Once you've checked centering, get a full AI analysis of all card condition factors.</p>
+          <a href="/admin" class="btn btn-primary">Analyze My Card</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>Tools</h4>
+          <a href="/calculator.html">Centering Calculator</a>
+          <a href="#profitability">Profitability Calculator</a>
+          <a href="#standards">Grading Standards</a>
+        </div>
+        <div class="footer-section">
+          <h4>Company</h4>
+          <a href="#">About</a>
+          <a href="#">Blog</a>
+          <a href="#">Contact</a>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <a href="#">Terms</a>
+          <a href="#">Privacy</a>
+          <a href="#">Disclaimer</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 GradeForge. All rights reserved. | Measure with precision. Grade with confidence.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Card Centering Calculator
+     * Measures card centering ratios and determines grading compatibility
+     */
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+
+    // State
+    let currentImage = null;
+    let currentSide = 'front';
+    let measurements = { front: null, back: null };
+    let isDrawing = false;
+    let currentGuide = null;
+
+    // Guide points (outer and inner boundaries)
+    let guides = {
+      front: { outer: null, inner: null },
+      back: { outer: null, inner: null }
+    };
+
+    // Grading standards reference data
+    const gradingStandards = [
+      { company: 'PSA', grade: 10, front: '55/45', back: '75/25', gemMint: true },
+      { company: 'PSA', grade: 9, front: '60/40', back: '90/10', gemMint: false },
+      { company: 'PSA', grade: 8, front: '65/35', back: '90/10', gemMint: false },
+      { company: 'PSA', grade: 7, front: '70/30', back: '90/10', gemMint: false },
+      { company: 'CGC', grade: 10, front: '55/45', back: '75/25', gemMint: true },
+      { company: 'CGC', grade: 9, front: '60/40', back: '90/10', gemMint: false },
+      { company: 'Beckett', grade: 10, front: '55/45', back: '75/25', gemMint: true },
+      { company: 'Beckett', grade: 9, front: '60/40', back: '90/10', gemMint: false }
+    ];
+
+    // Event Listeners
+    uploadArea.addEventListener('click', () => fileInput.click());
+    uploadArea.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadArea.classList.add('drag-over');
+    });
+    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+    uploadArea.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadArea.classList.remove('drag-over');
+      if (e.dataTransfer.files.length > 0) {
+        loadImage(e.dataTransfer.files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        loadImage(e.target.files[0]);
+      }
+    });
+
+    document.querySelectorAll('.segment-control button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.segment-control button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentSide = btn.dataset.side;
+        redrawCanvas();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      guides[currentSide] = { outer: null, inner: null };
+      measurements[currentSide] = null;
+      redrawCanvas();
+      updateResults();
+    });
+
+    document.getElementById('rotateBtn')?.addEventListener('click', () => {
+      if (currentImage) {
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = currentImage.height;
+        tempCanvas.height = currentImage.width;
+        const tempCtx = tempCanvas.getContext('2d');
+        tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
+        tempCtx.rotate(Math.PI / 2);
+        tempCtx.drawImage(currentImage, -currentImage.width / 2, -currentImage.height / 2);
+        currentImage.src = tempCanvas.toDataURL();
+        redrawCanvas();
+      }
+    });
+
+    document.getElementById('clearBtn')?.addEventListener('click', () => {
+      guides[currentSide] = { outer: null, inner: null };
+      redrawCanvas();
+    });
+
+    // Load image
+    function loadImage(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          currentImage = img;
+          resizeCanvas();
+          redrawCanvas();
+          document.getElementById('resetBtn').style.display = 'inline-block';
+          document.getElementById('rotateBtn').style.display = 'inline-block';
+          document.getElementById('clearBtn').style.display = 'inline-block';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Resize canvas to fit image
+    function resizeCanvas() {
+      const container = document.querySelector('.image-container');
+      const maxWidth = container.offsetWidth - 20;
+      const maxHeight = 600;
+
+      let width = currentImage.width;
+      let height = currentImage.height;
+
+      if (width > maxWidth) {
+        height *= maxWidth / width;
+        width = maxWidth;
+      }
+      if (height > maxHeight) {
+        width *= maxHeight / height;
+        height = maxHeight;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+    }
+
+    // Redraw canvas
+    function redrawCanvas() {
+      if (!currentImage) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+
+      drawGuides();
+    }
+
+    // Draw measurement guides
+    function drawGuides() {
+      const g = guides[currentSide];
+
+      if (g.outer) {
+        drawRectangle(g.outer, '#FFD700', 2); // Yellow outer
+      }
+      if (g.inner) {
+        drawRectangle(g.inner, '#00AA00', 2); // Green inner
+      }
+    }
+
+    // Draw rectangle guide
+    function drawRectangle(rect, color, width) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+
+      // Draw corner points
+      ctx.fillStyle = color;
+      const size = 6;
+      ctx.fillRect(rect.x - size/2, rect.y - size/2, size, size);
+      ctx.fillRect(rect.x + rect.w - size/2, rect.y - size/2, size, size);
+      ctx.fillRect(rect.x - size/2, rect.y + rect.h - size/2, size, size);
+      ctx.fillRect(rect.x + rect.w - size/2, rect.y + rect.h - size/2, size, size);
+    }
+
+    // Canvas click handler
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const g = guides[currentSide];
+
+      // If no outer boundary, draw outer
+      if (!g.outer) {
+        g.outer = { x: Math.max(0, x - 50), y: Math.max(0, y - 50), w: 100, h: 100 };
+      }
+      // If outer exists but no inner, draw inner
+      else if (!g.inner) {
+        g.inner = { x: g.outer.x + 20, y: g.outer.y + 20, w: 60, h: 60 };
+      }
+      // Otherwise reset
+      else {
+        g.outer = null;
+        g.inner = null;
+      }
+
+      calculateMeasurements();
+      redrawCanvas();
+      updateResults();
+    });
+
+    // Calculate measurements
+    function calculateMeasurements() {
+      const g = guides[currentSide];
+      if (!g.outer || !g.inner) return;
+
+      const leftBorder = g.inner.x - g.outer.x;
+      const rightBorder = g.outer.w - g.inner.w - leftBorder;
+      const topBorder = g.inner.y - g.outer.y;
+      const bottomBorder = g.outer.h - g.inner.h - topBorder;
+
+      const totalHorizontal = leftBorder + rightBorder;
+      const totalVertical = topBorder + bottomBorder;
+
+      const leftPct = Math.round((leftBorder / totalHorizontal) * 100);
+      const rightPct = 100 - leftPct;
+      const topPct = Math.round((topBorder / totalVertical) * 100);
+      const bottomPct = 100 - topPct;
+
+      measurements[currentSide] = {
+        leftPct, rightPct, topPct, bottomPct,
+        horizontal: `${leftPct}/${rightPct}`,
+        vertical: `${topPct}/${bottomPct}`
+      };
+    }
+
+    // Update results display
+    function updateResults() {
+      const m = measurements[currentSide];
+
+      if (!m) {
+        document.getElementById('horizontalRatio').textContent = '—';
+        document.getElementById('verticalRatio').textContent = '—';
+        document.getElementById('leftBorder').textContent = '—';
+        document.getElementById('rightBorder').textContent = '—';
+        document.getElementById('topBorder').textContent = '—';
+        document.getElementById('bottomBorder').textContent = '—';
+        document.getElementById('gradeDisplay').style.display = 'none';
+        document.getElementById('standardsDisplay').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('horizontalRatio').textContent = m.horizontal;
+      document.getElementById('verticalRatio').textContent = m.vertical;
+      document.getElementById('leftBorder').textContent = `${m.leftPct}%`;
+      document.getElementById('rightBorder').textContent = `${m.rightPct}%`;
+      document.getElementById('topBorder').textContent = `${m.topPct}%`;
+      document.getElementById('bottomBorder').textContent = `${m.bottomPct}%`;
+
+      // Determine grade
+      let grade = 10;
+      if (m.leftPct < 55 || m.rightPct < 55) grade = 9;
+      if (m.leftPct < 60 || m.rightPct < 60) grade = 8;
+      if (m.leftPct < 70 || m.rightPct < 70) grade = 7;
+
+      document.getElementById('gradeNumber').textContent = grade;
+      document.getElementById('gradeDisplay').style.display = 'block';
+
+      // Show standards
+      displayStandards(m);
+    }
+
+    // Display grading standards compatibility
+    function displayStandards(m) {
+      const tbody = document.getElementById('standardsBody');
+      tbody.innerHTML = '';
+
+      gradingStandards.forEach(std => {
+        const tr = document.createElement('tr');
+        const [frontMin] = std.front.split('/').map(Number);
+        const [backMin] = std.back.split('/').map(Number);
+
+        // Check if measurements meet standard
+        let meetsStandard = true;
+        if (currentSide === 'front') {
+          meetsStandard = m.leftPct >= frontMin && m.rightPct >= frontMin;
+        } else {
+          meetsStandard = m.leftPct >= backMin && m.rightPct >= backMin;
+        }
+
+        const statusClass = meetsStandard ? 'status-within' : 'status-outside';
+        const statusText = meetsStandard ? '✓' : '✗';
+
+        tr.innerHTML = `
+          <td class="grade-cell">${std.company}</td>
+          <td>${std.grade}</td>
+          <td class="ratio-cell">${currentSide === 'front' ? std.front : std.back}</td>
+          <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('standardsDisplay').style.display = 'block';
+    }
+
+    // Initialize
+    if (currentImage) {
+      resizeCanvas();
+      redrawCanvas();
+    }
+  </script>
+</body>
+</html>
