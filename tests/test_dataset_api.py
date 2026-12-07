@@ -65,7 +65,7 @@ def test_end_to_end_collection_flow_through_the_api(client):
     assert csvtext.splitlines()[0].startswith("card_uid,partition,psa_grade") and len(csvtext.splitlines()) == 2
     assert client.get("/api/dataset/rules-report?group_by=card_type").json()["n"] == 1
     assert client.get("/api/dataset/rules-report?group_by=bogus").status_code == 422
-    assert client.get("/").status_code == 200 and "dataset.js" in client.get("/").text
+    assert client.get("/app").status_code == 200 and "dataset.js" in client.get("/app").text
     assert client.get("/static/dataset.js").status_code == 200
 
 
