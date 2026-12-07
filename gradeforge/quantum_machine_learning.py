@@ -54,11 +54,16 @@ class QuantumMachineLearning:
         if not findings:
             return {"qnn_grade": 0.5, "quantum_activation": 0.0}
 
-        # Feature extraction (quantum layer)
+        # Feature extraction (quantum layer) - aggregate from all findings
+        strengths = [f.get("measurements", {}).get("strength", 0.5) for f in findings]
+        severities = [{"major": 3, "moderate": 2, "minor": 1}.get(f.get("severity", "minor"), 0) / 3 for f in findings]
+        confidences = [f.get("ai_confidence", 0.5) for f in findings]
+        
+        # Aggregate features
         features = np.array([
-            f.get("measurements", {}).get("strength", 0.5),
-            {"major": 3, "moderate": 2, "minor": 1}.get(f.get("severity", "minor"), 0) / 3,
-            f.get("ai_confidence", 0.5)
+            np.mean(strengths),
+            np.mean(severities),
+            np.mean(confidences)
         ])
 
         # Normalize features to [0, 1]
