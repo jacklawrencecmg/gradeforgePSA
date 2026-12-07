@@ -1,110 +1,102 @@
 /**
  * GradeForge Design System
+ * Extracted from MintGrade.app reference (2026-12-07)
  * Global design tokens, typography, and component foundations
- * Holographic aesthetic matching MintGrade.app reference
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@700;800&display=swap');
 
 :root {
   /* ============================================================
-     PRIMARY COLORS - Light holographic background
+     TYPOGRAPHY - Exact MintGrade font stack
      ============================================================ */
-  --color-bg-primary: #F7F8FC;
-  --color-bg-white: #FFFFFF;
-  --color-text-primary: #0F1220;
-  --color-text-secondary: #3E435E;
-  --color-text-muted: #72788E;
-  --color-border-standard: #E3E6EE;
-  --color-border-strong: #DADDEA;
-  --color-panel-bg: #EEF1F7;
+  --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Figtree', 'Figtree Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-numeric: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
+
+  /* ============================================================
+     PRIMARY COLORS - MintGrade palette
+     ============================================================ */
+  --color-bg: #F7F8FC;
+  --color-surface: #FFFFFF;
+  --color-heading: #0F1220;
+  --color-text: #3E435E;
+  --color-article-text: #23273D;
+  --color-muted: #676E8C;
+
+  /* ============================================================
+     ACCENT COLORS - Holographic spectrum
+     ============================================================ */
+  --color-primary: #0B8A6C;
+  --color-primary-muted: #3D886D;
+  --color-mint-light: #DDF6EF;
+  --color-mint-new: #18C29C;
+  --color-panel: #EEF1F7;
+  --color-sky: #3E8DF5;
+  --color-grape: #A26BFF;
+  --color-pink: #F062B0;
+  --color-sun: #FFC93C;
+  --color-sun-soft: #FFF4D6;
+  --color-coral: #E4573D;
+  --color-coral-soft: #FFEAE5;
+
+  /* ============================================================
+     BORDERS & LINES
+     ============================================================ */
+  --color-border: #E3E6EE;
+  --color-border-control: #D4D8E4;
+  --color-line: #E3E6EE;
+  --color-line-2: #D3D8E5;
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
   --color-footer-bg: #0F1220;
+  --color-footer-text: #BABFD2;
+  --color-footer-link: #DADDEA;
 
   /* ============================================================
-     BRAND ACCENT COLORS - Holographic spectrum
+     GRADIENTS - Holographic accent
      ============================================================ */
-  --color-emerald: #0B8A6C;
-  --color-teal: #0FA182;
-  --color-mint: #5ABF9E;
-  --color-mint-light: #DDF5EE;
-  --color-cyan: #299AD0;
-  --color-blue-electric: #538BED;
-  --color-indigo: #6B7EF7;
-  --color-violet: #966FFE;
-  --color-pink-holo: #DF6BAD;
-  --color-gold: #F6CB59;
-  --color-error: #E4573D;
-  --color-error-dark: #B4321E;
-  --color-warning: #B4321E;
-  --color-success: #0B8A6C;
-  --color-info: #299AD0;
+  --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
+  --gradient-holo-soft: linear-gradient(100deg,
+    rgba(24, 194, 156, 0.14),
+    rgba(62, 141, 245, 0.14) 40%,
+    rgba(162, 107, 255, 0.14) 70%,
+    rgba(240, 98, 176, 0.14));
+  --gradient-card-holo: linear-gradient(135deg,
+    rgb(230, 224, 255) 0%,
+    rgb(207, 227, 255) 30%,
+    rgb(216, 246, 236) 60%,
+    rgb(252, 225, 240) 100%);
+  --gradient-card-art: linear-gradient(160deg, rgb(124, 212, 242), rgb(185, 156, 247) 55%, rgb(247, 168, 201));
 
   /* ============================================================
-     GRADIENTS - Signature brand colors
+     TYPOGRAPHY SCALES - Fixed sizes (MintGrade-exact)
      ============================================================ */
-  --gradient-brand: linear-gradient(110deg, #0B8A6C 0%, #299AD0 25%, #538BED 45%, #966FFE 70%, #DF6BAD 100%);
-  --gradient-holographic-subtle:
-    radial-gradient(circle at 15% 50%, rgba(90, 191, 158, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 85% 20%, rgba(41, 154, 208, 0.08) 0%, transparent 50%),
-    radial-gradient(circle at 50% 100%, rgba(223, 107, 173, 0.06) 0%, transparent 50%);
-  --gradient-mint-to-blue: linear-gradient(135deg, #5ABF9E 0%, #299AD0 100%);
-  --gradient-blue-to-violet: linear-gradient(135deg, #538BED 0%, #966FFE 100%);
-  --gradient-violet-to-pink: linear-gradient(135deg, #966FFE 0%, #DF6BAD 100%);
-
-  /* ============================================================
-     TYPOGRAPHY - Premium, modern, geometric
-     ============================================================ */
-  --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-  --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
-
-  --font-weight-regular: 400;
-  --font-weight-medium: 500;
-  --font-weight-semibold: 600;
-  --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
-  --font-weight-black: 900;
-
-  /* ============================================================
-     TYPOGRAPHY SCALES - Responsive sizing with clamp()
-     ============================================================ */
-  /* Hero/Page Titles */
-  --size-hero: clamp(36px, 8vw, 76px);
-  --size-h1: clamp(48px, 6vw, 56px);
-  --size-h2: clamp(38px, 5vw, 48px);
-  --size-h3: clamp(28px, 4vw, 38px);
-  --size-h4: clamp(24px, 3vw, 28px);
-  --size-h5: clamp(20px, 2.5vw, 24px);
-  --size-h6: clamp(18px, 2vw, 22px);
-
-  /* Body text */
-  --size-body-lg: clamp(18px, 2vw, 20px);
-  --size-body: clamp(16px, 1.5vw, 18px);
-  --size-body-sm: clamp(14px, 1.2vw, 16px);
-
-  /* Buttons, labels */
-  --size-button: clamp(16px, 1.5vw, 18px);
-  --size-label: clamp(14px, 1.2vw, 16px);
-  --size-caption: clamp(12px, 1vw, 14px);
-
-  /* Monospace/technical */
-  --size-code: clamp(12px, 1vw, 14px);
+  --size-h1: 65.6px;
+  --size-h2: 40px;
+  --size-h3: 22.4px;
+  --size-body: 17px;
+  --size-label: 16px;
+  --size-caption: 14px;
+  --size-code: 14px;
 
   /* ============================================================
      LINE HEIGHT & LETTER SPACING
      ============================================================ */
-  --line-height-tight: 1.1;
-  --line-height-normal: 1.5;
-  --line-height-relaxed: 1.75;
-  --line-height-comfortable: 1.8;
+  --lh-heading: 1.02;
+  --lh-body: 1.65;
+  --lh-comfortable: 1.8;
 
-  --letter-spacing-tight: -0.035em;
-  --letter-spacing-normal: -0.01em;
-  --letter-spacing-mono: 0.12em;
-  --letter-spacing-mono-light: 0.08em;
+  --ls-h1: -2.296px;
+  --ls-h2: -1.2px;
+  --ls-h3: -0.448px;
+  --ls-mono: 0.12em;
 
   /* ============================================================
-     SPACING SYSTEM - Base 4px increment
+     SPACING - Base 4px system
      ============================================================ */
   --space-0: 0;
   --space-1: 4px;
@@ -123,99 +115,54 @@
   --space-20: 80px;
   --space-24: 96px;
 
-  /* Semantic spacing */
-  --space-xs: var(--space-2);
-  --space-sm: var(--space-4);
-  --space-md: var(--space-6);
-  --space-lg: var(--space-8);
-  --space-xl: var(--space-12);
-  --space-2xl: var(--space-16);
-  --space-3xl: var(--space-20);
-
   /* ============================================================
-     BORDER RADIUS - Smooth, premium corners
+     BORDER RADIUS
      ============================================================ */
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 20px;
-  --radius-xl: 24px;
-  --radius-2xl: 28px;
-  --radius-full: 9999px;
-
-  /* Component radius */
-  --radius-button: 14px;
-  --radius-card: 20px;
-  --radius-panel: 24px;
+  --radius-sm: 14px;
+  --radius: 20px;
+  --radius-lg: 24px;
   --radius-pill: 9999px;
 
-  /* ============================================================
-     SHADOWS - Realistic, subtle layering
-     ============================================================ */
-  --shadow-none: 0 0 0 transparent;
-  --shadow-sm: 0 1px 2px rgba(15, 18, 32, 0.03), 0 2px 4px rgba(15, 18, 32, 0.02);
-  --shadow-base: 0 4px 12px rgba(15, 18, 32, 0.04), 0 16px 32px rgba(15, 18, 32, 0.06);
-  --shadow-md: 0 8px 16px rgba(15, 18, 32, 0.05), 0 20px 40px rgba(15, 18, 32, 0.08);
-  --shadow-lg: 0 12px 24px rgba(15, 18, 32, 0.08), 0 24px 48px rgba(15, 18, 32, 0.1);
-  --shadow-xl: 0 16px 32px rgba(15, 18, 32, 0.1), 0 32px 64px rgba(15, 18, 32, 0.12);
+  /* Component-specific */
+  --radius-button: 12px;
+  --radius-card: 20px;
+  --radius-input: 12px;
 
   /* ============================================================
-     TRANSITIONS & ANIMATIONS
+     SHADOWS - Soft, subtle layering
+     ============================================================ */
+  --shadow: 0 1px 2px rgba(14, 19, 33, 0.05), 0 14px 36px -14px rgba(14, 19, 33, 0.22);
+  --shadow-sm: 0 1px 2px rgba(14, 19, 33, 0.06), 0 2px 8px -2px rgba(14, 19, 33, 0.08);
+  --shadow-lg: 0 2px 4px rgba(14, 19, 33, 0.05), 0 30px 60px -24px rgba(20, 30, 70, 0.35);
+  --shadow-inset: rgba(14, 19, 33, 0.08) 0px 0px 0px 1px inset;
+
+  /* ============================================================
+     CONTAINERS & LAYOUT
+     ============================================================ */
+  --max-width: 1180px;
+  --container-padding: 40px;
+
+  /* ============================================================
+     Z-INDEX
+     ============================================================ */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 20;
+  --z-modal-backdrop: 300;
+  --z-modal: 301;
+  --z-tooltip: 400;
+
+  /* ============================================================
+     TRANSITIONS
      ============================================================ */
   --transition-fast: 150ms ease-out;
   --transition-normal: 200ms ease-out;
   --transition-slow: 300ms ease-out;
-  --transition-smooth: 400ms cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  --ease-linear: linear;
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --ease-out: cubic-bezier(0, 0, 0.2, 1);
-  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
-  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
-
-  /* ============================================================
-     CONTENT WIDTH & BREAKPOINTS
-     ============================================================ */
-  --max-width-container: 1200px;
-  --max-width-narrow: 800px;
-  --max-width-wide: 1400px;
-
-  --breakpoint-xs: 320px;
-  --breakpoint-sm: 375px;
-  --breakpoint-md: 768px;
-  --breakpoint-lg: 1024px;
-  --breakpoint-xl: 1440px;
-  --breakpoint-2xl: 1920px;
-
-  /* ============================================================
-     OPACITY
-     ============================================================ */
-  --opacity-disabled: 0.5;
-  --opacity-hover: 0.8;
-  --opacity-focus: 0.9;
-  --opacity-subtle: 0.08;
-  --opacity-light: 0.12;
-  --opacity-medium: 0.16;
-
-  /* ============================================================
-     Z-INDEX STACK
-     ============================================================ */
-  --z-negative: -1;
-  --z-base: 0;
-  --z-dropdown: 100;
-  --z-sticky: 101;
-  --z-fixed: 200;
-  --z-modal-backdrop: 300;
-  --z-modal: 301;
-  --z-tooltip: 400;
-  --z-notification: 500;
 
   /* ============================================================
      FOCUS & ACCESSIBILITY
      ============================================================ */
   --focus-ring: 0 0 0 3px rgba(11, 138, 108, 0.2);
-  --focus-ring-emerald: 0 0 0 3px rgba(11, 138, 108, 0.2);
-  --focus-ring-blue: 0 0 0 3px rgba(83, 139, 237, 0.2);
-  --focus-ring-pink: 0 0 0 3px rgba(223, 107, 173, 0.2);
 }
 
 /* ============================================================
@@ -236,101 +183,84 @@ html {
 body {
   font-family: var(--font-body);
   font-size: var(--size-body);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-comfortable);
-  color: var(--color-text-primary);
-  background: var(--color-bg-primary);
-  background-image: var(--gradient-holographic-subtle);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+  background: var(--color-bg);
   overflow-x: hidden;
-  position: relative;
 }
 
 /* ============================================================
-   TYPOGRAPHY COMPONENTS
+   TYPOGRAPHY
    ============================================================ */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-heading);
-  font-weight: var(--font-weight-black);
-  letter-spacing: var(--letter-spacing-tight);
-  line-height: var(--line-height-tight);
-  color: var(--color-text-primary);
-  margin-top: 0;
-  margin-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--color-heading);
+  line-height: var(--lh-heading);
+  margin: 0 0 var(--space-4) 0;
 }
 
 h1 {
   font-size: var(--size-h1);
+  letter-spacing: var(--ls-h1);
 }
 
 h2 {
   font-size: var(--size-h2);
+  letter-spacing: var(--ls-h2);
+  font-weight: 800;
 }
 
 h3 {
   font-size: var(--size-h3);
+  letter-spacing: var(--ls-h3);
+  font-weight: 700;
 }
 
-h4 {
-  font-size: var(--size-h4);
-}
-
-h5 {
-  font-size: var(--size-h5);
-}
-
-h6 {
-  font-size: var(--size-h6);
+h4, h5, h6 {
+  font-size: var(--size-label);
+  font-weight: 700;
 }
 
 p {
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-4);
-  line-height: var(--line-height-comfortable);
+  color: var(--color-text);
+  line-height: var(--lh-body);
+  margin: 0 0 var(--space-4) 0;
 }
 
 a {
-  color: var(--color-emerald);
-  font-weight: var(--font-weight-semibold);
+  color: var(--color-primary);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--color-teal);
-}
-
-a:focus-visible {
-  outline: 2px solid var(--color-emerald);
-  outline-offset: 2px;
-  border-radius: 2px;
+  color: var(--color-primary-muted);
 }
 
 /* ============================================================
-   BUTTONS - Primary, secondary, tertiary
+   BUTTONS
    ============================================================ */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-6);
-  min-height: 52px;
+  padding: var(--space-3) var(--space-5);
+  height: 45px;
   border-radius: var(--radius-button);
   border: none;
-  font-family: var(--font-heading);
-  font-size: var(--size-button);
-  font-weight: var(--font-weight-bold);
+  font-family: var(--font-display);
+  font-size: var(--size-label);
+  font-weight: 700;
   cursor: pointer;
   transition: all var(--transition-normal);
-  position: relative;
-  overflow: hidden;
   text-decoration: none;
   user-select: none;
-  -webkit-user-select: none;
 }
 
 .btn:disabled {
-  opacity: var(--opacity-disabled);
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -339,100 +269,72 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-/* Primary button - Dark navy solid */
+/* Primary button - Dark navy */
 .btn-primary {
-  background: var(--color-text-primary);
-  color: var(--color-bg-white);
-  box-shadow: 0 4px 12px rgba(15, 18, 32, 0.15);
+  background: var(--color-heading);
+  color: #FFFFFF;
+  border: 1px solid var(--color-heading);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(15, 18, 32, 0.2);
+  box-shadow: var(--shadow);
 }
 
 .btn-primary:active:not(:disabled) {
   transform: translateY(0);
 }
 
-/* Secondary button - White with holographic border */
+/* Secondary button - White with border */
 .btn-secondary {
-  background: var(--color-bg-white);
-  color: var(--color-text-primary);
-  border: 2px solid;
-  border-image: var(--gradient-brand) 1;
-  padding: calc(var(--space-4) - 2px) calc(var(--space-6) - 2px);
+  background: var(--color-surface);
+  color: var(--color-heading);
+  border: 1px solid var(--color-line-2);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: rgba(11, 138, 108, 0.05);
+  border-color: var(--color-primary);
   transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(11, 138, 108, 0.15);
+  box-shadow: var(--shadow);
 }
 
-.btn-secondary:active:not(:disabled) {
-  transform: translateY(0);
+/* Gradient border variant */
+.btn-gradient {
+  background: var(--color-surface);
+  color: var(--color-heading);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  position: relative;
 }
 
-/* Tertiary button - Text only */
-.btn-tertiary {
-  background: transparent;
-  color: var(--color-emerald);
-  padding: var(--space-2) var(--space-4);
-  font-weight: var(--font-weight-semibold);
-  min-height: auto;
-}
-
-.btn-tertiary:hover:not(:disabled) {
-  color: var(--color-teal);
-  background: rgba(11, 138, 108, 0.05);
+.btn-gradient::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: var(--radius-button);
+  background: var(--gradient-holo);
+  z-index: -1;
+  pointer-events: none;
 }
 
 /* ============================================================
-   CARDS & CONTAINERS
+   CARDS
    ============================================================ */
 .card {
-  background: var(--color-bg-white);
-  border: 1px solid var(--color-border-standard);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
   padding: var(--space-6);
-  box-shadow: var(--shadow-base);
+  box-shadow: var(--shadow-sm);
   transition: all var(--transition-normal);
-  position: relative;
-  overflow: hidden;
-}
-
-.card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--gradient-brand);
-  opacity: 0;
-  transition: opacity var(--transition-normal);
 }
 
 .card:hover {
-  border-color: var(--color-emerald);
-  box-shadow: var(--shadow-md);
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow);
   transform: translateY(-4px);
-}
-
-.card:hover::before {
-  opacity: 1;
-}
-
-/* Premium card variant with stronger accent */
-.card-premium {
-  border: 2px solid var(--color-border-standard);
-  box-shadow: 0 8px 24px rgba(11, 138, 108, 0.08);
-}
-
-.card-premium:hover {
-  border-color: var(--color-emerald);
-  box-shadow: 0 12px 32px rgba(11, 138, 108, 0.15);
 }
 
 /* ============================================================
@@ -445,55 +347,38 @@ a:focus-visible {
   padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   font-size: var(--size-caption);
-  font-weight: var(--font-weight-semibold);
-  font-family: var(--font-heading);
-  letter-spacing: var(--letter-spacing-mono-light);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  letter-spacing: var(--ls-mono);
   text-transform: uppercase;
   white-space: nowrap;
 }
 
 .badge-default {
-  background: var(--color-panel-bg);
-  color: var(--color-text-secondary);
-  border: 1px solid var(--color-border-standard);
+  background: var(--color-panel);
+  color: var(--color-heading);
+  border: 1px solid var(--color-border);
 }
 
-.badge-emerald {
+.badge-mint {
   background: var(--color-mint-light);
-  color: var(--color-emerald);
-  border: 1px solid var(--color-mint);
-}
-
-.badge-blue {
-  background: rgba(83, 139, 237, 0.1);
-  color: var(--color-blue-electric);
-  border: 1px solid rgba(83, 139, 237, 0.3);
+  color: var(--color-primary);
+  border: 1px solid rgba(11, 138, 108, 0.3);
 }
 
 .badge-success {
   background: var(--color-mint-light);
-  color: var(--color-success);
+  color: var(--color-primary);
 }
 
 .badge-error {
-  background: rgba(228, 87, 61, 0.1);
-  color: var(--color-error);
+  background: var(--color-coral-soft);
+  color: var(--color-coral);
 }
 
-/* ============================================================
-   SECTION DIVIDER - Holographic accent lines
-   ============================================================ */
-.divider {
-  height: 4px;
-  width: 48px;
-  background: var(--gradient-brand);
-  border-radius: 2px;
-  margin: var(--space-4) 0;
-}
-
-.divider-center {
-  margin-left: auto;
-  margin-right: auto;
+.badge-warning {
+  background: var(--color-sun-soft);
+  color: var(--color-sun);
 }
 
 /* ============================================================
@@ -502,30 +387,38 @@ a:focus-visible {
 input, textarea, select {
   font-family: var(--font-body);
   font-size: var(--size-body);
-  color: var(--color-text-primary);
-  background: var(--color-bg-white);
-  border: 1px solid var(--color-border-standard);
-  border-radius: var(--radius-md);
+  color: var(--color-heading);
+  background: var(--color-bg);
+  border: 1px solid var(--color-line-2);
+  border-radius: var(--radius-input);
   padding: var(--space-3) var(--space-4);
+  height: 56px;
   transition: all var(--transition-normal);
+}
+
+textarea {
+  height: auto;
+  min-height: 120px;
+  padding: var(--space-4);
 }
 
 input:focus, textarea:focus, select:focus {
   outline: none;
-  border-color: var(--color-emerald);
-  box-shadow: var(--focus-ring-emerald);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 input::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
 label {
   display: block;
-  font-weight: var(--font-weight-semibold);
+  font-weight: 600;
   margin-bottom: var(--space-2);
-  color: var(--color-text-primary);
+  color: var(--color-heading);
   font-size: var(--size-label);
+  font-family: var(--font-display);
 }
 
 /* ============================================================
@@ -533,17 +426,17 @@ label {
    ============================================================ */
 .container {
   width: 100%;
-  max-width: var(--max-width-container);
+  max-width: var(--max-width);
   margin-left: auto;
   margin-right: auto;
-  padding-left: var(--space-5);
-  padding-right: var(--space-5);
+  padding-left: var(--container-padding);
+  padding-right: var(--container-padding);
 }
 
 @media (max-width: 768px) {
   .container {
-    padding-left: var(--space-4);
-    padding-right: var(--space-4);
+    padding-left: var(--space-5);
+    padding-right: var(--space-5);
   }
 }
 
@@ -551,12 +444,75 @@ label {
    SECTION
    ============================================================ */
 section {
-  padding: var(--space-16) 0;
+  padding: var(--space-20) 0;
   position: relative;
 }
 
 section:first-of-type {
-  padding-top: 0;
+  padding-top: var(--space-16);
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+header {
+  position: sticky;
+  top: 0;
+  height: 66px;
+  background: rgba(247, 248, 252, 0.86);
+  border-bottom: 1px solid var(--color-border);
+  z-index: var(--z-sticky);
+  padding: 12px var(--container-padding);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 768px) {
+  header {
+    padding: 12px var(--space-5);
+  }
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+footer {
+  background: var(--color-footer-bg);
+  color: var(--color-footer-text);
+  padding: var(--space-20) var(--container-padding) var(--space-16);
+  border-top: 1px solid;
+  border-image: var(--gradient-holo) 1;
+}
+
+footer a {
+  color: var(--color-footer-link);
+}
+
+footer a:hover {
+  color: var(--color-surface);
+}
+
+@media (max-width: 768px) {
+  footer {
+    padding: var(--space-12) var(--space-5);
+  }
+}
+
+/* ============================================================
+   DIVIDERS
+   ============================================================ */
+.divider {
+  height: 2px;
+  width: 48px;
+  background: var(--gradient-holo);
+  border-radius: 1px;
+  margin: var(--space-4) 0;
+}
+
+.divider-center {
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* ============================================================
@@ -567,19 +523,15 @@ section:first-of-type {
 }
 
 .text-muted {
-  color: var(--color-text-muted);
+  color: var(--color-muted);
 }
 
-.text-secondary {
-  color: var(--color-text-secondary);
-}
-
-.text-emerald {
-  color: var(--color-emerald);
+.text-heading {
+  color: var(--color-heading);
 }
 
 .text-brand {
-  background: var(--gradient-brand);
+  background: var(--gradient-holo);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -597,26 +549,12 @@ section:first-of-type {
   border-width: 0;
 }
 
-.visually-hidden {
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
-}
-
 /* ============================================================
    ANIMATIONS
    ============================================================ */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes slideInUp {
@@ -641,47 +579,11 @@ section:first-of-type {
   }
 }
 
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-16px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
-  }
-  100% {
-    background-position: 1000px 0;
-  }
-}
-
-/* Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -689,25 +591,21 @@ section:first-of-type {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 
 /* ============================================================
-   RESPONSIVE HELPERS
+   RESPONSIVE
    ============================================================ */
 @media (max-width: 768px) {
   :root {
-    --space-16: 48px;
-    --space-20: 64px;
+    --size-h1: 48px;
+    --size-h2: 32px;
+    --size-h3: 20px;
   }
 
   h1 {
-    font-size: var(--size-h2);
-  }
-
-  h2 {
-    font-size: var(--size-h3);
+    letter-spacing: -1.6px;
   }
 
   section {
@@ -720,7 +618,7 @@ section:first-of-type {
    ============================================================ */
 @media print {
   body {
-    background: var(--color-bg-white);
+    background: var(--color-surface);
   }
 
   .no-print {
