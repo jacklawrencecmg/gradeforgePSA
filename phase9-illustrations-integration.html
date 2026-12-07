@@ -1,0 +1,229 @@
+<!--
+  Phase 9: Original Illustrations Integration
+  Add these sections to index.html homepage
+-->
+
+<!-- ========================================
+     SECTION 1: 3D Product Rendering
+     ======================================== -->
+<section id="product-showcase" style="padding: var(--space-20) 0; background: linear-gradient(135deg, var(--color-bg) 0%, rgba(13, 138, 108, 0.05) 100%);">
+  <div class="container">
+    <div class="section-title">
+      <div class="badge-default">Visual Guide</div>
+      <h2>How GradeForge Analyzes Cards</h2>
+      <p>Our AI-powered system uses advanced computer vision to evaluate card condition across multiple dimensions</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-12); align-items: center; margin-bottom: var(--space-16);">
+      <!-- SVG Illustration -->
+      <div style="background: var(--color-surface); border-radius: var(--radius-card); padding: var(--space-6); border: 1px solid var(--color-border); display: flex; align-items: center; justify-content: center; min-height: 400px;">
+        <svg viewBox="0 0 400 400" xmlns="http://www.w3.org/2000/svg" style="width: 100%; height: 100%; max-width: 300px;">
+          <!-- 3D Card Rendering -->
+          <defs>
+            <linearGradient id="holo" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#10A37F;stop-opacity:1" />
+              <stop offset="34%" style="stop-color:#3E8DF5;stop-opacity:1" />
+              <stop offset="66%" style="stop-color:#A26BFF;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#F062B0;stop-opacity:1" />
+            </linearGradient>
+            <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#F7F8FC;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+
+          <!-- Slab back face -->
+          <rect x="80" y="50" width="240" height="280" fill="#E8E8E8" stroke="#999" stroke-width="2"/>
+
+          <!-- Slab 3D top -->
+          <polygon points="80,50 120,20 360,20 320,50" fill="#F5F5F5" stroke="#999" stroke-width="2"/>
+
+          <!-- Slab 3D right -->
+          <polygon points="320,50 360,20 360,300 320,330" fill="#D0D0D0" stroke="#999" stroke-width="2"/>
+
+          <!-- Card front -->
+          <rect x="90" y="70" width="220" height="260" fill="url(#cardGrad)" stroke="url(#holo)" stroke-width="4" rx="10"/>
+
+          <!-- Holographic lighting -->
+          <ellipse cx="200" cy="110" rx="90" ry="70" fill="#18C29C" opacity="0.3"/>
+
+          <!-- Grade number -->
+          <text x="200" y="230" font-size="84" font-weight="800" text-anchor="middle" fill="url(#holo)" font-family="Unbounded">10</text>
+          <text x="200" y="270" font-size="16" text-anchor="middle" fill="#3E435E" font-family="Figtree">PSA GEM MINT</text>
+
+          <!-- Light reflection -->
+          <ellipse cx="230" cy="90" rx="35" ry="50" fill="#FFFFFF" opacity="0.5"/>
+        </svg>
+      </div>
+
+      <!-- Description -->
+      <div>
+        <h3 style="color: var(--color-heading); margin-bottom: var(--space-4); font-weight: 800;">Advanced 3D Card Analysis</h3>
+        <p style="color: var(--color-text); line-height: var(--lh-comfortable); margin-bottom: var(--space-6);">
+          Our system creates a detailed 3D model of your card, analyzing it from multiple angles with holographic lighting to detect even subtle imperfections.
+        </p>
+        <ul style="list-style: none; margin: 0; padding: 0;">
+          <li style="margin-bottom: var(--space-3); display: flex; gap: var(--space-3);">
+            <span style="color: var(--color-primary); font-weight: bold;">✓</span>
+            <span style="color: var(--color-text);">360-degree card imaging</span>
+          </li>
+          <li style="margin-bottom: var(--space-3); display: flex; gap: var(--space-3);">
+            <span style="color: var(--color-primary); font-weight: bold;">✓</span>
+            <span style="color: var(--color-text);">Holographic surface detection</span>
+          </li>
+          <li style="margin-bottom: var(--space-3); display: flex; gap: var(--space-3);">
+            <span style="color: var(--color-primary); font-weight: bold;">✓</span>
+            <span style="color: var(--color-text);">AI-powered condition assessment</span>
+          </li>
+          <li style="display: flex; gap: var(--space-3);">
+            <span style="color: var(--color-primary); font-weight: bold;">✓</span>
+            <span style="color: var(--color-text);">Real-time grade prediction</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================
+     SECTION 2: Inspection Categories
+     ======================================== -->
+<section id="inspection-guide" style="padding: var(--space-20) 0; background: var(--color-surface);">
+  <div class="container">
+    <div class="section-title">
+      <div class="badge-default">Detailed Analysis</div>
+      <h2>Four Pillars of Card Grading</h2>
+      <p>GradeForge evaluates every card across these four critical dimensions</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-6);">
+      <!-- Centering -->
+      <div style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-6); text-align: center;">
+        <div style="margin-bottom: var(--space-4);">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width: 100px; height: 100px; margin: 0 auto;">
+            <!-- Card outline -->
+            <rect x="20" y="10" width="80" height="100" fill="#FFFFFF" stroke="#D4D8E4" stroke-width="2" rx="4"/>
+            <!-- Center grid -->
+            <line x1="35" y1="20" x2="85" y2="20" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="35" y1="45" x2="85" y2="45" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="35" y1="70" x2="85" y2="70" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="35" y1="10" x2="35" y2="110" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="60" y1="10" x2="60" y2="110" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <line x1="85" y1="10" x2="85" y2="110" stroke="#0B8A6C" stroke-width="1" stroke-dasharray="2,2"/>
+            <!-- Center point -->
+            <circle cx="60" cy="60" r="4" fill="#0B8A6C"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-heading); margin-bottom: var(--space-2);">Centering</h3>
+        <p style="font-size: 13px; color: var(--color-text); margin: 0;">Image alignment within the card frame</p>
+      </div>
+
+      <!-- Corners -->
+      <div style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-6); text-align: center;">
+        <div style="margin-bottom: var(--space-4);">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width: 100px; height: 100px; margin: 0 auto;">
+            <!-- Card outline -->
+            <rect x="20" y="10" width="80" height="100" fill="#FFFFFF" stroke="#D4D8E4" stroke-width="2" rx="4"/>
+            <!-- Corner marks -->
+            <circle cx="30" cy="20" r="5" fill="none" stroke="#E4573D" stroke-width="2"/>
+            <circle cx="90" cy="20" r="5" fill="none" stroke="#E4573D" stroke-width="2"/>
+            <circle cx="30" cy="100" r="5" fill="none" stroke="#E4573D" stroke-width="2"/>
+            <circle cx="90" cy="100" r="5" fill="none" stroke="#E4573D" stroke-width="2"/>
+            <!-- Sharpness indicator -->
+            <path d="M 30 20 L 38 25 L 33 15" fill="none" stroke="#E4573D" stroke-width="1"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-heading); margin-bottom: var(--space-2);">Corners</h3>
+        <p style="font-size: 13px; color: var(--color-text); margin: 0;">Sharpness and wear on all four corners</p>
+      </div>
+
+      <!-- Edges -->
+      <div style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-6); text-align: center;">
+        <div style="margin-bottom: var(--space-4);">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width: 100px; height: 100px; margin: 0 auto;">
+            <!-- Card outline -->
+            <rect x="20" y="10" width="80" height="100" fill="#FFFFFF" stroke="#D4D8E4" stroke-width="2" rx="4"/>
+            <!-- Edge lines -->
+            <line x1="25" y1="15" x2="25" y2="105" stroke="#3E8DF5" stroke-width="3"/>
+            <line x1="95" y1="15" x2="95" y2="105" stroke="#3E8DF5" stroke-width="3"/>
+            <!-- Wear marks -->
+            <line x1="25" y1="40" x2="30" y2="45" stroke="#FFC93C" stroke-width="2"/>
+            <line x1="25" y1="80" x2="28" y2="85" stroke="#FFC93C" stroke-width="2"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-heading); margin-bottom: var(--space-2);">Edges</h3>
+        <p style="font-size: 13px; color: var(--color-text); margin: 0;">Surface wear and printing quality</p>
+      </div>
+
+      <!-- Surface -->
+      <div style="background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-6); text-align: center;">
+        <div style="margin-bottom: var(--space-4);">
+          <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" style="width: 100px; height: 100px; margin: 0 auto;">
+            <!-- Card outline -->
+            <rect x="20" y="10" width="80" height="100" fill="#FFFFFF" stroke="#D4D8E4" stroke-width="2" rx="4"/>
+            <!-- Texture dots -->
+            <circle cx="45" cy="35" r="2" fill="#A26BFF" opacity="0.7"/>
+            <circle cx="60" cy="45" r="2" fill="#A26BFF" opacity="0.7"/>
+            <circle cx="75" cy="40" r="2" fill="#A26BFF" opacity="0.7"/>
+            <circle cx="50" cy="70" r="2" fill="#A26BFF" opacity="0.7"/>
+            <circle cx="70" cy="75" r="2" fill="#A26BFF" opacity="0.7"/>
+            <!-- Quality bar -->
+            <rect x="30" y="95" width="60" height="6" fill="#E3E6EE" rx="3"/>
+            <rect x="30" y="95" width="45" height="6" fill="#0B8A6C" rx="3"/>
+          </svg>
+        </div>
+        <h3 style="font-size: 16px; font-weight: 700; color: var(--color-heading); margin-bottom: var(--space-2);">Surface</h3>
+        <p style="font-size: 13px; color: var(--color-text); margin: 0;">Print spots, stains, and overall clarity</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================
+     SECTION 3: Workflow Process
+     ======================================== -->
+<section id="analysis-workflow" style="padding: var(--space-20) 0; background: linear-gradient(135deg, rgba(11, 138, 108, 0.05) 0%, var(--color-bg) 100%);">
+  <div class="container">
+    <div class="section-title">
+      <div class="badge-default">Process</div>
+      <h2>GradeForge Analysis Workflow</h2>
+      <p>From upload to grade in four simple steps</p>
+    </div>
+
+    <div style="display: flex; justify-content: center; align-items: center; gap: var(--space-6); flex-wrap: wrap; margin-top: var(--space-12);">
+      <!-- Step 1 -->
+      <div style="text-align: center;">
+        <div style="width: 60px; height: 60px; background: var(--color-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); font-size: 24px; color: white;">↑</div>
+        <div style="font-weight: 700; color: var(--color-heading); margin-bottom: 4px;">Upload Photo</div>
+        <div style="font-size: 12px; color: var(--color-text);">Submit card image</div>
+      </div>
+
+      <div style="color: var(--color-primary); font-size: 20px; font-weight: bold;">→</div>
+
+      <!-- Step 2 -->
+      <div style="text-align: center;">
+        <div style="width: 60px; height: 60px; background: var(--color-sky); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); font-size: 24px; color: white;">⚙</div>
+        <div style="font-weight: 700; color: var(--color-heading); margin-bottom: 4px;">AI Analysis</div>
+        <div style="font-size: 12px; color: var(--color-text);">Advanced processing</div>
+      </div>
+
+      <div style="color: var(--color-primary); font-size: 20px; font-weight: bold;">→</div>
+
+      <!-- Step 3 -->
+      <div style="text-align: center;">
+        <div style="width: 60px; height: 60px; background: var(--color-grape); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); font-size: 24px; color: white;">✓</div>
+        <div style="font-weight: 700; color: var(--color-heading); margin-bottom: 4px;">Get Results</div>
+        <div style="font-size: 12px; color: var(--color-text);">Detailed analysis</div>
+      </div>
+
+      <div style="color: var(--color-primary); font-size: 20px; font-weight: bold;">→</div>
+
+      <!-- Step 4 -->
+      <div style="text-align: center;">
+        <div style="width: 60px; height: 60px; background: var(--color-pink); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-4); font-size: 24px; color: white; font-weight: 800;">10</div>
+        <div style="font-weight: 700; color: var(--color-heading); margin-bottom: 4px;">Get Grade</div>
+        <div style="font-size: 12px; color: var(--color-text);">PSA prediction</div>
+      </div>
+    </div>
+  </div>
+</section>
