@@ -1434,49 +1434,76 @@
 n<!-- MintGrade-Style Homepage Section -->
 <section id="tab-homepage" class="active" style="padding: var(--space-20) 0;">
   <div class="container">
-    <!-- Hero Section -->
     <div class="hero" style="margin-bottom: var(--space-20);">
       <div class="hero-content">
-        <div class="badge-default" style="display:inline-block; margin-bottom: var(--space-4); padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); font-size: var(--size-caption); font-weight: 600; font-family: var(--font-mono); letter-spacing: var(--ls-mono); text-transform: uppercase;">Advanced AI Grading</div>
-        <h1 style="margin-bottom: var(--space-6);">Know your cards potential<br><span style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">before you grade</span></h1>
+        <div class="badge-default">Advanced AI Grading</div>
+        <h1 style="margin-bottom: var(--space-6); font-family: var(--font-display); font-size: var(--size-h1); font-weight: 800; letter-spacing: var(--ls-h1); line-height: var(--lh-heading); color: var(--color-heading);">Know your cards potential<br><span style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: inline-block;">before you grade</span></h1>
         <p style="font-size: 20px; color: var(--color-text); line-height: 1.6; margin-bottom: var(--space-6); max-width: 500px;">Get AI-powered pre-grading analysis with computer vision and machine learning. Understand your card condition before submitting to PSA, CGC, or Beckett.</p>
         <div class="hero-buttons">
           <button class="btn btn-primary" onclick="document.getElementById('tab-analyze').click()">Start Analyzing</button>
-          <button class="btn btn-secondary">Learn More</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('tab-standards').click()">Learn More</button>
+        </div>
+      </div>
+      <div class="hero-visual" style="display: flex; align-items: center; justify-content: center;">
+        <div class="hero-visual-content">
+          <div class="card card-grade">
+            <div class="card-grade-number">10</div>
+            <div class="card-grade-label">PSA Gem Mint</div>
+          </div>
         </div>
       </div>
     </div>
-  </div>
-</section>
 
-  <div class="brands-section">
-    <div class="brands-title">Analyze All Major Card Brands</div>
-    <div class="brands-grid">
-      <div class="brand-card">
-        <span class="brand-icon">🏟️</span>
-        <div class="brand-name">Topps</div>
-        <div class="brand-type">Baseball, Football</div>
+    <div class="stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-6); margin-bottom: var(--space-20);">
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">48+</div>
+        <div class="stat-label">AI Analysis Methods</div>
       </div>
-      <div class="brand-card">
-        <span class="brand-icon">🌟</span>
-        <div class="brand-name">Donruss</div>
-        <div class="brand-type">Baseball, Football</div>
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">99%</div>
+        <div class="stat-label">Accuracy Focus</div>
       </div>
-      <div class="brand-card">
-        <span class="brand-icon">✨</span>
-        <div class="brand-name">Optic</div>
-        <div class="brand-type">Football, Basketball</div>
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">100K+</div>
+        <div class="stat-label">Cards Analyzed</div>
       </div>
-      <div class="brand-card">
-        <span class="brand-icon">🎯</span>
-        <div class="brand-name">Bowman</div>
-        <div class="brand-type">Baseball</div>
+    </div>
+
+    <div style="margin-bottom: var(--space-20);">
+      <div class="section-title" style="margin-bottom: var(--space-16);">
+        <div class="badge-default" style="justify-content: center; display: flex;">Features</div>
+        <h2 style="font-family: var(--font-display); font-size: var(--size-h2); font-weight: 800; letter-spacing: var(--ls-h2); line-height: var(--lh-heading); color: var(--color-heading); margin-bottom: var(--space-4);">Everything you need to grade</h2>
+        <p style="font-size: 18px; color: var(--color-text); max-width: 600px; margin: 0 auto;">Our comprehensive grading tools leverage advanced computer vision and machine learning</p>
       </div>
-      <div class="brand-card">
-        <span class="brand-icon">🔴</span>
-        <div class="brand-name">Pokemon</div>
-        <div class="brand-type">Trading Cards</div>
+      <div class="features-grid">
+        <div class="feature-card"><span class="feature-icon">📸</span><h3>Smart Photo Analysis</h3><p>AI-powered computer vision that analyzes card condition from multiple photos with different lighting angles</p></div>
+        <div class="feature-card"><span class="feature-icon">🎯</span><h3>Centering Detection</h3><p>Precise measurement of card centering — a critical factor in PSA 10 eligibility</p></div>
+        <div class="feature-card"><span class="feature-icon">🔍</span><h3>Defect Detection</h3><p>Identifies corners, edges, surface scratches, creases, and other defects with detailed categorization</p></div>
+        <div class="feature-card"><span class="feature-icon">⚡</span><h3>Real-Time Analysis</h3><p>Instant feedback on card condition with confidence scores based on machine learning models</p></div>
+        <div class="feature-card"><span class="feature-icon">📊</span><h3>Grade Prediction</h3><p>AI-powered prediction of potential PSA grade with detailed reasoning and next steps</p></div>
+        <div class="feature-card"><span class="feature-icon">🌍</span><h3>All Card Types</h3><p>Analyze cards from all major brands: Topps, Pokemon, Magic, Donruss, and more</p></div>
       </div>
+    </div>
+
+    <div style="margin-bottom: var(--space-20);">
+      <div class="section-title" style="margin-bottom: var(--space-16);">
+        <div class="badge-default" style="justify-content: center; display: flex;">Supported</div>
+        <h2 style="font-family: var(--font-display); font-size: var(--size-h2); font-weight: 800; letter-spacing: var(--ls-h2); line-height: var(--lh-heading); color: var(--color-heading);">Analyze All Card Brands</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card"><span class="feature-icon">🏟️</span><h3>Topps</h3><p>Baseball, Football, and other sports trading cards</p></div>
+        <div class="feature-card"><span class="feature-icon">🌟</span><h3>Donruss</h3><p>Baseball and Football collectibles</p></div>
+        <div class="feature-card"><span class="feature-icon">✨</span><h3>Optic</h3><p>Premium Football and Basketball cards</p></div>
+        <div class="feature-card"><span class="feature-icon">🎯</span><h3>Bowman</h3><p>Prospect and rookie Baseball cards</p></div>
+        <div class="feature-card"><span class="feature-icon">🔴</span><h3>Pokemon</h3><p>Trading card games and collector editions</p></div>
+        <div class="feature-card"><span class="feature-icon">🎴</span><h3>Magic & More</h3><p>Magic, Yu-Gi-Oh, and other collectible cards</p></div>
+      </div>
+    </div>
+
+    <div class="cta-section" style="background: var(--color-panel); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-12) var(--space-6); text-align: center; margin: var(--space-12) 0; box-shadow: var(--shadow-sm);">
+      <h2 style="margin-bottom: var(--space-4); color: var(--color-heading); font-family: var(--font-display); font-size: 32px; font-weight: 800;">Ready to analyze your cards?</h2>
+      <p style="font-size: 18px; color: var(--color-text); max-width: 600px; margin: 0 auto var(--space-6);">Start with a free analysis and see your card's potential</p>
+      <button class="btn btn-primary" onclick="document.getElementById('tab-analyze').click()">Analyze Your Card</button>
     </div>
   </div>
 </section>

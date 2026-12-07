@@ -289,6 +289,144 @@ footer {
 }
 
 /* ============================================================
+   BUTTONS - MintGrade exact styling
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 12px 20px;
+  height: 45px;
+  border: none;
+  border-radius: var(--radius-button);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(11, 138, 108, 0.15);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Primary button - dark navy background, white text */
+.btn-primary {
+  background: var(--color-heading);
+  color: white;
+  border: 1px solid var(--color-heading);
+}
+
+.btn-primary:hover {
+  background: rgba(15, 18, 32, 0.9);
+  border-color: rgba(15, 18, 32, 0.9);
+}
+
+.btn-primary:active {
+  background: var(--color-heading);
+}
+
+/* Secondary button - white background, navy text, border */
+.btn-secondary {
+  background: white;
+  color: var(--color-heading);
+  border: 1px solid var(--color-border-control);
+}
+
+.btn-secondary:hover {
+  background: var(--color-bg);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.btn-secondary:active {
+  background: white;
+}
+
+/* Tertiary button - gradient border variant */
+.btn-tertiary {
+  background: transparent;
+  color: var(--color-primary);
+  border: 2px solid;
+  border-image: var(--gradient-holo) 1;
+  padding: 10px 18px;
+  height: 43px;
+}
+
+.btn-tertiary:hover {
+  background: rgba(11, 138, 108, 0.05);
+}
+
+/* Button sizes */
+.btn-sm {
+  padding: 8px 16px;
+  height: 36px;
+  font-size: var(--size-label);
+}
+
+.btn-lg {
+  padding: 16px 32px;
+  height: 56px;
+  font-size: 18px;
+}
+
+/* Button states */
+.btn:disabled,
+.btn[disabled] {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.btn:disabled:hover {
+  box-shadow: none;
+}
+
+/* ============================================================
+   BADGE - Eyebrow element
+   ============================================================ */
+.badge-default {
+  display: inline-block;
+  padding: var(--space-2) var(--space-4);
+  background: rgba(11, 138, 108, 0.1);
+  color: var(--color-primary);
+  border-radius: var(--radius-pill);
+  font-size: var(--size-caption);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: var(--space-6);
+}
+
+.badge-primary {
+  background: var(--color-primary);
+  color: white;
+}
+
+.badge-secondary {
+  background: rgba(62, 141, 245, 0.1);
+  color: var(--color-sky);
+}
+
+/* ============================================================
    SECTION TITLE
    ============================================================ */
 .section-title {
@@ -313,6 +451,62 @@ footer {
 }
 
 /* ============================================================
+   CARDS - Base card styling
+   ============================================================ */
+.card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-sm);
+}
+
+.card:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--color-primary);
+  transform: translateY(-4px);
+}
+
+/* Card with holographic accent border */
+.card-gradient {
+  border: 1px solid;
+  border-image: var(--gradient-holo) 1;
+  background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box,
+              var(--gradient-holo) border-box;
+}
+
+/* Card with grade display */
+.card-grade {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  text-align: center;
+}
+
+.card-grade-number {
+  font-family: var(--font-numeric);
+  font-size: 72px;
+  font-weight: 800;
+  background: var(--gradient-holo);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin: 0;
+  line-height: 1;
+}
+
+.card-grade-label {
+  font-size: var(--size-label);
+  color: var(--color-text);
+  margin-top: var(--space-4);
+  font-weight: 600;
+}
+
+/* ============================================================
    FEATURE GRID
    ============================================================ */
 .features-grid {
@@ -324,6 +518,15 @@ footer {
 
 .feature-card {
   animation: slideInUp var(--transition-slow) backwards;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-6);
+  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 .feature-card:nth-child(1) { animation-delay: 0.1s; }
@@ -332,6 +535,12 @@ footer {
 .feature-card:nth-child(4) { animation-delay: 0.4s; }
 .feature-card:nth-child(5) { animation-delay: 0.5s; }
 .feature-card:nth-child(6) { animation-delay: 0.6s; }
+
+.feature-card:hover {
+  box-shadow: var(--shadow);
+  border-color: var(--color-primary);
+  transform: translateY(-4px);
+}
 
 .feature-icon {
   font-size: 36px;
@@ -342,11 +551,17 @@ footer {
 .feature-card h3 {
   font-size: 18px;
   margin-bottom: var(--space-3);
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-weight: 700;
 }
 
 .feature-card p {
   font-size: 14px;
   line-height: var(--lh-comfortable);
+  color: var(--color-text);
+  flex-grow: 1;
+  margin-bottom: var(--space-4);
 }
 
 /* ============================================================
@@ -828,9 +1043,201 @@ footer {
 /* ============================================================
    DISPLAY MODES
    ============================================================ */
+/* ============================================================
+   FORMS - Input fields and form elements
+   ============================================================ */
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="search"],
+input[type="tel"],
+input[type="url"],
+input[type="date"],
+input[type="time"],
+select,
+textarea {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  height: 56px;
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  font-weight: 400;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-input);
+  background: rgba(11, 138, 108, 0.03);
+  color: var(--color-heading);
+  transition: all var(--transition-normal);
+  box-sizing: border-box;
+  line-height: 1.5;
+}
+
+textarea {
+  height: auto;
+  min-height: 120px;
+  resize: vertical;
+  padding: 13px 16px;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="search"]:focus,
+input[type="tel"]:focus,
+input[type="url"]:focus,
+input[type="date"]:focus,
+input[type="time"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: white;
+  box-shadow: 0 0 0 3px rgba(11, 138, 108, 0.1);
+}
+
+input[type="text"]::placeholder,
+input[type="email"]::placeholder,
+input[type="password"]::placeholder,
+input[type="number"]::placeholder,
+input[type="search"]::placeholder,
+input[type="tel"]::placeholder,
+input[type="url"]::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
+}
+
+input[type="text"]:disabled,
+input[type="email"]:disabled,
+input[type="password"]:disabled,
+input[type="number"]:disabled,
+input[type="search"]:disabled,
+input[type="tel"]:disabled,
+input[type="url"]:disabled,
+input[type="date"]:disabled,
+input[type="time"]:disabled,
+select:disabled,
+textarea:disabled {
+  background: var(--color-bg);
+  color: var(--color-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ============================================================
+   FORM GROUPS & LABELS
+   ============================================================ */
+.form-group {
+  margin-bottom: var(--space-6);
+}
+
+label {
+  display: block;
+  font-size: var(--size-label);
+  font-weight: 600;
+  color: var(--color-heading);
+  margin-bottom: var(--space-2);
+  transition: color var(--transition-fast);
+}
+
+input:focus + label,
+textarea:focus + label,
+select:focus + label {
+  color: var(--color-primary);
+}
+
+.form-hint {
+  font-size: 12px;
+  color: var(--color-muted);
+  margin-top: var(--space-1);
+  display: block;
+}
+
+.form-error {
+  color: var(--color-coral);
+  font-size: 12px;
+  margin-top: var(--space-1);
+  display: block;
+}
+
+input.error,
+textarea.error,
+select.error {
+  border-color: var(--color-coral);
+  background: rgba(228, 87, 61, 0.05);
+}
+
+/* ============================================================
+   ANIMATIONS
+   ============================================================ */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: calc(200% + 20px) 0;
+  }
+}
+
+/* ============================================================
+   TRANSITIONS
+   ============================================================ */
+:root {
+  --transition-fast: 0.15s ease-in-out;
+  --transition-normal: 0.3s ease-in-out;
+  --transition-slow: 0.5s ease-in-out;
+}
+
 @media (max-width: 768px) {
   .hide-mobile {
     display: none;
+  }
+
+  input[type="text"],
+  input[type="email"],
+  input[type="password"],
+  input[type="number"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="url"],
+  input[type="date"],
+  input[type="time"],
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 
