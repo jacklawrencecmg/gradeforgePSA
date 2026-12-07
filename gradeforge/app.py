@@ -13,6 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from . import __version__
 from .analyze import analyze_card
@@ -30,6 +31,48 @@ MAX_ZIP_UNCOMPRESSED = 600 * 1024 * 1024
 STATIC = Path(__file__).parent / "static"
 IMG_RE = re.compile(r"^(?P<card>.+?)_(?P<side>front|back)\.(jpg|jpeg|png|webp|bmp|tif|tiff)$", re.I)
 
+
+
+class PerformanceMiddleware(BaseHTTPMiddleware):
+    """Add performance optimization headers"""
+    
+    async def dispatch(self, request: Request, call_next) -> Response:
+        response = await call_next(request)
+        path = request.url.path
+        
+        # CSS & JS files: Cache for 1 year (long-term caching)
+        if path.endswith(('.css', '.js')):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+            response.headers['X-Content-Type-Options'] = 'nosniff'
+        
+        # SVG illustrations: Cache for 1 year
+        elif path.endswith('.svg'):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        
+        # Images: Cache for 1 year
+        elif path.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif')):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        
+        # HTML pages: Cache for 1 hour (can be updated)
+        elif path.endswith('.html') or path == '/':
+            response.headers['Cache-Control'] = 'public, max-age=3600, must-revalidate'
+        
+        # API responses: Cache for 5 minutes
+        elif path.startswith('/api/'):
+            response.headers['Cache-Control'] = 'private, max-age=300'
+        
+        # HTML index (served for SPA routes)
+        else:
+            response.headers['Cache-Control'] = 'public, max-age=3600, must-revalidate'
+        
+        # Security headers
+        response.headers['X-Frame-Options'] = 'SAMEORIGIN'
+        response.headers['X-XSS-Protection'] = '1; mode=block'
+        
+        # Enable compression
+        response.headers['Vary'] = 'Accept-Encoding'
+        
+        return response
 
 class Review(BaseModel):
     action: str
@@ -80,6 +123,7 @@ class Credentials(BaseModel):
 
 def create_app(data_dir: str | Path | None = None, settings: Settings | None = None, stripe: billing.Stripe | None = None) -> FastAPI:
     app = FastAPI(title="GradeForge", version=__version__)
+    app.add_middleware(PerformanceMiddleware)
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
     acct = acc_mod.Accounts(store.dir, cfg) if cfg.paywall else None
