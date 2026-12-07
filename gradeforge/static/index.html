@@ -25,7 +25,7 @@
       font-family: var(--font-body), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       background: var(--color-bg);
       background-image: transparent;
-      color: #f1f5f9;
+      color: var(--color-text);
       line-height: 1.6;
       overflow-x: hidden;
       font-weight: 400;
@@ -36,11 +36,11 @@
     body.light-mode {
       background: var(--color-bg);
       background-image: transparent;
-      color: #0f172a;
+      color: #0F1220;
     }
 
     body.light-mode * {
-      --text-primary: #0f172a;
+      --text-primary: #0F1220;
       --text-secondary: #334155;
       --bg-card: #ffffff;
       --bg-secondary: #f1f5f9;
@@ -50,10 +50,10 @@
     }
 
     body:not(.light-mode) {
-      --text-primary: #f1f5f9;
+      --text-primary: var(--color-text);
       --text-secondary: #cbd5e1;
       --bg-card: #1e293b;
-      --bg-secondary: #0f172a;
+      --bg-secondary: #0F1220;
       --border-color: #334155;
       --accent-primary: var(--color-cyan);
       --accent-secondary: var(--color-blue-electric);
@@ -559,7 +559,7 @@
 
     /* Dark/Light mode text */
     body.light-mode h1, body.light-mode h2, body.light-mode h3 {
-      color: #0f172a;
+      color: #0F1220;
     }
 
     body.light-mode .hero-content p,
@@ -726,16 +726,16 @@
   
   /* Match homepage colors throughout */
   :root {
-    --text-primary: #f1f5f9;
+    --text-primary: var(--color-text);
     --text-secondary: #cbd5e1;
-    --bg-primary: #0f172a;
+    --bg-primary: #0F1220;
     --bg-secondary: #1e293b;
     --accent-primary: var(--color-cyan);
     --accent-secondary: var(--color-blue-electric);
   }
   
   body.light-mode {
-    --text-primary: #0f172a;
+    --text-primary: #0F1220;
     --text-secondary: #334155;
     --bg-primary: #f8fafc;
     --bg-secondary: #ffffff;
@@ -1099,7 +1099,7 @@
 
   /* Improved Dark Mode Colors */
   body.dark-mode {
-    --bg: #0f172a;
+    --bg: #0F1220;
     --panel: #1e293b;
     --line: #334155;
     --text: #f1f5f9;
@@ -1114,7 +1114,7 @@
   body.dark-mode h4,
   body.dark-mode h5,
   body.dark-mode h6 {
-    color: #f1f5f9;
+    color: var(--color-text);
   }
   
   body.dark-mode p,
@@ -1148,7 +1148,7 @@
   body.dark-mode select,
   body.dark-mode textarea {
     background: #1e293b;
-    color: #f1f5f9;
+    color: var(--color-text);
     border-color: #334155;
   }
   
@@ -1293,15 +1293,15 @@
     background: transparent;
     border: none;
     border-bottom: 3px solid transparent;
-    color: var(--color-text);
+    color: var(--color-muted);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
     white-space: nowrap;
   }
 
-  nav#tabs button:hover { color: var(--color-primary); border-bottom-color: rgba(11, 138, 108, 0.3); }
-  nav#tabs button.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+  nav#tabs button:hover { color: var(--color-primary); border-bottom-color: var(--color-primary); border-bottom-width: 2px; }
+  nav#tabs button.active { color: var(--color-primary); border-bottom-color: var(--color-primary); border-bottom-width: 4px; font-weight: 700; }
 
   /* Batch Form Enhancement */
   #bform.panel {
@@ -1339,7 +1339,7 @@
 
   body.dark-mode #form.panel { background: #1e293b; border-color: #334155; }
   body.dark-mode #form input, body.dark-mode #form select, body.dark-mode #form textarea {
-    background: #0f172a; color: #f1f5f9; border-color: #334155;
+    background: #0f172a; color: var(--color-text); border-color: #334155;
   }
 
   body.dark-mode #bform input[type="file"] { border-color: #334155; background: rgba(11, 138, 108, 0.05); }
