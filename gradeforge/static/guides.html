@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="GradeForge Guides - Learn about card grading, centering, and collecting strategy">
+  <meta name="theme-color" content="#F7F8FC">
+  <title>Grading Guides - GradeForge</title>
+
+  <!-- Design System -->
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+
+  <style>
+    /* ============================================================
+       GUIDES PAGE SPECIFIC STYLES
+       ============================================================ */
+
+    .guides-hero {
+      text-align: center;
+      margin-bottom: var(--space-12);
+      padding-top: var(--space-8);
+    }
+
+    .guides-hero h1 {
+      margin-bottom: var(--space-4);
+    }
+
+    /* Category Filters */
+    .category-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      justify-content: center;
+      margin-bottom: var(--space-8);
+    }
+
+    .category-filter {
+      padding: var(--space-2) var(--space-4);
+      border-radius: var(--radius-pill);
+      background: var(--color-bg-white);
+      border: 2px solid var(--color-border-standard);
+      cursor: pointer;
+      font-weight: var(--font-weight-semibold);
+      font-size: var(--size-label);
+      transition: all var(--transition-normal);
+      color: var(--color-text-primary);
+    }
+
+    .category-filter:hover {
+      border-color: var(--color-emerald);
+      color: var(--color-emerald);
+    }
+
+    .category-filter.active {
+      background: var(--color-emerald);
+      color: white;
+      border-color: var(--color-emerald);
+    }
+
+    /* Guide Cards Grid */
+    .guides-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: var(--space-6);
+      margin-bottom: var(--space-12);
+    }
+
+    @media (max-width: 768px) {
+      .guides-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .guide-card {
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      transition: all var(--transition-normal);
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .guide-card:hover {
+      border-color: var(--color-emerald);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-4px);
+    }
+
+    .guide-thumbnail {
+      width: 100%;
+      height: 200px;
+      background: linear-gradient(135deg, rgba(11, 138, 108, 0.1), rgba(41, 154, 208, 0.1));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      color: var(--color-text-muted);
+    }
+
+    .guide-content {
+      padding: var(--space-5);
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .guide-category {
+      display: inline-block;
+      width: fit-content;
+      padding: var(--space-1) var(--space-3);
+      background: var(--color-mint-light);
+      color: var(--color-emerald);
+      border-radius: var(--radius-pill);
+      font-size: var(--size-caption);
+      font-weight: var(--font-weight-semibold);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+      margin-bottom: var(--space-3);
+    }
+
+    .guide-title {
+      font-family: var(--font-heading);
+      font-size: var(--size-h5);
+      font-weight: var(--font-weight-bold);
+      margin-bottom: var(--space-2);
+      color: var(--color-text-primary);
+      line-height: 1.4;
+    }
+
+    .guide-description {
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+      margin-bottom: var(--space-4);
+      flex: 1;
+      line-height: 1.6;
+    }
+
+    .guide-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--color-border-standard);
+    }
+
+    .guide-readtime {
+      font-weight: var(--font-weight-semibold);
+    }
+
+    .guide-updated {
+      font-style: italic;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: var(--space-12);
+      color: var(--color-text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: var(--space-4);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Stats Section */
+    .stats-section {
+      background: var(--color-panel-bg);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-6);
+      margin-bottom: var(--space-12);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: var(--space-6);
+      text-align: center;
+    }
+
+    .stat-box {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+    }
+
+    .stat-number {
+      font-size: 32px;
+      font-weight: var(--font-weight-black);
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .stat-label {
+      font-size: var(--size-label);
+      color: var(--color-text-secondary);
+      text-transform: uppercase;
+      letter-spacing: var(--letter-spacing-mono-light);
+      font-weight: var(--font-weight-semibold);
+    }
+
+    /* Guide Listing */
+    .guide-list-item {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--color-border-standard);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-decoration: none;
+      color: inherit;
+      transition: all var(--transition-normal);
+    }
+
+    .guide-list-item:hover {
+      background: var(--color-panel-bg);
+      padding-left: var(--space-5);
+    }
+
+    .guide-list-item:last-child {
+      border-bottom: none;
+    }
+
+    .guide-list-info {
+      flex: 1;
+    }
+
+    .guide-list-title {
+      font-weight: var(--font-weight-bold);
+      color: var(--color-text-primary);
+      margin-bottom: var(--space-1);
+    }
+
+    .guide-list-desc {
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+    }
+
+    .guide-list-meta {
+      text-align: right;
+      font-size: var(--size-caption);
+      color: var(--color-text-muted);
+      white-space: nowrap;
+      margin-left: var(--space-4);
+    }
+
+    @media (max-width: 768px) {
+      .guide-list-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .guide-list-meta {
+        text-align: left;
+        margin-left: 0;
+        margin-top: var(--space-2);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+
+        <nav class="nav-items">
+          <span style="font-size: var(--size-caption); color: var(--color-text-muted);">Educational Guides</span>
+        </nav>
+
+        <div class="nav-buttons" style="gap: var(--space-3);">
+          <a href="/calculator" class="btn btn-secondary">Centering Tool</a>
+          <a href="/" class="btn btn-primary">Home</a>
+        </div>
+
+        <button class="hamburger" aria-label="Menu" style="display: none;">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="guides-hero">
+      <div class="container">
+        <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content; margin-left: auto; margin-right: auto;">
+          EDUCATION
+        </div>
+
+        <h1>Grading Guides & Resources</h1>
+        <p class="text-secondary">Learn everything about trading card grading, centering, condition assessment, and collecting strategy.</p>
+      </div>
+    </section>
+
+    <!-- Stats Section -->
+    <section>
+      <div class="container">
+        <div class="stats-section">
+          <div class="stat-box">
+            <div class="stat-number">15+</div>
+            <div class="stat-label">Guides</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">50K+</div>
+            <div class="stat-label">Words</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">100%</div>
+            <div class="stat-label">Free</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number">Expert</div>
+            <div class="stat-label">Content</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Filters & Grid View -->
+    <section>
+      <div class="container">
+        <div class="category-filters">
+          <button class="category-filter active" onclick="filterGuides('all')">All Guides</button>
+          <button class="category-filter" onclick="filterGuides('basics')">Basics</button>
+          <button class="category-filter" onclick="filterGuides('grading')">Grading</button>
+          <button class="category-filter" onclick="filterGuides('preparation')">Preparation</button>
+          <button class="category-filter" onclick="filterGuides('economics')">Economics</button>
+        </div>
+
+        <div class="guides-grid" id="guidesGrid">
+          <!-- Populated by JavaScript -->
+        </div>
+
+        <div class="empty-state hidden" id="emptyState">
+          <div class="empty-state-icon">📚</div>
+          <p>No guides found in this category.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full Guides List -->
+    <section>
+      <div class="container">
+        <h2 style="margin-bottom: var(--space-6);">All Guides</h2>
+
+        <div style="background: var(--color-bg-white); border: 1px solid var(--color-border-standard); border-radius: var(--radius-card); overflow: hidden;">
+          <a href="/guide/how-card-grading-works" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">How Card Grading Works</div>
+              <div class="guide-list-desc">Understanding the professional grading process and official standards</div>
+            </div>
+            <div class="guide-list-meta">12 min read</div>
+          </a>
+
+          <a href="/guide/gem-mint-10" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">What Is a Gem Mint 10?</div>
+              <div class="guide-list-desc">The highest grading standard and what makes a card perfect</div>
+            </div>
+            <div class="guide-list-meta">10 min read</div>
+          </a>
+
+          <a href="/guide/understanding-centering" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Understanding Card Centering</div>
+              <div class="guide-list-desc">How border alignment affects grading and card value</div>
+            </div>
+            <div class="guide-list-meta">11 min read</div>
+          </a>
+
+          <a href="/guide/psa-vs-cgc-vs-beckett" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">PSA vs. CGC vs. Beckett</div>
+              <div class="guide-list-desc">Comparing the major grading companies and their standards</div>
+            </div>
+            <div class="guide-list-meta">14 min read</div>
+          </a>
+
+          <a href="/guide/is-my-card-worth-grading" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Is My Card Worth Grading?</div>
+              <div class="guide-list-desc">Financial analysis to determine grading profitability</div>
+            </div>
+            <div class="guide-list-meta">9 min read</div>
+          </a>
+
+          <a href="/guide/understanding-card-conditions" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Understanding Card Conditions</div>
+              <div class="guide-list-desc">Complete guide to the PSA grading scale from 1 to 10</div>
+            </div>
+            <div class="guide-list-meta">13 min read</div>
+          </a>
+
+          <a href="/guide/identifying-counterfeits" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">How to Identify Counterfeit Cards</div>
+              <div class="guide-list-desc">Protect yourself from fraud with these authentication tips</div>
+            </div>
+            <div class="guide-list-meta">12 min read</div>
+          </a>
+
+          <a href="/guide/inspecting-grading-slabs" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">How to Inspect Grading Slabs</div>
+              <div class="guide-list-desc">Verify authenticity and condition of professionally graded cards</div>
+            </div>
+            <div class="guide-list-meta">10 min read</div>
+          </a>
+
+          <a href="/guide/preparing-cards-submission" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Preparing Cards for Submission</div>
+              <div class="guide-list-desc">Step-by-step guide to properly package and ship cards for grading</div>
+            </div>
+            <div class="guide-list-meta">11 min read</div>
+          </a>
+
+          <a href="/guide/protecting-storing-cards" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Protecting & Storing Trading Cards</div>
+              <div class="guide-list-desc">Best practices for long-term card preservation and storage</div>
+            </div>
+            <div class="guide-list-meta">12 min read</div>
+          </a>
+
+          <a href="/guide/ai-card-grading" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">AI-Powered Card Grading</div>
+              <div class="guide-list-desc">How artificial intelligence predicts professional grading outcomes</div>
+            </div>
+            <div class="guide-list-meta">11 min read</div>
+          </a>
+
+          <a href="/guide/raw-vs-graded-values" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Raw vs. Graded Card Values</div>
+              <div class="guide-list-desc">Understanding the value premium for professionally graded cards</div>
+            </div>
+            <div class="guide-list-meta">10 min read</div>
+          </a>
+
+          <a href="/guide/advanced-grading-strategies" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Advanced Grading Strategies</div>
+              <div class="guide-list-desc">Professional techniques for maximizing grading profitability</div>
+            </div>
+            <div class="guide-list-meta">15 min read</div>
+          </a>
+
+          <a href="/guide/understanding-grading-economics" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Understanding Grading Economics</div>
+              <div class="guide-list-desc">Financial fundamentals and ROI analysis for professional grading</div>
+            </div>
+            <div class="guide-list-meta">13 min read</div>
+          </a>
+
+          <a href="/guide/popular-card-types" class="guide-list-item">
+            <div class="guide-list-info">
+              <div class="guide-list-title">Popular Card Types & Manufacturers</div>
+              <div class="guide-list-desc">Overview of sports cards, Pokémon, TCG, and other collectibles</div>
+            </div>
+            <div class="guide-list-meta">11 min read</div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section>
+      <div class="container">
+        <div class="cta-section">
+          <h2>Ready to Analyze Your Cards?</h2>
+          <p>Use GradeForge's AI tools to get actionable grading recommendations.</p>
+          <a href="/admin" class="btn btn-primary">Analyze My Card</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>Tools</h4>
+          <a href="/calculator">Centering Calculator</a>
+          <a href="/profitability-calc">Profitability Calculator</a>
+          <a href="/guides">Grading Guides</a>
+        </div>
+        <div class="footer-section">
+          <h4>Learn</h4>
+          <a href="/guides">All Guides</a>
+          <a href="#basics">Grading Basics</a>
+          <a href="#preparation">Preparation Guide</a>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <a href="#">Terms</a>
+          <a href="#">Privacy</a>
+          <a href="#">Disclaimer</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 GradeForge. All rights reserved. | Educate. Analyze. Grade.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Guides listing page
+     */
+
+    const guides = [
+      {
+        id: 'how-card-grading-works',
+        title: 'How Card Grading Works',
+        description: 'Understanding the professional grading process and official standards',
+        category: 'basics',
+        icon: '📋',
+        readtime: 12
+      },
+      {
+        id: 'gem-mint-10',
+        title: 'What Is a Gem Mint 10?',
+        description: 'The highest grading standard and what makes a card perfect',
+        category: 'grading',
+        icon: '💎',
+        readtime: 10
+      },
+      {
+        id: 'understanding-centering',
+        title: 'Understanding Card Centering',
+        description: 'How border alignment affects grading and card value',
+        category: 'grading',
+        icon: '📐',
+        readtime: 11
+      },
+      {
+        id: 'psa-vs-cgc-vs-beckett',
+        title: 'PSA vs. CGC vs. Beckett',
+        description: 'Comparing the major grading companies and their standards',
+        category: 'grading',
+        icon: '⚖️',
+        readtime: 14
+      },
+      {
+        id: 'is-my-card-worth-grading',
+        title: 'Is My Card Worth Grading?',
+        description: 'Financial analysis to determine grading profitability',
+        category: 'economics',
+        icon: '💰',
+        readtime: 9
+      },
+      {
+        id: 'understanding-card-conditions',
+        title: 'Understanding Card Conditions',
+        description: 'Complete guide to the PSA grading scale from 1 to 10',
+        category: 'basics',
+        icon: '⭐',
+        readtime: 13
+      },
+      {
+        id: 'identifying-counterfeits',
+        title: 'How to Identify Counterfeit Cards',
+        description: 'Protect yourself from fraud with these authentication tips',
+        category: 'basics',
+        icon: '🔍',
+        readtime: 12
+      },
+      {
+        id: 'inspecting-grading-slabs',
+        title: 'How to Inspect Grading Slabs',
+        description: 'Verify authenticity and condition of professionally graded cards',
+        category: 'basics',
+        icon: '🔎',
+        readtime: 10
+      },
+      {
+        id: 'preparing-cards-submission',
+        title: 'Preparing Cards for Submission',
+        description: 'Step-by-step guide to properly package and ship cards for grading',
+        category: 'preparation',
+        icon: '📦',
+        readtime: 11
+      },
+      {
+        id: 'protecting-storing-cards',
+        title: 'Protecting & Storing Trading Cards',
+        description: 'Best practices for long-term card preservation and storage',
+        category: 'preparation',
+        icon: '🏠',
+        readtime: 12
+      },
+      {
+        id: 'ai-card-grading',
+        title: 'AI-Powered Card Grading',
+        description: 'How artificial intelligence predicts professional grading outcomes',
+        category: 'grading',
+        icon: '🤖',
+        readtime: 11
+      },
+      {
+        id: 'raw-vs-graded-values',
+        title: 'Raw vs. Graded Card Values',
+        description: 'Understanding the value premium for professionally graded cards',
+        category: 'economics',
+        icon: '📈',
+        readtime: 10
+      },
+      {
+        id: 'advanced-grading-strategies',
+        title: 'Advanced Grading Strategies',
+        description: 'Professional techniques for maximizing grading profitability',
+        category: 'economics',
+        icon: '🎯',
+        readtime: 15
+      },
+      {
+        id: 'understanding-grading-economics',
+        title: 'Understanding Grading Economics',
+        description: 'Financial fundamentals and ROI analysis for professional grading',
+        category: 'economics',
+        icon: '💹',
+        readtime: 13
+      },
+      {
+        id: 'popular-card-types',
+        title: 'Popular Card Types & Manufacturers',
+        description: 'Overview of sports cards, Pokémon, TCG, and other collectibles',
+        category: 'basics',
+        icon: '🃏',
+        readtime: 11
+      }
+    ];
+
+    function filterGuides(category) {
+      // Update active button
+      document.querySelectorAll('.category-filter').forEach(btn => {
+        btn.classList.remove('active');
+      });
+      event.target.classList.add('active');
+
+      // Filter and display guides
+      const filtered = category === 'all' ? guides : guides.filter(g => g.category === category);
+      const grid = document.getElementById('guidesGrid');
+      const empty = document.getElementById('emptyState');
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      empty.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(guide => `
+        <a href="/guide/${guide.id}" class="guide-card">
+          <div class="guide-thumbnail">${guide.icon}</div>
+          <div class="guide-content">
+            <div class="guide-category">${category === 'all' ? guide.category : guide.category}</div>
+            <div class="guide-title">${guide.title}</div>
+            <div class="guide-description">${guide.description}</div>
+            <div class="guide-meta">
+              <span class="guide-readtime">${guide.readtime} min read</span>
+              <span class="guide-updated">Free</span>
+            </div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    // Initialize with all guides
+    filterGuides('all');
+  </script>
+</body>
+</html>

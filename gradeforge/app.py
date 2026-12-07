@@ -551,6 +551,18 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def profitability_calc():
         return FileResponse(STATIC / "profitability-calc.html")
 
+    @app.get("/guides")
+    def guides():
+        return FileResponse(STATIC / "guides.html")
+
+    @app.get("/guide/{guide_id}")
+    def guide(guide_id: str):
+        filename = f"guides/{guide_id}.html"
+        filepath = STATIC / filename
+        if not filepath.exists():
+            raise HTTPException(404, "Guide not found")
+        return FileResponse(filepath)
+
     @app.get("/app")
     @app.get("/admin")
     def index():
