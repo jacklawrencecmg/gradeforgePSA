@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Page not found - GradeForge">
+  <meta name="theme-color" content="#F7F8FC">
+  <title>404 - Page Not Found - GradeForge</title>
+
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+
+  <style>
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 120px 20px;
+      text-align: center;
+      min-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .error-code {
+      font-size: 120px;
+      font-weight: 900;
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin: 0;
+      line-height: 1;
+    }
+
+    .error-title {
+      font-size: 2.5em;
+      font-weight: 700;
+      color: var(--color-text-primary);
+      margin: 20px 0 15px;
+    }
+
+    .error-message {
+      font-size: 1.1em;
+      color: var(--color-text-secondary);
+      margin-bottom: 40px;
+      line-height: 1.6;
+    }
+
+    .error-illustration {
+      font-size: 80px;
+      margin-bottom: 30px;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 60px;
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 12px 28px;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border: 2px solid;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-emerald), var(--color-teal));
+      color: white;
+      border-color: transparent;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(11, 138, 108, 0.3);
+    }
+
+    .btn-secondary {
+      background: white;
+      color: var(--color-emerald);
+      border-color: var(--color-emerald);
+    }
+
+    .btn-secondary:hover {
+      background: var(--color-emerald);
+      color: white;
+    }
+
+    .suggestions {
+      background: rgba(11, 138, 108, 0.05);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: 30px;
+      text-align: left;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .suggestions h3 {
+      color: var(--color-emerald);
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .suggestions ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .suggestions li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--color-border-standard);
+      color: var(--color-text-secondary);
+    }
+
+    .suggestions li:last-child {
+      border-bottom: none;
+    }
+
+    .suggestions a {
+      color: var(--color-emerald);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .suggestions a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 768px) {
+      main { padding: 80px 15px; }
+      .error-code { font-size: 80px; }
+      .error-title { font-size: 1.8em; }
+      .action-buttons { gap: 10px; }
+      .btn { padding: 10px 20px; font-size: 0.95em; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+        <nav class="nav-items">
+          <a href="/guides">Guides</a>
+          <a href="/calculator">Centering Tool</a>
+        </nav>
+        <div class="nav-buttons">
+          <a href="/" class="btn btn-primary" style="padding: 8px 20px; font-size: 0.95em;">Home</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="error-illustration">🔍</div>
+    <h1 class="error-code">404</h1>
+    <h2 class="error-title">Page Not Found</h2>
+    <p class="error-message">Sorry, the page you're looking for doesn't exist or has been moved. Let's get you back on track.</p>
+
+    <div class="action-buttons">
+      <a href="/" class="btn btn-primary">Back to Home</a>
+      <a href="/guides" class="btn btn-secondary">View Guides</a>
+    </div>
+
+    <div class="suggestions">
+      <h3>Quick Links</h3>
+      <ul>
+        <li><a href="/admin">Start Analyzing Cards</a></li>
+        <li><a href="/calculator">Centering Calculator</a></li>
+        <li><a href="/profitability-calc">Profitability Calculator</a></li>
+        <li><a href="/guides">Educational Guides</a></li>
+        <li><a href="/about">About GradeForge</a></li>
+        <li><a href="/faq">Frequently Asked Questions</a></li>
+        <li><a href="/pricing">View Pricing</a></li>
+        <li><a href="/contact">Contact Support</a></li>
+      </ul>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>Tools</h4>
+          <a href="/calculator">Centering Calculator</a>
+          <a href="/profitability-calc">Profitability Calculator</a>
+          <a href="/guides">Grading Guides</a>
+        </div>
+        <div class="footer-section">
+          <h4>Company</h4>
+          <a href="/about">About</a>
+          <a href="/faq">FAQ</a>
+          <a href="/pricing">Pricing</a>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 GradeForge. All rights reserved. | Educate. Analyze. Grade.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

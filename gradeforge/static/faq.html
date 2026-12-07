@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="FAQ - Frequently asked questions about GradeForge card grading platform">
+  <meta name="theme-color" content="#F7F8FC">
+  <title>FAQ - GradeForge</title>
+  <meta property="og:title" content="FAQ - GradeForge">
+  <meta property="og:description" content="Answers to common questions about GradeForge">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://gradeforge.app/faq">
+
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
+
+  <style>
+    main { max-width: 900px; margin: 0 auto; padding: 60px 20px; }
+    .hero-section { text-align: center; margin-bottom: 60px; }
+    .hero-section h1 { background: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 15px; }
+    .faq-container { margin-bottom: 50px; }
+    .faq-category { margin-bottom: 40px; }
+    .faq-category h2 { color: var(--color-emerald); font-size: 1.5em; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid var(--color-border-standard); }
+    .faq-item { background: var(--color-bg-white); border: 1px solid var(--color-border-standard); margin-bottom: 15px; border-radius: var(--radius-sm); overflow: hidden; }
+    .faq-question { padding: 20px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: all 0.3s ease; }
+    .faq-question:hover { background: rgba(11, 138, 108, 0.03); color: var(--color-emerald); }
+    .faq-question strong { font-weight: 600; font-size: 1.05em; }
+    .faq-toggle { color: var(--color-emerald); font-weight: bold; font-size: 1.5em; transition: transform 0.3s ease; }
+    .faq-item.open .faq-toggle { transform: rotate(45deg); }
+    .faq-answer { padding: 0 20px; max-height: 0; overflow: hidden; transition: all 0.3s ease; }
+    .faq-item.open .faq-answer { max-height: 500px; padding: 20px; border-top: 1px solid var(--color-border-standard); }
+    .faq-answer p { line-height: 1.8; color: var(--color-text-secondary); margin-bottom: 10px; }
+    .faq-answer ul { margin-left: 20px; margin-bottom: 10px; }
+    .faq-answer li { margin-bottom: 8px; color: var(--color-text-secondary); }
+    @media (max-width: 768px) { main { padding: 30px 15px; } .faq-question strong { font-size: 1em; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+        <nav class="nav-items">
+          <a href="/guides">Guides</a>
+          <a href="/calculator">Centering Tool</a>
+        </nav>
+        <div class="nav-buttons">
+          <a href="/" class="btn btn-primary">Home</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero-section">
+      <h1>Frequently Asked Questions</h1>
+      <p style="font-size: 1.1em; color: var(--color-text-secondary);">Find answers to common questions about GradeForge</p>
+    </div>
+
+    <div class="faq-container">
+      <div class="faq-category">
+        <h2>Getting Started</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What is GradeForge?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>GradeForge is an AI-powered trading card grading platform that provides instant condition assessments of your cards. Upload photos and receive detailed analysis of centering, corners, edges, surface condition, and more.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>How do I get started?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Simply visit the analysis page, upload clear photos of your card's front and back, and GradeForge's AI will analyze the condition instantly. No special equipment or prior knowledge needed.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Do I need to create an account?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>You can use GradeForge without an account for a limited number of free analyses. Creating an account allows you to save your analysis history and access additional features.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-category">
+        <h2>How It Works</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>How accurate is GradeForge's AI?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>GradeForge's AI achieves 70-85% agreement with professional graders, depending on card type and condition complexity. The AI provides a predicted grade range and confidence levels for transparency. For definitive grades, professional grading companies remain the standard.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What does GradeForge analyze?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>GradeForge analyzes the four major grading factors:</p>
+            <ul>
+              <li><strong>Centering:</strong> How the image aligns within the borders</li>
+              <li><strong>Corners:</strong> Whitening, fraying, wear</li>
+              <li><strong>Edges:</strong> Whitening, chipping, damage</li>
+              <li><strong>Surface:</strong> Scratches, creases, stains, print defects</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What photo quality do I need?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Best results require: at least 1200px width, straight-on photography, plain contrasting background, and diffuse lighting. For surface defect detection, provide multiple photos with lighting from different angles. See the photo guide in the analysis section for detailed instructions.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Can GradeForge detect counterfeits?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>GradeForge flags suspicious characteristics that may indicate counterfeits, but authentication requires expert human review. For high-value cards, always use professional grading companies for definitive authentication.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-category">
+        <h2>Grading & Analysis</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Is GradeForge's assessment the same as professional grading?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>No. GradeForge provides AI-powered predictions to help inform your decisions. Professional grading companies (PSA, CGC, Beckett) provide official, authenticated grades that determine market value. GradeForge is best used for pre-screening and educational purposes.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What card types does GradeForge support?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>GradeForge analyzes trading cards of all types: sports cards (baseball, football, basketball, hockey), Pokémon, Magic, Yu-Gi-Oh, and other TCGs. Analysis quality varies by card type and familiarity.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What's the difference between AI grade and professional grade?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>AI grades are predictions based on computer vision and machine learning. Professional grades are official assessments by experienced graders at companies like PSA and CGC. Professional grades are what market values are based on and are the industry standard for trading and authentication.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-category">
+        <h2>Pricing & Plans</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Is GradeForge free?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>You get a limited number of free analyses (usually 1-3 per month). Premium subscriptions unlock unlimited analyses and additional features. See our pricing page for current options.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What's included in a subscription?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Subscriptions include unlimited card analyses, full analysis history, enhanced features, and priority support. Check our pricing page for specific plan details.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Can I cancel anytime?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Yes. You can cancel your subscription anytime without penalty. Your account history is retained even after cancellation.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-category">
+        <h2>Tools & Features</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What is the Centering Calculator?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>The Centering Calculator is a free tool that measures card centering by analyzing your photos. Upload a straight-on card photo and get precise centering ratios that help you understand how centering affects grading potential.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>How does the Profitability Calculator work?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Enter your card's raw value, expected grade, and costs (grading, shipping, etc.). The calculator shows you projected graded value, ROI, and break-even analysis. Use it to decide whether professional grading makes financial sense for your card.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="faq-category">
+        <h2>Privacy & Security</h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>What happens to my photos?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Your photos are analyzed by our AI and stored securely if you create an account. We never sell or share your data. See our privacy policy for complete details.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <strong>Is my data secure?</strong>
+            <span class="faq-toggle">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Yes. We use industry-standard encryption and security practices to protect your data. Your account information and analysis history are encrypted and secure.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <h4>Tools</h4>
+          <a href="/calculator">Centering Calculator</a>
+          <a href="/profitability-calc">Profitability Calculator</a>
+          <a href="/guides">Grading Guides</a>
+        </div>
+        <div class="footer-section">
+          <h4>Company</h4>
+          <a href="/about">About</a>
+          <a href="/faq">FAQ</a>
+          <a href="/pricing">Pricing</a>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <a href="/terms">Terms</a>
+          <a href="/privacy">Privacy</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2026 GradeForge. All rights reserved. | Educate. Analyze. Grade.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    document.querySelectorAll('.faq-item').forEach(item => {
+      item.querySelector('.faq-question').addEventListener('click', () => {
+        item.classList.toggle('open');
+      });
+    });
+  </script>
+</body>
+</html>

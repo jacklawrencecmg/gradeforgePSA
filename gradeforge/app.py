@@ -568,6 +568,30 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def index():
         return FileResponse(STATIC / "index.html")
 
+    @app.get("/about")
+    def about():
+        return FileResponse(STATIC / "about.html")
+
+    @app.get("/faq")
+    def faq():
+        return FileResponse(STATIC / "faq.html")
+
+    @app.get("/pricing")
+    def pricing():
+        return FileResponse(STATIC / "pricing.html")
+
+    @app.get("/contact")
+    def contact():
+        return FileResponse(STATIC / "contact.html")
+
+    @app.get("/terms")
+    def terms():
+        return FileResponse(STATIC / "terms.html")
+
+    @app.get("/privacy")
+    def privacy():
+        return FileResponse(STATIC / "privacy.html")
+
     return app
 
 
