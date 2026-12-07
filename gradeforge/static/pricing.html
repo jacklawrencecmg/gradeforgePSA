@@ -41,7 +41,18 @@
     .info-box { background: rgba(11, 138, 108, 0.05); border-left: 4px solid var(--color-emerald); padding: 20px; border-radius: 8px; margin-top: 40px; }
     @media (max-width: 768px) { main { padding: 30px 15px; } .pricing-cards { grid-template-columns: 1fr; } .faq-row { grid-template-columns: 1fr; gap: 20px; } }
   </style>
-</head>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script>
+  </head>
 <body>
   <header>
     <div class="container">

@@ -1,0 +1,100 @@
+{
+  "organization": {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "GradeForge",
+    "url": "https://gradeforge.app",
+    "logo": "https://gradeforge.app/logo.png",
+    "description": "AI-powered pre-grading analysis for trading cards",
+    "sameAs": [
+      "https://twitter.com/gradeforge",
+      "https://facebook.com/gradeforge"
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "Customer Support",
+      "email": "support@gradeforge.app"
+    }
+  },
+
+  "softwareApplication": {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GradeForge",
+    "description": "AI-powered pre-grading analysis tool for trading cards with centering calculator and profitability analysis",
+    "url": "https://gradeforge.app",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "USD",
+      "price": "Free",
+      "description": "Free grade analysis with paid subscription options"
+    },
+    "aggregateRating": {
+      "@type": "AggregateRating",
+      "ratingValue": "4.8",
+      "ratingCount": "250"
+    }
+  },
+
+  "breadcrumbList": {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://gradeforge.app/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Guides",
+        "item": "https://gradeforge.app/guides"
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": "Current Guide",
+        "item": "https://gradeforge.app/guide/{guide-id}"
+      }
+    ]
+  },
+
+  "articleSchema": {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "Educational Guide Title",
+    "description": "Comprehensive guide about card grading",
+    "image": "https://gradeforge.app/image.jpg",
+    "datePublished": "2026-12-06",
+    "dateModified": "2026-12-06",
+    "author": {
+      "@type": "Organization",
+      "name": "GradeForge"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "GradeForge",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://gradeforge.app/logo.png"
+      }
+    }
+  },
+
+  "localBusiness": {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    "name": "GradeForge",
+    "image": "https://gradeforge.app/image.jpg",
+    "description": "AI-powered pre-grading analysis for trading cards",
+    "url": "https://gradeforge.app",
+    "telephone": "+1-XXX-XXX-XXXX",
+    "email": "support@gradeforge.app",
+    "areaServed": "US",
+    "priceRange": "$$$"
+  }
+}

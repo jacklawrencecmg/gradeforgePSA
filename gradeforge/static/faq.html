@@ -34,7 +34,18 @@
     .faq-answer li { margin-bottom: 8px; color: var(--color-text-secondary); }
     @media (max-width: 768px) { main { padding: 30px 15px; } .faq-question strong { font-size: 1em; } }
   </style>
-</head>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script>
+  </head>
 <body>
   <header>
     <div class="container">

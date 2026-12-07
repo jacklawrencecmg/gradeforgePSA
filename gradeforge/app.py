@@ -10,7 +10,7 @@ from pathlib import Path
 
 from fastapi import Request, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -594,6 +594,16 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     return app
 
+
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    def robots_txt():
+        """Serve robots.txt for search engine crawlers."""
+        return FileResponse(STATIC / "robots.txt", media_type="text/plain")
+
+    @app.get("/sitemap.xml", response_class=PlainTextResponse)
+    def sitemap_xml():
+        """Serve sitemap.xml for search engine crawlers."""
+        return FileResponse(STATIC / "sitemap.xml", media_type="application/xml")
 
 load_env_file()
 app = create_app()

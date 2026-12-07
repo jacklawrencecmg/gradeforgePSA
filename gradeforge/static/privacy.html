@@ -21,7 +21,18 @@
     li { margin-bottom: 10px; }
     .last-updated { color: var(--color-text-muted); font-style: italic; margin-bottom: 40px; }
   </style>
-</head>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script>
+  </head>
 <body>
   <header>
     <div class="container">

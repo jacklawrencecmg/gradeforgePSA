@@ -1,0 +1,26 @@
+# GradeForge SEO Robot Configuration
+# Generated: December 2026
+
+# Allow all bots to crawl the site
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api
+Disallow: /*.json
+Disallow: /data/
+
+# Specific rules for search engines
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Crawl delay (in seconds)
+Crawl-delay: 1
+
+# Request rate (pages per 10 seconds)
+Request-rate: 10/10s
+
+# Sitemap location
+Sitemap: https://gradeforge.app/sitemap.xml
