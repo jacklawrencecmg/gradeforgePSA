@@ -132,6 +132,12 @@
   
   /* Z-index */
   --z-sticky: 100;
+
+/* Backward compatibility aliases to old variable names */
+  --color-emerald: var(--color-primary);
+  --color-bg-white: var(--color-surface);
+  --gradient-brand: var(--gradient-holo);
+  --color-primary-hex: #18C29C;
 }
 
 /* ============================================================
@@ -693,6 +699,12 @@ footer a:hover {
   
   /* Z-index */
   --z-sticky: 100;
+
+/* Backward compatibility aliases to old variable names */
+  --color-emerald: var(--color-primary);
+  --color-bg-white: var(--color-surface);
+  --gradient-brand: var(--gradient-holo);
+  --color-primary-hex: #18C29C;
 }
 
   h1 {
