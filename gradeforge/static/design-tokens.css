@@ -18,7 +18,9 @@
   /* ============================================================
      PRIMARY COLORS - MintGrade palette
      ============================================================ */
-  --color-bg: #F7F8FC;
+  --color-bg: #E8F4FC;
+  --gradient-bg-light: linear-gradient(135deg, #E8F4FC 0%, #EEF1F7 50%, #F7F8FC 100%);
+  --gradient-bg-soft: linear-gradient(135deg, rgba(24, 194, 156, 0.08) 0%, rgba(62, 141, 245, 0.08) 100%);
   --color-surface: #FFFFFF;
   --color-heading: #0F1220;
   --color-text: #3E435E;
@@ -57,7 +59,7 @@
   --color-footer-link: #DADDEA;
 
   /* ============================================================
-     GRADIENTS - Holographic accent
+     GRADIENTS - Holographic accent & Advanced Technology
      ============================================================ */
   --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
   --gradient-holo-soft: linear-gradient(100deg,
@@ -71,6 +73,18 @@
     rgb(216, 246, 236) 60%,
     rgb(252, 225, 240) 100%);
   --gradient-card-art: linear-gradient(160deg, rgb(124, 212, 242), rgb(185, 156, 247) 55%, rgb(247, 168, 201));
+  
+  /* Multi-Scale Gradient Effects */
+  --gradient-teal-blue: linear-gradient(135deg, #0B8A6C 0%, #3E8DF5 100%);
+  --gradient-teal-blue-soft: linear-gradient(135deg, rgba(11, 138, 108, 0.15) 0%, rgba(62, 141, 245, 0.15) 100%);
+  --gradient-purple-pink: linear-gradient(135deg, #A26BFF 0%, #F062B0 100%);
+  --gradient-purple-pink-soft: linear-gradient(135deg, rgba(162, 107, 255, 0.15) 0%, rgba(240, 98, 176, 0.15) 100%);
+  --gradient-mint-sky: linear-gradient(135deg, #18C29C 0%, #3E8DF5 100%);
+  --gradient-mint-sky-soft: linear-gradient(135deg, rgba(24, 194, 156, 0.15) 0%, rgba(62, 141, 245, 0.15) 100%);
+  --gradient-coral-sun: linear-gradient(135deg, #E4573D 0%, #FFC93C 100%);
+  --gradient-coral-sun-soft: linear-gradient(135deg, rgba(228, 87, 61, 0.15) 0%, rgba(255, 201, 60, 0.15) 100%);
+  --gradient-tech: linear-gradient(120deg, #0B8A6C 0%, #18C29C 25%, #3E8DF5 50%, #A26BFF 75%, #F062B0 100%);
+  --gradient-tech-dark: linear-gradient(120deg, rgba(11, 138, 108, 0.1) 0%, rgba(24, 194, 156, 0.1) 25%, rgba(62, 141, 245, 0.1) 50%, rgba(162, 107, 255, 0.1) 75%, rgba(240, 98, 176, 0.1) 100%);
 
   /* ============================================================
      TYPOGRAPHY SCALES - Fixed sizes (MintGrade-exact)
