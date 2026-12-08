@@ -803,3 +803,98 @@ footer a:hover {
 section.hidden {
   display: none !important;
 }
+
+
+/* FORM STYLING - Make upload areas visible */
+form#form {
+  display: block !important;
+  width: 100%;
+  background: white;
+  padding: 20px;
+  margin: 20px 0;
+}
+
+.analyze-section {
+  display: block !important;
+  margin-bottom: 24px;
+}
+
+.photo-upload-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.photo-slot {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upload-area {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed #E3E6EE !important;
+  border-radius: 12px;
+  padding: 24px;
+  background: #F7F8FC !important;
+  min-height: 120px;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.upload-area:hover {
+  border-color: #0B8A6C !important;
+  background: rgba(11, 138, 108, 0.05) !important;
+}
+
+.upload-icon {
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.upload-text {
+  font-weight: 600;
+  color: #3E435E;
+  margin-bottom: 4px;
+}
+
+.upload-hint {
+  font-size: 12px;
+  color: #676E8C;
+}
+
+.photo-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: #0F1220;
+  margin: 0;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0F1220;
+  margin-bottom: 16px;
+  margin-top: 20px;
+}
+
+#go {
+  display: block !important;
+  margin-top: 20px;
+  padding: 12px 32px !important;
+  font-size: 16px !important;
+  background: #0F1220 !important;
+  color: white !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+}
+
+#go:hover {
+  background: rgba(15, 18, 32, 0.9) !important;
+}
