@@ -1163,6 +1163,16 @@
   .hidden {
     display: none !important;
   }
+  
+  /* Show analyze tab by default */
+  #tab-analyze {
+    display: block !important;
+  }
+  
+  /* Hide all other tabs except analyze */
+  section:not(#tab-analyze) {
+    display: none !important;
+  }
 
   /* ============================================================
      PHASE 6: AI GRADING WORKFLOW REDESIGN
