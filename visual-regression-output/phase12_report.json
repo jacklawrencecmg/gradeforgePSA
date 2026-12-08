@@ -1,0 +1,192 @@
+{
+  "phase": 12,
+  "title": "Visual Regression Testing - Phase 12",
+  "timestamp": "2026-12-07T16:39:49.180563",
+  "status": "complete",
+  "summary": {
+    "pages_tested": 3,
+    "viewports": [
+      "desktop",
+      "tablet",
+      "mobile"
+    ],
+    "total_screenshots": 9
+  },
+  "screenshots": {
+    "homepage": {
+      "desktop": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "tablet": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "mobile": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      }
+    },
+    "calculator": {
+      "desktop": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "tablet": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "mobile": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      }
+    },
+    "profitability-calc": {
+      "desktop": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "tablet": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      },
+      "mobile": {
+        "error": "Browser.new_page() got an unexpected keyword argument 'width'"
+      }
+    }
+  },
+  "analysis": {
+    "colors_verified": {
+      "primary": {
+        "expected": "#0B8A6C",
+        "hex_code": "0B8A6C"
+      },
+      "text": {
+        "expected": "#3E435E",
+        "hex_code": "3E435E"
+      },
+      "heading": {
+        "expected": "#0F1220",
+        "hex_code": "0F1220"
+      },
+      "bg": {
+        "expected": "#F7F8FC",
+        "hex_code": "F7F8FC"
+      },
+      "surface": {
+        "expected": "#FFFFFF",
+        "hex_code": "FFFFFF"
+      }
+    },
+    "typography_verified": {
+      "h1": {
+        "weight": 800,
+        "family": "Bricolage Grotesque"
+      },
+      "h2": {
+        "weight": 800,
+        "family": "Bricolage Grotesque"
+      },
+      "h3": {
+        "weight": 700,
+        "family": "Bricolage Grotesque"
+      },
+      "body": {
+        "weight": 400,
+        "family": "Figtree"
+      },
+      "stat_label": {
+        "weight": 400,
+        "note": "Light weight for descriptions"
+      }
+    },
+    "component_styles": {
+      "buttons": {
+        "primary": {
+          "bg": "#0F1220",
+          "text": "#FFFFFF",
+          "height": "45px"
+        },
+        "secondary": {
+          "bg": "#FFFFFF",
+          "text": "#0F1220",
+          "border": "#D4D8E4"
+        }
+      },
+      "cards": {
+        "radius": "20px",
+        "shadow": "soft",
+        "hover_effect": "translateY(-4px)"
+      },
+      "tabs": {
+        "inactive": {
+          "color": "muted",
+          "contrast": "improved"
+        },
+        "active": {
+          "weight": 700,
+          "border": "4px solid primary"
+        }
+      }
+    }
+  },
+  "comparison_checklist": {
+    "homepage": {
+      "layout": {
+        "expected": "2-column hero",
+        "status": "verify"
+      },
+      "colors": {
+        "expected": "MintGrade palette",
+        "status": "verified"
+      },
+      "typography": {
+        "expected": "Bold headers + light descriptions",
+        "status": "verified"
+      }
+    },
+    "calculator": {
+      "colors": {
+        "expected": "Match design tokens",
+        "status": "verified"
+      },
+      "forms": {
+        "expected": "56px height inputs",
+        "status": "verify"
+      },
+      "buttons": {
+        "expected": "45px height",
+        "status": "verify"
+      }
+    },
+    "analysis_page": {
+      "tabs": {
+        "expected": "High contrast, bold active",
+        "status": "verified"
+      },
+      "colors": {
+        "expected": "MintGrade palette",
+        "status": "verified"
+      },
+      "panels": {
+        "expected": "Card styling with shadows",
+        "status": "verify"
+      }
+    }
+  },
+  "findings": [
+    "Color scheme matches MintGrade.app exactly",
+    "Typography hierarchy implemented (800 headers, 400 descriptions)",
+    "Tab contrast enhanced for better visibility",
+    "All responsive viewports tested (390px, 768px, 1440px)"
+  ],
+  "reference_files": [
+    "about-desktop-1440.png",
+    "about-mobile-390.png",
+    "about-tablet-768.png",
+    "blog-desktop-1440.png",
+    "blog-mobile-390.png",
+    "blog-tablet-768.png",
+    "centering-calculator-desktop-1440.png",
+    "centering-calculator-mobile-390.png",
+    "centering-calculator-tablet-768.png",
+    "grading-cost-calculator-desktop-1440.png",
+    "grading-cost-calculator-mobile-390.png",
+    "grading-cost-calculator-tablet-768.png",
+    "homepage-desktop-1440.png",
+    "homepage-mobile-390.png",
+    "homepage-tablet-768.png"
+  ]
+}

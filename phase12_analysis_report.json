@@ -1,0 +1,40 @@
+{
+  "phase": 12,
+  "title": "Visual Regression Testing Report",
+  "timestamp": "2026-12-07T16:40:27.199456",
+  "url": "https://gradeforgepsa.fly.dev",
+  "overall_compliance": 0,
+  "results": [],
+  "specifications": {
+    "colors": {
+      "primary": "#0B8A6C",
+      "text": "#3E435E",
+      "heading": "#0F1220",
+      "bg": "#F7F8FC",
+      "surface": "#FFFFFF",
+      "sky": "#3E8DF5",
+      "grape": "#A26BFF",
+      "pink": "#F062B0",
+      "sun": "#FFC93C",
+      "coral": "#E4573D"
+    },
+    "typography": {
+      "display_font": "Bricolage Grotesque",
+      "body_font": "Figtree",
+      "mono_font": "JetBrains Mono",
+      "h1_size": "65.6px",
+      "h1_weight": "800",
+      "h2_size": "40px",
+      "h2_weight": "800",
+      "body_size": "17px",
+      "body_weight": "400"
+    },
+    "components": {
+      "button_height": "45px",
+      "button_radius": "12px",
+      "input_height": "56px",
+      "card_radius": "20px",
+      "header_height": "66px"
+    }
+  }
+}
