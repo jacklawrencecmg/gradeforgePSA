@@ -7,176 +7,61 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@700;800&display=swap');
 
 :root {
-  /* ============================================================
-     TYPOGRAPHY - Exact MintGrade font stack
-     ============================================================ */
+  /* MintGrade Exact Color Scheme */
+  --color-bg: #F7F8FC;
+  --color-bg-secondary: #EEF1F8;
+  --color-surface: #FFFFFF;
+  
+  /* Text Colors */
+  --color-text: #0E1321;
+  --color-text-secondary: #3D4461;
+  --color-text-muted: #676E8C;
+  
+  /* Borders & Lines */
+  --color-border: #E3E6EF;
+  --color-border-secondary: #D3D8E5;
+  
+  /* Primary - Mint */
+  --color-primary: #18C29C;
+  --color-primary-dark: #0B8A6C;
+  --color-primary-light: #DDF6EF;
+  
+  /* Secondary - Sky */
+  --color-secondary: #3E8DF5;
+  --color-secondary-light: #E4EEFF;
+  
+  /* Accents */
+  --color-accent-purple: #A26BFF;
+  --color-accent-purple-light: #F1E9FF;
+  --color-accent-pink: #F062B0;
+  --color-accent-pink-light: #FDE8F3;
+  --color-accent-sun: #FFC93C;
+  --color-accent-sun-light: #FFF4D6;
+  --color-accent-coral: #E4573D;
+  --color-accent-coral-light: #FFEAE5;
+  
+  /* Gradients */
+  --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
+  --gradient-holo-soft: linear-gradient(100deg, rgba(24, 194, 156, .14), rgba(62, 141, 245, .14) 40%, rgba(162, 107, 255, .14) 70%, rgba(240, 98, 176, .14));
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(14, 19, 33, .06), 0 2px 8px -2px rgba(14, 19, 33, .08);
+  --shadow: 0 1px 2px rgba(14, 19, 33, .05), 0 14px 36px -14px rgba(14, 19, 33, .22);
+  --shadow-lg: 0 2px 4px rgba(14, 19, 33, .05), 0 30px 60px -24px rgba(20, 30, 70, .35);
+  
+  /* Border Radius */
+  --radius: 20px;
+  --radius-sm: 14px;
+  
+  /* Typography */
   --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-body: 'Figtree', 'Figtree Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-numeric: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
-
-  /* ============================================================
-     PRIMARY COLORS - MintGrade palette
-     ============================================================ */
-  --color-bg: #E8F4FC;
-  --gradient-bg-light: linear-gradient(135deg, #E8F4FC 0%, #EEF1F7 50%, #F7F8FC 100%);
-  --gradient-bg-soft: linear-gradient(135deg, rgba(24, 194, 156, 0.08) 0%, rgba(62, 141, 245, 0.08) 100%);
-  --color-surface: #FFFFFF;
-  --color-heading: #0F1220;
-  --color-text: #3E435E;
-  --color-article-text: #23273D;
-  --color-muted: #676E8C;
-
-  /* ============================================================
-     ACCENT COLORS - Holographic spectrum
-     ============================================================ */
-  --color-primary: #0B8A6C;
-  --color-primary-muted: #3D886D;
-  --color-mint-light: #DDF6EF;
-  --color-mint-new: #18C29C;
-  --color-panel: #EEF1F7;
-  --color-sky: #3E8DF5;
-  --color-grape: #A26BFF;
-  --color-pink: #F062B0;
-  --color-sun: #FFC93C;
-  --color-sun-soft: #FFF4D6;
-  --color-coral: #E4573D;
-  --color-coral-soft: #FFEAE5;
-
-  /* ============================================================
-     BORDERS & LINES
-     ============================================================ */
-  --color-border: #E3E6EE;
-  --color-border-control: #D4D8E4;
-  --color-line: #E3E6EE;
-  --color-line-2: #D3D8E5;
-
-  /* ============================================================
-     FOOTER
-     ============================================================ */
-  --color-footer-bg: #0F1220;
-  --color-footer-text: #BABFD2;
-  --color-footer-link: #DADDEA;
-
-  /* ============================================================
-     GRADIENTS - Holographic accent & Advanced Technology
-     ============================================================ */
-  --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
-  --gradient-holo-soft: linear-gradient(100deg,
-    rgba(24, 194, 156, 0.14),
-    rgba(62, 141, 245, 0.14) 40%,
-    rgba(162, 107, 255, 0.14) 70%,
-    rgba(240, 98, 176, 0.14));
-  --gradient-card-holo: linear-gradient(135deg,
-    rgb(230, 224, 255) 0%,
-    rgb(207, 227, 255) 30%,
-    rgb(216, 246, 236) 60%,
-    rgb(252, 225, 240) 100%);
-  --gradient-card-art: linear-gradient(160deg, rgb(124, 212, 242), rgb(185, 156, 247) 55%, rgb(247, 168, 201));
+  --font-num: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
   
-  /* Multi-Scale Gradient Effects */
-  --gradient-teal-blue: linear-gradient(135deg, #0B8A6C 0%, #3E8DF5 100%);
-  --gradient-teal-blue-soft: linear-gradient(135deg, rgba(11, 138, 108, 0.15) 0%, rgba(62, 141, 245, 0.15) 100%);
-  --gradient-purple-pink: linear-gradient(135deg, #A26BFF 0%, #F062B0 100%);
-  --gradient-purple-pink-soft: linear-gradient(135deg, rgba(162, 107, 255, 0.15) 0%, rgba(240, 98, 176, 0.15) 100%);
-  --gradient-mint-sky: linear-gradient(135deg, #18C29C 0%, #3E8DF5 100%);
-  --gradient-mint-sky-soft: linear-gradient(135deg, rgba(24, 194, 156, 0.15) 0%, rgba(62, 141, 245, 0.15) 100%);
-  --gradient-coral-sun: linear-gradient(135deg, #E4573D 0%, #FFC93C 100%);
-  --gradient-coral-sun-soft: linear-gradient(135deg, rgba(228, 87, 61, 0.15) 0%, rgba(255, 201, 60, 0.15) 100%);
-  --gradient-tech: linear-gradient(120deg, #0B8A6C 0%, #18C29C 25%, #3E8DF5 50%, #A26BFF 75%, #F062B0 100%);
-  --gradient-tech-dark: linear-gradient(120deg, rgba(11, 138, 108, 0.1) 0%, rgba(24, 194, 156, 0.1) 25%, rgba(62, 141, 245, 0.1) 50%, rgba(162, 107, 255, 0.1) 75%, rgba(240, 98, 176, 0.1) 100%);
-
-  /* ============================================================
-     TYPOGRAPHY SCALES - Fixed sizes (MintGrade-exact)
-     ============================================================ */
-  --size-h1: 65.6px;
-  --size-h2: 40px;
-  --size-h3: 22.4px;
-  --size-body: 17px;
-  --size-label: 16px;
-  --size-caption: 14px;
-  --size-code: 14px;
-
-  /* ============================================================
-     LINE HEIGHT & LETTER SPACING
-     ============================================================ */
-  --lh-heading: 1.02;
-  --lh-body: 1.65;
-  --lh-comfortable: 1.8;
-
-  --ls-h1: -2.296px;
-  --ls-h2: -1.2px;
-  --ls-h3: -0.448px;
-  --ls-mono: 0.12em;
-
-  /* ============================================================
-     SPACING - Base 4px system
-     ============================================================ */
-  --space-0: 0;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
-  --space-9: 36px;
-  --space-10: 40px;
-  --space-12: 48px;
-  --space-14: 56px;
-  --space-16: 64px;
-  --space-20: 80px;
-  --space-24: 96px;
-
-  /* ============================================================
-     BORDER RADIUS
-     ============================================================ */
-  --radius-sm: 14px;
-  --radius: 20px;
-  --radius-lg: 24px;
-  --radius-pill: 9999px;
-
-  /* Component-specific */
-  --radius-button: 12px;
-  --radius-card: 20px;
-  --radius-input: 12px;
-
-  /* ============================================================
-     SHADOWS - Soft, subtle layering
-     ============================================================ */
-  --shadow: 0 1px 2px rgba(14, 19, 33, 0.05), 0 14px 36px -14px rgba(14, 19, 33, 0.22);
-  --shadow-sm: 0 1px 2px rgba(14, 19, 33, 0.06), 0 2px 8px -2px rgba(14, 19, 33, 0.08);
-  --shadow-lg: 0 2px 4px rgba(14, 19, 33, 0.05), 0 30px 60px -24px rgba(20, 30, 70, 0.35);
-  --shadow-inset: rgba(14, 19, 33, 0.08) 0px 0px 0px 1px inset;
-
-  /* ============================================================
-     CONTAINERS & LAYOUT
-     ============================================================ */
+  /* Layout */
   --max-width: 1180px;
-  --container-padding: 40px;
 
-  /* ============================================================
-     Z-INDEX
-     ============================================================ */
-  --z-base: 0;
-  --z-dropdown: 100;
-  --z-sticky: 20;
-  --z-modal-backdrop: 300;
-  --z-modal: 301;
-  --z-tooltip: 400;
-
-  /* ============================================================
-     TRANSITIONS
-     ============================================================ */
-  --transition-fast: 150ms ease-out;
-  --transition-normal: 200ms ease-out;
-  --transition-slow: 300ms ease-out;
-
-  /* ============================================================
-     FOCUS & ACCESSIBILITY
-     ============================================================ */
-  --focus-ring: 0 0 0 3px rgba(11, 138, 108, 0.2);
 }
 
 /* ============================================================
@@ -613,10 +498,62 @@ footer a:hover {
    ============================================================ */
 @media (max-width: 768px) {
   :root {
-    --size-h1: 48px;
-    --size-h2: 32px;
-    --size-h3: 20px;
-  }
+  /* MintGrade Exact Color Scheme */
+  --color-bg: #F7F8FC;
+  --color-bg-secondary: #EEF1F8;
+  --color-surface: #FFFFFF;
+  
+  /* Text Colors */
+  --color-text: #0E1321;
+  --color-text-secondary: #3D4461;
+  --color-text-muted: #676E8C;
+  
+  /* Borders & Lines */
+  --color-border: #E3E6EF;
+  --color-border-secondary: #D3D8E5;
+  
+  /* Primary - Mint */
+  --color-primary: #18C29C;
+  --color-primary-dark: #0B8A6C;
+  --color-primary-light: #DDF6EF;
+  
+  /* Secondary - Sky */
+  --color-secondary: #3E8DF5;
+  --color-secondary-light: #E4EEFF;
+  
+  /* Accents */
+  --color-accent-purple: #A26BFF;
+  --color-accent-purple-light: #F1E9FF;
+  --color-accent-pink: #F062B0;
+  --color-accent-pink-light: #FDE8F3;
+  --color-accent-sun: #FFC93C;
+  --color-accent-sun-light: #FFF4D6;
+  --color-accent-coral: #E4573D;
+  --color-accent-coral-light: #FFEAE5;
+  
+  /* Gradients */
+  --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
+  --gradient-holo-soft: linear-gradient(100deg, rgba(24, 194, 156, .14), rgba(62, 141, 245, .14) 40%, rgba(162, 107, 255, .14) 70%, rgba(240, 98, 176, .14));
+  
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(14, 19, 33, .06), 0 2px 8px -2px rgba(14, 19, 33, .08);
+  --shadow: 0 1px 2px rgba(14, 19, 33, .05), 0 14px 36px -14px rgba(14, 19, 33, .22);
+  --shadow-lg: 0 2px 4px rgba(14, 19, 33, .05), 0 30px 60px -24px rgba(20, 30, 70, .35);
+  
+  /* Border Radius */
+  --radius: 20px;
+  --radius-sm: 14px;
+  
+  /* Typography */
+  --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Figtree', 'Figtree Fallback', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-num: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
+  
+  /* Layout */
+  --max-width: 1180px;
+
+}
 
   h1 {
     letter-spacing: -1.6px;
