@@ -1637,40 +1637,268 @@ n<!-- MintGrade-Style Homepage Section -->
 </section>
 
 <section id="tab-analyze">
-  <div class="panel" style="background:linear-gradient(135deg,rgba(16,185,129,0.08) 0%,transparent 100%);border-left:4px solid var(--color-primary);">
-    <strong> Photo Distance Guide:</strong><br>
-    <strong>Distance:</strong> Hold phone 1-2 inches (2-5 cm) from card — get very close for maximum detail<br>
-    <strong>Lighting:</strong> Use natural window light or diffuse lighting (avoid harsh shadows)<br>
-    <strong>Angle:</strong> Photograph straight-on, not tilted<br>
-    <strong>Background:</strong> Plain contrasting background (white/dark card on opposite color)<br>
-    <strong>Multiple angles:</strong> Take 2+ photos of same side with light from different directions for best accuracy
-  </div>
-  
-  <div style="text-align:center;padding:30px;background:var(--color-surface);border-radius:12px;margin-bottom:20px;border:2px solid var(--color-primary);box-shadow:0 0 40px rgba(59,130,246,0.2)">
-    <h2 style="font-size:2em;margin:0 0 12px;color:var(--color-primary);font-weight:bold"> Intelligent Card Grade Prediction</h2>
-    <p style="margin:0 0 20px;color:var(--color-muted);font-size:1.1em">AI-powered analysis with 48+ advanced techniques</p>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:20px 0">
-      <div style="padding:12px;background:var(--color-bg);border-radius:8px"><strong style="color:var(--color-primary);font-size:1.3em">Elite AI</strong><br><small style="color:var(--color-muted)">11 methods</small></div>
-      <div style="padding:12px;background:var(--color-bg);border-radius:8px"><strong style="color:var(--color-primary);font-size:1.3em">Quantum</strong><br><small style="color:var(--color-muted)">8 algorithms</small></div>
-      <div style="padding:12px;background:var(--color-bg);border-radius:8px"><strong style="color:var(--color-primary);font-size:1.3em">Next-Gen</strong><br><small style="color:var(--color-muted)">10 techniques</small></div>
-      <div style="padding:12px;background:var(--color-bg);border-radius:8px"><strong style="color:var(--color-primary);font-size:1.3em">Learning</strong><br><small style="color:var(--color-muted)">10 adaptive</small></div>
+  <!-- Page Introduction -->
+  <div class="analyze-intro">
+    <div class="container">
+      <span class="eyebrow">AI-POWERED PRE-GRADING</span>
+      <h1 class="page-heading">Analyze your card</h1>
+      <p class="page-subheading">Discover your card's potential grade with intelligent centering, corner, edge and surface analysis.</p>
     </div>
   </div>
 
-  <form id="form" class="panel">
-    <div id="slots" style="margin-bottom: var(--space-6);"><h3 style="margin: 0 0 var(--space-4) 0; background: var(--gradient-tech); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;">FRONT PHOTOS</h3><div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">* Full Front</label><input type="file" name="front_full" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Closeup</label><input type="file" name="front_closeup" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div></div><div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">* Top-Left</label><input type="file" name="front_corner_tl" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Top-Right</label><input type="file" name="front_corner_tr" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Bottom-Left</label><input type="file" name="front_corner_bl" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Bottom-Right</label><input type="file" name="front_corner_br" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div></div><div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">o Top</label><input type="file" name="front_edge_top" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Right</label><input type="file" name="front_edge_right" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Bottom</label><input type="file" name="front_edge_bottom" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Left</label><input type="file" name="front_edge_left" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div></div><h3 style="margin: var(--space-6) 0 var(--space-4) 0; background: var(--gradient-teal-blue); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;">BACK PHOTOS</h3><div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">* Full Back</label><input type="file" name="back_full" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Closeup</label><input type="file" name="back_closeup" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div></div><div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">* Top-Left</label><input type="file" name="back_corner_tl" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Top-Right</label><input type="file" name="back_corner_tr" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Bottom-Left</label><input type="file" name="back_corner_bl" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">* Bottom-Right</label><input type="file" name="back_corner_br" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-primary); border-radius: var(--radius-sm);"></div></div><div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);"><div><label style="font-weight: 600;">o Top</label><input type="file" name="back_edge_top" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Right</label><input type="file" name="back_edge_right" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Bottom</label><input type="file" name="back_edge_bottom" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Left</label><input type="file" name="back_edge_left" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div></div><h3 style="margin: var(--space-6) 0 var(--space-4) 0; background: var(--gradient-mint-sky); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; font-weight: 800;">ADDITIONAL</h3><div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: var(--space-4);"><div><label style="font-weight: 600;">o Angled 1</label><input type="file" name="angled_1" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Angled 2</label><input type="file" name="angled_2" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div><div><label style="font-weight: 600;">o Detail</label><input type="file" name="detail" accept="image/*" style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);"></div></div></div></div>
-    <div class="grid g2">
-      <div><label>Card finish (changes which checks are flagged as most important)</label>
-        <select name="finish"><option value="unknown">Not sure / other</option><option value="standard">Standard cardboard</option><option value="chrome">Chrome</option><option value="refractor">Refractor</option><option value="foil_holo">Foil / holo</option><option value="matte">Matte</option></select></div>
-      <div><label>Card label</label><input type="text" name="label" maxlength="120" placeholder="e.g. 2023 Charizard ex #223"></div>
+  <!-- Main Analysis Container -->
+  <div class="analyze-main">
+    <!-- Photo Guide -->
+    <div class="analyze-section">
+      <div class="card">
+        <h3 style="margin-top: 0;">Photography Instructions</h3>
+        <p><strong>Distance:</strong> Hold phone 1-2 inches (2-5 cm) from card</p>
+        <p><strong>Lighting:</strong> Use natural light or diffuse lighting</p>
+        <p><strong>Angle:</strong> Photograph straight-on</p>
+        <p><strong>Background:</strong> Plain contrasting background</p>
+        <p><strong>Multiple angles:</strong> Take 2+ photos with different lighting</p>
+      </div>
     </div>
-    <p class="note">For scratch, dent, crease and gloss checks give at least two photos of the same side with the light coming from clearly different directions. Best results: card at least 1200 px wide, photographed square-on against a plain contrasting background, diffuse light. Dark-bordered cards allow whitening checks; light borders do not.</p>
-    <button class="primary" id="go" type="submit">Analyze card</button> <span id="status" class="muted"></span>
-  </form>
-  <div id="result"></div>
+
+    <!-- Analysis Form -->
+    <form id="form" class="analyze-section">
+      <!-- Front Photos -->
+      <div class="analyze-section">
+        <h2 class="section-title">Front Photos</h2>
+
+        <div class="photo-upload-grid">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Full Front</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">JPG, PNG up to 20MB</div>
+              <input type="file" name="front_full" accept="image/*" required>
+            </div>
+          </div>
+
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Closeup</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">🔍</div>
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">Focus on surface</div>
+              <input type="file" name="front_closeup" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label">Corner Closeups (Required)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="front_corner_tl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="front_corner_tr" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="front_corner_bl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="front_corner_br" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label" style="margin-top: var(--spacing-lg);">Edge Photos (Optional)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Top</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_top" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_right" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Bottom</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_bottom" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_left" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Back Photos -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <h2 class="section-title">Back Photos</h2>
+
+        <div class="photo-upload-grid">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Full Back</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">JPG, PNG up to 20MB</div>
+              <input type="file" name="back_full" accept="image/*" required>
+            </div>
+          </div>
+
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Closeup</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">🔍</div>
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">Focus on surface</div>
+              <input type="file" name="back_closeup" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label">Corner Closeups (Required)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="back_corner_tl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="back_corner_tr" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="back_corner_bl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📐</div>
+              <input type="file" name="back_corner_br" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label" style="margin-top: var(--spacing-lg);">Edge Photos (Optional)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Top</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_top" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_right" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Bottom</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_bottom" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_left" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Photos -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <h2 class="section-title">Additional Photos</h2>
+
+        <div class="grid-3">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Angled 1</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📸</div>
+              <input type="file" name="angled_1" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Angled 2</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">📸</div>
+              <input type="file" name="angled_2" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Detail</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <div class="upload-icon">🔬</div>
+              <input type="file" name="detail" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Info -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <div class="grid-2">
+          <div>
+            <label>Card Finish</label>
+            <select name="finish">
+              <option value="unknown">Not sure / other</option>
+              <option value="standard">Standard cardboard</option>
+              <option value="chrome">Chrome</option>
+              <option value="refractor">Refractor</option>
+              <option value="foil_holo">Foil / holo</option>
+              <option value="matte">Matte</option>
+            </select>
+          </div>
+          <div>
+            <label>Card Label</label>
+            <input type="text" name="label" maxlength="120" placeholder="e.g. 2023 Charizard ex #223">
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl); text-align: center;">
+        <button class="btn btn-primary btn-lg" id="go" type="submit">Analyze Card</button>
+        <span id="status" class="text-muted" style="display: block; margin-top: var(--spacing-md);"></span>
+      </div>
+    </form>
+
+    <!-- Results Section -->
+    <div id="result" style="margin-top: var(--spacing-2xl);"></div>
+  </div>
 </section>
 
-<section id="tab-admin" class="hidden"><div id="adminbox"></div></section>
+  <section id="tab-admin" class="hidden"><div id="adminbox"></div></section>
 
 <section id="tab-batch" class="hidden">
   <form id="bform" class="panel">
