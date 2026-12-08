@@ -814,4 +814,130 @@ form#form {
   .no-print {
     display: none;
   }
+
+
+/* ============================================================
+   PHOTO UPLOAD FORM STYLES - MISSING CLASSES FIX
+   ============================================================ */
+
+.photo-slot {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.photo-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--heading);
+  margin: 0;
+  display: block;
+}
+
+.photo-required::after {
+  content: ' ★';
+  color: var(--emerald);
+}
+
+.photo-optional::after {
+  content: ' ◯';
+  color: var(--text-muted);
+}
+
+.section-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--heading);
+  margin: var(--space-6) 0 var(--space-4) 0;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1024px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.analyze-section {
+  display: block !important;
+  margin-bottom: 24px;
+}
+
+}
+
+/* ============================================================
+   PHOTO UPLOAD FORM STYLES - MISSING CLASSES FIX
+   ============================================================ */
+
+.photo-slot {
+  display: flex !important;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.photo-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--heading);
+  margin: 0;
+  display: block;
+}
+
+.photo-required::after {
+  content: ' *';
+  color: var(--emerald);
+  font-weight: 700;
+}
+
+.photo-optional::after {
+  content: ' (opt)';
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.section-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--heading);
+  margin: var(--space-6) 0 var(--space-4) 0;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+@media (max-width: 1024px) {
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .grid-4 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.analyze-section {
+  display: block !important;
+  margin-bottom: 24px;
 }
