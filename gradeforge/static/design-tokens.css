@@ -624,4 +624,20 @@ footer a:hover {
   .no-print {
     display: none;
   }
+
+  /* ============================================================
+     BACKWARD COMPATIBILITY ALIASES - Old variable names
+     ============================================================ */
+  --color-emerald: var(--color-primary);
+  --color-bg-white: var(--color-surface);
+  --color-border-standard: var(--color-border);
+  --color-text-secondary: var(--color-text);
+
+  /* ============================================================
+     BACKWARD COMPATIBILITY ALIASES - Old variable names
+     ============================================================ */
+  --color-emerald: var(--color-primary);
+  --color-bg-white: var(--color-surface);
+  --color-border-standard: var(--color-border);
+  --color-text-secondary: var(--color-text);
 }
