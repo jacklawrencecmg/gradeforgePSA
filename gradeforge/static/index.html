@@ -11,7 +11,6 @@
 <!-- Design System -->
 <link rel="stylesheet" href="/static/design-tokens.css?v=20261208">
 <link rel="stylesheet" href="/static/components.css?v=20261208">
-<link rel="stylesheet" href="/static/redesign.css">
 <style>
     * {
       margin: 0;
@@ -1498,22 +1497,25 @@
   </script></head>
 <body>
 <header>
-  <div class="header-wrapper">
-    <a href="/" class="logo-link">
-      <div class="logo-icon">G</div>
-      <span class="logo-text">GradeForge</span>
-    </a>
-    
-    <div style="display: flex; gap: var(--spacing-md); align-items: center; margin-left: auto;">
-      <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode" style="background: none; border: none; cursor: pointer; font-size: 20px; padding: var(--spacing-sm); display: flex; align-items: center;">🌙</button>
-      <div id="acct" style="display:flex; gap: var(--spacing-md); align-items: center;"></div>
-    </div>
+  <div class="container">
+    <div class="header-content">
+      <a href="/" class="logo">GradeForge</a>
+      
+      <nav class="nav-items">
+        <span style="font-size: var(--size-caption); color: var(--color-muted);">AI Card Analysis</span>
+      </nav>
 
-    <button class="hamburger" aria-label="Menu" style="display: none; background: none; border: 2px solid white; border-radius: var(--radius-md); padding: 8px 12px; cursor: pointer;">
-      <span style="display: block; width: 20px; height: 2px; background: #0F1220; margin: 4px 0;"></span>
-      <span style="display: block; width: 20px; height: 2px; background: #0F1220; margin: 4px 0;"></span>
-      <span style="display: block; width: 20px; height: 2px; background: #0F1220; margin: 4px 0;"></span>
-    </button>
+      <div class="nav-buttons" style="gap: var(--space-3);">
+        <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode" style="background: none; border: none; cursor: pointer; font-size: 20px; padding: var(--space-2);"></button>
+        <div id="acct" style="display:flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;"></div>
+      </div>
+
+      <button class="hamburger" aria-label="Menu" style="display: none;">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
   </div>
 </header>
 <div id="notice" class="hidden" style="max-width:1100px;margin:10px auto 0;padding:0 16px"></div>
