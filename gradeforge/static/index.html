@@ -1884,6 +1884,7 @@ function showPaywall(detail, root) {
 }
 (async function init() {
   await refreshMe();
+  if (location.pathname === '/app' || location.pathname === '/') { $('#tabs button[data-tab=analyze]').click(); }
   if (location.pathname === '/admin') { if (ME.user && ME.user.is_admin) $('#tabs button[data-tab=admin]').click(); else { notice('Welcome to GradeForge Analysis Dashboard'); } }
   const q = new URLSearchParams(location.search);
   if (q.get('checkout') === 'success' && q.get('session_id')) {
