@@ -8,14 +8,18 @@
 
 :root {
   /* MintGrade Exact Color Scheme */
+  /* Backgrounds */
   --color-bg: #F7F8FC;
   --color-bg-secondary: #EEF1F8;
   --color-surface: #FFFFFF;
+  --color-panel: #FFFFFF;
   
   /* Text Colors */
   --color-text: #0E1321;
   --color-text-secondary: #3D4461;
   --color-text-muted: #676E8C;
+  --color-muted: #676E8C;
+  --color-heading: #0E1321;
   
   /* Borders & Lines */
   --color-border: #E3E6EF;
@@ -25,6 +29,7 @@
   --color-primary: #18C29C;
   --color-primary-dark: #0B8A6C;
   --color-primary-light: #DDF6EF;
+  --color-primary-muted: #0B8A6C;
   
   /* Secondary - Sky */
   --color-secondary: #3E8DF5;
@@ -40,9 +45,28 @@
   --color-accent-coral: #E4573D;
   --color-accent-coral-light: #FFEAE5;
   
+  /* Legacy/Alias colors for compatibility */
+  --color-mint: #18C29C;
+  --color-mint-light: #DDF6EF;
+  --color-sky: #3E8DF5;
+  --color-sky-soft: #E4EEFF;
+  --color-sun: #FFC93C;
+  --color-sun-soft: #FFF4D6;
+  --color-coral: #E4573D;
+  --color-coral-soft: #FFEAE5;
+  --color-line-secondary: #D3D8E5;
+  
+  /* Footer colors */
+  --color-footer-bg: #0E1321;
+  --color-footer-text: #FFFFFF;
+  --color-footer-link: #18C29C;
+  
   /* Gradients */
   --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
   --gradient-holo-soft: linear-gradient(100deg, rgba(24, 194, 156, .14), rgba(62, 141, 245, .14) 40%, rgba(162, 107, 255, .14) 70%, rgba(240, 98, 176, .14));
+  --gradient-tech: linear-gradient(135deg, #18C29C 0%, #3E8DF5 100%);
+  --gradient-teal-blue: linear-gradient(135deg, #0B8A6C 0%, #3E8DF5 100%);
+  --gradient-mint-sky: linear-gradient(135deg, #18C29C 0%, #E4EEFF 100%);
   
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(14, 19, 33, .06), 0 2px 8px -2px rgba(14, 19, 33, .08);
@@ -52,6 +76,10 @@
   /* Border Radius */
   --radius: 20px;
   --radius-sm: 14px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 24px;
   
   /* Typography */
   --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -59,9 +87,51 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-num: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
   
+  /* Font Sizes */
+  --size-h1: 3rem;
+  --size-h2: 2rem;
+  --size-h3: 1.5rem;
+  --size-label: 1rem;
+  --size-body: 1rem;
+  --size-caption: 0.875rem;
+  
+  /* Line Heights */
+  --lh-heading: 1.2;
+  --lh-body: 1.6;
+  
+  /* Letter Spacing */
+  --ls-h1: -0.02em;
+  --ls-h2: -0.01em;
+  --ls-h3: -0.005em;
+  --ls-mono: 0.05em;
+  
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 56px;
+  --space-11: 64px;
+  --space-12: 80px;
+  
   /* Layout */
   --max-width: 1180px;
-
+  --container-padding: 2rem;
+  
+  /* Transitions */
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 250ms ease-out;
+  
+  /* Focus Ring */
+  --focus-ring: 2px solid var(--color-primary);
+  
+  /* Z-index */
+  --z-sticky: 100;
 }
 
 /* ============================================================
@@ -499,14 +569,18 @@ footer a:hover {
 @media (max-width: 768px) {
   :root {
   /* MintGrade Exact Color Scheme */
+  /* Backgrounds */
   --color-bg: #F7F8FC;
   --color-bg-secondary: #EEF1F8;
   --color-surface: #FFFFFF;
+  --color-panel: #FFFFFF;
   
   /* Text Colors */
   --color-text: #0E1321;
   --color-text-secondary: #3D4461;
   --color-text-muted: #676E8C;
+  --color-muted: #676E8C;
+  --color-heading: #0E1321;
   
   /* Borders & Lines */
   --color-border: #E3E6EF;
@@ -516,6 +590,7 @@ footer a:hover {
   --color-primary: #18C29C;
   --color-primary-dark: #0B8A6C;
   --color-primary-light: #DDF6EF;
+  --color-primary-muted: #0B8A6C;
   
   /* Secondary - Sky */
   --color-secondary: #3E8DF5;
@@ -531,9 +606,28 @@ footer a:hover {
   --color-accent-coral: #E4573D;
   --color-accent-coral-light: #FFEAE5;
   
+  /* Legacy/Alias colors for compatibility */
+  --color-mint: #18C29C;
+  --color-mint-light: #DDF6EF;
+  --color-sky: #3E8DF5;
+  --color-sky-soft: #E4EEFF;
+  --color-sun: #FFC93C;
+  --color-sun-soft: #FFF4D6;
+  --color-coral: #E4573D;
+  --color-coral-soft: #FFEAE5;
+  --color-line-secondary: #D3D8E5;
+  
+  /* Footer colors */
+  --color-footer-bg: #0E1321;
+  --color-footer-text: #FFFFFF;
+  --color-footer-link: #18C29C;
+  
   /* Gradients */
   --gradient-holo: linear-gradient(100deg, #10A37F 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
   --gradient-holo-soft: linear-gradient(100deg, rgba(24, 194, 156, .14), rgba(62, 141, 245, .14) 40%, rgba(162, 107, 255, .14) 70%, rgba(240, 98, 176, .14));
+  --gradient-tech: linear-gradient(135deg, #18C29C 0%, #3E8DF5 100%);
+  --gradient-teal-blue: linear-gradient(135deg, #0B8A6C 0%, #3E8DF5 100%);
+  --gradient-mint-sky: linear-gradient(135deg, #18C29C 0%, #E4EEFF 100%);
   
   /* Shadows */
   --shadow-sm: 0 1px 2px rgba(14, 19, 33, .06), 0 2px 8px -2px rgba(14, 19, 33, .08);
@@ -543,6 +637,10 @@ footer a:hover {
   /* Border Radius */
   --radius: 20px;
   --radius-sm: 14px;
+  --radius-button: 12px;
+  --radius-card: 16px;
+  --radius-input: 10px;
+  --radius-pill: 24px;
   
   /* Typography */
   --font-display: 'Bricolage Grotesque', 'Bricolage Fallback', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -550,9 +648,51 @@ footer a:hover {
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-num: 'Unbounded', 'Bricolage Grotesque', system-ui, sans-serif;
   
+  /* Font Sizes */
+  --size-h1: 3rem;
+  --size-h2: 2rem;
+  --size-h3: 1.5rem;
+  --size-label: 1rem;
+  --size-body: 1rem;
+  --size-caption: 0.875rem;
+  
+  /* Line Heights */
+  --lh-heading: 1.2;
+  --lh-body: 1.6;
+  
+  /* Letter Spacing */
+  --ls-h1: -0.02em;
+  --ls-h2: -0.01em;
+  --ls-h3: -0.005em;
+  --ls-mono: 0.05em;
+  
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 48px;
+  --space-10: 56px;
+  --space-11: 64px;
+  --space-12: 80px;
+  
   /* Layout */
   --max-width: 1180px;
-
+  --container-padding: 2rem;
+  
+  /* Transitions */
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 250ms ease-out;
+  
+  /* Focus Ring */
+  --focus-ring: 2px solid var(--color-primary);
+  
+  /* Z-index */
+  --z-sticky: 100;
 }
 
   h1 {
