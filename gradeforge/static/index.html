@@ -1619,7 +1619,20 @@ n<!-- MintGrade-Style Homepage Section -->
   </div>
 
   <form id="form" class="panel">
-    <div id="slots"></div>
+    <div id="slots" style="margin-bottom: var(--space-6);">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); margin-bottom: var(--space-6);">
+        <div>
+          <label style="display: block; margin-bottom: var(--space-2); font-weight: 600;">Card Front Photo</label>
+          <input type="file" name="front" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);">
+          <small style="color: var(--color-muted); display: block; margin-top: var(--space-1);">Hold phone 1-2 inches away, natural light</small>
+        </div>
+        <div>
+          <label style="display: block; margin-bottom: var(--space-2); font-weight: 600;">Card Back Photo</label>
+          <input type="file" name="back" accept="image/*" required style="width: 100%; padding: var(--space-2); border: 2px solid var(--color-border); border-radius: var(--radius-sm);">
+          <small style="color: var(--color-muted); display: block; margin-top: var(--space-1);">Different lighting angle for best results</small>
+        </div>
+      </div>
+    </div>
     <div class="grid g2">
       <div><label>Card finish (changes which checks are flagged as most important)</label>
         <select name="finish"><option value="unknown">Not sure / other</option><option value="standard">Standard cardboard</option><option value="chrome">Chrome</option><option value="refractor">Refractor</option><option value="foil_holo">Foil / holo</option><option value="matte">Matte</option></select></div>
