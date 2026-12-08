@@ -11,6 +11,7 @@
 <!-- Design System -->
 <link rel="stylesheet" href="/static/design-tokens.css?v=20261208">
 <link rel="stylesheet" href="/static/components.css?v=20261208">
+<link rel="stylesheet" href="/static/redesign.css">
 <style>
     * {
       margin: 0;
@@ -1521,9 +1522,9 @@
 <nav id="tabs">
   <button data-tab="analyze" class="on">Analyze</button><button data-tab="batch">Batch</button><button data-tab="history">History</button><button data-tab="dataset">Dataset &amp; validation</button><button data-tab="reliability">Accuracy &amp; feedback</button><button data-tab="admin" class="hidden">Admin</button><button data-tab="standards">PSA criteria</button>
 </nav>
-<main><section id="tab-dashboard" class="panel" style="display:none;">
+<main><section id="tab-dashboard" class="panel hidden">
 n<!-- MintGrade-Style Homepage Section -->
-<section id="tab-homepage" class="hidden" style="display:none; padding: var(--space-20) 0;">
+<section id="tab-homepage" class="hidden">
   <div class="container">
     <div class="hero" style="margin-bottom: var(--space-20);">
       <div class="hero-content">
@@ -1635,7 +1636,7 @@ n<!-- MintGrade-Style Homepage Section -->
   </div>
 </section>
 
-<section id="tab-analyze" style="display:block !important;">
+<section id="tab-analyze">
   <div class="panel" style="background:linear-gradient(135deg,rgba(16,185,129,0.08) 0%,transparent 100%);border-left:4px solid var(--color-primary);">
     <strong> Photo Distance Guide:</strong><br>
     <strong>Distance:</strong> Hold phone 1-2 inches (2-5 cm) from card — get very close for maximum detail<br>

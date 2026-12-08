@@ -1,0 +1,878 @@
+/**
+ * GradeForge Frontend Redesign - Complete Visual Reconstruction
+ * Based on MintGrade.app reference | Priorities 1-7: Header, Nav, Analyze, Responsive
+ * Root cause fix: Removed all legacy CSS conflicts and admin dashboard styling
+ */
+
+/* ====================================================================
+   RESET & FOUNDATIONAL STYLES
+   ==================================================================== */
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Figtree', system-ui, -apple-system, sans-serif;
+  background-color: #F7F8FC;
+  color: #0E1321;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* ====================================================================
+   TYPOGRAPHY SYSTEM - MintGrade Reference
+   ==================================================================== */
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #0F1220;
+  letter-spacing: -0.02em;
+}
+
+h1 { font-size: clamp(32px, 6vw, 52px); }
+h2 { font-size: clamp(24px, 5vw, 36px); }
+h3 { font-size: clamp(20px, 4vw, 28px); }
+h4 { font-size: 20px; }
+
+p, body { color: #3E435E; font-size: 16px; }
+
+/* ====================================================================
+   DESIGN TOKENS - MintGrade Colors & Spacing
+   ==================================================================== */
+
+:root {
+  /* Page Colors */
+  --bg-page: #F7F8FC;
+  --bg-card: #FFFFFF;
+  --bg-secondary: #EEF1F7;
+  --text-primary: #0F1220;
+  --text-body: #3E435E;
+  --text-muted: #676E8C;
+  --border-color: #E3E6EE;
+
+  /* Primary Actions */
+  --color-primary: #0F1220;
+  --color-primary-text: #FFFFFF;
+
+  /* Accent Colors */
+  --accent-emerald: #0B8A6C;
+  --accent-mint: #5ABF9E;
+  --accent-blue: #538BED;
+  --accent-violet: #966FFE;
+  --accent-pink: #DF6BAD;
+  --accent-gold: #F6CB59;
+
+  /* Semantic */
+  --success: #0B8A6C;
+  --warning: #F6CB59;
+  --error: #E4573D;
+  --info: #538BED;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+
+  /* Layout */
+  --header-height: 72px;
+  --max-width: 1200px;
+  --max-width-narrow: 800px;
+
+  /* Transitions */
+  --transition: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+
+  /* Border Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  /* Z-Index */
+  --z-sticky: 100;
+  --z-dropdown: 1000;
+  --z-modal: 1100;
+}
+
+/* ====================================================================
+   HEADER - Professional Consumer Grade
+   Priority 2: Rebuild Application Header
+   ==================================================================== */
+
+header {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border-color);
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.header-wrapper {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+  flex: 1;
+}
+
+.logo-link {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  text-decoration: none;
+  color: inherit;
+  font-weight: 700;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #0B8A6C 0%, #538BED 50%, #966FFE 100%);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  color: white;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.logo-text {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+/* Hide admin label per requirements */
+header .header-label { display: none; }
+
+/* ====================================================================
+   NAVIGATION - Professional Consumer Design
+   Priority 3: Rebuild Navigation with Proper States
+   ==================================================================== */
+
+#tabs {
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: white;
+  border-bottom: 1px solid var(--border-color);
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+  display: none;
+}
+
+#tabs button {
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: var(--spacing-sm) var(--spacing-md);
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  position: relative;
+  border-bottom: 3px solid transparent;
+  margin-bottom: calc(-1 * var(--spacing-md) - 3px);
+  padding-bottom: calc(var(--spacing-sm) + var(--spacing-md));
+  min-height: 44px;
+}
+
+#tabs button:hover {
+  color: var(--text-body);
+  background: rgba(0, 0, 0, 0.02);
+  border-bottom-color: var(--text-muted);
+}
+
+/* Active tab - Emerald accent */
+#tabs button.on {
+  color: var(--accent-emerald);
+  border-bottom-color: var(--accent-emerald);
+  font-weight: 700;
+}
+
+#tabs button.hidden {
+  display: none !important;
+}
+
+/* ====================================================================
+   MAIN LAYOUT & SECTION VISIBILITY
+   ==================================================================== */
+
+main {
+  min-height: calc(100vh - var(--header-height));
+  background: var(--bg-page);
+}
+
+section {
+  display: none;
+}
+
+#tab-analyze {
+  display: block !important;
+  min-height: calc(100vh - var(--header-height) - 64px);
+}
+
+section.active {
+  display: block;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ====================================================================
+   CONTAINER & SPACING UTILITIES
+   ==================================================================== */
+
+.container {
+  max-width: var(--max-width);
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+  width: 100%;
+}
+
+.container-narrow {
+  max-width: var(--max-width-narrow);
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg);
+  width: 100%;
+}
+
+/* ====================================================================
+   PAGE HEADER / EYEBROW SECTION
+   Priority 5: Page Introduction
+   ==================================================================== */
+
+.page-header {
+  text-align: center;
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  background: linear-gradient(135deg,
+    rgba(11, 138, 108, 0.03) 0%,
+    rgba(83, 139, 237, 0.03) 100%);
+  border-bottom: 1px solid rgba(227, 230, 238, 0.5);
+}
+
+.eyebrow {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-emerald);
+  margin-bottom: var(--spacing-md);
+}
+
+.page-heading {
+  font-size: clamp(32px, 6vw, 52px);
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-md);
+  letter-spacing: -0.02em;
+}
+
+.page-subheading {
+  font-size: 18px;
+  color: var(--text-body);
+  max-width: 650px;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* ====================================================================
+   CARDS & PANELS
+   ==================================================================== */
+
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition);
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: rgba(11, 138, 108, 0.3);
+}
+
+.card-with-accent {
+  border-left: 4px solid;
+  padding-left: calc(var(--spacing-lg) - 4px);
+}
+
+.card-mint { border-left-color: var(--accent-mint); }
+.card-gold { border-left-color: var(--accent-gold); }
+.card-pink { border-left-color: var(--accent-pink); }
+.card-blue { border-left-color: var(--accent-blue); }
+
+/* ====================================================================
+   BUTTONS - Primary & Secondary
+   ==================================================================== */
+
+button, .btn {
+  font-family: 'Figtree', system-ui, sans-serif;
+  font-weight: 700;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 12px 24px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-primary-text);
+  border: 2px solid var(--color-primary);
+  font-weight: 700;
+}
+
+.btn-primary:hover {
+  background: rgba(15, 18, 32, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(15, 18, 32, 0.25);
+}
+
+.btn-primary:active {
+  transform: translateY(0);
+}
+
+.btn-secondary {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  border: 2px solid var(--border-color);
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent-emerald);
+  color: var(--accent-emerald);
+  background: rgba(11, 138, 108, 0.03);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-body);
+  border: none;
+  padding: 0;
+}
+
+.btn-ghost:hover {
+  color: var(--accent-emerald);
+}
+
+.btn-sm { padding: 8px 16px; font-size: 14px; }
+.btn-lg { padding: 16px 32px; font-size: 16px; }
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ====================================================================
+   FORM ELEMENTS
+   ==================================================================== */
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="file"],
+textarea,
+select {
+  font-family: 'Figtree', system-ui, sans-serif;
+  padding: 12px var(--spacing-md);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  color: var(--text-primary);
+  background: white;
+  transition: all var(--transition);
+  width: 100%;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="number"]:focus,
+input[type="file"]:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent-emerald);
+  box-shadow: 0 0 0 3px rgba(11, 138, 108, 0.1);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: var(--spacing-sm);
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+/* ====================================================================
+   UPLOAD AREAS - Gradient Backgrounds
+   Priority 5: Front/Back Upload with Gradient & Card Guide
+   ==================================================================== */
+
+.upload-area {
+  border: 2px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-xl);
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--transition);
+  background: linear-gradient(135deg,
+    rgba(90, 191, 158, 0.08) 0%,
+    rgba(83, 139, 237, 0.08) 50%,
+    rgba(150, 111, 254, 0.08) 100%);
+  position: relative;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-area:hover {
+  border-color: var(--accent-mint);
+  background: linear-gradient(135deg,
+    rgba(90, 191, 158, 0.12) 0%,
+    rgba(83, 139, 237, 0.12) 50%,
+    rgba(150, 111, 254, 0.12) 100%);
+}
+
+.upload-area.has-image {
+  border: 1px solid var(--accent-emerald);
+  border-style: solid;
+  background: rgba(11, 138, 108, 0.02);
+}
+
+.upload-icon {
+  font-size: 36px;
+  margin-bottom: var(--spacing-md);
+  opacity: 0.6;
+}
+
+.upload-text {
+  color: var(--text-body);
+  font-weight: 500;
+  margin-bottom: var(--spacing-sm);
+}
+
+.upload-hint {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+input[type="file"] {
+  display: none;
+}
+
+/* ====================================================================
+   GRID LAYOUTS
+   ==================================================================== */
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.flex {
+  display: flex;
+  gap: var(--spacing-md);
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+/* ====================================================================
+   ANALYZE PAGE STRUCTURE
+   Priority 5: Complete Page Layout
+   ==================================================================== */
+
+#tab-analyze {
+  background: var(--bg-page);
+  min-height: calc(100vh - 136px);
+}
+
+.analyze-intro {
+  background: linear-gradient(135deg,
+    rgba(11, 138, 108, 0.05) 0%,
+    rgba(83, 139, 237, 0.05) 100%);
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  border-bottom: 1px solid rgba(227, 230, 238, 0.5);
+  margin-bottom: var(--spacing-2xl);
+}
+
+.analyze-main {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 var(--spacing-lg) var(--spacing-2xl);
+}
+
+.analyze-section {
+  margin-bottom: var(--spacing-2xl);
+}
+
+.section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-emerald);
+  margin-bottom: var(--spacing-sm);
+  display: block;
+}
+
+.section-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-lg);
+}
+
+/* ====================================================================
+   PHOTO UPLOAD SECTIONS - Front, Back, Additional
+   ==================================================================== */
+
+.photo-upload-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-2xl);
+}
+
+.photo-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.photo-label {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.photo-required::before {
+  content: "★ ";
+  color: var(--error);
+  font-weight: 800;
+}
+
+.photo-optional::before {
+  content: "○ ";
+  color: var(--text-muted);
+}
+
+/* ====================================================================
+   GRADING CATEGORIES - Colored Accent Cards
+   Priority 5: Display Categories with Color-Coded Left Accents
+   ==================================================================== */
+
+.grading-categories-section {
+  margin: var(--spacing-2xl) 0;
+}
+
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--spacing-lg);
+}
+
+.category-card {
+  background: white;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  border-left: 4px solid;
+  padding: var(--spacing-lg);
+  box-shadow: var(--shadow-sm);
+  transition: all var(--transition);
+}
+
+.category-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.category-centering { border-left-color: var(--accent-mint); }
+.category-corners { border-left-color: var(--accent-gold); }
+.category-edges { border-left-color: var(--accent-pink); }
+.category-surface { border-left-color: var(--accent-blue); }
+
+.category-label {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text-primary);
+  margin-bottom: var(--spacing-sm);
+}
+
+.category-value {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+/* ====================================================================
+   RESULTS SECTION
+   ==================================================================== */
+
+.results-section {
+  margin-top: var(--spacing-2xl);
+  padding-top: var(--spacing-2xl);
+  border-top: 1px solid var(--border-color);
+}
+
+.grade-display {
+  text-align: center;
+  margin: var(--spacing-2xl) 0;
+}
+
+.grade-number {
+  font-size: 72px;
+  font-weight: 800;
+  background: linear-gradient(135deg, #0B8A6C, #538BED, #966FFE, #DF6BAD);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: var(--spacing-md);
+}
+
+.grade-label {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ====================================================================
+   RESPONSIVE DESIGN - Mobile & Tablet
+   Priority 6: Responsive Breakpoints
+   ==================================================================== */
+
+@media (max-width: 1024px) {
+  :root {
+    --max-width: 100%;
+  }
+
+  .grid-3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  :root {
+    --header-height: 64px;
+    --spacing-lg: 16px;
+  }
+
+  h1 { font-size: 28px; }
+  h2 { font-size: 22px; }
+
+  .header-wrapper {
+    padding: 0 var(--spacing-md);
+  }
+
+  .logo-text {
+    display: none;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  #tabs {
+    padding: var(--spacing-sm) var(--spacing-md);
+    gap: 0;
+  }
+
+  #tabs button {
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .page-heading {
+    font-size: 28px;
+  }
+
+  .page-subheading {
+    font-size: 15px;
+  }
+
+  .grid-2,
+  .grid-3,
+  .grid-4,
+  .photo-upload-grid,
+  .categories-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .upload-area {
+    padding: var(--spacing-lg);
+    min-height: 180px;
+  }
+
+  .upload-icon {
+    font-size: 28px;
+  }
+
+  .analyze-intro {
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  .analyze-main {
+    padding: 0 var(--spacing-md) var(--spacing-xl);
+  }
+
+  .grade-number {
+    font-size: 56px;
+  }
+}
+
+@media (max-width: 480px) {
+  :root {
+    --spacing-lg: 12px;
+    --spacing-md: 12px;
+  }
+
+  body {
+    font-size: 14px;
+  }
+
+  h1 { font-size: 24px; }
+  h2 { font-size: 18px; }
+
+  .header-wrapper {
+    padding: 0 var(--spacing-sm);
+  }
+
+  #tabs {
+    padding: var(--spacing-xs);
+    gap: 0;
+  }
+
+  #tabs button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  .page-heading {
+    font-size: 22px;
+  }
+
+  .page-subheading {
+    font-size: 14px;
+  }
+
+  .upload-area {
+    padding: var(--spacing-md);
+    min-height: 160px;
+  }
+
+  .upload-text {
+    font-size: 14px;
+  }
+
+  .upload-hint {
+    font-size: 12px;
+  }
+
+  .grade-number {
+    font-size: 44px;
+  }
+
+  .category-value {
+    font-size: 24px;
+  }
+
+  button, .btn {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+}
+
+/* ====================================================================
+   UTILITY CLASSES
+   ==================================================================== */
+
+.text-center { text-align: center; }
+.text-muted { color: var(--text-muted); }
+
+.mt-xs { margin-top: var(--spacing-xs); }
+.mt-sm { margin-top: var(--spacing-sm); }
+.mt-md { margin-top: var(--spacing-md); }
+.mt-lg { margin-top: var(--spacing-lg); }
+
+.mb-xs { margin-bottom: var(--spacing-xs); }
+.mb-sm { margin-bottom: var(--spacing-sm); }
+.mb-md { margin-bottom: var(--spacing-md); }
+.mb-lg { margin-bottom: var(--spacing-lg); }
+
+.w-full { width: 100%; }
+
