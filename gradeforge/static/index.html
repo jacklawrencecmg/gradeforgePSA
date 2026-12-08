@@ -2209,6 +2209,7 @@ async function buildSlots() {
   let g = {}; try { g = await api('/api/photo-guide'); } catch {}
   const H = g.headers || {}, T = g.howto || {}, W = g.why || {};
   const root = $('#slots');
+  if (!root) return;
   ['front','back'].forEach(side => {
     const S = side[0].toUpperCase() + side.slice(1);
     const sec = el('div', {class:'side'}, el('h3', {}, `${S} of the card`));
