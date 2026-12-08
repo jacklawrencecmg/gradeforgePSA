@@ -1052,3 +1052,10 @@ form#form {
 #tab-analyze {
   display: block !important;
 }
+
+/* FIX: Make main expand to fill viewport */
+main {
+  min-height: calc(100vh - 66px);
+  display: flex;
+  flex-direction: column;
+}
