@@ -415,55 +415,57 @@ input[type="file"] {            position: absolute;            left: 0;         
     </main>
 
     <script>
+    <script>
         // Handle file upload clicks on upload areas
-        document.querySelectorAll('.upload-area').forEach(area => {
-            area.addEventListener('click', (e) => {
-                e.preventDefault();
-                const input = area.querySelector('input[type="file"]');
-                if (input) input.click();
-            });
-
-            // Visual feedback when file is selected
-            const input = area.querySelector('input[type="file"]');
-            if (input) {
-                input.addEventListener('change', () => {
-                    if (input.files && input.files.length > 0) {
-                        area.style.borderColor = 'var(--emerald)';
-                        area.style.background = 'rgba(11, 138, 108, 0.05)';
-                    }
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            const label = input.closest('label');
+            if (label) {
+                label.style.cursor = 'pointer';
+                label.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    input.click();
                 });
             }
+        });
+
+        // Show file names when selected
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files.length > 0) {
+                    const label = e.target.closest('label');
+                    if (label) {
+                        label.style.borderColor = 'var(--emerald)';
+                        label.style.background = 'rgba(11, 138, 108, 0.05)';
+                    }
+                }
+            });
         });
 
         // Form submission
         document.getElementById('form').addEventListener('submit', async (e) => {
             e.preventDefault();
-
             const formData = new FormData(e.target);
             const submitBtn = document.getElementById('go');
+            const originalText = submitBtn.textContent;
             submitBtn.disabled = true;
             submitBtn.textContent = 'Analyzing...';
-
             try {
-                const response = await fetch('/api/analyze', {
-                    method: 'POST',
-                    body: formData
-                });
-
+                const response = await fetch('/api/analyze', { method: 'POST', body: formData });
                 if (response.ok) {
                     const result = await response.json();
-                    // Redirect to results page or show results
-                    window.location.href = `/results/${result.analysis_id}`;
+                    if (result.analysis_id) window.location.href = '/results/' + result.analysis_id;
+                    else if (result.url) window.location.href = result.url;
+                    else { alert('Analysis complete!'); window.location.href = '/'; }
                 } else {
-                    alert('Analysis failed. Please try again.');
+                    alert('Analysis failed (' + response.status + '). Please try again.');
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Analyze Card';
+                    submitBtn.textContent = originalText;
                 }
             } catch (error) {
-                console.error('Analysis error:', error);
+                console.error('Error:', error);
                 alert('An error occurred. Please try again.');
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Analyze Card';
+                submitBtn.textContent = originalText;
             }
         });
     </script>
