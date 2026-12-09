@@ -382,8 +382,9 @@ input[type="file"] {
 /* Upload arrow icon */
 .upload-arrow {
   color: #0FA182;
-  font-size: 16px;
+  font-size: 32px;
   display: block;
+  font-weight: 800;
   margin-bottom: 4px;
 }
 
