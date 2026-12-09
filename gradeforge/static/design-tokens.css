@@ -1053,14 +1053,12 @@ form#form {
   display: block !important;
 }
 
-/* FIX: Make main expand to fill viewport */
+/* FIX: Make main expand and tab-analyze visible */
 main {
   min-height: calc(100vh - 66px);
   display: flex;
   flex-direction: column;
 }
-
-#tab-analyze {
 
 #tab-analyze {
   flex: 1;
