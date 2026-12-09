@@ -355,3 +355,15 @@ input[type="file"] {
     flex-direction: column;
   }
 }
+
+/* Upload instruction text */
+.upload-instruction {
+  font-size: 11px;
+  color: #999999;
+  margin-top: 12px;
+  text-align: center;
+  display: block;
+  z-index: 15;
+  position: relative;
+  pointer-events: none;
+}
