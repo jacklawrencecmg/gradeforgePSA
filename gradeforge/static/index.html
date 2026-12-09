@@ -90,37 +90,37 @@
         <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
             <div class="section-title">Front Photos</div>
             <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Front Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_full" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_closeup" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_corner_tl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_corner_tr" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_corner_bl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_corner_br" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_edge_top" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_edge_right" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_edge_bottom" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="front_edge_left" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_full" name="front_full" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_closeup" name="front_closeup" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_corner_tl" name="front_corner_tl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_corner_tr" name="front_corner_tr" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_corner_bl" name="front_corner_bl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_corner_br" name="front_corner_br" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_edge_top" name="front_edge_top" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_edge_right" name="front_edge_right" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_edge_bottom" name="front_edge_bottom" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="front_edge_left" name="front_edge_left" accept="image/*"></label>
             </div>
 
             <div class="section-title">Back Photos</div>
             <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Back Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_full" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_closeup" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_corner_tl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_corner_tr" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_corner_bl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_corner_br" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_edge_top" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_edge_right" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_edge_bottom" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="back_edge_left" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_full" name="back_full" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_closeup" name="back_closeup" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_corner_tl" name="back_corner_tl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_corner_tr" name="back_corner_tr" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_corner_bl" name="back_corner_bl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_corner_br" name="back_corner_br" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_edge_top" name="back_edge_top" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_edge_right" name="back_edge_right" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_edge_bottom" name="back_edge_bottom" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="back_edge_left" name="back_edge_left" accept="image/*"></label>
             </div>
 
             <div class="section-title">Additional Photos</div>
             <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Angled Photo 1</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" name="angled_1" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Angled Photo 2</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="angled_2" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Detail Photo</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" name="detail" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Angled Photo 1</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload</div><input type="file" id="angled_1" name="angled_1" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Angled Photo 2</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="angled_2" name="angled_2" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Detail Photo</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload</div><input type="file" id="detail" name="detail" accept="image/*"></label>
             </div>
 
             <div class="form-section">
@@ -153,23 +153,32 @@
     </main>
 
     <script>
-        document.querySelectorAll('.upload-area').forEach(area => {
-            area.addEventListener('click', (e) => {
-                e.preventDefault();
-                const input = area.querySelector('input[type="file"]');
-                if (input) input.click();
-            });
-
-            const input = area.querySelector('input[type="file"]');
-            if (input) {
-                input.addEventListener('change', () => {
-                    if (input.files && input.files.length > 0) {
-                        area.style.borderColor = '#0FA182';
-                    }
+        // Make file inputs clickable
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.style.cursor = 'pointer';
+            
+            // Parent upload-area click handler
+            const uploadArea = input.closest('.upload-area');
+            if (uploadArea) {
+                uploadArea.style.cursor = 'pointer';
+                uploadArea.addEventListener('click', (e) => {
+                    input.click();
                 });
             }
+            
+            // Visual feedback when file selected
+            input.addEventListener('change', () => {
+                if (input.files && input.files.length > 0) {
+                    const area = input.closest('.upload-area');
+                    if (area) {
+                        area.style.borderColor = '#0FA182';
+                        area.style.backgroundColor = 'rgba(15, 161, 130, 0.02)';
+                    }
+                }
+            });
         });
 
+        // Form submission
         document.getElementById('form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const formData = new FormData(e.target);
