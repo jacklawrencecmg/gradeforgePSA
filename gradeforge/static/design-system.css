@@ -402,14 +402,16 @@ input[type="file"] {
 /* Make arrow thicker with text-shadow */
 .upload-arrow {
   text-shadow: 
-    -1px -1px 0 #0FA182,
-    1px -1px 0 #0FA182,
-    -1px 1px 0 #0FA182,
-    1px 1px 0 #0FA182,
-    0px -1.5px 0 #0FA182,
-    0px 1.5px 0 #0FA182,
-    -1.5px 0px 0 #0FA182,
-    1.5px 0px 0 #0FA182;
+    -1.5px -1.5px 0 #0FA182,
+    1.5px -1.5px 0 #0FA182,
+    -1.5px 1.5px 0 #0FA182,
+    1.5px 1.5px 0 #0FA182,
+    -2px 0px 0 #0FA182,
+    2px 0px 0 #0FA182,
+    0px -2px 0 #0FA182,
+    0px 2px 0 #0FA182,
+    -2px -2px 0 #0FA182,
+    2px 2px 0 #0FA182;
   letter-spacing: 2px;
 }
 
