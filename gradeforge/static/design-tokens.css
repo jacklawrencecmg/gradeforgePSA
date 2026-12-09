@@ -1061,6 +1061,11 @@ main {
 }
 
 #tab-analyze {
+
+#tab-analyze {
   flex: 1;
-  min-height: auto;
+  min-height: 100vh;
+  height: auto;
+  display: block !important;
+  overflow: visible !important;
 }
