@@ -520,3 +520,82 @@ input[type="file"] {
   color: #0E121C;
   line-height: 1.4;
 }
+
+/* Gradient enhancements */
+
+/* Section titles with gradient text */
+.section-title {
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #0E121C;
+}
+
+/* General instructions heading with gradient */
+.general-instructions h3 {
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* General instructions section with subtle gradient border */
+.general-instructions {
+  border: 2px solid transparent;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #0FA182 0%, #5883F5 50%, #D965B0 100%) border-box;
+}
+
+/* Upload area hover with gradient glow */
+.upload-area:hover {
+  box-shadow: 0 0 20px rgba(15, 161, 130, 0.2),
+              inset 0 0 10px rgba(88, 131, 245, 0.05);
+  border-image: linear-gradient(135deg, #0FA182 0%, #5883F5 50%, #D965B0 100%) 1;
+  border: 1px solid;
+}
+
+/* Photo guide illustration with gradient SVG elements */
+.photo-guide-illustration svg rect[fill="none"] {
+  stroke-width: 2;
+}
+
+.photo-guide-illustration svg rect[fill="#0FA182"],
+.photo-guide-illustration svg circle[fill="#0FA182"] {
+  filter: drop-shadow(0 0 2px #5883F5) drop-shadow(0 0 4px #A16CEF);
+  opacity: 0.9;
+}
+
+/* Photo guide text with gradient underline */
+.photo-guide-text {
+  position: relative;
+  padding-bottom: 8px;
+}
+
+.photo-guide-text:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 30px;
+  height: 2px;
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  border-radius: 1px;
+}
+
+/* Upload instruction text gradient highlight */
+.upload-instruction {
+  background: linear-gradient(90deg, rgba(15, 161, 130, 0.05) 0%, rgba(88, 131, 245, 0.05) 50%, rgba(217, 101, 176, 0.05) 100%);
+  padding: 8px;
+  border-radius: 6px;
+  margin: 0 -8px;
+}
+
+/* General instructions bullet points with gradient */
+.general-instructions li:before {
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
