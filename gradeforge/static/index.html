@@ -87,6 +87,7 @@
         }
 
         .upload-area {
+position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -118,17 +119,7 @@
             color: var(--text-muted);
         }
 
-        input[type="file"] {
-            display: none;
-        }
-
-        .form-section {
-            background: var(--background-surface);
-            border: 1px solid var(--border-subtle);
-            border-radius: var(--radius-lg);
-            padding: 24px;
-            margin-bottom: 24px;
-        }
+input[type="file"] {            display: block !important;            width: 100% !important;            height: 100% !important;            opacity: 0 !important;            cursor: pointer !important;            position: absolute !important;            top: 0 !important;            left: 0 !important;        }
 
         .form-group {
             margin-bottom: 16px;
@@ -225,70 +216,70 @@
             <div class="section-title">Front Photos</div>
             <div class="photo-grid">
                 <!-- Front Full -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Full</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_full" id="front_full" accept="image/*" required>
                 </label>
 
                 <!-- Front Close-up -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Close-up</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Focus on card surface quality</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_closeup" id="front_closeup" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner TL -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Corner - TL</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_tl" id="front_corner_tl" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner TR -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Corner - TR</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_tr" id="front_corner_tr" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner BL -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Corner - BL</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_bl" id="front_corner_bl" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner BR -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Corner - BR</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_br" id="front_corner_br" accept="image/*" required>
                 </label>
 
                 <!-- Front Edge Top -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Edge - Top</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_top" id="front_edge_top" accept="image/*">
                 </label>
 
                 <!-- Front Edge Right -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Edge - Right</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_right" id="front_edge_right" accept="image/*">
                 </label>
 
                 <!-- Front Edge Bottom -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Edge - Bottom</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_bottom" id="front_edge_bottom" accept="image/*">
                 </label>
 
                 <!-- Front Edge Left -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Front Edge - Left</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_left" id="front_edge_left" accept="image/*">
@@ -299,70 +290,70 @@
             <div class="section-title">Back Photos</div>
             <div class="photo-grid">
                 <!-- Back Full -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Full</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_full" id="back_full" accept="image/*" required>
                 </label>
 
                 <!-- Back Close-up -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Close-up</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Focus on back surface quality</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_closeup" id="back_closeup" accept="image/*" required>
                 </label>
 
                 <!-- Back Corner TL -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Corner - Top Left</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_corner_tl" id="back_corner_tl" accept="image/*" required>
                 </label>
 
                 <!-- Back Corner TR -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Corner - Top Right</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_corner_tr" id="back_corner_tr" accept="image/*" required>
                 </label>
 
                 <!-- Back Corner BL -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Corner - Bottom Left</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_corner_bl" id="back_corner_bl" accept="image/*" required>
                 </label>
 
                 <!-- Back Corner BR -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Corner - Bottom Right</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_corner_br" id="back_corner_br" accept="image/*" required>
                 </label>
 
                 <!-- Back Edge Top -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Edge - Top</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="back_edge_top" id="back_edge_top" accept="image/*">
                 </label>
 
                 <!-- Back Edge Right -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Edge - Right</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="back_edge_right" id="back_edge_right" accept="image/*">
                 </label>
 
                 <!-- Back Edge Bottom -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Edge - Bottom</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="back_edge_bottom" id="back_edge_bottom" accept="image/*">
                 </label>
 
                 <!-- Back Edge Left -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Back Edge - Left</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="back_edge_left" id="back_edge_left" accept="image/*">
@@ -373,21 +364,21 @@
             <div class="section-title">Additional Photos</div>
             <div class="photo-grid">
                 <!-- Angled Photo 1 -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Angled Photo 1</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">45-degree angle to show wear</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="angled_1" id="angled_1" accept="image/*" required>
                 </label>
 
                 <!-- Angled Photo 2 -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Angled Photo 2</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Different angle for surface</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="angled_2" id="angled_2" accept="image/*">
                 </label>
 
                 <!-- Detail Photo -->
-                <label class="upload-area" onclick="this.querySelector('input[type=file]').click(); return false;">
+                <label class="upload-area" onclick="this.closest('label').querySelector('input').click()">
                     <div class="upload-label">Detail Photo</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Close-up of notable features</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="detail" id="detail" accept="image/*">
