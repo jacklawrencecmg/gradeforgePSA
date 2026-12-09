@@ -364,7 +364,7 @@ input[type="file"] {
   font-size: 18px;
   font-weight: 700;
   color: #FFFFFF;
-  background: #0FA182;
+  background: linear-gradient(90deg, #0FA182 0%, #299AD0 25%, #5883F5 50%, #A16CEF 75%, #D965B0 100%);
   padding: 12px 16px;
   margin-top: 20px;
   margin-left: 8px;
