@@ -682,3 +682,48 @@ input[type="file"] {
   color: #333333;
   line-height: 1.6;
 }
+
+/* Mobile responsiveness for photo upload preview */
+@media (max-width: 768px) {
+  .upload-preview {
+    max-height: 150px !important;
+    margin-bottom: 8px !important;
+  }
+
+  .photo-check {
+    font-size: 11px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .remove-photo-btn {
+    padding: 5px 10px !important;
+    font-size: 10px !important;
+  }
+
+  .upload-area {
+    min-height: 180px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .upload-preview {
+    max-height: 120px !important;
+    margin-bottom: 6px !important;
+  }
+
+  .photo-check {
+    font-size: 10px !important;
+    margin-bottom: 4px !important;
+  }
+
+  .remove-photo-btn {
+    padding: 4px 8px !important;
+    font-size: 9px !important;
+    width: auto;
+  }
+
+  .upload-area {
+    min-height: 160px !important;
+    padding: 8px 6px 12px 6px !important;
+  }
+}
