@@ -386,3 +386,12 @@ input[type="file"] {
   display: block;
   margin-bottom: 4px;
 }
+
+/* Image preview in upload area */
+.upload-preview {
+  display: block;
+  width: calc(100% - 22px);
+  height: auto;
+  margin: 0 11px;
+  border-radius: 8px;
+}

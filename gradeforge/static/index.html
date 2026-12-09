@@ -169,6 +169,35 @@
                 if (input.files && input.files.length > 0) {
                     const area = input.closest('.upload-area');
                     if (area) {
+                        // Hide upload instruction
+                        const instruction = area.querySelector('.upload-instruction');
+                        if (instruction) {
+                            instruction.style.display = 'none';
+                        }
+
+                        // Remove existing preview if any
+                        const existingPreview = area.querySelector('.upload-preview');
+                        if (existingPreview) {
+                            existingPreview.remove();
+                        }
+
+                        // Create and display image preview
+                        const file = input.files[0];
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = document.createElement('img');
+                            img.src = e.target.result;
+                            img.className = 'upload-preview';
+                            img.style.maxWidth = '100%';
+                            img.style.maxHeight = '100%';
+                            img.style.objectFit = 'contain';
+                            img.style.borderRadius = '8px';
+                            img.style.position = 'relative';
+                            img.style.zIndex = '5';
+                            area.appendChild(img);
+                        };
+                        reader.readAsDataURL(file);
+
                         area.style.borderColor = '#0FA182';
                         area.style.backgroundColor = 'rgba(15, 161, 130, 0.02)';
                     }
