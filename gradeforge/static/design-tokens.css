@@ -1067,3 +1067,13 @@ main {
   display: block !important;
   overflow: visible !important;
 }
+
+/* FORCE VISIBILITY */
+#tab-analyze, #tab-analyze *, #tab-analyze > div, .analyze-intro, .analyze-main, .container, .photo-slot {
+  height: auto !important;
+  max-height: none !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+  overflow: visible !important;
+}
