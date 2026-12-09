@@ -1,27 +1,26 @@
 /**
- * GRADEFORGE DESIGN SYSTEM
- * Reference: example.svg visual specification
- * Maintains 23 photo containers with reference design styling
+ * GRADEFORGE DESIGN SYSTEM - REFERENCE DESIGN
+ * Based on: example.svg visual specification
+ * Maintains all 23 photo containers with refined styling
  */
 
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
-  /* Page Background - Gradient from example.svg */
+  /* Page Background - Linear gradient matching example.svg */
   --bg-gradient: linear-gradient(135deg, #F5F7FA 0%, #EBF0FA 55%, #DDE0F3 100%);
 
-  /* Colors */
+  /* Colors from example.svg */
   --text-primary: #0E121C;
   --text-secondary: #45495E;
   --text-muted: #70778C;
   --brand-teal: #149D8D;
   --mint-bg: #E0F4ED;
-  --mint-text: #258C73;
   --white: #FFFFFF;
   --surface-light: #FDFDFD;
   --surface-bg: #F5F7FA;
   --border-color: #DDE1E8;
-  --border-weak: #A9B7C9;
+  --border-dashed: #A9B7C9;
   --button-dark: #0E121E;
 
   /* Gradients */
@@ -81,58 +80,43 @@ header {
 main {
   max-width: 1440px;
   margin: 0 auto;
-  padding: 32px 24px;
-}
-
-/* Header hamburger menu */
-header::after {
-  content: "";
-  position: absolute;
-  right: 24px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 24px;
-  height: 16px;
-  background:
-    linear-gradient(to right, var(--text-primary) 0%, var(--text-primary) 100%) 0 0 / 24px 2px no-repeat,
-    linear-gradient(to right, var(--text-primary) 0%, var(--text-primary) 100%) 0 7px / 24px 2px no-repeat,
-    linear-gradient(to right, var(--text-primary) 0%, var(--text-primary) 100%) 0 14px / 24px 2px no-repeat;
+  padding: 40px 24px;
 }
 
 /* Typography */
 h1 {
   font-family: var(--font-family);
-  font-size: 24px;
+  font-size: 32px;
   font-weight: 800;
   letter-spacing: -0.032em;
   color: var(--text-primary);
-  margin-bottom: 20px;
+  margin-bottom: 16px;
   line-height: 1.2;
+}
+
+.description {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  margin-bottom: 32px;
 }
 
 .section-title {
   font-family: var(--font-family);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text-primary);
-  margin-top: 32px;
-  margin-bottom: 16px;
+  margin-top: 40px;
+  margin-bottom: 20px;
   letter-spacing: -0.01em;
 }
 
-p, .description {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 16px;
-}
-
-/* Upload Cards Container */
+/* Upload Cards Container Grid */
 .photo-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 /* Individual Upload Card */
@@ -147,44 +131,53 @@ p, .description {
   padding: 20px 16px;
   position: relative;
   transition: all 150ms ease;
-  min-height: 180px;
+  min-height: 200px;
   cursor: pointer;
 }
 
 .upload-area:hover {
   border-color: var(--brand-teal);
   background: rgba(20, 157, 141, 0.02);
+  box-shadow: 0 2px 8px rgba(14, 18, 30, 0.08);
 }
 
 /* Upload Area Label (e.g., "Front Full") */
 .upload-label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   text-align: center;
+  display: block;
+  width: 100%;
+  z-index: 5;
+  position: relative;
 }
 
 /* Upload Area Hint (Required/Optional) */
 .upload-hint {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-muted);
   text-align: center;
-  margin-bottom: 12px;
+  margin-bottom: 0;
+  display: block;
+  z-index: 5;
+  position: relative;
 }
 
-/* Inner dashed upload box */
+/* Dashed Upload Box (inner container) */
 .upload-area::before {
   content: "";
   position: absolute;
   left: 12px;
   right: 12px;
-  top: 40px;
-  bottom: 20px;
-  border: 1.5px dashed var(--border-weak);
+  top: 44px;
+  bottom: 16px;
+  border: 1.5px dashed var(--border-dashed);
   border-radius: 8px;
   background: var(--surface-bg);
   pointer-events: none;
+  z-index: 1;
 }
 
 /* File input positioning */
@@ -197,6 +190,8 @@ input[type="file"] {
   opacity: 0;
   cursor: pointer;
   z-index: 10;
+  margin: 0;
+  padding: 0;
 }
 
 /* Buttons */
@@ -208,7 +203,7 @@ input[type="file"] {
   min-height: 44px;
   border-radius: 8px;
   font-family: var(--font-family);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   border: none;
   cursor: pointer;
@@ -220,6 +215,7 @@ input[type="file"] {
   background: var(--button-dark);
   color: var(--white);
   box-shadow: 0 3px 8px rgba(14, 18, 30, 0.12);
+  width: auto;
 }
 
 .btn-primary:hover {
@@ -228,16 +224,10 @@ input[type="file"] {
   box-shadow: 0 6px 16px rgba(14, 18, 30, 0.16);
 }
 
-.btn-secondary {
-  background: var(--white);
-  color: var(--text-primary);
-  border: 1.5px solid var(--border-color);
-  box-shadow: 0 2px 6px rgba(14, 18, 30, 0.08);
-}
-
-.btn-secondary:hover {
-  opacity: 0.95;
-  border-color: var(--brand-teal);
+.btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 button:disabled {
@@ -249,7 +239,7 @@ button:disabled {
 .button-group {
   display: flex;
   gap: 12px;
-  margin-top: 32px;
+  margin-top: 40px;
   flex-wrap: wrap;
 }
 
@@ -258,19 +248,24 @@ button:disabled {
   background: var(--surface-light);
   border: 1px solid var(--border-color);
   border-radius: 12px;
-  padding: 24px;
+  padding: 28px;
+  margin-top: 40px;
   margin-bottom: 24px;
 }
 
 .form-group {
-  margin-bottom: 16px;
+  margin-bottom: 20px;
+}
+
+.form-group:last-child {
+  margin-bottom: 0;
 }
 
 .form-group label {
   display: block;
   font-weight: 600;
   color: var(--text-primary);
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   font-size: 14px;
 }
 
@@ -296,71 +291,132 @@ button:disabled {
 
 .required {
   color: #E4573D;
+  font-weight: 600;
 }
 
 /* Responsive Design */
+@media (max-width: 1024px) {
+  .photo-grid {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+  }
+}
+
 @media (max-width: 768px) {
   main {
-    padding: 24px 16px;
+    padding: 32px 16px;
   }
 
   h1 {
-    font-size: 20px;
+    font-size: 26px;
+  }
+
+  .description {
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    margin-top: 32px;
+    margin-bottom: 16px;
+    font-size: 15px;
   }
 
   .photo-grid {
     grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 12px;
+    margin-bottom: 24px;
   }
 
-  .section-title {
-    font-size: 16px;
+  .upload-area {
+    min-height: 180px;
+    padding: 16px 14px;
+  }
+
+  .upload-label {
+    font-size: 12px;
+    margin-bottom: 12px;
+  }
+
+  .upload-hint {
+    font-size: 10px;
+  }
+
+  .upload-area::before {
+    top: 40px;
+    bottom: 12px;
   }
 
   .btn {
     padding: 12px 24px;
     min-height: 40px;
+    font-size: 13px;
+  }
+
+  .button-group {
+    margin-top: 32px;
+  }
+
+  .form-section {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  header {
+    padding: 12px 16px;
+  }
+
+  main {
+    padding: 20px 12px;
+  }
+
+  h1 {
+    font-size: 22px;
+    margin-bottom: 12px;
+  }
+
+  .description {
+    font-size: 12px;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    margin-top: 28px;
+    margin-bottom: 14px;
+  }
+
+  .photo-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .upload-area {
+    min-height: 150px;
+    padding: 12px 10px;
+  }
+
+  .upload-label {
     font-size: 11px;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    padding: 10px 20px;
+    font-size: 12px;
+    min-width: 100%;
   }
 
   .button-group {
     flex-direction: column;
   }
 
-  .btn {
-    width: 100%;
-  }
-}
-
-@media (max-width: 430px) {
-  header {
-    padding: 12px 16px;
-  }
-
-  main {
-    padding: 16px 12px;
-  }
-
-  h1 {
-    font-size: 18px;
-  }
-
-  .photo-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .upload-area {
-    min-height: 140px;
-    padding: 12px 12px;
-  }
-
-  .btn {
-    padding: 10px 20px;
-    font-size: 10px;
-  }
-
   .form-section {
     padding: 16px;
+  }
+
+  .form-group label {
+    font-size: 13px;
   }
 }
