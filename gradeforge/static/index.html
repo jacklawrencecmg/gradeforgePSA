@@ -7,31 +7,7 @@
     <meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
-    <!-- Design System - Reference Design -->
-    <link rel="stylesheet" href="/static/design-tokens-ref.css?v=20261211">
-
-    <style>
-        input[type="file"] {
-            position: absolute;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            opacity: 0;
-            cursor: pointer;
-            z-index: 10;
-        }
-
-        .upload-area {
-            position: relative;
-        }
-
-        @media (max-width: 768px) {
-            .photo-grid {
-                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/static/design-system.css?v=20261212">
 </head>
 <body>
     <header>
@@ -39,187 +15,148 @@
     </header>
 
     <main>
-        <h1>Analyze Your Card</h1>
-        <p class="description">Upload the front and back of your trading card.</p>
+        <div class="page-intro">
+            <span class="eyebrow">AI-Powered Card Grading</span>
+            <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
+            <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
+        </div>
+
+        <h1 style="margin-top: 32px; margin-bottom: 24px;">Analyze Your Card</h1>
 
         <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
-            <!-- FRONT PHOTOS SECTION -->
+            <!-- FRONT PHOTOS -->
             <div class="section-title">Front Photos</div>
             <div class="photo-grid">
-                <!-- Front Full -->
                 <label class="upload-area">
                     <div class="upload-label">Front Full</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_full" id="front_full" accept="image/*" required>
+                    <input type="file" name="front_full" accept="image/*" required>
                 </label>
-
-                <!-- Front Close-up -->
                 <label class="upload-area">
                     <div class="upload-label">Front Close-up</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_closeup" id="front_closeup" accept="image/*" required>
+                    <input type="file" name="front_closeup" accept="image/*" required>
                 </label>
-
-                <!-- Front Corner TL -->
                 <label class="upload-area">
                     <div class="upload-label">Front Corner - Top Left</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_corner_tl" id="front_corner_tl" accept="image/*" required>
+                    <input type="file" name="front_corner_tl" accept="image/*" required>
                 </label>
-
-                <!-- Front Corner TR -->
                 <label class="upload-area">
                     <div class="upload-label">Front Corner - Top Right</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_corner_tr" id="front_corner_tr" accept="image/*" required>
+                    <input type="file" name="front_corner_tr" accept="image/*" required>
                 </label>
-
-                <!-- Front Corner BL -->
                 <label class="upload-area">
                     <div class="upload-label">Front Corner - Bottom Left</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_corner_bl" id="front_corner_bl" accept="image/*" required>
+                    <input type="file" name="front_corner_bl" accept="image/*" required>
                 </label>
-
-                <!-- Front Corner BR -->
                 <label class="upload-area">
                     <div class="upload-label">Front Corner - Bottom Right</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="front_corner_br" id="front_corner_br" accept="image/*" required>
+                    <input type="file" name="front_corner_br" accept="image/*" required>
                 </label>
-
-                <!-- Front Edge Top -->
                 <label class="upload-area">
                     <div class="upload-label">Front Edge - Top</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="front_edge_top" id="front_edge_top" accept="image/*">
+                    <input type="file" name="front_edge_top" accept="image/*">
                 </label>
-
-                <!-- Front Edge Right -->
                 <label class="upload-area">
                     <div class="upload-label">Front Edge - Right</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="front_edge_right" id="front_edge_right" accept="image/*">
+                    <input type="file" name="front_edge_right" accept="image/*">
                 </label>
-
-                <!-- Front Edge Bottom -->
                 <label class="upload-area">
                     <div class="upload-label">Front Edge - Bottom</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="front_edge_bottom" id="front_edge_bottom" accept="image/*">
+                    <input type="file" name="front_edge_bottom" accept="image/*">
                 </label>
-
-                <!-- Front Edge Left -->
                 <label class="upload-area">
                     <div class="upload-label">Front Edge - Left</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="front_edge_left" id="front_edge_left" accept="image/*">
+                    <input type="file" name="front_edge_left" accept="image/*">
                 </label>
             </div>
 
-            <!-- BACK PHOTOS SECTION -->
+            <!-- BACK PHOTOS -->
             <div class="section-title">Back Photos</div>
             <div class="photo-grid">
-                <!-- Back Full -->
                 <label class="upload-area">
                     <div class="upload-label">Back Full</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_full" id="back_full" accept="image/*" required>
+                    <input type="file" name="back_full" accept="image/*" required>
                 </label>
-
-                <!-- Back Close-up -->
                 <label class="upload-area">
                     <div class="upload-label">Back Close-up</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_closeup" id="back_closeup" accept="image/*" required>
+                    <input type="file" name="back_closeup" accept="image/*" required>
                 </label>
-
-                <!-- Back Corner TL -->
                 <label class="upload-area">
                     <div class="upload-label">Back Corner - Top Left</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_corner_tl" id="back_corner_tl" accept="image/*" required>
+                    <input type="file" name="back_corner_tl" accept="image/*" required>
                 </label>
-
-                <!-- Back Corner TR -->
                 <label class="upload-area">
                     <div class="upload-label">Back Corner - Top Right</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_corner_tr" id="back_corner_tr" accept="image/*" required>
+                    <input type="file" name="back_corner_tr" accept="image/*" required>
                 </label>
-
-                <!-- Back Corner BL -->
                 <label class="upload-area">
                     <div class="upload-label">Back Corner - Bottom Left</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_corner_bl" id="back_corner_bl" accept="image/*" required>
+                    <input type="file" name="back_corner_bl" accept="image/*" required>
                 </label>
-
-                <!-- Back Corner BR -->
                 <label class="upload-area">
                     <div class="upload-label">Back Corner - Bottom Right</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="back_corner_br" id="back_corner_br" accept="image/*" required>
+                    <input type="file" name="back_corner_br" accept="image/*" required>
                 </label>
-
-                <!-- Back Edge Top -->
                 <label class="upload-area">
                     <div class="upload-label">Back Edge - Top</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="back_edge_top" id="back_edge_top" accept="image/*">
+                    <input type="file" name="back_edge_top" accept="image/*">
                 </label>
-
-                <!-- Back Edge Right -->
                 <label class="upload-area">
                     <div class="upload-label">Back Edge - Right</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="back_edge_right" id="back_edge_right" accept="image/*">
+                    <input type="file" name="back_edge_right" accept="image/*">
                 </label>
-
-                <!-- Back Edge Bottom -->
                 <label class="upload-area">
                     <div class="upload-label">Back Edge - Bottom</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="back_edge_bottom" id="back_edge_bottom" accept="image/*">
+                    <input type="file" name="back_edge_bottom" accept="image/*">
                 </label>
-
-                <!-- Back Edge Left -->
                 <label class="upload-area">
                     <div class="upload-label">Back Edge - Left</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="back_edge_left" id="back_edge_left" accept="image/*">
+                    <input type="file" name="back_edge_left" accept="image/*">
                 </label>
             </div>
 
-            <!-- ADDITIONAL PHOTOS SECTION -->
+            <!-- ADDITIONAL PHOTOS -->
             <div class="section-title">Additional Photos</div>
             <div class="photo-grid">
-                <!-- Angled Photo 1 -->
                 <label class="upload-area">
                     <div class="upload-label">Angled Photo 1</div>
                     <div class="upload-hint">Required</div>
-                    <input type="file" name="angled_1" id="angled_1" accept="image/*" required>
+                    <input type="file" name="angled_1" accept="image/*" required>
                 </label>
-
-                <!-- Angled Photo 2 -->
                 <label class="upload-area">
                     <div class="upload-label">Angled Photo 2</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="angled_2" id="angled_2" accept="image/*">
+                    <input type="file" name="angled_2" accept="image/*">
                 </label>
-
-                <!-- Detail Photo -->
                 <label class="upload-area">
                     <div class="upload-label">Detail Photo</div>
                     <div class="upload-hint">Optional</div>
-                    <input type="file" name="detail" id="detail" accept="image/*">
+                    <input type="file" name="detail" accept="image/*">
                 </label>
             </div>
 
-            <!-- CARD INFO SECTION -->
+            <!-- CARD INFO -->
             <div class="form-section">
                 <div class="section-title">Card Information</div>
-
                 <div class="form-group">
                     <label for="card_finish">Card Finish <span class="required">*</span></label>
                     <select name="card_finish" id="card_finish" required>
@@ -229,7 +166,6 @@
                         <option value="semi-gloss">Semi-Gloss</option>
                     </select>
                 </div>
-
                 <div class="form-group">
                     <label for="label_condition">Label Condition <span class="required">*</span></label>
                     <select name="label_condition" id="label_condition" required>
@@ -242,7 +178,7 @@
                 </div>
             </div>
 
-            <!-- SUBMIT BUTTON -->
+            <!-- SUBMIT -->
             <div class="button-group">
                 <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
             </div>
@@ -250,7 +186,6 @@
     </main>
 
     <script>
-        // Handle file upload clicks on upload areas
         document.querySelectorAll('.upload-area').forEach(area => {
             area.addEventListener('click', (e) => {
                 e.preventDefault();
@@ -258,22 +193,18 @@
                 if (input) input.click();
             });
 
-            // Visual feedback when file is selected
             const input = area.querySelector('input[type="file"]');
             if (input) {
                 input.addEventListener('change', () => {
                     if (input.files && input.files.length > 0) {
-                        area.style.borderColor = '#149D8D';
-                        area.style.background = 'rgba(20, 157, 141, 0.05)';
+                        area.style.borderColor = '#0FA182';
                     }
                 });
             }
         });
 
-        // Form submission
         document.getElementById('form').addEventListener('submit', async (e) => {
             e.preventDefault();
-
             const formData = new FormData(e.target);
             const submitBtn = document.getElementById('go');
             submitBtn.disabled = true;
@@ -294,8 +225,8 @@
                     submitBtn.textContent = 'Analyze Card';
                 }
             } catch (error) {
-                console.error('Analysis error:', error);
-                alert('An error occurred. Please try again.');
+                console.error('Error:', error);
+                alert('An error occurred.');
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Analyze Card';
             }
