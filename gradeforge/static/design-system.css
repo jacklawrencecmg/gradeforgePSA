@@ -358,14 +358,14 @@ input[type="file"] {
 
 /* Upload instruction text */
 .upload-instruction {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 16px;
+  font-weight: 700;
   color: #0FA182;
-  margin-top: 16px;
+  margin-top: 24px;
   text-align: center;
   display: block;
   z-index: 15;
   position: relative;
   pointer-events: none;
-  line-height: 1.4;
+  line-height: 1.6;
 }
