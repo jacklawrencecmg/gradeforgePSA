@@ -365,16 +365,16 @@ input[type="file"] {
 
 /* Upload instruction text */
 .upload-instruction {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
-  color: #333333;
+  color: #0E121C;
   text-align: center;
   display: block;
   z-index: 20;
   position: relative;
   pointer-events: none;
   line-height: 1.8;
-  margin-top: 16px;
+  margin-top: 20px;
   margin-bottom: 0;
   padding: 0;
 }
@@ -383,7 +383,7 @@ input[type="file"] {
 .upload-arrow {
   line-height: 1;
   color: #0FA182;
-  font-size: 32px;
+  font-size: 56px;
   display: block;
   font-weight: 800;
   margin-bottom: 8px;
