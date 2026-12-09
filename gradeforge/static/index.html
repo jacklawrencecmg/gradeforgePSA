@@ -7,7 +7,7 @@
     <meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
-    <link rel="stylesheet" href="/static/design-system.css?v=20261213">
+    <link rel="stylesheet" href="/static/design-system.css?v=20261214">
     <style>
         header {
             display: flex;
@@ -85,8 +85,6 @@
             <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
         </div>
 
-        <h1 style="margin-top: 32px; margin-bottom: 24px;">Analyze Your Card</h1>
-
         <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
             <div class="section-title">Front Photos</div>
             <div class="photo-grid">
@@ -156,7 +154,7 @@
         // Make file inputs clickable
         document.querySelectorAll('input[type="file"]').forEach(input => {
             input.style.cursor = 'pointer';
-            
+
             // Parent upload-area click handler
             const uploadArea = input.closest('.upload-area');
             if (uploadArea) {
@@ -165,7 +163,7 @@
                     input.click();
                 });
             }
-            
+
             // Visual feedback when file selected
             input.addEventListener('change', () => {
                 if (input.files && input.files.length > 0) {
