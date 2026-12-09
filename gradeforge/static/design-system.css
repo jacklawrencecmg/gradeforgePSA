@@ -78,7 +78,7 @@ h1 {
 
 /* Heading with gradient on second line */
 h1 .gradient-text {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -525,7 +525,7 @@ input[type="file"] {
 
 /* Section titles with gradient text */
 .section-title {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -534,7 +534,7 @@ input[type="file"] {
 
 /* General instructions heading with gradient */
 .general-instructions h3 {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -544,14 +544,14 @@ input[type="file"] {
 .general-instructions {
   border: 2px solid transparent;
   background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
-              linear-gradient(135deg, #0FA182 0%, #5883F5 50%, #D965B0 100%) border-box;
+              linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) border-box;
 }
 
 /* Upload area hover with gradient glow */
 .upload-area:hover {
   box-shadow: 0 0 20px rgba(15, 161, 130, 0.2),
               inset 0 0 10px rgba(88, 131, 245, 0.05);
-  border-image: linear-gradient(135deg, #0FA182 0%, #5883F5 50%, #D965B0 100%) 1;
+  border-image: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) 1;
   border: 1px solid;
 }
 
@@ -580,13 +580,13 @@ input[type="file"] {
   transform: translateX(-50%);
   width: 30px;
   height: 2px;
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
   border-radius: 1px;
 }
 
 /* Upload instruction text gradient highlight */
 .upload-instruction {
-  background: linear-gradient(90deg, rgba(15, 161, 130, 0.05) 0%, rgba(88, 131, 245, 0.05) 50%, rgba(217, 101, 176, 0.05) 100%);
+  background: linear-gradient(90deg, rgba(88, 131, 245, 0.05) 0%, rgba(161, 108, 239, 0.08) 40%, rgba(217, 101, 176, 0.08) 100%);
   padding: 8px;
   border-radius: 6px;
   margin: 0 -8px;
@@ -594,7 +594,7 @@ input[type="file"] {
 
 /* General instructions bullet points with gradient */
 .general-instructions li:before {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -637,7 +637,7 @@ input[type="file"] {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #D965B0 100%);
+  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
 }
 
 /* Tab Content */
