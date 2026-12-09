@@ -1,0 +1,58 @@
+{
+  "verification_date": "2026-12-09T15:08:00.504296",
+  "screenshots": {
+    "timestamp": "2026-12-09T15:07:12.759403",
+    "screenshots": {
+      "homepage_mobile_375": "gradeforge_screenshots\\homepage_mobile_375.png",
+      "analysis_mobile_375": "gradeforge_screenshots\\analysis_mobile_375.png",
+      "homepage_mobile_390": "gradeforge_screenshots\\homepage_mobile_390.png",
+      "analysis_mobile_390": "gradeforge_screenshots\\analysis_mobile_390.png",
+      "homepage_mobile_393": "gradeforge_screenshots\\homepage_mobile_393.png",
+      "analysis_mobile_393": "gradeforge_screenshots\\analysis_mobile_393.png",
+      "homepage_mobile_430": "gradeforge_screenshots\\homepage_mobile_430.png",
+      "analysis_mobile_430": "gradeforge_screenshots\\analysis_mobile_430.png",
+      "homepage_tablet_768": "gradeforge_screenshots\\homepage_tablet_768.png",
+      "analysis_tablet_768": "gradeforge_screenshots\\analysis_tablet_768.png",
+      "homepage_desktop_1440": "gradeforge_screenshots\\homepage_desktop_1440.png",
+      "analysis_desktop_1440": "gradeforge_screenshots\\analysis_desktop_1440.png",
+      "homepage_desktop_1920": "gradeforge_screenshots\\homepage_desktop_1920.png",
+      "analysis_desktop_1920": "gradeforge_screenshots\\analysis_desktop_1920.png"
+    },
+    "errors": [],
+    "console_logs": {
+      "homepage_mobile_375": [],
+      "analysis_mobile_375": [],
+      "homepage_mobile_390": [],
+      "analysis_mobile_390": [],
+      "homepage_mobile_393": [],
+      "analysis_mobile_393": [],
+      "homepage_mobile_430": [],
+      "analysis_mobile_430": [],
+      "homepage_tablet_768": [],
+      "analysis_tablet_768": [],
+      "homepage_desktop_1440": [],
+      "analysis_desktop_1440": [],
+      "homepage_desktop_1920": [],
+      "analysis_desktop_1920": []
+    }
+  },
+  "functional_tests": {
+    "homepage_tests": {
+      "no_horizontal_overflow": true,
+      "analyze_button_visible": true,
+      "learn_more_visible": true,
+      "ai_powered_badge_visible": true,
+      "heading_visible": true,
+      "console_errors": 0
+    },
+    "analysis_tests": {
+      "no_horizontal_overflow": true,
+      "upload_containers_count": 23,
+      "file_inputs_count": 23,
+      "first_upload_visible": true
+    },
+    "errors": [
+      "Analysis test: Locator.is_visible: Error: strict mode violation: locator(\"text=Analyze Your Card\") resolved to 2 el"
+    ]
+  }
+}
