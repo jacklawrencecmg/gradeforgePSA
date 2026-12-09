@@ -140,7 +140,7 @@ h1 .gradient-text {
   font-size: 13px;
   font-weight: 800;
   color: #0E121C;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   margin-top: 0;
   z-index: 10;
   position: relative;
@@ -318,7 +318,7 @@ input[type="file"] {
 
   .upload-label {
     font-size: 12px;
-    margin-bottom: 16px;
+    margin-bottom: 0;
   }
 
   .upload-area::before {
@@ -374,7 +374,7 @@ input[type="file"] {
   position: relative;
   pointer-events: none;
   line-height: 1.8;
-  margin-top: 20px;
+  margin-top: 12px;
   margin-bottom: 0;
   padding: 0;
 }
@@ -396,4 +396,26 @@ input[type="file"] {
   height: auto;
   margin: 0 11px;
   border-radius: 8px;
+}
+
+/* Make arrow thicker with text-shadow */
+.upload-arrow {
+  text-shadow: 
+    -1px -1px 0 #0FA182,
+    1px -1px 0 #0FA182,
+    -1px 1px 0 #0FA182,
+    1px 1px 0 #0FA182,
+    0px -1.5px 0 #0FA182,
+    0px 1.5px 0 #0FA182,
+    -1.5px 0px 0 #0FA182,
+    1.5px 0px 0 #0FA182;
+  letter-spacing: 2px;
+}
+
+/* Ensure instructions are visible */
+.upload-instruction {
+  visibility: visible !important;
+  opacity: 1 !important;
+  min-height: auto;
+  flex-shrink: 0;
 }
