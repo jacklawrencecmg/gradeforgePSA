@@ -1077,3 +1077,7 @@ main {
   display: block !important;
   overflow: visible !important;
 }
+
+#tab-analyze {
+  flex-basis: auto !important;
+}
