@@ -85,6 +85,15 @@
             <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
         </div>
 
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+          <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
+          <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
+          <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
+        </div>
+
+        <!-- Tab Content: Single Card Analysis -->
+        <div class="tab-content active" id="single-card">
         <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
             <div class="general-instructions">
                 <h3>General Photography Guidelines</h3>
@@ -159,6 +168,64 @@
                 <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
             </div>
         </form>
+        </div>
+
+        <!-- Tab Content: Bulk Uploads -->
+        <div class="tab-content" id="bulk-uploads">
+          <div class="page-intro">
+            <span class="eyebrow">Analyze Multiple Cards</span>
+            <h2>Bulk Upload Analysis</h2>
+            <p>Upload multiple card photos at once for faster analysis of your collection.</p>
+          </div>
+          <div class="form-section">
+            <h3>Bulk Upload Coming Soon</h3>
+            <p>This feature is currently in development. You will be able to:</p>
+            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8;">
+              <li>Upload photos for multiple cards in a single batch</li>
+              <li>Receive analysis results for all cards simultaneously</li>
+              <li>Export results as a CSV or PDF report</li>
+              <li>Track your analysis history and trends</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Tab Content: PSA Grading Standards -->
+        <div class="tab-content" id="grading-standards">
+          <div class="page-intro">
+            <span class="eyebrow">Card Grading Reference</span>
+            <h2>PSA Grading Standards</h2>
+            <p>Understand the PSA grading scale and what factors determine your card's grade.</p>
+          </div>
+          <div class="form-section">
+            <h3>PSA Grade Scale (1-10)</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
+              <div style="border-left: 4px solid #0FA182; padding-left: 16px;">
+                <strong style="color: #0FA182;">10 - Gem Mint</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near perfect card with virtually no visible defects.</p>
+              </div>
+              <div style="border-left: 4px solid #5883F5; padding-left: 16px;">
+                <strong style="color: #5883F5;">9 - Mint</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Virtually perfect with only minor imperfections under close inspection.</p>
+              </div>
+              <div style="border-left: 4px solid #A16CEF; padding-left: 16px;">
+                <strong style="color: #A16CEF;">8 - NM-MT</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near mint with slight wear visible on edges or corners.</p>
+              </div>
+              <div style="border-left: 4px solid #D965B0; padding-left: 16px;">
+                <strong style="color: #D965B0;">7 - NM</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near mint with minor wear but still looks great.</p>
+              </div>
+            </div>
+            <h3 style="margin-top: 32px;">Key Grading Factors</h3>
+            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8; margin-top: 16px;">
+              <li><strong>Centering:</strong> How well the image is centered on the card</li>
+              <li><strong>Corners:</strong> Sharpness and wear on all four corners</li>
+              <li><strong>Edges:</strong> Quality of the card edges and any chipping</li>
+              <li><strong>Surface:</strong> Freedom from scratches, spots, or print defects</li>
+              <li><strong>Color:</strong> Vibrancy and accuracy of card colors</li>
+            </ul>
+          </div>
+        </div>
     </main>
 
     <script>
@@ -250,3 +317,19 @@
     <script src="/static/photo-quality-validator.js"></script>
 </body>
 </html>
+    <script>
+        // Tab switching functionality
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const tabName = e.target.dataset.tab;
+                
+                // Remove active class from all buttons and contents
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked button and corresponding content
+                e.target.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            });
+        });
+    </script>
