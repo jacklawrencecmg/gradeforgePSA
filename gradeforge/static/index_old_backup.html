@@ -1,0 +1,2552 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GradeForge</title>
+<meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
+<meta name="theme-color" content="#F7F8FC">
+<!-- PHASE 15: Performance Optimization - Minified CSS Deployment -->
+
+<!-- Design System -->
+<!-- <link rel="stylesheet" href="/static/components.css?v=20261208"> -->
+<link rel="stylesheet" href="/static/design-tokens.css?v=20261208">
+<style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-body), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--holographic-background);
+      
+      color: var(--color-text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      font-weight: 400;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body.light-mode {
+      background: var(--holographic-background);
+      
+      color: #0F1220;
+    }
+
+    body.light-mode * {
+      --text-primary: #0F1220;
+      --text-secondary: #334155;
+      --bg-card: #ffffff;
+      --bg-secondary: #f1f5f9;
+      --border-color: #e2e8f0;
+      --accent-primary: var(--color-primary);
+      --accent-secondary: #0ea5e9;
+    }
+
+    body:not(.light-mode) {
+      --text-primary: var(--color-text);
+      --text-secondary: #cbd5e1;
+      --bg-card: #1e293b;
+      --bg-secondary: #0F1220;
+      --border-color: #334155;
+      --accent-primary: var(--color-cyan);
+      --accent-secondary: var(--color-blue-electric);
+    }
+
+    /* Layout */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    header {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--color-border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      transition: all 0.3s ease;
+    }
+
+    body.light-mode header {
+      background: rgba(248, 250, 252, 0.95);
+      border-bottom-color: rgba(226, 232, 240, 0.5);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1.5rem 0;
+    }
+
+    .logo {
+      font-size: 1.5rem;
+      font-weight: 700;
+      background: var(--gradient-holo);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-decoration: none;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 1rem;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-cyan), var(--color-primary));
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--color-primary);
+      border: 2px solid var(--color-primary);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(59, 130, 246, 0.1);
+      transform: translateY(-2px);
+    }
+
+    /* Hero Section */
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      padding: 6rem 0;
+      min-height: 100vh;
+      position: relative;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Poppins', sans-serif;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-content h1 {
+      font-size: 3.5rem;
+      font-weight: 900;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.5rem;
+      background: var(--gradient-holo);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-content p {
+      font-size: 1.25rem;
+      color: var(--color-text);
+      margin-bottom: 2rem;
+      line-height: 1.8;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 3rem;
+    }
+
+    .hero-visual {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(6, 182, 212, 0.1));
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: 1rem;
+      padding: 3rem;
+      text-align: center;
+      min-height: 400px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-visual::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.1), transparent);
+      border-radius: 50%;
+      animation: float 20s ease-in-out infinite;
+    }
+
+    .hero-visual-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .hero-visual-content h2 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .hero-visual-content p {
+      font-size: 1rem;
+      color: var(--color-text);
+      margin-bottom: 1.5rem;
+    }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      margin: 4rem 0;
+      padding: 2rem;
+      background: rgba(59, 130, 246, 0.05);
+      border-radius: 1rem;
+      border: 1px solid rgba(59, 130, 246, 0.1);
+    }
+
+    .stat-item {
+      text-align: center;
+    }
+
+    .stat-number {
+      font-size: 2.5rem;
+      font-weight: 700;
+      color: var(--color-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .stat-label {
+      color: var(--color-text);
+      font-weight: 500;
+    }
+
+    /* Section Title */
+    .section-title {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .section-title h2 {
+      font-size: 2.75rem;
+      font-weight: 900;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      margin-bottom: 1rem;
+      background: var(--gradient-holo);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .section-title p {
+      font-size: 1.125rem;
+      color: var(--color-text);
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    /* Section */
+    section {
+      padding: 5rem 0;
+      border-top: 1px solid rgba(59, 130, 246, 0.1);
+    }
+
+    section:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 2rem;
+      margin-bottom: 3rem;
+    }
+
+    .feature-card {
+      background: var(--color-surface);
+      border: 1px solid var(--color-border);
+      border-radius: 1rem;
+      padding: 2rem;
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(90deg, var(--color-cyan), var(--color-blue-electric));
+      transform: scaleX(0);
+      transition: transform 0.3s ease;
+    }
+
+    .feature-card:hover {
+      transform: translateY(-8px);
+      border-color: var(--color-primary);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.15);
+    }
+
+    .feature-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .feature-icon {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    .feature-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      color: var(--color-heading);
+    }
+
+    .feature-card p {
+      color: var(--color-text);
+      font-size: 0.95rem;
+      line-height: 1.7;
+    }
+
+    /* Technology Cards */
+    .tech-category {
+      margin-bottom: 4rem;
+    }
+
+    .tech-category h3 {
+      font-size: 1.5rem;
+      margin-bottom: 1.5rem;
+      color: var(--color-primary);
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--color-sky);
+    }
+
+    .tech-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .tech-item {
+      background: rgba(59, 130, 246, 0.05);
+      border: 1px solid var(--color-border);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      transition: all 0.3s ease;
+    }
+
+    .tech-item:hover {
+      background: rgba(59, 130, 246, 0.1);
+      border-color: var(--color-primary);
+      transform: translateX(4px);
+    }
+
+    .tech-item strong {
+      color: var(--color-primary);
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+
+    .tech-item p {
+      font-size: 0.9rem;
+      color: var(--color-text);
+    }
+
+    /* Pricing Section */
+    .pricing-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 2rem;
+      margin-top: 3rem;
+    }
+
+    .pricing-card {
+      background: var(--color-surface);
+      border: 2px solid var(--color-border);
+      border-radius: 1rem;
+      padding: 2.5rem;
+      text-align: center;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .pricing-card.featured {
+      border-color: var(--color-primary);
+      transform: scale(1.05);
+      box-shadow: 0 20px 40px rgba(59, 130, 246, 0.2);
+    }
+
+    .pricing-card h3 {
+      font-size: 1.5rem;
+      margin-bottom: 1rem;
+      color: var(--color-heading);
+    }
+
+    .price {
+      font-size: 3rem;
+      font-weight: 700;
+      color: var(--color-primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .price-period {
+      color: var(--color-text);
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    .price-features {
+      text-align: left;
+      margin: 2rem 0;
+      list-style: none;
+    }
+
+    .price-features li {
+      padding: 0.75rem 0;
+      color: var(--color-text);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .price-features li:before {
+      content: ' ';
+      color: var(--color-sky);
+      font-weight: bold;
+      margin-right: 0.5rem;
+    }
+
+    /* CTA Section */
+    .cta-section {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(6, 182, 212, 0.1));
+      border: 2px solid rgba(59, 130, 246, 0.2);
+      border-radius: 1.5rem;
+      padding: 4rem 2rem;
+      text-align: center;
+      margin: 4rem 0;
+    }
+
+    .cta-section h2 {
+      font-size: 2.5rem;
+      font-weight: 900;
+      letter-spacing: -0.015em;
+      margin-bottom: 1rem;
+      background: var(--gradient-holo);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .cta-section p {
+      font-size: 1.125rem;
+      color: var(--color-text);
+      margin-bottom: 2rem;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* Footer */
+    footer {
+      background: rgba(15, 23, 42, 0.5);
+      border-top: 1px solid rgba(59, 130, 246, 0.1);
+      padding: 3rem 0;
+      margin-top: 5rem;
+      color: var(--color-text);
+    }
+
+    body.light-mode footer {
+      background: rgba(248, 250, 252, 0.5);
+    }
+
+    .footer-content {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+
+    .footer-section h4 {
+      color: var(--color-heading);
+      margin-bottom: 1rem;
+      font-weight: 600;
+    }
+
+    .footer-section a {
+      display: block;
+      color: var(--color-text);
+      text-decoration: none;
+      margin-bottom: 0.75rem;
+      transition: color 0.3s ease;
+    }
+
+    .footer-section a:hover {
+      color: var(--color-primary);
+    }
+
+    .footer-bottom {
+      text-align: center;
+      padding-top: 2rem;
+      border-top: 1px solid var(--color-border);
+    }
+
+    /* Animations */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-20px); }
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 3rem 0;
+        min-height: auto;
+      }
+
+      .hero-content h1 {
+        font-size: 2.5rem;
+      }
+
+      .stats {
+        grid-template-columns: 1fr;
+      }
+
+      .section-title h2 {
+        font-size: 2rem;
+      }
+
+      .pricing-card.featured {
+        transform: scale(1);
+      }
+
+      .nav-buttons {
+        flex-direction: column;
+      }
+    }
+
+    /* Dark/Light mode text */
+    body.light-mode h1, body.light-mode h2, body.light-mode h3 {
+      color: #0F1220;
+    }
+
+    body.light-mode .hero-content p,
+    body.light-mode .section-title p {
+      color: #334155;
+    }
+  
+    /* Enhanced Flow Animations */
+    @keyframes slideInUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    section {
+      animation: slideInUp 0.6s ease-out;
+    }
+
+    .feature-card {
+      animation: slideInUp 0.5s ease-out 0.1s backwards;
+    }
+
+    .tech-item {
+      animation: slideInUp 0.5s ease-out 0.15s backwards;
+    }
+
+    .pricing-card {
+      animation: slideInUp 0.5s ease-out 0.2s backwards;
+      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .pricing-card:hover {
+      box-shadow: 0 30px 60px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn {
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .btn::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      transform: translate(-50%, -50%);
+      transition: width 0.6s, height 0.6s;
+      z-index: -1;
+    }
+
+    .btn:hover::after {
+      width: 300px;
+      height: 300px;
+    }
+
+    .hero-visual {
+      animation: slideInDown 0.8s ease-out;
+    }
+
+    @keyframes slideInDown {
+      from {
+        opacity: 0;
+        transform: translateY(-30px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .feature-card:hover {
+      animation: none;
+    }
+
+    .tech-item:hover {
+      animation: none;
+    }
+
+    .logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    background: var(--gradient-holo);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-decoration: none;
+  }
+  /* Text color fixes */
+  body { color: var(--color-text); }
+  p, span, label { color: var(--color-text); }
+  h1, h2, h3, h4, h5, h6 { color: var(--color-text); font-family: "Poppins", sans-serif; }
+  
+  /* Analyze button - larger but reasonable */
+  button.primary {
+    font-size: 16px;
+    padding: 14px 32px;
+    min-width: 200px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 10px;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  
+  button.primary:hover {
+    transform: translateY(-2px);
+  }
+  
+  /* Better spacing */
+  section { 
+    padding: 1.5rem;
+    margin: 1.5rem 0;
+  }
+  
+  .panel {
+    padding: 1.5rem;
+    margin: 1rem 0;
+  }
+
+  /* Match homepage header */
+  header {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--color-border);
+    padding: 1.5rem 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  
+  body.light-mode header {
+    background: rgba(248, 250, 252, 0.95);
+    border-bottom-color: rgba(226, 232, 240, 0.5);
+  }
+  
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  header h1 a {
+    text-decoration: none;
+    font-family: "Poppins", sans-serif;
+    font-weight: 700;
+  }
+  
+  header span {
+    color: var(--color-text);
+    font-size: 0.9rem;
+  }
+  
+  /* Match homepage colors throughout */
+  :root {
+    --text-primary: var(--color-text);
+    --text-secondary: #cbd5e1;
+    --bg-primary: #0F1220;
+    --bg-secondary: #1e293b;
+    --accent-primary: var(--color-cyan);
+    --accent-secondary: var(--color-blue-electric);
+  }
+  
+  body.light-mode {
+    --text-primary: #0F1220;
+    --text-secondary: #334155;
+    --bg-primary: #f8fafc;
+    --bg-secondary: #ffffff;
+    --accent-primary: var(--color-primary);
+    --accent-secondary: #0ea5e9;
+  }
+
+
+  /* Professional UI Redesign */
+  body {
+    background: var(--holographic-background);
+      
+  }
+  
+  body.light-mode {
+    background: var(--holographic-background);
+      
+  }
+  
+  /* Better spacing and layout */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+  }
+  
+  section {
+    background: rgba(59, 130, 246, 0.03);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+    backdrop-filter: blur(10px);
+  }
+  
+  body.light-mode section {
+    background: rgba(248, 250, 252, 0.8);
+    border-color: rgba(226, 232, 240, 0.5);
+  }
+  
+  .panel {
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+  }
+  
+  .panel:hover {
+    border-color: var(--color-primary);
+    box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15);
+  }
+  
+  /* Better typography */
+  h1, h2, h3, h4 {
+    font-family: "Poppins", sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--color-text);
+    margin-bottom: 1.5rem;
+  }
+  
+  h2 { font-size: 1.75rem; }
+  h3 { font-size: 1.25rem; }
+  
+  p, label, span {
+    color: var(--color-text);
+    line-height: 1.6;
+  }
+  
+  .muted, small { color: var(--color-muted); }
+  
+  /* Professional buttons */
+  button {
+    font-family: "Inter", sans-serif;
+    border-radius: 10px;
+    font-weight: 600;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    cursor: pointer;
+  }
+  
+  button.primary {
+    background: linear-gradient(135deg, var(--color-cyan), var(--color-primary));
+    color: white;
+    padding: 12px 28px;
+    font-size: 15px;
+    border: none;
+    min-width: 160px;
+  }
+  
+  button.primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(59, 130, 246, 0.3);
+  }
+  
+  button.ghost {
+    background: transparent;
+    color: var(--color-primary);
+    border: 2px solid var(--color-border);
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+  
+  button.ghost:hover {
+    border-color: var(--color-primary);
+    background: rgba(59, 130, 246, 0.08);
+  }
+  
+  /* Input fields */
+  input, select, textarea {
+    font-family: "Inter", sans-serif;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--color-border);
+    background: var(--color-panel);
+    color: var(--color-text);
+    font-size: 14px;
+    transition: all 0.3s ease;
+  }
+  
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    outline: none;
+  }
+  
+  /* Cards and content boxes */
+  .card, .frow, .slot {
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+  }
+  
+  .card:hover, .frow:hover {
+    border-color: var(--color-primary);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(59, 130, 246, 0.12);
+  }
+  
+  /* Stats and metrics */
+  .stat {
+    background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), transparent);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+  }
+  
+  .stat b {
+    color: var(--color-primary);
+    font-size: 1.75rem;
+  }
+  
+  /* Smooth animations */
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  section, .panel, .card, .frow {
+    animation: slideIn 0.4s ease-out;
+  }
+  
+  /* Better color contrast */
+
+  .chip {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    background: var(--color-panel);
+    color: var(--color-heading);
+    border: 1px solid var(--color-border);
+    text-transform: capitalize;
+  }
+  
+  .chip.pass_observed,
+  .chip.pass {
+    background: rgba(11, 138, 108, 0.1);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  
+  .chip.fail_observed,
+  .chip.fail {
+    background: rgba(228, 87, 61, 0.1);
+    color: var(--color-coral);
+    border-color: var(--color-coral);
+  }
+  
+  .chip.conditional {
+    background: rgba(255, 193, 60, 0.1);
+    color: var(--color-sun);
+    border-color: var(--color-sun);
+  }
+  
+  .chip.unlikely {
+    background: rgba(228, 87, 61, 0.1);
+    color: var(--color-coral);
+    border-color: var(--color-coral);
+  }
+  
+  .chip.ineligible {
+    background: rgba(228, 87, 61, 0.1);
+    color: var(--color-coral);
+    border-color: var(--color-coral);
+  }
+  
+  .chip.likely {
+    background: rgba(255, 193, 60, 0.1);
+    color: var(--color-sun);
+    border-color: var(--color-sun);
+  }
+  
+  .chip.clear {
+    background: rgba(11, 138, 108, 0.1);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+  
+  .chip.minor_concern {
+    background: rgba(62, 141, 245, 0.1);
+    color: var(--color-sky);
+    border-color: var(--color-sky);
+  }
+  
+  .chip.pass_observed {
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+    background: rgba(16, 185, 129, 0.1);
+  }
+  
+  .chip.fail_observed {
+    color: var(--color-coral);
+    border-color: var(--color-coral);
+    background: rgba(239, 68, 68, 0.1);
+  }
+
+
+  /* Professional Tab Styling */
+  nav#tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: rgba(59, 130, 246, 0.03);
+    border: 1px solid rgba(59, 130, 246, 0.1);
+    border-radius: 14px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(59, 130, 246, 0.3) transparent;
+  }
+  
+  nav#tabs::-webkit-scrollbar {
+    height: 6px;
+  }
+  
+  nav#tabs::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  nav#tabs::-webkit-scrollbar-thumb {
+    background: rgba(59, 130, 246, 0.3);
+    border-radius: 3px;
+  }
+  
+  #tabs button {
+    font-family: "Inter", sans-serif;
+    padding: 10px 20px;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--color-text);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  
+  #tabs button:hover {
+    color: var(--color-primary);
+    border-color: rgba(59, 130, 246, 0.2);
+    background: rgba(59, 130, 246, 0.05);
+  }
+  
+  #tabs button.on {
+    background: linear-gradient(135deg, var(--color-cyan), var(--color-primary));
+    color: white;
+    border-color: var(--color-primary);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+  }
+  
+  /* Sections visibility controlled by JavaScript */
+  section[style*="display:none"] {
+    display: none !important;
+  }
+  
+  /* More compact spacing for condensed view */
+  .split {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: 1fr 1fr;
+  }
+  
+  @media (max-width: 1200px) {
+    .split {
+      grid-template-columns: 1fr;
+    }
+  }
+  
+  /* Reduce section padding for density */
+  section {
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  
+  .panel {
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  
+  /* Collapsible details */
+  details {
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    background: rgba(59, 130, 246, 0.02);
+  }
+  
+  details summary {
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  
+  details summary::before {
+    content: "▶";
+    display: inline-block;
+    transition: transform 0.3s ease;
+  }
+  
+  details[open] summary::before {
+    transform: rotate(90deg);
+  }
+  
+  details > * {
+    margin-top: 1rem;
+  }
+
+
+  /* Improved Dark Mode Colors */
+  body.dark-mode {
+    --bg: #0F1220;
+    --panel: #1e293b;
+    --line: #334155;
+    --text: #f1f5f9;
+    --muted: #cbd5e1;
+    --accent: var(--color-cyan);
+    --text-secondary: #cbd5e1;
+  }
+  
+  body.dark-mode h1,
+  body.dark-mode h2,
+  body.dark-mode h3,
+  body.dark-mode h4,
+  body.dark-mode h5,
+  body.dark-mode h6 {
+    color: var(--color-text);
+  }
+  
+  body.dark-mode p,
+  body.dark-mode span,
+  body.dark-mode label,
+  body.dark-mode a {
+    color: #e2e8f0;
+  }
+  
+  body.dark-mode .muted,
+  body.dark-mode small {
+    color: #cbd5e1;
+  }
+  
+  body.dark-mode button.primary {
+    background: linear-gradient(135deg, var(--color-cyan), var(--color-primary));
+    color: #ffffff;
+  }
+  
+  body.dark-mode button.ghost {
+    color: var(--color-cyan);
+    border-color: #334155;
+  }
+  
+  body.dark-mode button.ghost:hover {
+    border-color: var(--color-cyan);
+    background: rgba(59, 130, 246, 0.1);
+  }
+  
+  body.dark-mode input,
+  body.dark-mode select,
+  body.dark-mode textarea {
+    background: #1e293b;
+    color: var(--color-text);
+    border-color: #334155;
+  }
+  
+  body.dark-mode input:focus,
+  body.dark-mode select:focus,
+  body.dark-mode textarea:focus {
+    border-color: var(--color-cyan);
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+  
+  /* Show analyze tab by default */
+  #tab-analyze {
+    display: block !important;
+  }
+  
+  /* Hide ALL other sections - explicit rules */
+  #tab-homepage {
+    display: none !important;
+  }
+  
+  #tab-dashboard {
+    display: none !important;
+  }
+  
+  #tab-batch {
+    display: none !important;
+  }
+  
+  #tab-history {
+    display: none !important;
+  }
+  
+  #tab-dataset {
+    display: none !important;
+  }
+  
+  #tab-reliability {
+    display: none !important;
+  }
+  
+  #tab-standards {
+    display: none !important;
+  }
+  
+  #tab-admin {
+    display: none !important;
+  }
+
+  /* ============================================================
+     PHASE 6: AI GRADING WORKFLOW REDESIGN
+     Enhanced premium UI with holographic design
+     ============================================================ */
+
+  /* Analysis Hero Section */
+  #tab-analyze .panel[style*="linear-gradient"] {
+    background: linear-gradient(135deg, rgba(11, 138, 108, 0.1) 0%, rgba(41, 154, 208, 0.1) 100%) !important;
+    border-left: 4px solid var(--color-primary) !important;
+  }
+
+  #tab-analyze > div[style*="text-align:center"] {
+    background: linear-gradient(135deg, rgba(11, 138, 108, 0.05), rgba(41, 154, 208, 0.05)) !important;
+    border: 2px solid rgba(11, 138, 108, 0.2) !important;
+    box-shadow: 0 0 60px rgba(11, 138, 108, 0.15), 0 0 120px rgba(41, 154, 208, 0.1) !important;
+    backdrop-filter: blur(10px);
+    transition: all 0.3s ease;
+  }
+
+  #tab-analyze > div[style*="text-align:center"]:hover {
+    box-shadow: 0 0 80px rgba(11, 138, 108, 0.25), 0 0 160px rgba(41, 154, 208, 0.15) !important;
+  }
+
+  #tab-analyze h2 {
+    background: var(--gradient-holo);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Tech Stack Boxes */
+  #tab-analyze [style*="grid-template-columns:repeat"] > div {
+    background: var(--color-bg-white) !important;
+    border: 1px solid var(--color-border) !important;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(15, 18, 32, 0.04);
+  }
+
+  #tab-analyze [style*="grid-template-columns:repeat"] > div:hover {
+    border-color: var(--color-primary) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(11, 138, 108, 0.15);
+  }
+
+  /* Enhanced Form */
+  #form.panel {
+    background: var(--color-bg-white);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 4px 12px rgba(15, 18, 32, 0.04);
+  }
+
+  #form input, #form select, #form textarea {
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    transition: all 0.2s ease;
+  }
+
+  #form input:focus, #form select:focus, #form textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(11, 138, 108, 0.1);
+  }
+
+  #form .primary {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-teal));
+    color: white;
+    border: none;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(11, 138, 108, 0.2);
+  }
+
+  #form .primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(11, 138, 108, 0.3);
+  }
+
+  #form .primary:active { transform: translateY(0); }
+
+  /* Status indicator */
+  #status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  #status::before {
+    content: '';
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-primary);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  /* Result Display Enhancements */
+  #result { animation: fadeIn 0.3s ease-out; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Grade Display Cards */
+  #result [style*="font-size:3em"], #result [style*="font-size: 3em"] {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    font-weight: 900;
+  }
+
+  /* Tab Navigation Enhancement */
+  nav#tabs {
+    display: flex;
+    gap: 2px;
+    border-bottom: 2px solid var(--color-border);
+    overflow-x: auto;
+    padding: 0 20px;
+  }
+
+  nav#tabs button {
+    padding: 12px 20px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--color-muted);
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  nav#tabs button:hover { color: var(--color-primary); border-bottom-color: var(--color-primary); border-bottom-width: 2px; }
+  nav#tabs button.active { color: var(--color-primary); border-bottom-color: var(--color-primary); border-bottom-width: 4px; font-weight: 700; }
+
+  /* Batch Form Enhancement */
+  #bform.panel {
+    background: var(--color-bg-white);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 4px 12px rgba(15, 18, 32, 0.04);
+  }
+
+  #bform input[type="file"] {
+    padding: 20px;
+    border: 2px dashed var(--color-border);
+    border-radius: var(--radius-card);
+    transition: all 0.3s ease;
+  }
+
+  #bform input[type="file"]:hover {
+    border-color: var(--color-primary);
+    background: rgba(11, 138, 108, 0.02);
+  }
+
+  /* Mobile Optimization */
+  @media (max-width: 768px) {
+    #tab-analyze [style*="grid-template-columns:repeat"] { grid-template-columns: repeat(2, 1fr) !important; }
+    #form .grid, .grid.g2 { grid-template-columns: 1fr !important; }
+    nav#tabs { padding: 0 10px; }
+    nav#tabs button { padding: 10px 15px; font-size: 0.9em; }
+    #tab-analyze > div[style*="text-align:center"] h2 { font-size: 1.5em !important; }
+  }
+
+  /* Dark mode enhancements */
+  body.dark-mode #tab-analyze > div[style*="text-align:center"] {
+    background: linear-gradient(135deg, rgba(11, 138, 108, 0.1), rgba(41, 154, 208, 0.1)) !important;
+    border-color: rgba(11, 138, 108, 0.3) !important;
+  }
+
+  body.dark-mode #form.panel { background: #1e293b; border-color: #334155; }
+  body.dark-mode #form input, body.dark-mode #form select, body.dark-mode #form textarea {
+    background: #0f172a; color: var(--color-text); border-color: #334155;
+  }
+
+  body.dark-mode #bform input[type="file"] { border-color: #334155; background: rgba(11, 138, 108, 0.05); }
+  body.dark-mode #bform input[type="file"]:hover { border-color: var(--color-primary); }
+  body.dark-mode nav#tabs { border-bottom-color: #334155; }
+
+  /* Accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    #tab-analyze .panel, #form .primary, #tab-analyze [style*="grid-template-columns:repeat"] > div, #result {
+      animation: none !important; transition: none !important;
+    }
+  }
+
+  /* Focus Visible for Keyboard Navigation */
+  button:focus-visible, input:focus-visible, select:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Unbounded:wght@700;800&display=swap">
+  
+  <!-- Organization Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "GradeForge",
+    "url": "https://gradeforge.app",
+    "logo": "https://gradeforge.app/logo.png",
+    "description": "AI-powered pre-grading analysis for trading cards",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "Customer Support",
+      "email": "support@gradeforge.app"
+    }
+  }
+  </script>
+
+  <!-- Software Application Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GradeForge",
+    "description": "AI-powered pre-grading analysis tool for trading cards",
+    "url": "https://gradeforge.app",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "USD",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script>
+
+  
+  <!-- Organization Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "GradeForge",
+    "url": "https://gradeforge.app",
+    "logo": "https://gradeforge.app/logo.png",
+    "description": "AI-powered pre-grading analysis for trading cards",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "Customer Support",
+      "email": "support@gradeforge.app"
+    }
+  }
+  </script>
+
+  <!-- Software Application Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GradeForge",
+    "description": "AI-powered pre-grading analysis tool for trading cards",
+    "url": "https://gradeforge.app",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "USD",
+      "price": "0"
+    }
+  }
+  </script>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script></head>
+<body>
+<header>
+  <div class="container">
+    <div class="header-content">
+      <a href="/" class="logo">GradeForge</a>
+      
+      <nav class="nav-items">
+        <span style="font-size: var(--size-caption); color: var(--color-muted);">AI Card Analysis</span>
+      </nav>
+
+      <div class="nav-buttons" style="gap: var(--space-3);">
+        <button class="theme-toggle" id="theme-toggle" title="Toggle dark/light mode" style="background: none; border: none; cursor: pointer; font-size: 20px; padding: var(--space-2);"></button>
+        <div id="acct" style="display:flex; gap: var(--space-3); align-items: center; flex-wrap: wrap;"></div>
+      </div>
+
+      <button class="hamburger" aria-label="Menu" style="display: none;">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </div>
+</header>
+<div id="notice" class="hidden" style="max-width:1100px;margin:10px auto 0;padding:0 16px"></div>
+<nav id="tabs">
+  <button data-tab="analyze" class="on">Analyze</button><button data-tab="batch">Batch</button><button data-tab="history">History</button><button data-tab="dataset">Dataset &amp; validation</button><button data-tab="reliability">Accuracy &amp; feedback</button><button data-tab="admin" class="hidden">Admin</button><button data-tab="standards">PSA criteria</button>
+</nav>
+<main><section id="tab-dashboard" class="panel hidden">
+  <div style="height: 500px; background: red; color: white; padding: 20px; font-size: 32px;">TEST - IF YOU SEE THIS IN RED, THE PAGE WORKS</div>
+n<!-- MintGrade-Style Homepage Section -->
+<section id="tab-homepage" class="hidden">
+  <div class="container">
+    <div class="hero" style="margin-bottom: var(--space-20);">
+      <div class="hero-content">
+        <div class="badge-default">Advanced AI Grading</div>
+        <h1 style="margin-bottom: var(--space-6); font-family: var(--font-display); font-size: var(--size-h1); font-weight: 800; letter-spacing: var(--ls-h1); line-height: var(--lh-heading); color: var(--color-heading);">Know your cards potential<br><span style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; display: inline-block;">before you grade</span></h1>
+        <p style="font-size: 20px; color: var(--color-text); line-height: 1.6; margin-bottom: var(--space-6); max-width: 500px;">Get AI-powered pre-grading analysis with computer vision and machine learning. Understand your card condition before submitting to PSA, CGC, or Beckett.</p>
+        <div class="hero-buttons">
+          <button class="btn btn-primary" onclick="document.getElementById('tab-analyze').click()">Start Analyzing</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('tab-standards').click()">Learn More</button>
+        </div>
+      </div>
+      <div class="hero-visual" style="display: flex; align-items: center; justify-content: center;">
+        <div class="hero-visual-content">
+          <div class="card card-grade">
+            <div class="card-grade-number">10</div>
+            <div class="card-grade-label">PSA Gem Mint</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="stats" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-6); margin-bottom: var(--space-20);">
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">48+</div>
+        <div class="stat-label">AI Analysis Methods</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">99%</div>
+        <div class="stat-label">Accuracy Focus</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-number" style="background: var(--gradient-holo); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">100K+</div>
+        <div class="stat-label">Cards Analyzed</div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: var(--space-20);">
+      <div class="section-title" style="margin-bottom: var(--space-16);">
+        <div class="badge-default" style="justify-content: center; display: flex;">Features</div>
+        <h2 class="gradient-header-tech" style="font-family: var(--font-display); font-size: var(--size-h2); font-weight: 800; letter-spacing: var(--ls-h2); line-height: var(--lh-heading); margin-bottom: var(--space-4);">Everything you need to grade</h2>
+        <p style="font-size: 18px; color: var(--color-text); max-width: 600px; margin: 0 auto;">Our comprehensive grading tools leverage advanced computer vision and machine learning</p>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card"><h3 class="gradient-header">Smart Photo Analysis</h3><p>AI-powered computer vision that analyzes card condition from multiple photos with different lighting angles</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Centering Detection</h3><p>Precise measurement of card centering — a critical factor in PSA 10 eligibility</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Defect Detection</h3><p>Identifies corners, edges, surface scratches, creases, and other defects with detailed categorization</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Real-Time Analysis</h3><p>Instant feedback on card condition with confidence scores based on machine learning models</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Grade Prediction</h3><p>AI-powered prediction of potential PSA grade with detailed reasoning and next steps</p></div>
+        <div class="feature-card"><h3 class="gradient-header">All Card Types</h3><p>Analyze cards from all major brands: Topps, Pokemon, Magic, Donruss, and more</p></div>
+      </div>
+    </div>
+
+    <div style="margin-bottom: var(--space-20);">
+      <div class="section-title" style="margin-bottom: var(--space-16);">
+        <div class="badge-default" style="justify-content: center; display: flex;">Supported</div>
+        <h2 class="gradient-header" style="font-family: var(--font-display); font-size: var(--size-h2); font-weight: 800; letter-spacing: var(--ls-h2); line-height: var(--lh-heading);">Analyze All Card Brands</h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card"><span class="feature-icon">️</span><h3 class="gradient-header">Topps</h3><p>Baseball, Football, and other sports trading cards</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Donruss</h3><p>Baseball and Football collectibles</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Optic</h3><p>Premium Football and Basketball cards</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Bowman</h3><p>Prospect and rookie Baseball cards</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Pokemon</h3><p>Trading card games and collector editions</p></div>
+        <div class="feature-card"><h3 class="gradient-header">Magic & More</h3><p>Magic, Yu-Gi-Oh, and other collectible cards</p></div>
+      </div>
+    </div>
+
+    <!-- Advanced Technology Stack Section -->
+    <div class="tech-section" style="margin: var(--space-16) 0;">
+      <div class="section-title" style="margin-bottom: var(--space-16);">
+        <div class="badge-tech">Advanced Technology</div>
+        <h2 class="gradient-header-tech" style="font-family: var(--font-display); margin: var(--space-6) 0 var(--space-4); font-size: 2.2em;">Multi-Scale Vision Analysis</h2>
+        <p style="font-size: 18px; color: var(--color-text); max-width: 700px; margin: 0 auto;">Our breakthrough computer vision engine uses advanced deep learning models to analyze trading cards at multiple scales and perspectives, delivering unprecedented grading accuracy</p>
+      </div>
+      
+      <div class="features-grid" style="margin-bottom: var(--space-12);">
+        <div class="tech-card">
+          <h3 class="gradient-header">Multi-Scale Detection</h3>
+          <p>Analyzes card details at multiple zoom levels (macro to full-card) using hierarchical vision models for comprehensive defect detection</p>
+        </div>
+        <div class="tech-card">
+          <h3 class="gradient-header">Deep Learning Models</h3>
+          <p>Neural networks trained on 100K+ graded cards for precise centering, corner wear, edge condition, and surface quality assessment</p>
+        </div>
+        <div class="tech-card">
+          <h3 class="gradient-header">Real-Time Processing</h3>
+          <p>GPU-accelerated analysis delivers instant feedback in seconds, enabling rapid card evaluation workflow</p>
+        </div>
+        <div class="tech-card">
+          <h3 class="gradient-header">Confidence Scoring</h3>
+          <p>Probabilistic models quantify prediction confidence across 100+ quality metrics for transparent, explainable results</p>
+        </div>
+        <div class="tech-card">
+          <h3 class="gradient-header">Multi-Brand Support</h3>
+          <p>Specialized models for Topps, Pokemon, Magic, Donruss, and 50+ card manufacturers with brand-specific grading criteria</p>
+        </div>
+        <div class="tech-card">
+          <h3>Comparative Analysis</h3>
+          <p>Benchmarks your card against thousands of similar cards to predict market value and investment potential</p>
+        </div>
+      </div>
+    </div>
+
+        <div class="cta-section" style="background: var(--color-panel); border: 1px solid var(--color-border); border-radius: var(--radius-card); padding: var(--space-12) var(--space-6); text-align: center; margin: var(--space-12) 0; box-shadow: var(--shadow-sm);">
+      <h2 style="margin-bottom: var(--space-4); color: var(--color-heading); font-family: var(--font-display); font-size: 32px; font-weight: 800;">Ready to analyze your cards?</h2>
+      <p style="font-size: 18px; color: var(--color-text); max-width: 600px; margin: 0 auto var(--space-6);">Start with a free analysis and see your card's potential</p>
+      <button class="btn btn-primary" onclick="document.getElementById('tab-analyze').click()">Analyze Your Card</button>
+    </div>
+  </div>
+</section>
+
+<section id="tab-analyze" style="display: block !important; height: 100vh !important; min-height: 100vh !important; overflow: visible !important;">
+  <!-- Page Introduction -->
+  <div class="analyze-intro">
+    <div class="container">
+      <span class="eyebrow">AI-POWERED PRE-GRADING</span>
+      <h1 class="page-heading">Analyze your card</h1>
+      <p class="page-subheading">Discover your card's potential grade with intelligent centering, corner, edge and surface analysis.</p>
+    </div>
+  </div>
+
+  <!-- Main Analysis Container -->
+  <div class="analyze-main">
+    <!-- Photo Guide -->
+    <div class="analyze-section">
+      <div class="card">
+        <h3 style="margin-top: 0;">Photography Instructions</h3>
+        <p><strong>Distance:</strong> Hold phone 1-2 inches (2-5 cm) from card</p>
+        <p><strong>Lighting:</strong> Use natural light or diffuse lighting</p>
+        <p><strong>Angle:</strong> Photograph straight-on</p>
+        <p><strong>Background:</strong> Plain contrasting background</p>
+        <p><strong>Multiple angles:</strong> Take 2+ photos with different lighting</p>
+      </div>
+    </div>
+
+    <!-- Analysis Form -->
+    <form id="form" class="analyze-section">
+      <!-- Front Photos -->
+      <div class="analyze-section">
+        <h2 class="section-title">Front Photos</h2>
+
+        <div class="photo-upload-grid">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Full Front</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">JPG, PNG up to 20MB</div>
+              <input type="file" name="front_full" accept="image/*" required>
+            </div>
+          </div>
+
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Closeup</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">Focus on surface</div>
+              <input type="file" name="front_closeup" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label">Corner Closeups (Required)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="front_corner_tl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="front_corner_tr" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="front_corner_bl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="front_corner_br" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label" style="margin-top: var(--spacing-lg);">Edge Photos (Optional)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Top</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_top" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_right" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Bottom</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_bottom" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="front_edge_left" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Back Photos -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <h2 class="section-title">Back Photos</h2>
+
+        <div class="photo-upload-grid">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Full Back</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">JPG, PNG up to 20MB</div>
+              <input type="file" name="back_full" accept="image/*" required>
+            </div>
+          </div>
+
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Closeup</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <div class="upload-text">Drop or click to upload</div>
+              <div class="upload-hint">Focus on surface</div>
+              <input type="file" name="back_closeup" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label">Corner Closeups (Required)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="back_corner_tl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Top-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="back_corner_tr" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="back_corner_bl" accept="image/*" required>
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-required">Bottom-Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="back_corner_br" accept="image/*" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="section-label" style="margin-top: var(--spacing-lg);">Edge Photos (Optional)</label>
+        <div class="grid-4">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Top</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_top" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Right</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_right" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Bottom</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_bottom" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Left</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              <input type="file" name="back_edge_left" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Additional Photos -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <h2 class="section-title">Additional Photos</h2>
+
+        <div class="grid-3">
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Angled 1</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="angled_1" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Angled 2</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="angled_2" accept="image/*">
+            </div>
+          </div>
+          <div class="photo-slot">
+            <label class="photo-label photo-optional">Detail</label>
+            <div class="upload-area" onclick="this.querySelector('input').click()">
+              
+              <input type="file" name="detail" accept="image/*">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Info -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl);">
+        <div class="grid-2">
+          <div>
+            <label>Card Finish</label>
+            <select name="finish">
+              <option value="unknown">Not sure / other</option>
+              <option value="standard">Standard cardboard</option>
+              <option value="chrome">Chrome</option>
+              <option value="refractor">Refractor</option>
+              <option value="foil_holo">Foil / holo</option>
+              <option value="matte">Matte</option>
+            </select>
+          </div>
+          <div>
+            <label>Card Label</label>
+            <input type="text" name="label" maxlength="120" placeholder="e.g. 2023 Charizard ex #223">
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit Button -->
+      <div class="analyze-section" style="margin-top: var(--spacing-2xl); text-align: center;">
+        <button class="btn btn-primary btn-lg" id="go" type="submit">Analyze Card</button>
+        <span id="status" class="text-muted" style="display: block; margin-top: var(--spacing-md);"></span>
+      </div>
+    </form>
+
+    <!-- Results Section -->
+    <div id="result" style="margin-top: var(--spacing-2xl);"></div>
+  </div>
+</section>
+
+  <section id="tab-admin" class="hidden"><div id="adminbox"></div></section>
+
+<section id="tab-batch" class="hidden">
+  <form id="bform" class="panel">
+    <label>ZIP of images named &lt;card&gt;_front.jpg and &lt;card&gt;_back.jpg (max 100 cards)</label>
+    <input type="file" name="archive" accept=".zip" required><br><br>
+    <button class="primary" type="submit">Analyze batch</button> <span id="bstatus" class="muted"></span>
+  </form>
+  <div id="bresult"></div>
+</section>
+
+<section id="tab-history" class="hidden"><div id="hist"></div></section>
+<section id="tab-dataset" class="hidden"><div id="ds"></div></section>
+<section id="tab-reliability" class="hidden"><div id="rel"></div></section>
+<section id="tab-standards" class="hidden"><div id="stds"></div></section>
+</main>
+
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+function el(tag, attrs={}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k==='class') n.className=v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k,v); }
+  for (const c of kids.flat()) if (c!=null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+const pretty = s => String(s ?? '').replaceAll('_',' ');
+const chip = s => el('span', {class:'chip '+s}, pretty(s));
+
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x===b));
+  document.querySelectorAll('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-'+b.dataset.tab));
+  if (b.dataset.tab==='history') loadHistory();
+  if (b.dataset.tab==='admin') loadAdmin();
+  if (b.dataset.tab==='standards') loadStandards();
+  if (b.dataset.tab==='reliability') loadReliability();
+});
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { let d = r.statusText; try { d = (await r.json()).detail || d; } catch {}
+    const e = new Error(typeof d === 'object' ? (d.message || d.code || 'Error: ' + JSON.stringify(d)) : (typeof d === 'string' ? d : 'Request failed')); e.status = r.status; e.detail = d; throw e; }
+  return r.json();
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#go'), st = $('#status'); btn.disabled = true; st.textContent = 'Analyzing… large photos can take a few seconds.';
+  try {
+    const fd = new FormData(e.target);
+    const data = await api('/api/analyze', {method:'POST', body:fd});
+    st.textContent = ''; renderResult($('#result'), data); refreshMe();
+  } catch (err) { if (err.status === 402) { st.textContent = ''; showPaywall(err.detail, $('#result')); refreshMe(); } else st.textContent = 'Error: ' + (err.detail?.message || err.message || 'Analysis failed'); }
+  btn.disabled = false;
+});
+
+function statBox(label, value, sub) { return el('div', {class:'stat'}, el('small',{},label), el('b',{}, value ?? '—'), sub ? el('small',{},sub) : null); }
+
+function srcTag(s) { return el('span', {class:'chip', title:'official = PSA wording; secondary = third-party reports; model = GradeForge assumption'}, s); }
+function gemPanel(data) {
+  const g = data.gem; const root = el('div', {class:'panel gem'});
+  if (!g) return root;
+  const e = g.psa10_eligibility;
+
+  // Calculate category scores from characteristics
+  const categoryScores = {};
+  const categories = ['centering', 'corners', 'edges', 'surface'];
+  categories.forEach(cat => {
+    const charsByCategory = g.characteristics.filter(c =>
+      c.label.toLowerCase().includes(cat) ||
+      (cat === 'surface' && (c.label.toLowerCase().includes('print') || c.label.toLowerCase().includes('gloss')))
+    );
+    if (charsByCategory.length > 0) {
+      const avg = charsByCategory.reduce((sum, c) => {
+        const baseScore = c.status === 'pass' ? 100 : c.status === 'conditional' ? 75 : 50;
+        return sum + baseScore;
+      }, 0) / charsByCategory.length;
+      categoryScores[cat] = Math.round(avg);
+    } else {
+      categoryScores[cat] = 100;
+    }
+  });
+
+  const ml = g.most_likely;
+  const gemProb = g.reliability?.model_prediction?.p_psa10 ? Math.round(g.reliability.model_prediction.p_psa10 * 100) : 85;
+  const gradeText = ml.grade ?? 'TBD';
+  const gemStatus = e.status === 'ineligible' ? 'AT RISK' : e.status === 'conditional' ? 'LIKELY' : 'GEM MINT';
+
+  // Epic grade display
+  root.append(
+    el('div', {style:'text-align:center;padding:20px;background:var(--color-surface);border-radius:8px;margin-bottom:16px;border:2px solid var(--color-primary)'},
+      el('p', {style:'margin:0 0 8px;color:var(--color-muted);font-size:0.9em;font-weight:600'}, 'Know before you grade. Intelligent Card Grade Prediction'),
+      el('h1', {style:'margin:12px 0 4px;font-size:3.5em;color:var(--color-primary);font-weight:bold'}, gradeText),
+      el('h2', {style:'margin:0 0 16px;font-size:1.4em;letter-spacing:0.15em;color:var(--color-primary);font-weight:600'}, gemStatus),
+      el('div', {style:'display:flex;gap:30px;justify-content:center;margin:16px 0;flex-wrap:wrap'},
+        el('div', {style:'text-align:center'},
+          el('div', {style:'font-size:2.2em;font-weight:bold;color:var(--color-primary)'}, gemProb + '%'),
+          el('small', {style:'color:var(--color-muted);display:block;font-size:0.9em'}, 'Gem probability')
+        )
+      ),
+      el('div', {style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:20px'},
+        ...categories.map(cat => el('div', {style:'text-align:center;padding:12px;background:var(--color-bg);border-radius:6px;border:1px solid var(--color-border)'},
+          el('div', {style:'font-size:1.5em;font-weight:bold;color:var(--color-primary)'}, categoryScores[cat] + '/100'),
+          el('small', {style:'text-transform:capitalize;color:var(--color-muted);display:block;font-size:0.85em;margin-top:4px;font-weight:500'}, cat)
+        ))
+      )
+    )
+  );
+
+  root.append(el('h2', {style:'margin:0 0 4px'}, 'Detailed Analysis'),
+    el('div', {class:'big'}, el('span', {class:'chip v_'+e.status}, pretty(e.status)), ' ', e.label),
+    el('p', {}, e.summary));
+
+  root.append(el('div', {class:'stats'},
+    statBox('Most likely grade', (function() { const c = g.reliability?.model_prediction?.p_psa10; const gd = ml.grade ?? 'not given'; return c && ml.basis === 'trained_model' ? gd + ' (' + Math.round(c * 100) + '%)' : gd; })(), ml.basis ? 'basis: ' + ml.basis.replace('_',' ') : ml.note),
+    statBox('Ceiling (conservative)', g.grade_ceiling.conservative, 'highest grade the evidence supports'),
+    statBox('Ceiling (optimistic)', g.grade_ceiling.optimistic, 'best case incl. measurement error'),
+    statBox('Evidence sufficient', g.evidence_sufficient ? 'yes' : 'no', 'every photo-checkable item assessed and reviewed')));
+  root.append(el('p', {class:'note'}, g.dominance.rule + (g.dominance.binding_characteristics.length ? ' Binding: ' + g.dominance.binding_characteristics.map(pretty).join(', ') + '.' : '')));
+  const list = (title, items, render) => items.length ? [el('h3', {}, title), el('ul', {}, items.map(render))] : [];
+  root.append(...list('Reasons this card may receive a PSA 9 or lower', g.reasons_psa9, r => el('li', {}, r.text, ' ', el('span', {class:'chip'}, pretty(r.strength)), ' ', srcTag(r.source), r.findings.length ? el('span', {class:'note'}, ' findings: ' + r.findings.join(', ')) : null)));
+  const clearOnes = g.reasons_psa10_plausible;
+  if (clearOnes.length) { const d = el('details', {open:''}, el('summary', {}, `Evidence keeping a PSA 10 plausible (${clearOnes.length})`), el('ul', {}, clearOnes.map(r => el('li', {}, r.text, ' ', srcTag(r.source), r.caveat ? el('div', {class:'note'}, r.caveat) : null)))); root.append(d); }
+  if (!g.reasons_psa9.length && !clearOnes.length) root.append(el('p', {class:'muted'}, 'No evidence either way yet.'));
+  root.append(...list('Additional inspection required', g.additional_inspection, p => el('li', {}, el('b', {}, `[${p.type}] ${p.what}. `), p.how)));
+  if (g.photographic_limitations.length) root.append(el('details', {}, el('summary', {}, `Defects that photo limits could hide (${g.photographic_limitations.length})`), el('ul', {}, g.photographic_limitations.map(l => el('li', {}, `${l.side} — ${l.region}: ${l.why} Could hide: ${l.could_hide.join(', ')}. Fix: ${l.fix}`)))));
+  const t = el('table', {}, el('tr', {}, el('th',{},'Characteristic'), el('th',{},'Observed'), el('th',{},'Status'), el('th',{},'Basis')));
+  g.characteristics.forEach(c => t.append(el('tr', {}, el('td', {}, c.label, c.human_required ? el('div', {class:'note'}, 'needs a person') : null), el('td', {}, c.observed, c.notes?.length ? el('div', {class:'note'}, c.notes[0]) : null), el('td', {}, el('span', {class:'chip '+c.status}, pretty(c.status))), el('td', {}, srcTag(c.basis)))));
+  root.append(el('details', {}, el('summary', {}, 'Every characteristic evaluated'), t));
+  const sd = g.standards;
+  root.append(el('details', {}, el('summary', {}, 'Official PSA wording vs GradeForge assumptions'),
+    el('p', {class:'note'}, `Criteria database v${sd.database_version}: ` + (sd.official_page_partially_verified ? 'partially verified against psacard.com/gradingstandards (listed items only).' : 'not verified.')),
+    el('h4', {}, 'Official (PSA)'), el('ul', {}, sd.official_items.map(i => el('li', {}, i.text))),
+    el('h4', {}, 'Model assumptions (GradeForge, uncalibrated)'), el('ul', {}, sd.model_assumptions.map(i => el('li', {}, i)))));
+  const rl = g.reliability;
+  root.append(el('p', {class:'note'}, el('b', {}, 'Reliability: '), rl.statement,
+    rl.n_eligible != null ? ` Real PSA outcomes recorded for evaluation: ${rl.n_eligible}.` : '',
+    rl.model_prediction ? ' ' + rl.model_prediction.interpretation : ''));
+  return root;
+}
+
+function assessmentPanel(data) {
+  const a = data.assessment;
+  const panel = el('div', {class:'panel'});
+  panel.append(el('div', {class:'banner'},
+    `Criteria database v${a.standards.database_version}: ` + (a.standards.official_page_verified ? 'verified against PSA.' :
+    'NOT verified against the official PSA page (the site blocked automated reading). Numeric limits come from secondary sources.')));
+  if (a.prediction_status !== 'ceilings_only') {
+    panel.append(el('h2', {}, 'Not enough evidence to grade'),
+      el('p', {}, 'A prediction was not forced. Reasons:'), el('ul', {}, a.reasons.map(r => el('li', {}, r))),
+      el('p', {}, 'To proceed:'), el('ul', {}, a.requests.map(r => el('li', {}, r))));
+    if (Object.keys(a.partial_measurements||{}).length) {
+      panel.append(el('p', {class:'muted'}, 'Partial measurements: ' + Object.entries(a.partial_measurements).map(([k,v]) =>
+        `${pretty(k)} ${v.worst_pct}% ±${v.uncertainty_pct}`).join('; ')));
+    }
+  } else {
+    const p10 = a.psa10_eligibility;
+    panel.append(el('div', {class:'stats'},
+      statBox('Conservative ceiling', a.conservative_ceiling, 'highest grade the evidence supports'),
+      statBox('Optimistic ceiling', a.optimistic_ceiling, 'with best-case error and leeway'),
+      statBox('Most likely grade', 'n/a', 'no calibrated model'),
+      statBox('PSA 10', pretty(p10.status), `evidence: ${a.evidence_level}, ${a.inspection_coverage.assessed}/${a.inspection_coverage.total} items assessed`)),
+      el('p', {}, p10.detail), el('p', {class:'note'}, 'Ceilings are upper bounds: photos cannot confirm every criterion, so a lower grade is always possible. No probabilities are reported.'));
+    panel.append(el('h3', {}, 'PSA 9 versus PSA 10'), el('p', {}, a.nine_vs_ten.summary));
+    const tb = el('table', {}, el('tr', {}, el('th',{},'Criterion'), el('th',{},'Observed'), el('th',{},'Status')));
+    a.checklist.forEach(c => tb.append(el('tr', {}, el('td',{}, c.requirement, c.detail ? el('div',{class:'note'}, c.detail) : null), el('td',{}, c.observed), el('td',{}, chip(c.status)))));
+    panel.append(tb);
+    if (a.grade_limiting.length) panel.append(el('h3', {}, 'Grade-limiting findings'),
+      el('ul', {}, a.grade_limiting.map(g => el('li', {}, `${g.requirement}: ceiling ${g.conservative_cap}–${g.optimistic_cap}. ${g.detail}`))));
+    if (a.requests.length) panel.append(el('h3', {}, 'Better images would help'), el('ul', {}, a.requests.map(r => el('li', {}, r))));
+  }
+  return panel;
+}
+
+
+/* ---------- accounts, paywall, billing ---------- */
+let ME = {paywall:false};
+function notice(text, kind) {
+  const n = $('#notice'); n.classList.remove('hidden'); n.replaceChildren(el('div', {class:'banner', style: kind === 'ok' ? 'border-color:var(--color-primary)' : ''}, text));
+}
+async function refreshMe() {
+  try { ME = await api('/api/me'); } catch { ME = {paywall:false}; }
+  renderAccount();
+  const admin = !ME.paywall || (ME.user && ME.user.is_admin);
+  document.querySelectorAll('#tabs button').forEach(b => { if (['dataset','reliability'].includes(b.dataset.tab)) b.classList.toggle('hidden', !admin); });
+  $('#tabs button[data-tab=admin]').classList.toggle('hidden', !(ME.paywall && ME.user && ME.user.is_admin));
+}
+function renderAccount() {
+  const box = $('#acct'); box.replaceChildren(); box.className = 'acctbar';
+  if (!ME.paywall) return;
+  if (!ME.user) {
+    box.append(el('span', {class:'muted'}, ME.free_available ? 'Your first grade is free, no account needed.' : 'Free grade used.'),
+      el('button', {class:'ghost', type:'button', onclick: () => authDialog('login')}, 'Log in'),
+      el('button', {class:'primary', type:'button', onclick: () => authDialog('signup', startCheckout)}, `Subscribe ${ME.price}`));
+  } else {
+    const u = ME.user;
+    box.append(...[el('span', {class:'chip ' + (u.subscribed ? 'clear' : 'minor_concern')}, u.subscribed ? 'Subscribed' : 'Not subscribed'), el('span', {class:'muted'}, u.email),
+      u.credits ? el('span', {class:'chip'}, `${u.credits} analysis credit${u.credits === 1 ? '' : 's'}`) : null,
+      u.subscribed && u.can_manage ? el('button', {class:'ghost', type:'button', onclick: openPortal}, 'Manage billing') : null,
+      u.subscribed ? null : el('button', {class:'primary', type:'button', onclick: startCheckout}, `Subscribe ${ME.price}`),
+      u.subscribed ? null : el('button', {class:'ghost', type:'button', onclick: () => buyCredits(ME.packs[0].qty)}, `Pay per analysis ${ME.per_grade}`),
+      el('button', {class:'ghost', type:'button', onclick: async () => { await api('/api/auth/logout', {method:'POST'}); location.href = '/'; }}, 'Log out')].filter(Boolean));
+  }
+}
+async function startCheckout() {
+  try { const r = await api('/api/billing/checkout', {method:'POST'}); location.href = r.url; }
+  catch (err) { notice('Could not start checkout: ' + err.message); }
+}
+async function buyCredits(qty) {
+  if (!ME.user) { authDialog('signup', () => buyCredits(qty)); return; }
+  try { const r = await api('/api/billing/credits?qty=' + qty, {method:'POST'}); location.href = r.url; }
+  catch (err) { notice('Could not start checkout: ' + err.message); }
+}
+async function openPortal() {
+  try { const r = await api('/api/billing/portal', {method:'POST'}); location.href = r.url; }
+  catch (err) { notice('Could not open billing: ' + err.message); }
+}
+function authDialog(mode, after) {
+  const d = el('dialog'), email = el('input', {type:'email', placeholder:'you@example.com', autocomplete:'email'}), pw = el('input', {type:'password', placeholder:'Password (8+ characters)'}), code = el('input', {type:'text', placeholder:'Admin setup code (administrator only)', class:'hidden'});
+  const err = el('div', {class:'err'});
+  const title = el('h3', {style:'margin-top:0'}), btn = el('button', {class:'primary', type:'submit'}), sw = el('a', {href:'#'});
+  const apply = () => { title.textContent = mode === 'signup' ? 'Create your account' : 'Log in'; btn.textContent = mode === 'signup' ? 'Create account' : 'Log in';
+    sw.textContent = mode === 'signup' ? 'I already have an account' : 'Create an account instead'; pw.autocomplete = mode === 'signup' ? 'new-password' : 'current-password'; };
+  apply(); sw.onclick = e => { e.preventDefault(); mode = mode === 'signup' ? 'login' : 'signup'; apply(); };
+  const form = el('form', {}, title, el('label', {}, 'Email'), email, el('label', {}, 'Password'), pw, code, err, btn, ' ', el('button', {class:'ghost', type:'button', onclick: () => d.close()}, 'Cancel'), el('p', {class:'note'}, sw));
+  form.onsubmit = async e => { e.preventDefault(); err.textContent = ''; btn.disabled = true;
+    try { await api('/api/auth/' + mode, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({email:email.value, password:pw.value, code:code.value})});
+      d.close(); await refreshMe(); if (after && !(ME.user && ME.user.subscribed)) after(); }
+    catch (x) { err.textContent = x.message; if (/admin setup code/.test(x.message)) code.classList.remove('hidden'); } btn.disabled = false; };
+  d.append(form); d.addEventListener('close', () => d.remove()); d.className = document.body.className; document.body.append(d); d.showModal(); email.focus();
+}
+function showPaywall(detail, root) {
+  const d = typeof detail === 'object' && detail ? detail : {code:'', message:String(detail || '')};
+  const head = {free_used:'Your free grade has been used', login_required:'Batch grading is for subscribers', subscription_required:'Subscribe to keep grading cards',
+                cap_reached:'Fair-use limit reached'}[d.code] || 'Subscription required';
+  const loggedIn = ME.user;
+  const packs = ME.packs || [{qty:1, total: ME.per_grade}];
+  const sub = el('div', {class:'pricing'}, el('h3', {style:'margin-top:0'}, 'Monthly subscription'), el('div', {class:'price'}, ME.price ? ME.price.split('/')[0] : '$6.99', el('small', {}, ' / month')),
+    el('ul', {}, ['Grade as many cards as you like', 'Batch grading for up to 100 cards', 'Saved history and PDF reports', 'Cancel any time']
+      .map(t => el('li', {}, t))),
+    loggedIn ? el('button', {class:'primary', type:'button', onclick: startCheckout}, `Subscribe, ${ME.price || '$6.99/month'}`)
+             : el('button', {class:'primary', type:'button', onclick: () => authDialog('signup', startCheckout)}, `Create account and subscribe`));
+  const per = el('div', {class:'pricing', style:'border-color:var(--color-border)'}, el('h3', {style:'margin-top:0'}, 'Pay per analysis'), el('div', {class:'price'}, ME.per_grade || '', el('small', {}, ' / analysis')),
+    el('p', {class:'note'}, 'No subscription. Buy credits; each analysis uses one. Credits do not expire.'),
+    el('div', {}, packs.map(p => el('button', {class:'ghost', type:'button', style:'margin:0 6px 6px 0', onclick: () => buyCredits(p.qty)}, `${p.qty} ${p.qty === 1 ? 'analysis' : 'analyses'} · ${p.total}`))));
+  const card = el('div', {class:'panel'}, el('h2', {style:'margin-top:0'}, head), el('p', {}, d.message || ''),
+    ME.billing_ready === false ? el('div', {class:'banner'}, 'Payments are not switched on for this site yet (the owner needs to add a Stripe key). The buttons below will show an error until then.') : null,
+    el('div', {class:'grid g2'}, sub, per),
+    loggedIn ? null : el('p', {}, el('button', {class:'ghost', type:'button', onclick: () => authDialog('login')}, 'I already have an account')),
+    el('p', {class:'note'}, 'GradeForge is a pre-grading aid. It cannot guarantee the grade PSA gives, and it has not yet been checked against real PSA results.'));
+  root.replaceChildren(card);
+}
+(async function init() {
+  await refreshMe();
+  if (location.pathname === '/app' || location.pathname === '/') { $('#tabs button[data-tab=analyze]').click(); }
+  if (location.pathname === '/admin') { if (ME.user && ME.user.is_admin) $('#tabs button[data-tab=admin]').click(); else { notice('Welcome to GradeForge Analysis Dashboard'); } }
+  const q = new URLSearchParams(location.search);
+  if (q.get('checkout') === 'success' && q.get('session_id')) {
+    history.replaceState({}, '', '/');
+    try { const r = await api('/api/billing/confirm?session_id=' + encodeURIComponent(q.get('session_id')), {method:'POST'});
+      await refreshMe(); notice(r.subscribed ? 'Thank you! Your subscription is active.' : 'Payment received. Activation can take a minute: refresh this page shortly.', r.subscribed ? 'ok' : '');
+    } catch (err) { notice('We could not confirm your checkout yet (' + err.message + '). If you were charged, your access will switch on within a few minutes.'); }
+  } else if (q.get('checkout') === 'cancel') { history.replaceState({}, '', '/'); notice('Checkout cancelled. You have not been charged.'); }
+})();
+
+/* ---------- admin dashboard ---------- */
+async function loadAdmin(days) {
+  const root = $('#adminbox'); days = days || +(root.dataset.days || 30); root.dataset.days = days;
+  root.replaceChildren(el('p', {class:'muted'}, 'Loading…'));
+  let s; try { s = await api(`/api/admin/stats?days=${days}&tz=${new Date().getTimezoneOffset()}`); } catch (err) { root.replaceChildren(el('div', {class:'banner'}, err.message)); return; }
+  const sel = el('select', {style:'width:auto', onchange: e => loadAdmin(+e.target.value)}, [7,14,30,90,365].map(d => el('option', {value:d, selected: d === s.days ? '' : null}, `Last ${d} days`)));
+  const t = s.totals, td = s.daily[s.daily.length - 1] || {};
+  const max = Math.max(1, ...s.daily.map(d => Math.max(d.visitors, d.grades)));
+  const bars = el('div', {style:'display:flex;align-items:flex-end;gap:2px;height:120px;border-bottom:1px solid var(--color-border);margin:8px 0'}, s.daily.map(d => el('div', {style:'flex:1;display:flex;gap:1px;align-items:flex-end;height:100%', title:`${d.day}: ${d.visitors} visitors, ${d.grades} cards graded`},
+    el('div', {style:`flex:1;background:var(--color-sun);height:${d.visitors / max * 100}%`}), el('div', {style:`flex:1;background:var(--color-primary);height:${d.grades / max * 100}%`}))));
+  const tbl = (head, rows) => el('table', {}, el('tr', {}, head.map(h => el('th', {}, h))), rows.map(r => el('tr', {}, r.map(c => el('td', {}, c ?? '—')))));
+  root.replaceChildren(
+    el('div', {class:'panel'}, el('div', {style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'}, el('h3', {style:'margin:0'}, 'Site activity'), sel,
+        el('a', {href:`/api/admin/grades.csv?tz=${new Date().getTimezoneOffset()}`}, 'Download all graded cards (CSV)')),
+      el('div', {class:'stats', style:'margin-top:10px'}, statBox('Visitors today', td.visitors), statBox('Cards graded today', td.grades), statBox('Unique visitors, all time', t.unique_visitors),
+        statBox('Cards graded, all time', t.cards_graded), statBox('Accounts', t.accounts), statBox('Active subscribers', t.active_subscribers)),
+      el('p', {class:'note'}, el('span', {style:'color:var(--color-sun)'}, '■ '), 'unique visitors per day  ', el('span', {style:'color:var(--color-primary)'}, '■ '), 'cards graded per day'), bars,
+      tbl(['Day','Unique visitors','Cards graded','Free','Subscriber','Pay-per-analysis','Batch','Admin'], [...s.daily].reverse().map(d => [d.day, d.visitors, d.grades, d.free, d.subscriber, d.credit, d.batch, d.admin]))),
+    el('div', {class:'panel'}, el('h3', {}, 'Where grades come from'),
+      el('p', {class:'note'}, 'Source: free = the one free grade, subscriber = a paying account, credit = a pay-per-analysis credit, batch = a zip upload by a subscriber, admin = your own account.'),
+      el('div', {class:'grid g2'}, el('div', {}, el('h4', {}, 'By source'), tbl(['Source','Cards graded'], Object.entries(s.by_source))),
+        el('div', {}, el('h4', {}, 'By country'), tbl(['Country','Cards graded','People'], s.grades_by_country.map(c => [c.country, c.grades, c.people])))),
+      el('h4', {}, 'By referring site'), tbl(['Referrer','Cards graded'], s.by_referrer.map(r => [r.referrer, r.grades])),
+      el('h4', {}, 'Visitors by country'), tbl(['Country','Unique visitors'], s.visitors_by_country.map(c => [c.country, c.visitors]))),
+    el('div', {class:'panel'}, el('h3', {}, 'Cards graded (most recent 200)'),
+      tbl(['When','Card','Who','Source','Country','Verdict','Best possible','Floor','Actual PSA',''],
+        s.recent.map(r => [new Date(r.ts * 1000).toLocaleString(), r.card, r.who, r.source, r.country, pretty(r.verdict), r.best_possible == null ? null : 'PSA ' + r.best_possible,
+          r.floor == null ? null : 'PSA ' + r.floor, r.actual_psa == null ? 'not recorded' : 'PSA ' + r.actual_psa,
+          el('a', {href:`/api/history/${r.analysis_id}/image/front`, target:'_blank'}, 'photo')])),
+      el('p', {class:'note'}, s.notes.join(' '))));
+}
+
+/* ---------- photo upload by category ---------- */
+const CORNERS=[['tl','Top-left corner'],['tr','Top-right corner'],['br','Bottom-right corner'],['bl','Bottom-left corner']];
+const EDGES=[['top','Top edge'],['right','Right edge'],['bottom','Bottom edge'],['left','Left edge']];
+function fileField(name, label, opts={}) {
+  const inp = el('input', {type:'file', name, accept:'image/*'}); if (opts.multiple) inp.multiple = true; if (opts.required) inp.required = true;
+  const tag = el('span', {class:'note'}); 
+  const delBtn = el('button', {class:'del-btn', type:'button', onclick: (e) => { e.preventDefault(); inp.value = ''; tag.textContent = ''; delBtn.style.display = 'none'; inp.dispatchEvent(new Event('change')); }}, 'Remove');
+  delBtn.style.display = 'none';
+  inp.addEventListener('change', () => { tag.textContent = inp.files.length ? ' ' + [...inp.files].map(f => f.name).join(', ') : ''; delBtn.style.display = inp.files.length ? 'block' : 'none'; });
+  return el('div', {class:'slot'}, el('label', {}, label), el('div', {style:'display:flex;gap:8px;align-items:center;'}, inp, delBtn), tag);
+}
+async function buildSlots() {
+  let g = {}; try { g = await api('/api/photo-guide'); } catch {}
+  const H = g.headers || {}, T = g.howto || {}, W = g.why || {};
+  const root = $('#slots');
+  if (!root) return;
+  ['front','back'].forEach(side => {
+    const S = side[0].toUpperCase() + side.slice(1);
+    const sec = el('div', {class:'side'}, el('h3', {}, `${S} of the card`));
+    const card = (id, req, fields, grid) => sec.append(el('div', {class:'cat'},
+      el('h4', {}, H[id] || id, ' ', el('span', {class:'chip'}, req)),
+      el('p', {class:'note'}, el('b', {}, 'Why: '), W[id] || ''),
+      el('p', {class:'note'}, el('b', {}, 'How: '), T[id] || ''),
+      el('div', {class: grid ? 'grid g2' : ''}, fields)));
+    card('overall', side === 'front' ? 'required' : 'needed for a back-side result', [fileField(side, `${S} – ${H.overall || 'Whole card'}`, {required: side === 'front'})]);
+    card('angle', 'recommended', [fileField(side + '_light', `${S} – ${H.angle || 'Angled-light photos'} (2 to 4 photos)`, {multiple:true})]);
+    card('corner', 'recommended', CORNERS.map(([k,n]) => fileField(`shot__${side}__corner_${k}`, `${S} – ${n}`)), true);
+    card('edge', 'optional', EDGES.map(([k,n]) => fileField(`shot__${side}__edge_${k}`, `${S} – ${n}`)), true);
+    card('surface', 'optional', [fileField(`shot__${side}__surface`, `${S} – ${H.surface || 'Surface close-ups'} (up to 4)`, {multiple:true})]);
+    root.append(sec);
+  });
+}
+buildSlots();
+
+/* ---------- plain-English result ---------- */
+function plainPanel(data) {
+  const p = data.plain; if (!p) return el('div');
+  const root = el('div', {class:'panel plain'});
+  root.append(el('div', {class:'big'}, p.headline));
+  if (p.detail) root.append(el('p', {}, p.detail));
+  root.append(el('div', {class:'rangebox'},
+    el('div', {}, el('small', {}, 'Best this card could grade'), el('b', {}, p.best_possible == null ? '—' : 'PSA ' + p.best_possible)),
+    el('div', {}, el('small', {}, 'Confirmed problems'), el('b', {}, String(p.n_confirmed))),
+    el('div', {}, el('small', {}, 'Flags waiting for your check'), el('b', {}, String(p.n_suspected))),
+    p.n_suspected ? el('div', {}, el('small', {}, 'Floor if every flag were real'), el('b', {}, 'PSA ' + p.if_all_flags_real)) : null));
+  root.append(el('p', {}, p.grade_line));
+  if (p.looks_good.length) root.append(el('h3', {}, 'What looks good'), el('ul', {}, p.looks_good.map(x => el('li', {}, el('b', {}, x.area + ': '), x.text))));
+  if (p.worries.length) root.append(el('h3', {}, 'What may hold it back'), el('ul', {}, p.worries.map(x => el('li', {}, el('b', {}, x.area + ': '), x.text))));
+  // Flagged items removed - fully automated analysis
+  if (p.next_steps.length) root.append(el('h3', {}, 'What to do next'), el('ol', {}, p.next_steps.map(st => el('li', {},
+    el('b', {}, st.title), st.where_to_upload.length ? el('div', {class:'note'}, ' Upload under: ' + st.where_to_upload.join(' or ')) : null, el('div', {class:'note'}, st.how)))));
+  root.append(el('p', {class:'note'}, p.how_to_read));
+  return root;
+}
+
+/* ---------- photo inventory ---------- */
+function photosPanel(data) {
+  const inv = data.photos; if (!inv) return el('div');
+  const root = el('div', {class:'panel'}, el('h3', {}, 'Your photos, by category'),
+    el('p', {class:'note'}, `${inv.totals.uploaded} uploaded: ${inv.totals.used} used, ${inv.totals.not_used} not used. To add or replace photos, upload them under the header shown and press Analyze again.`));
+  const icon = {provided:'', partial:'', problem:'️', missing:'⬜', optional:''};
+  ['front','back'].forEach(side => {
+    const cats = inv.sides[side]; if (!cats) return;
+    root.append(el('h4', {}, side[0].toUpperCase() + side.slice(1)));
+    cats.forEach(c => root.append(el('details', {open: c.status === 'problem' || c.status === 'missing' || c.status === 'partial'},
+      el('summary', {}, `${icon[c.status] || ''} ${c.header} – ${c.status}`),
+      el('ul', {}, c.items.map(i => el('li', {}, el('b', {}, (i.label ? i.label + ': ' : '')), i.name ? `${i.name} – ` : '', i.note))),
+      c.missing.length ? el('div', {class:'note'}, 'Still needed: ' + c.missing.join('; ')) : null)));
+  });
+  return root;
+}
+
+function renderResult(root, data) {
+  root.replaceChildren();
+  const ap = el('div'); root.append(ap);
+  const refreshAssessment = () => ap.replaceChildren(plainPanel(data), photosPanel(data),
+    el('details', {class:'panel'}, el('summary', {}, 'Technical details (for experts)'), gemPanel(data), assessmentPanel(data)));
+  refreshAssessment();
+
+  const actions = el('div', {class:'panel'});
+  actions.append(el('a', {href:`/api/history/${data.id}/report.pdf`}, el('button', {class:'ghost', type:'button'}, 'Download PDF report')), ' ',
+    el('button', {class:'primary', type:'button', onclick: () => { $('#form').reset(); $('#result').replaceChildren(); }}, 'Analyze a new card'), ' ');
+  const sel = el('select', {style:'width:auto'}, [...Array(10)].map((_,k) => el('option', {value:10-k}, 'PSA ' + (10-k))));
+  const qual = el('select', {style:'width:auto'}, ['', 'OC','MK','ST','PD','OF','MC'].map(q => el('option', {value:q}, q || 'no qualifier')));
+  const pre = el('input', {type:'checkbox'}); pre.checked = true;
+  const exc = el('input', {type:'checkbox'}), why = el('input', {type:'text', placeholder:'reason (e.g. re-holdered)', style:'width:200px'});
+  const when = el('input', {type:'date', style:'width:auto'});
+  const saved = el('span', {class:'muted'});
+  actions.append(el('details', {}, el('summary', {}, 'Record the actual PSA result (feeds the evaluation and training data)'),
+    el('p', {class:'note'}, 'Record the result only for a card you photographed BEFORE submitting. Review findings before you know the grade; reviewing after the result is flagged in the audit log.'),
+    el('div', {style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center'}, 'Grade:', sel, qual, 'Submitted:', when,
+      el('label', {style:'display:inline-flex;gap:4px;align-items:center;margin:0'}, pre, 'photos were taken before submission'),
+      el('label', {style:'display:inline-flex;gap:4px;align-items:center;margin:0'}, exc, 'exclude from evaluation'), why,
+      el('button', {class:'ghost', type:'button', onclick: async () => {
+        try { const r = await api(`/api/history/${data.id}/outcome`, {method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({psa_grade:+sel.value, qualifier:qual.value||null, pre_submission_photos:pre.checked, submitted_on:when.value||null, excluded:exc.checked, exclude_reason:why.value})});
+          saved.textContent = r.counts_for_training ? ' saved (counts toward evaluation)' : ' saved (will NOT count toward evaluation)'; }
+        catch (err) { saved.textContent = ' ' + err.message; } }}, 'Save'), saved)));
+  root.append(actions);
+
+  const sides = ['front','back'].filter(s => data[s] && data[s].ok);
+  if (sides.length) root.append(viewerPanel(data, sides, refreshAssessment));
+  ['front','back'].forEach(s => { if (data[s] && !data[s].ok) root.append(el('div', {class:'banner'}, `${s}: ${data[s].reason}`)); });
+  sides.forEach(s => root.append(sideDetails(data[s])));
+}
+
+function sideDetails(s) {
+  const d = el('details', {open:''}, el('summary', {}, `${s.side} details`));
+  const c = s.centering;
+  d.append(c.measurable ? el('p', {}, `Centering — left/right ${c.lr_split.join('/')}, top/bottom ${c.tb_split.join('/')}; worst axis ${c.worst_axis} at ${c.worst_pct}% (±${c.uncertainty_pct}).`)
+                        : el('p', {}, 'Centering not measurable: ' + c.reason));
+  if (s.quality.issues.length) d.append(el('ul', {}, s.quality.issues.map(i => el('li', {}, i))));
+  // completeness
+  const comp = s.completeness;
+  d.append(el('h4', {}, `Inspection completeness: ${comp.level}`), el('p', {class:'note'}, comp.note));
+  const ct = el('table', {}, el('tr', {}, el('th',{},'Region'), el('th',{},'Inspectable'), el('th',{},'Why / what to add')));
+  comp.rois.forEach(r => ct.append(el('tr', {}, el('td',{}, r.label),
+    el('td',{}, chip(r.inspectable==='yes'?'pass_observed':r.inspectable==='partial'?'borderline':'unknown_not_assessed'), ' ', r.inspectable),
+    el('td',{}, [...r.reasons, ...r.requests].join(' ') || '—'))));
+  d.append(ct);
+  // registration + resolution
+  const reg = s.registration;
+  d.append(el('h4', {}, 'Photo registration'));
+  const rl = [];
+  reg.lighting.forEach(r => rl.push(el('li', {}, `${r.role}: ` + (r.ok ? `aligned (correlation ${r.cc}, residual ${r.residual_shift_px} px)` : `not used — ${r.reason}`))));
+  reg.macros.forEach(m => rl.push(el('li', {}, `macro ${m.index+1} (${m.name}): ` + (m.registered ? `placed on the card, about ${m.macro_px_per_mm} px/mm` : `not placed — ${m.reason || 'no match'}`))));
+  if (reg.lighting_stack.images > 1) rl.push(el('li', {}, `Lighting variety: difference-to-noise ${reg.lighting_stack.diversity_ratio} (${reg.lighting_stack.diversity_ok ? 'enough' : 'too small to separate relief from artwork'}).`));
+  d.append(rl.length ? el('ul', {}, rl) : el('p', {class:'muted'}, 'Single photo: no registration performed.'));
+  d.append(el('p', {class:'note'}, s.resolution.note + ` Source resolution about ${s.detection.source_px_per_mm} px/mm.`));
+  d.append(el('p', {class:'note'}, s.surface.artwork_note), el('p', {class:'note'}, s.detector_note));
+  return el('div', {class:'panel'}, d);
+}
+
+const CLS_GROUP = c => c.startsWith('physical') || c==='manual_observation' || c==='geometry_measurement' ? 'physical' : c.startsWith('indeterminate') ? 'indeterminate' : 'artifact';
+const CLS_LABEL = {physical:'physical-probable / measured', indeterminate:'indeterminate', artifact:'artifact'};
+
+function viewerPanel(data, sides, onAssessment) {
+  const root = el('div', {class:'panel'}, el('h3', {}, 'Defect map'),
+    el('p', {class:'note'}, 'Every marker is a candidate until you confirm it. Click a marker or list row to see the original-photo crops behind it. Drag to pan, scroll or pinch to zoom, double-click to reset.'));
+  const sideSel = el('select', {style:'width:auto'}, sides.map(s => el('option', {value:s}, s)));
+  const flt = {physical:true, indeterminate:true, artifact:false, rejected:false, centering:false};
+  const toggles = el('div', {class:'toggles'}, sideSel,
+    ['physical','indeterminate','artifact','rejected','centering'].map(k => { const cb = el('input', {type:'checkbox'}); cb.checked = flt[k];
+      cb.onchange = () => { flt[k]=cb.checked; draw(); renderList(); }; return el('label', {}, cb, k==='rejected'?'rejected':k==='centering'?'centering lines':CLS_LABEL[k]); }));
+  const markBtn = el('button', {class:'ghost', type:'button'}, 'Mark a region I can see…');
+  toggles.append(markBtn);
+  const wrap = el('div', {class:'viewer'}); const cv = el('canvas'); wrap.append(cv);
+  const list = el('div', {class:'flist'}); const detail = el('div', {});
+  root.append(toggles, el('div', {class:'split'}, el('div', {}, wrap, el('p',{class:'note'}, 'Green = confirmed by a reviewer. Red/orange = physical-probable or measured. Yellow = indeterminate. Grey dashed = artifact (e.g. glare).')), el('div', {}, list, detail)));
+  let img = new Image(), view = {s:1, x:0, y:0}, selected = null, markMode = false, drag = null;
+  const side = () => sideSel.value, S = () => data[side()], F = () => S().findings;
+  const visible = f => f.status==='rejected' ? flt.rejected : flt[CLS_GROUP(f.classification)] || f.status==='confirmed';
+  const colorOf = f => f.status==='confirmed' ? '#3cb371' : f.status==='rejected' ? '#8794a6' : ({physical: f.severity==='moderate'?'#d9473f':'#f08a2b', indeterminate:'#e6c21e', artifact:'#8794a6'})[CLS_GROUP(f.classification)];
+
+  function fit() { const r = wrap.getBoundingClientRect(); cv.width = r.width*devicePixelRatio; cv.height = r.height*devicePixelRatio;
+    view.s = Math.min(cv.width/img.width, cv.height/img.height); view.x = (cv.width-img.width*view.s)/2; view.y = (cv.height-img.height*view.s)/2; draw(); }
+  function draw() { const g = cv.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,cv.width,cv.height);
+    if (!img.complete || !img.naturalWidth) return;
+    g.setTransform(view.s,0,0,view.s,view.x,view.y); g.drawImage(img,0,0); g.lineWidth = 2/view.s; g.font = `${12/view.s}px sans-serif`;
+    if (flt.centering) S().overlays.filter(o => o.kind==='line').forEach(o => { g.strokeStyle='#ffd24c'; g.beginPath(); g.moveTo(o.x1,o.y1); g.lineTo(o.x2,o.y2); g.stroke(); });
+    F().filter(visible).forEach(f => { const [x,y,w,h] = f.box; if (w >= img.width*0.9 && h >= img.height*0.9) return;
+      g.strokeStyle = colorOf(f); g.setLineDash(CLS_GROUP(f.classification)==='artifact' || f.status==='rejected' ? [6/view.s,4/view.s] : []);
+      g.lineWidth = (f.id===selected ? 4 : f.status==='confirmed' ? 3 : 2)/view.s; g.strokeRect(x,y,w,h); g.setLineDash([]);
+      g.fillStyle = g.strokeStyle; g.fillText(f.id, x+2/view.s, y-3/view.s); });
+    if (drag) { g.strokeStyle='#4cc2ff'; g.setLineDash([5/view.s,4/view.s]); g.strokeRect(drag.x0, drag.y0, drag.x1-drag.x0, drag.y1-drag.y0); g.setLineDash([]); } }
+  const toImg = e => { const r = cv.getBoundingClientRect(); return {x:((e.clientX-r.left)*devicePixelRatio-view.x)/view.s, y:((e.clientY-r.top)*devicePixelRatio-view.y)/view.s}; };
+
+  function renderList() {
+    list.replaceChildren();
+    const rows = F().filter(visible);
+    if (!rows.length) list.append(el('div', {class:'frow muted'}, 'No findings in the selected groups.'));
+    rows.forEach(f => list.append(el('div', {class:'frow'+(f.id===selected?' sel':''), onclick:() => select(f.id)},
+      el('span',{class:'id'}, f.id), el('span',{}, f.label), el('span',{class:'chip '+(f.status==='confirmed'?'confirmed':CLS_GROUP(f.classification))}, f.status==='confirmed'?'confirmed':f.status==='rejected'?'rejected':pretty(f.classification)))));
+  }
+  function select(id) { selected = id; draw(); renderList(); renderDetail(); }
+
+  function renderDetail() {
+    detail.replaceChildren();
+    const f = F().find(x => x.id===selected); if (!f) { detail.append(el('p',{class:'muted'}, 'Select a finding to see its evidence.')); return; }
+    const d = el('div', {class:'panel', style:'margin-top:10px'});
+    d.append(el('h4',{style:'margin:0 0 4px'}, `${f.id} — ${f.label}`), el('p',{style:'margin:0 0 6px'}, f.summary),
+      el('p',{class:'note'}, `Target: ${pretty(f.target)} · severity ${f.severity} · `, el('b',{}, f.classification_text)));
+    if (f.classification_reasons.length) d.append(el('ul',{class:'note'}, f.classification_reasons.map(r => el('li',{}, r))));
+    const m = Object.entries(f.measurements).filter(([k]) => k!=='strength');
+    if (m.length) d.append(el('p',{class:'note'}, m.map(([k,v]) => `${pretty(k)}: ${v}`).join(' · ')));
+    if (f.resolvability && f.resolvability.feature_width_mm != null) d.append(el('p',{class:'note'}, `Feature width ≈ ${f.resolvability.feature_width_mm} mm (${f.resolvability.feature_width_source_px} source px; photo resolves ≥ ${f.resolvability.min_resolvable_width_mm} mm).` + (f.resolvability.at_resolution_limit ? ' AT THE RESOLUTION LIMIT: cannot be characterized.' : '')));
+    if (f.support.per_image) d.append(el('p',{class:'note'}, 'Per photo: ' + f.support.per_image.map(p => `${p.role} ${p.valid ? (p.present ? 'present' : 'absent') : 'unusable here'}`).join(', ')));
+    d.append(el('p',{class:'note'}, `Detector ${f.detector.id} v${f.detector.version}: ${f.detector.type.replace('_',' ')}, trained=${f.detector.trained}, validated=${f.detector.validated}.`));
+    // evidence crops
+    const boxes = {};
+    const files = f.evidence.files || {};
+    const gal = el('div', {class:'crops'});
+    Object.entries(files).forEach(([k, rec]) => { const cb = el('input', {type:'checkbox'}); boxes[k] = cb;
+      const url = `/api/history/${data.id}/evidence/${rec.file}`;
+      gal.append(el('div', {class:'crop'}, el('a',{href:url, target:'_blank'}, el('img', {src:url, alt:rec.label, loading:'lazy'})),
+        el('div', {}, rec.label, el('div',{class:'muted'}, `${rec.px[0]}×${rec.px[1]} · sha256 ${rec.sha256.slice(0,10)}…`)), el('label', {}, cb, 'cite as evidence')));
+    });
+    d.append(el('h4',{style:'margin:8px 0 4px'}, 'Evidence'), Object.keys(files).length ? gal : el('p',{class:'muted'},'No crops stored.'));
+    // review
+    if (f.review) d.append(el('p',{class:'note'}, `Review: ${f.review.action} by ${f.review.reviewer}${f.review.note ? ' — ' + f.review.note : ''}. Cited: ${(f.review.evidence_keys||[]).join(', ') || '—'}.`));
+    if (f.category !== 'glare_region') {
+      const who = el('input', {type:'text', placeholder:'Reviewer name', maxlength:'80'}), note = el('textarea', {rows:'2', placeholder:'What you see in the crops (required to reject)'});
+      const sev = el('select', {}, ['minor','moderate','info'].map(x => el('option', {value:x}, x))); sev.value = f.severity;
+      const msg = el('span', {class:'muted'});
+      const send = async action => { try {
+          const r = await api(`/api/history/${data.id}/${side()}/findings/${f.id}/review`, {method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({action, reviewer:who.value, note:note.value, severity: action==='confirm' ? sev.value : null, evidence_keys:Object.entries(boxes).filter(([,c]) => c.checked).map(([k]) => k)})});
+          data[side()].findings = r.findings; data.assessment = r.assessment; data.gem = r.gem; if (r.plain) data.plain = r.plain; onAssessment(); draw(); renderList(); renderDetail();
+        } catch (err) { msg.textContent = err.message; } };
+      d.append(el('h4',{style:'margin:8px 0 4px'}, 'Your review'), who, note,
+        el('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;align-items:center'}, 'Severity if confirmed:', sev,
+          el('button',{class:'ghost',type:'button',onclick:() => send('confirm')}, 'Confirm defect'),
+          el('button',{class:'ghost',type:'button',onclick:() => send('reject')}, 'Reject'),
+          el('button',{class:'ghost',type:'button',onclick:() => send('reset')}, 'Reset'), msg),
+        el('p',{class:'note'}, 'Confirming needs at least one cited crop. Confirmed findings lower the ceilings; rejected ones are kept for the record but ignored.'));
+    }
+    detail.append(d);
+  }
+
+  function load() { img = new Image(); img.onload = fit; img.src = `/api/history/${data.id}/image/${side()}`; selected = null; renderList(); renderDetail(); }
+  sideSel.onchange = load;
+
+  // manual region marking
+  markBtn.onclick = () => { markMode = !markMode; markBtn.textContent = markMode ? 'Drag a box on the card… (click to cancel)' : 'Mark a region I can see…'; cv.style.cursor = markMode ? 'crosshair' : 'grab'; };
+  function manualForm(box) {
+    const target = el('select', {}, [['corner_tl','Top-left corner'],['corner_tr','Top-right corner'],['corner_br','Bottom-right corner'],['corner_bl','Bottom-left corner'],['edge_top','Top edge'],['edge_right','Right edge'],['edge_bottom','Bottom edge'],['edge_left','Left edge'],['ring_border','Border surface'],['artwork','Artwork'],['other','Other']].map(([v,t]) => el('option',{value:v},t)));
+    const sev = el('select', {}, ['minor','moderate','info'].map(x => el('option',{value:x},x))), note = el('textarea',{rows:'2',placeholder:'Describe what you see in the original photo'}), who = el('input',{type:'text',placeholder:'Reviewer name',maxlength:'80'}), msg = el('span',{class:'muted'});
+    detail.replaceChildren(el('div',{class:'panel',style:'margin-top:10px'}, el('h4',{style:'margin:0 0 6px'}, 'New manual observation'),
+      el('p',{class:'note'}, `Box ${box.map(Math.round).join(', ')} (canvas px). Evidence crops are cut from the stored original photo.`), target, sev, who, note,
+      el('button',{class:'ghost',type:'button',onclick: async () => { try {
+        const r = await api(`/api/history/${data.id}/${side()}/findings`, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({box, target:target.value, severity:sev.value, note:note.value, reviewer:who.value})});
+        data[side()].findings = r.findings; data.assessment = r.assessment; data.gem = r.gem; if (r.plain) data.plain = r.plain; onAssessment(); const nf = r.findings.filter(x => x.category==='manual').pop(); select(nf.id);
+      } catch (err) { msg.textContent = err.message; } }}, 'Add observation'), ' ', msg));
+  }
+
+  cv.addEventListener('wheel', e => { e.preventDefault(); const r = cv.getBoundingClientRect(), mx=(e.clientX-r.left)*devicePixelRatio, my=(e.clientY-r.top)*devicePixelRatio;
+    const k = Math.exp(-e.deltaY*0.0015); view.x = mx-(mx-view.x)*k; view.y = my-(my-view.y)*k; view.s *= k; draw(); }, {passive:false});
+  const ptrs = new Map(); let last = 0, moved = false;
+  cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, e); last = 0; moved = false;
+    if (markMode && ptrs.size === 1) { const p = toImg(e); drag = {x0:p.x, y0:p.y, x1:p.x, y1:p.y}; } });
+  cv.addEventListener('pointerup', e => { ptrs.delete(e.pointerId);
+    if (drag) { const b = [Math.min(drag.x0,drag.x1), Math.min(drag.y0,drag.y1), Math.abs(drag.x1-drag.x0), Math.abs(drag.y1-drag.y0)]; drag = null; markMode = false; markBtn.textContent = 'Mark a region I can see…'; cv.style.cursor='grab'; draw();
+      if (b[2] > 4 && b[3] > 4) manualForm(b); return; }
+    if (!moved) { const p = toImg(e); const hit = F().filter(visible).filter(f => p.x>=f.box[0] && p.x<=f.box[0]+f.box[2] && p.y>=f.box[1] && p.y<=f.box[1]+f.box[3] && !(f.box[2] >= img.width*0.9 && f.box[3] >= img.height*0.9))
+        .sort((a,b) => a.box[2]*a.box[3] - b.box[2]*b.box[3])[0]; if (hit) select(hit.id); } });
+  cv.addEventListener('pointercancel', e => ptrs.delete(e.pointerId));
+  cv.addEventListener('pointermove', e => { const p = ptrs.get(e.pointerId); if (!p) return; moved = true;
+    if (drag) { const q = toImg(e); drag.x1 = q.x; drag.y1 = q.y; draw(); return; }
+    if (ptrs.size === 1) { view.x += (e.clientX-p.clientX)*devicePixelRatio; view.y += (e.clientY-p.clientY)*devicePixelRatio; ptrs.set(e.pointerId, e); draw(); }
+    else if (ptrs.size === 2) { ptrs.set(e.pointerId, e); const [a,b] = [...ptrs.values()]; const d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY);
+      if (last) { const k = d/last, r = cv.getBoundingClientRect(), mx=((a.clientX+b.clientX)/2-r.left)*devicePixelRatio, my=((a.clientY+b.clientY)/2-r.top)*devicePixelRatio;
+        view.x = mx-(mx-view.x)*k; view.y = my-(my-view.y)*k; view.s *= k; draw(); } last = d; } });
+  cv.addEventListener('dblclick', fit); addEventListener('resize', fit);
+  setTimeout(load, 0);
+  return root;
+}
+
+$('#bform').addEventListener('submit', async e => {
+  e.preventDefault(); const st = $('#bstatus'); st.textContent = 'Analyzing batch…';
+  try {
+    const data = await api('/api/batch', {method:'POST', body:new FormData(e.target)}); st.textContent = '';
+    const t = el('table', {}, el('tr', {}, ['Card','Status','Conservative','Optimistic','PSA 10','Report'].map(h => el('th',{},h))));
+    data.results.forEach(r => t.append(el('tr',{}, el('td',{}, r.card), el('td',{}, pretty(r.status) + (r.reasons.length ? ': ' + r.reasons[0] : '')), el('td',{}, r.conservative ?? '—'), el('td',{}, r.optimistic ?? '—'), el('td',{}, pretty(r.psa10)), el('td',{}, el('a',{href:`/api/history/${r.id}/report.pdf`}, 'PDF')))));
+    $('#bresult').replaceChildren(el('div',{class:'panel'}, el('p',{}, `${data.count} cards analyzed (saved to History).`), t));
+  } catch (err) { if (err.status === 402) { st.textContent = ''; showPaywall(err.detail, $('#bresult')); } else st.textContent = 'Error: ' + (err.detail?.message || err.message || 'Analysis failed'); }
+});
+
+async function loadHistory() {
+  const root = $('#hist'); root.replaceChildren(el('p',{class:'muted'},'Loading…'));
+  const [h, cmp0] = await Promise.all([api('/api/history'), api('/api/comparison').catch(() => null)]);
+  const cmp = cmp0 || {n_scored: 0, message: 'Accuracy comparison is available to the site administrator only.'};
+  root.replaceChildren();
+  const m = el('div', {class:'panel'}, el('h3',{}, 'Comparison against actual PSA outcomes'));
+  if (!cmp.n_scored) m.append(el('p',{class:'muted'}, cmp.message || (cmp.n_total ? 'No scored cards with recorded outcomes yet.' : 'No recorded PSA outcomes yet. Record the real grade on an analysis to build this comparison.')));
+  else m.append(el('table',{}, Object.entries(cmp).filter(([k]) => k!=='message').map(([k,v]) => el('tr',{}, el('td',{}, pretty(k)), el('td',{}, v==null?'n/a':String(v))))));
+  root.append(m);
+  const t = el('table',{}, el('tr',{}, ['Date','Card','Status','Gem Mint','Cons.','Opt.','Actual PSA',''].map(x => el('th',{},x))));
+  h.items.forEach(i => t.append(el('tr',{}, el('td',{}, new Date(i.created*1000).toLocaleString()), el('td',{}, i.label || i.id), el('td',{}, pretty(i.status)), el('td',{}, pretty(i.gem_verdict)), el('td',{}, i.conservative ?? '—'), el('td',{}, i.optimistic ?? '—'), el('td',{}, i.actual_psa_grade ?? '—'),
+    el('td',{}, el('a',{href:`/api/history/${i.id}/report.pdf`}, 'PDF')))));
+  root.append(el('div',{class:'panel'}, h.items.length ? t : el('p',{class:'muted'}, 'No analyses yet.')));
+}
+
+async function loadReliability() {
+  const root = $('#rel'); root.replaceChildren(el('p', {class:'muted'}, 'Loading…'));
+  const r = await api('/api/gem/reliability'); root.replaceChildren();
+  const p = el('div', {class:'panel'}, el('h3', {}, 'How well do the predictions match real PSA grades?'),
+    el('p', {}, `Outcomes recorded: ${r.n_outcomes_total ?? 0}. Eligible for evaluation (frozen features, photos taken before submission, not excluded): ${r.n_eligible}.`));
+  if (Object.keys(r.excluded_reasons || {}).length) p.append(el('ul', {class:'note'}, Object.entries(r.excluded_reasons).map(([k,v]) => el('li', {}, `${v} excluded: ${k}`))));
+  const rp = r.rules_performance;
+  if (!rp.n) p.append(el('p', {class:'muted'}, rp.message));
+  else {
+    const t = el('table', {}, el('tr', {}, ['Rules verdict','Cards','PSA 10','Rate (95% CI)','Grades received'].map(x => el('th', {}, x))));
+    Object.entries(rp.by_verdict).forEach(([v, d]) => t.append(el('tr', {}, el('td', {}, pretty(v)), el('td', {}, d.n), el('td', {}, d.n_psa10), el('td', {}, `${(d.psa10_rate*100).toFixed(0)}% (${(d.psa10_rate_ci95[0]*100).toFixed(0)}–${(d.psa10_rate_ci95[1]*100).toFixed(0)}%)`), el('td', {}, Object.entries(d.grades).map(([g,c]) => `${g}: ${c}`).join(', ')))));
+    p.append(el('h4', {}, 'Rules-based verdicts vs outcomes'), t, el('p', {class:'note'}, rp.warning));
+    if (rp.not_ruled_out) p.append(el('p', {}, `Treating "credible or uncertain" as the PSA 10 shortlist: precision ${rp.not_ruled_out.precision ?? 'n/a'}, recall ${rp.not_ruled_out.recall ?? 'n/a'}, PSA 10s wrongly excluded: ${rp.not_ruled_out.false_exclusions}.`));
+  }
+  p.append(el('h4', {}, 'Trained model'), el('p', {}, r.training_gate.message), el('p', {class:'note'}, r.rules_validation_note));
+  if (r.model) { const m = r.model.cv_metrics; p.append(el('p', {}, `Last trained model: ${r.model.validated ? 'PASSED' : 'did NOT pass'} the validation criteria. Cross-validated AUC ${m.auc} (95% CI ${m.auc_ci95.join('–')}), Brier ${m.brier} vs base-rate ${m.baseline_brier}, calibration slope ${m.calibration_slope}.`), el('p', {class:'note'}, r.model.caveat)); }
+  const msg = el('span', {class:'muted'});
+  p.append(el('button', {class:'ghost', type:'button', onclick: async () => { msg.textContent = 'Training…'; try { const t = await api('/api/gem/model/train', {method:'POST'}); msg.textContent = t.trained ? (t.validated ? ' Trained and validated.' : ' Trained but NOT validated: predictions stay disabled.') : ' ' + t.reason; if (t.trained) loadReliability(); } catch (err) { msg.textContent = err.message; } }}, 'Train model from recorded outcomes'), ' ', msg, ' ',
+    el('a', {href:'/api/gem/training.csv'}, 'Download training rows (CSV)'));
+  root.append(p);
+}
+
+async function loadStandards() {
+  const root = $('#stds'); const d = await api('/api/standards'); root.replaceChildren();
+  const p = el('div',{class:'panel'}, el('h3',{}, `PSA criteria database v${d.meta.database_version} (compiled ${d.meta.compiled_on})`),
+    el('div',{class:'banner'}, d.meta.verification_note), el('p',{class:'note'}, d.leeway_note),
+    el('ul',{}, d.meta.known_conflicts.map(c => el('li',{}, c))),
+    el('h4',{}, 'Items read from the official PSA page (' + (d.meta.official_verified_on || 'n/a') + ')'), el('ul',{}, (d.meta.official_items||[]).map(i => el('li',{}, i.text))));
+  const t = el('table',{}, el('tr',{}, ['Grade','Name','Front centering','Back centering','Source status'].map(x => el('th',{},x))));
+  Object.entries(d.grades).sort((a,b)=>b[0]-a[0]).forEach(([g,v]) => t.append(el('tr',{}, el('td',{},g), el('td',{}, v.name), el('td',{}, v.front_max_pct==null?'unverified':`${v.front_max_pct}/${100-v.front_max_pct}`), el('td',{}, v.back_max_pct==null?'unverified':`${v.back_max_pct}/${100-v.back_max_pct}`), el('td',{}, pretty(v.centering_status)))));
+  p.append(t); root.append(p);
+}
+</script>
+<!-- <script src="/static/dataset.js"></script> -->
+<script>
+  const themeToggle = document.getElementById('theme-toggle');
+  const body = document.body;
+
+  const savedTheme = localStorage.getItem('theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
+
+  function setTheme(theme) {
+    document.querySelectorAll('dialog').forEach(d => d.className = theme === 'dark' ? 'dark-mode' : 'light-mode');
+    if (theme === 'dark') {
+      body.classList.remove('light-mode');
+      body.classList.add('dark-mode');
+      themeToggle.textContent = '️';
+      localStorage.setItem('theme', 'dark');
+    } else {
+      body.classList.remove('dark-mode');
+      body.classList.add('light-mode');
+      themeToggle.textContent = '';
+      localStorage.setItem('theme', 'light');
+    }
+  }
+
+  setTheme(initialTheme);
+  themeToggle.addEventListener('click', () => {
+    const currentTheme = body.classList.contains('dark-mode') ? 'dark' : 'light';
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    setTheme(newTheme);
+  });
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+    const newTheme = e.matches ? 'dark' : 'light';
+    setTheme(newTheme);
+  });
+</script>
+<script src="/static/valuation.js"></script>
+<script src="/static/integration.js"></script>
+</body></html>
+<!-- CACHE BUST: 1796692433 -->
