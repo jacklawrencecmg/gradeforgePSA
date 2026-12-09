@@ -125,7 +125,7 @@ h1 .gradient-text {
   padding: 12px 8px 20px 8px;
   cursor: pointer;
   transition: all 200ms ease;
-  min-height: 220px;
+  height: 220px;
   text-align: center;
 }
 
@@ -312,7 +312,7 @@ input[type="file"] {
 
   .upload-area {
   position: relative;
-    min-height: 200px;
+    height: 200px;
     padding: 12px 8px 20px 8px;
   }
 
@@ -350,7 +350,7 @@ input[type="file"] {
 
   .upload-area {
   position: relative;
-    min-height: 160px;
+    height: 160px;
     padding: 12px 6px 20px 6px;
   }
 
