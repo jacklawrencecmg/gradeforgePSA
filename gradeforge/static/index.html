@@ -87,7 +87,6 @@
         }
 
         .upload-area {
-position: relative;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -119,7 +118,21 @@ position: relative;
             color: var(--text-muted);
         }
 
-input[type="file"] {            position: absolute;            left: 0;            top: 0;            width: 100%;            height: 100%;            opacity: 0;            cursor: pointer;            margin: 0;            padding: 0;        }
+        input[type="file"] {
+            display: none;
+        }
+
+        .form-section {
+            background: var(--background-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
 
         .form-group label {
             display: block;
@@ -220,63 +233,63 @@ input[type="file"] {            position: absolute;            left: 0;         
 
                 <!-- Front Close-up -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Close-up</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Focus on card surface quality</div>
+                    <div class="upload-label">Front Close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_closeup" id="front_closeup" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner TL -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Corner - TL</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
+                    <div class="upload-label">Front Corner - Top Left</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_tl" id="front_corner_tl" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner TR -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Corner - TR</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
+                    <div class="upload-label">Front Corner - Top Right</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_tr" id="front_corner_tr" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner BL -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Corner - BL</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
+                    <div class="upload-label">Front Corner - Bottom Left</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_bl" id="front_corner_bl" accept="image/*" required>
                 </label>
 
                 <!-- Front Corner BR -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Corner - BR</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Corner close-up</div>
+                    <div class="upload-label">Front Corner - Bottom Right</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="front_corner_br" id="front_corner_br" accept="image/*" required>
                 </label>
 
                 <!-- Front Edge Top -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Edge - Top</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
+                    <div class="upload-label">Front Edge - Top</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_top" id="front_edge_top" accept="image/*">
                 </label>
 
                 <!-- Front Edge Right -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Edge - Right</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
+                    <div class="upload-label">Front Edge - Right</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_right" id="front_edge_right" accept="image/*">
                 </label>
 
                 <!-- Front Edge Bottom -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Edge - Bottom</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
+                    <div class="upload-label">Front Edge - Bottom</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_bottom" id="front_edge_bottom" accept="image/*">
                 </label>
 
                 <!-- Front Edge Left -->
                 <label class="upload-area">
-                    <div class="upload-label">Front Edge - Left</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Edge condition</div>
+                    <div class="upload-label">Front Edge - Left</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="front_edge_left" id="front_edge_left" accept="image/*">
                 </label>
@@ -294,7 +307,7 @@ input[type="file"] {            position: absolute;            left: 0;         
 
                 <!-- Back Close-up -->
                 <label class="upload-area">
-                    <div class="upload-label">Back Close-up</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Focus on back surface quality</div>
+                    <div class="upload-label">Back Close-up</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="back_closeup" id="back_closeup" accept="image/*" required>
                 </label>
@@ -361,21 +374,21 @@ input[type="file"] {            position: absolute;            left: 0;         
             <div class="photo-grid">
                 <!-- Angled Photo 1 -->
                 <label class="upload-area">
-                    <div class="upload-label">Angled Photo 1</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">45-degree angle to show wear</div>
+                    <div class="upload-label">Angled Photo 1</div>
                     <div class="upload-hint">Required</div>
                     <input type="file" name="angled_1" id="angled_1" accept="image/*" required>
                 </label>
 
                 <!-- Angled Photo 2 -->
                 <label class="upload-area">
-                    <div class="upload-label">Angled Photo 2</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Different angle for surface</div>
+                    <div class="upload-label">Angled Photo 2</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="angled_2" id="angled_2" accept="image/*">
                 </label>
 
                 <!-- Detail Photo -->
                 <label class="upload-area">
-                    <div class="upload-label">Detail Photo</div><div style="font-size: 10px; color: #72788E; margin: 4px 0;">Close-up of notable features</div>
+                    <div class="upload-label">Detail Photo</div>
                     <div class="upload-hint">Optional</div>
                     <input type="file" name="detail" id="detail" accept="image/*">
                 </label>
@@ -415,60 +428,57 @@ input[type="file"] {            position: absolute;            left: 0;         
     </main>
 
     <script>
-    <script>
         // Handle file upload clicks on upload areas
-        document.querySelectorAll('input[type="file"]').forEach(input => {
-            const label = input.closest('label');
-            if (label) {
-                label.style.cursor = 'pointer';
-                label.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    input.click();
+        document.querySelectorAll('.upload-area').forEach(area => {
+            area.addEventListener('click', (e) => {
+                e.preventDefault();
+                const input = area.querySelector('input[type="file"]');
+                if (input) input.click();
+            });
+
+            // Visual feedback when file is selected
+            const input = area.querySelector('input[type="file"]');
+            if (input) {
+                input.addEventListener('change', () => {
+                    if (input.files && input.files.length > 0) {
+                        area.style.borderColor = 'var(--emerald)';
+                        area.style.background = 'rgba(11, 138, 108, 0.05)';
+                    }
                 });
             }
-        });
-
-        // Show file names when selected
-        document.querySelectorAll('input[type="file"]').forEach(input => {
-            input.addEventListener('change', (e) => {
-                if (e.target.files && e.target.files.length > 0) {
-                    const label = e.target.closest('label');
-                    if (label) {
-                        label.style.borderColor = 'var(--emerald)';
-                        label.style.background = 'rgba(11, 138, 108, 0.05)';
-                    }
-                }
-            });
         });
 
         // Form submission
         document.getElementById('form').addEventListener('submit', async (e) => {
             e.preventDefault();
+
             const formData = new FormData(e.target);
             const submitBtn = document.getElementById('go');
-            const originalText = submitBtn.textContent;
             submitBtn.disabled = true;
             submitBtn.textContent = 'Analyzing...';
+
             try {
-                const response = await fetch('/api/analyze', { method: 'POST', body: formData });
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
                 if (response.ok) {
                     const result = await response.json();
-                    if (result.analysis_id) window.location.href = '/results/' + result.analysis_id;
-                    else if (result.url) window.location.href = result.url;
-                    else { alert('Analysis complete!'); window.location.href = '/'; }
+                    // Redirect to results page or show results
+                    window.location.href = `/results/${result.analysis_id}`;
                 } else {
-                    alert('Analysis failed (' + response.status + '). Please try again.');
+                    alert('Analysis failed. Please try again.');
                     submitBtn.disabled = false;
-                    submitBtn.textContent = originalText;
+                    submitBtn.textContent = 'Analyze Card';
                 }
             } catch (error) {
-                console.error('Error:', error);
+                console.error('Analysis error:', error);
                 alert('An error occurred. Please try again.');
                 submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
+                submitBtn.textContent = 'Analyze Card';
             }
         });
     </script>
 </body>
 </html>
-<!-- Force rebuild -->
