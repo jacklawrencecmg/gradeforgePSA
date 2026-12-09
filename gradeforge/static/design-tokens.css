@@ -1059,3 +1059,8 @@ main {
   display: flex;
   flex-direction: column;
 }
+
+#tab-analyze {
+  flex: 1;
+  min-height: auto;
+}
