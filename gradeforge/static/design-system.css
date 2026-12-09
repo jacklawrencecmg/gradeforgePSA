@@ -422,3 +422,43 @@ input[type="file"] {
   min-height: auto;
   flex-shrink: 0;
 }
+
+/* General photography instructions section */
+.general-instructions {
+  background: #FFFFFF;
+  border: 1px solid #E0E5EC;
+  border-radius: 12px;
+  padding: 24px 32px;
+  margin-bottom: 36px;
+  margin-top: 24px;
+}
+
+.general-instructions h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0E121C;
+  margin-bottom: 16px;
+}
+
+.general-instructions ul {
+  list-style: disc;
+  margin-left: 24px;
+  color: #333333;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.general-instructions li {
+  margin-bottom: 8px;
+}
+
+/* Photo-specific capture instructions */
+.photo-capture-instruction {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0E121C;
+  line-height: 1.4;
+  margin-top: 12px;
+  padding: 0 8px;
+  text-align: center;
+}

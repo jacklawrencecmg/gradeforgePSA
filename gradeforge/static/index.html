@@ -86,6 +86,17 @@
         </div>
 
         <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
+            <div class="general-instructions">
+                <h3>General Photography Guidelines</h3>
+                <ul>
+                    <li>Remove the card from its sleeve or top loader if it is safe to do so.</li>
+                    <li>Use a clean, flat, non-reflective background that contrasts with the card.</li>
+                    <li>Use bright, indirect lighting and avoid flash, glare and harsh shadows.</li>
+                    <li>Keep the camera steady and ensure the card is in sharp focus.</li>
+                    <li>Use the highest available image resolution without filters or digital zoom.</li>
+                    <li>For close-up photographs, move the camera close enough to capture fine details while maintaining focus.</li>
+                </ul>
+            </div>
             <div class="section-title">Front Photos</div>
             <div class="photo-grid">
                 <label class="upload-area"><div class="upload-label">Front Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_full" name="front_full" accept="image/*" required></label>
@@ -235,5 +246,6 @@
             }
         });
     </script>
+    <script src="/static/photo-instructions.js"></script>
 </body>
 </html>
