@@ -428,32 +428,46 @@ input[type="file"] {
   background: #FFFFFF;
   border: 1px solid #E0E5EC;
   border-radius: 12px;
-  padding: 24px 32px;
-  margin-bottom: 36px;
+  padding: 32px;
+  margin-bottom: 48px;
   margin-top: 24px;
 }
 
 .general-instructions h3 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
   color: #0E121C;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
 }
 
 .general-instructions ul {
-  list-style: disc;
-  margin-left: 24px;
-  color: #333333;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  color: #0E121C;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.8;
+  font-weight: 500;
 }
 
 .general-instructions li {
+  margin-bottom: 16px;
+  padding-left: 24px;
+  position: relative;
+}
+
+.general-instructions li:before {
+  content: "•";
+  position: absolute;
+  left: 0;
+  color: #0FA182;
+  font-weight: 800;
+  font-size: 16px;
+}
   margin-bottom: 8px;
 }
 
-/* Photo-specific capture instructions */
-.photo-capture-instruction {
   font-size: 13px;
   font-weight: 500;
   color: #0E121C;
@@ -463,19 +477,7 @@ input[type="file"] {
   text-align: center;
 }
 
-/* Photo illustration SVG styling */
-.photo-illustration {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-shrink: 0;
-  margin-bottom: 8px;
-}
 
-.photo-illustration svg {
-  max-width: 100%;
-  height: auto;
-}
 
 /* Photo quality validation message */
 .quality-validation-message {
@@ -486,4 +488,35 @@ input[type="file"] {
   padding: 0 8px;
   text-align: center;
   display: none;
+}
+
+/* Photo guide container - appears below upload area */
+.photo-guide-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 8px;
+  text-align: center;
+}
+
+/* Photo guide illustration */
+.photo-guide-illustration {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.photo-guide-illustration svg {
+  max-width: 60px;
+  height: auto;
+}
+
+/* Photo guide text */
+.photo-guide-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #0E121C;
+  line-height: 1.4;
 }
