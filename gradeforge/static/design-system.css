@@ -365,20 +365,24 @@ input[type="file"] {
 
 /* Upload instruction text */
 .upload-instruction {
-  font-size: 14px;
-  font-weight: 700;
-  color: #FFFFFF;
-  background: linear-gradient(90deg, #5883F5 0%, #A16CEF 50%, #D965B0 100%);
-  padding: 10px 12px;
-  margin-top: 16px;
-  margin-left: 8px;
-  margin-right: 8px;
-  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #666666;
   text-align: center;
   display: block;
-  width: calc(100% - 16px);
   z-index: 20;
   position: relative;
   pointer-events: none;
-  line-height: 1.4;
+  line-height: 1.6;
+  margin-top: 12px;
+  margin-bottom: 0;
+  padding: 0;
+}
+
+/* Upload arrow icon */
+.upload-arrow {
+  color: #0FA182;
+  font-size: 16px;
+  display: block;
+  margin-bottom: 4px;
 }
