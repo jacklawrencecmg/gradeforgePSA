@@ -148,33 +148,44 @@
                     <select name="card_finish" id="card_finish" required>
                         <option value="">Select card finish...</option>
                         <option value="base">Base</option>
-                        <optgroup label="Topps Chrome - Refractors">
+                        <optgroup label="Topps Chrome - Base &amp; Numbered">
                             <option value="topps-base">Base</option>
                             <option value="refractor">Refractor</option>
-                            <option value="yellow-refractor">Yellow Refractor /275</option>
-                            <option value="pink-refractor">Pink Refractor /250</option>
-                            <option value="aqua-refractor">Aqua Refractor /199</option>
-                            <option value="blue-refractor">Blue Refractor /150</option>
-                            <option value="green-refractor">Green Refractor /99</option>
-                            <option value="purple-refractor">Purple Refractor /75</option>
-                            <option value="gold-refractor">Gold Refractor /50</option>
-                            <option value="white-refractor">White Refractor /30</option>
-                            <option value="orange-refractor">Orange Refractor /25</option>
-                            <option value="black-refractor">Black Refractor /10</option>
-                            <option value="red-refractor">Red Refractor /5</option>
+                            <option value="teal-refractor">Teal /299</option>
+                            <option value="purple-refractor">Purple /250</option>
+                            <option value="aqua-refractor">Aqua /199</option>
+                            <option value="blue-refractor">Blue /150</option>
+                            <option value="green-refractor">Green /99</option>
+                            <option value="gold-refractor">Gold /50</option>
+                            <option value="orange-refractor">Orange /25</option>
+                            <option value="black-refractor">Black /10</option>
+                            <option value="red-refractor">Red /5</option>
+                            <option value="murakami-refractor">Murakami /3</option>
                             <option value="frozenfractor">FrozenFractor /5</option>
                             <option value="superfractor">SuperFractor 1/1</option>
+                            <option value="printing-plates">Printing Plates 1/1</option>
                         </optgroup>
-                        <optgroup label="Topps Chrome - Special">
-                            <option value="x-fractor">X-Fractor</option>
+                        <optgroup label="Topps Chrome - Pattern Refractors">
                             <option value="prism-refractor">Prism Refractor</option>
+                            <option value="negative-refractor">Negative Refractor</option>
                             <option value="sepia-refractor">Sepia Refractor</option>
                             <option value="raywave-refractor">RayWave Refractor</option>
                             <option value="geometric-refractor">Geometric Refractor</option>
-                            <option value="negative-refractor">Negative Refractor</option>
                             <option value="speckle-refractor">Speckle Refractor</option>
                             <option value="wave-refractor">Wave Refractor</option>
                             <option value="lava-flow-refractor">Lava-flow Refractor</option>
+                            <option value="x-fractor">X-Fractor</option>
+                        </optgroup>
+                        <optgroup label="Topps Chrome - Special Edition">
+                            <option value="molten-mercury">Molten Mercury</option>
+                            <option value="neon-burst">Neon Burst</option>
+                            <option value="atomic-refractor">Atomic Refractor</option>
+                            <option value="magenta-refractor">Magenta Refractor</option>
+                            <option value="basketball-refractor">Basketball Refractor</option>
+                            <option value="topps-green-refractor">Topps Green Refractor</option>
+                            <option value="magenta-speckle">Magenta Speckle /350</option>
+                            <option value="sonar-refractor">Sonar Refractor /299</option>
+                            <option value="purple-speckle">Purple Speckle /275</option>
                         </optgroup>
                         <optgroup label="Panini Prizm - Base">
                             <option value="panini-base">Base</option>
@@ -270,32 +281,76 @@
                             <option value="black-finite">Black Finite 1/1</option>
                             <option value="nebula-1-1">Nebula 1/1</option>
                         </optgroup>
-                        <optgroup label="Pokemon TCG - Base">
-                            <option value="pokemon-base">Base</option>
+                        <optgroup label="Pokemon TCG - Base Cards">
+                            <option value="pokemon-base">Base (Non-Holo)</option>
                             <option value="holo">Holo</option>
                             <option value="reverse-holo">Reverse Holo</option>
+                            <option value="normal-rare">Normal Rare</option>
                         </optgroup>
-                        <optgroup label="Pokemon TCG - Full Art">
+                        <optgroup label="Pokemon TCG - EX Cards">
+                            <option value="ex-regular">EX Regular</option>
+                            <option value="ex-full-art">EX Full Art</option>
+                            <option value="ex-alt-art">EX Alternate Art</option>
+                            <option value="ex-secret-rare">EX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - GX Cards">
+                            <option value="gx-regular">GX Regular</option>
+                            <option value="gx-full-art">GX Full Art</option>
+                            <option value="gx-alt-art">GX Alternate Art</option>
+                            <option value="gx-secret-rare">GX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - V Cards">
+                            <option value="v-regular">V Regular</option>
+                            <option value="v-full-art">V Full Art</option>
+                            <option value="v-alt-art">V Alternate Art</option>
+                            <option value="v-secret-rare">V Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - VMAX Cards">
+                            <option value="vmax-regular">VMAX Regular</option>
+                            <option value="vmax-full-art">VMAX Full Art</option>
+                            <option value="vmax-alt-art">VMAX Alternate Art</option>
+                            <option value="vmax-secret-rare">VMAX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - VSTAR Cards">
+                            <option value="vstar-regular">VSTAR Regular</option>
+                            <option value="vstar-full-art">VSTAR Full Art</option>
+                            <option value="vstar-alt-art">VSTAR Alternate Art</option>
+                            <option value="vstar-secret-rare">VSTAR Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Tag Team">
+                            <option value="tag-team-regular">Tag Team Regular</option>
+                            <option value="tag-team-full-art">Tag Team Full Art</option>
+                            <option value="tag-team-alt-art">Tag Team Alternate Art</option>
+                            <option value="tag-team-secret-rare">Tag Team Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Special Art Cards">
                             <option value="full-art">Full Art</option>
-                            <option value="full-art-holo">Full Art Holo</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Rare/Secret Rare">
                             <option value="illustration-rare">Illustration Rare (Alt Art)</option>
-                            <option value="special-illustration-rare">Special Illustration Rare</option>
+                            <option value="special-illustration-rare">Special Illustration Rare (SIR)</option>
+                            <option value="trainer-full-art">Trainer Full Art</option>
+                            <option value="trainer-secret-rare">Trainer Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Rare Types">
                             <option value="rainbow-rare">Rainbow Rare</option>
                             <option value="gold-rare">Gold Rare</option>
                             <option value="secret-rare">Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Hyper/Ultra Rare">
+                            <option value="shining-rare">Shining Rare</option>
                             <option value="hyper-rare">Hyper Rare</option>
-                            <option value="mega-hyper-rare">Mega Hyper Rare</option>
-                            <option value="ultra-rare">Ultra Rare</option>
-                            <option value="mega-attack-rare">Mega Attack Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Holofoil Patterns">
+                            <option value="cosmos-holo-vintage">Cosmos Holo (Vintage)</option>
+                            <option value="cosmos-holo-retro">Cosmos Holo (Retro/Pixelated)</option>
+                            <option value="cosmos-holo-hd">Cosmos Holo (HD/Smooth)</option>
+                            <option value="galaxy-foil">Galaxy Foil / Star Foil</option>
+                            <option value="mirror-foil">Mirror Foil</option>
+                            <option value="cracked-ice-holo">Cracked Ice Holo</option>
+                            <option value="radiant-rare">Radiant Rare</option>
                         </optgroup>
                         <optgroup label="Pokemon TCG - Special Finishes">
                             <option value="textured">Textured</option>
                             <option value="etched">Etched</option>
                             <option value="raised-foil">Raised Foil</option>
+                            <option value="sparkle">Sparkle</option>
                         </optgroup>
                     </select>
                 </div>
