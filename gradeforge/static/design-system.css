@@ -733,3 +733,10 @@ input[type="file"] {
     padding: 8px 6px 12px 6px !important;
   }
 }
+
+/* Mobile: 2 columns */
+@media (max-width: 768px) {
+  .photo-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
