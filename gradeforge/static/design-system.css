@@ -314,13 +314,13 @@ input[type="file"] {
   }
 
   .photo-grid {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 14px;
   }
 
   .upload-area {
-  position: relative;
-    height: 200px;
+    position: relative;
+    height: 380px;
     padding: 12px 8px 20px 8px;
   }
 
@@ -357,8 +357,8 @@ input[type="file"] {
   }
 
   .upload-area {
-  position: relative;
-    height: 160px;
+    position: relative;
+    height: 380px;
     padding: 12px 6px 20px 6px;
   }
 
@@ -692,7 +692,7 @@ input[type="file"] {
 /* Mobile responsiveness for photo upload preview */
 @media (max-width: 768px) {
   .upload-preview {
-    max-height: 150px !important;
+    max-height: 200px !important;
     margin-bottom: 8px !important;
   }
 
@@ -705,15 +705,11 @@ input[type="file"] {
     padding: 5px 10px !important;
     font-size: 10px !important;
   }
-
-  .upload-area {
-    min-height: 180px !important;
-  }
 }
 
 @media (max-width: 480px) {
   .upload-preview {
-    max-height: 120px !important;
+    max-height: 200px !important;
     margin-bottom: 6px !important;
   }
 
@@ -726,17 +722,5 @@ input[type="file"] {
     padding: 4px 8px !important;
     font-size: 9px !important;
     width: auto;
-  }
-
-  .upload-area {
-    min-height: 160px !important;
-    padding: 8px 6px 12px 6px !important;
-  }
-}
-
-/* Mobile: 2 columns */
-@media (max-width: 768px) {
-  .photo-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
