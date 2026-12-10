@@ -242,7 +242,92 @@
                 });
             }
 
-// Visual feedback when file selected            input.addEventListener('change', () => {                if (input.files && input.files.length > 0) {                    const area = input.closest('.upload-area');                    if (area) {                        // Hide upload instruction                        const instruction = area.querySelector('.upload-instruction');                        if (instruction) {                            instruction.style.display = 'none';                        }                        // Remove existing preview and buttons                        const existingPreview = area.querySelector('.upload-preview');                        if (existingPreview) {                            existingPreview.remove();                        }                        const existingRemove = area.querySelector('.remove-photo-btn');                        if (existingRemove) {                            existingRemove.remove();                        }                        const existingCheck = area.querySelector('.photo-check');                        if (existingCheck) {                            existingCheck.remove();                        }                        // Create and display image preview                        const file = input.files[0];                        const reader = new FileReader();                        reader.onload = (e) => {                            const img = document.createElement('img');                            img.src = e.target.result;                            img.className = 'upload-preview';                            img.style.maxWidth = '100%';                            img.style.maxHeight = '180px';                            img.style.objectFit = 'contain';                            img.style.borderRadius = '8px';                            img.style.marginBottom = '12px';                            area.appendChild(img);                            const check = document.createElement('div');                            check.className = 'photo-check';                            check.innerHTML = '✓ Photo Uploaded';                            check.style.color = '#0FA182';                            check.style.fontWeight = 'bold';                            check.style.fontSize = '12px';                            check.style.marginBottom = '8px';                            area.appendChild(check);                            const removeBtn = document.createElement('button');                            removeBtn.className = 'remove-photo-btn';                            removeBtn.innerHTML = '✕ Remove Photo';                            removeBtn.type = 'button';                            removeBtn.style.padding = '6px 12px';                            removeBtn.style.fontSize = '11px';                            removeBtn.style.fontWeight = '600';                            removeBtn.style.color = '#E4573D';                            removeBtn.style.background = 'none';                            removeBtn.style.border = '1px solid #E4573D';                            removeBtn.style.borderRadius = '6px';                            removeBtn.style.cursor = 'pointer';                            removeBtn.style.transition = 'all 150ms ease';                            removeBtn.onmouseover = () => {                                removeBtn.style.background = '#E4573D';                                removeBtn.style.color = '#FFFFFF';                            };                            removeBtn.onmouseout = () => {                                removeBtn.style.background = 'none';                                removeBtn.style.color = '#E4573D';                            };                            removeBtn.onclick = (e) => {                                e.preventDefault();                                e.stopPropagation();                                input.value = '';                                img.remove();                                check.remove();                                removeBtn.remove();                                instruction.style.display = 'block';                                area.style.borderColor = '#DDE1E8';                                area.style.backgroundColor = '#FDFDFD';                            };                            area.appendChild(removeBtn);                        };                        reader.readAsDataURL(file);                        area.style.borderColor = '#0FA182';                        area.style.backgroundColor = 'rgba(15, 161, 130, 0.08)';                    }                }            });
+            // Visual feedback when file selected
+            input.addEventListener('change', () => {
+                if (input.files && input.files.length > 0) {
+                    const area = input.closest('.upload-area');
+                    if (area) {
+                        // Hide upload instruction
+                        const instruction = area.querySelector('.upload-instruction');
+                        if (instruction) {
+                            instruction.style.display = 'none';
+                        }
+
+                        // Remove existing preview and buttons
+                        const existingPreview = area.querySelector('.upload-preview');
+                        if (existingPreview) existingPreview.remove();
+
+                        const existingRemove = area.querySelector('.remove-photo-btn');
+                        if (existingRemove) existingRemove.remove();
+
+                        const existingCheck = area.querySelector('.photo-check');
+                        if (existingCheck) existingCheck.remove();
+
+                        // Create and display image preview
+                        const file = input.files[0];
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = document.createElement('img');
+                            img.src = e.target.result;
+                            img.className = 'upload-preview';
+                            img.style.maxWidth = '100%';
+                            img.style.maxHeight = '180px';
+                            img.style.objectFit = 'contain';
+                            img.style.borderRadius = '8px';
+                            img.style.marginBottom = '12px';
+                            area.appendChild(img);
+
+                            const check = document.createElement('div');
+                            check.className = 'photo-check';
+                            check.innerHTML = '✓ Photo Uploaded';
+                            check.style.color = '#0FA182';
+                            check.style.fontWeight = 'bold';
+                            check.style.fontSize = '12px';
+                            check.style.marginBottom = '8px';
+                            area.appendChild(check);
+
+                            const removeBtn = document.createElement('button');
+                            removeBtn.className = 'remove-photo-btn';
+                            removeBtn.innerHTML = '✕ Remove Photo';
+                            removeBtn.type = 'button';
+                            removeBtn.style.padding = '6px 12px';
+                            removeBtn.style.fontSize = '11px';
+                            removeBtn.style.fontWeight = '600';
+                            removeBtn.style.color = '#E4573D';
+                            removeBtn.style.background = 'none';
+                            removeBtn.style.border = '1px solid #E4573D';
+                            removeBtn.style.borderRadius = '6px';
+                            removeBtn.style.cursor = 'pointer';
+                            removeBtn.style.transition = 'all 150ms ease';
+
+                            removeBtn.onmouseover = () => {
+                                removeBtn.style.background = '#E4573D';
+                                removeBtn.style.color = '#FFFFFF';
+                            };
+                            removeBtn.onmouseout = () => {
+                                removeBtn.style.background = 'none';
+                                removeBtn.style.color = '#E4573D';
+                            };
+                            removeBtn.onclick = (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                input.value = '';
+                                img.remove();
+                                check.remove();
+                                removeBtn.remove();
+                                instruction.style.display = 'block';
+                                area.style.borderColor = '#DDE1E8';
+                                area.style.backgroundColor = '#FDFDFD';
+                            };
+
+                            area.appendChild(removeBtn);
+                        };
+                        reader.readAsDataURL(file);
+                        area.style.borderColor = '#0FA182';
+                        area.style.backgroundColor = 'rgba(15, 161, 130, 0.08)';
+                    }
+                }
+            });
         });
 
         // Form submission
@@ -274,24 +359,23 @@
                 submitBtn.textContent = 'Analyze Card';
             }
         });
-    </script>
-    <script src="/static/photo-instructions.js"></script>
-    <script src="/static/photo-quality-validator.js"></script>
-</body>
-</html>
-    <script>
+
         // Tab switching functionality
         document.querySelectorAll('.tab-button').forEach(button => {
             button.addEventListener('click', (e) => {
                 const tabName = e.target.dataset.tab;
-                
+
                 // Remove active class from all buttons and contents
                 document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-                
+
                 // Add active class to clicked button and corresponding content
                 e.target.classList.add('active');
                 document.getElementById(tabName).classList.add('active');
             });
         });
     </script>
+    <script src="/static/photo-instructions.js"></script>
+    <script src="/static/photo-quality-validator.js"></script>
+</body>
+</html>
