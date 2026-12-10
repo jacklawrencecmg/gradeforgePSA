@@ -437,13 +437,9 @@
     </main>
 
     <script>
-        // Make file inputs clickable
+        // Handle file input changes and display preview
         document.querySelectorAll('input[type="file"]').forEach(input => {
             input.style.cursor = 'pointer';
-
-            // Parent upload-area click handler
-            const uploadArea = input.closest('.upload-area');
-            }
 
             // Visual feedback when file selected
             input.addEventListener('change', () => {
@@ -474,7 +470,7 @@
                             img.src = e.target.result;
                             img.className = 'upload-preview';
                             img.style.maxWidth = '100%';
-                            img.style.maxHeight = '180px';
+                            img.style.maxHeight = '200px';
                             img.style.objectFit = 'contain';
                             img.style.borderRadius = '8px';
                             img.style.marginBottom = '12px';
