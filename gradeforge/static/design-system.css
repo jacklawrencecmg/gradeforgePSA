@@ -613,7 +613,6 @@ input[type="file"] {
   gap: 8px;
   margin-bottom: 32px;
   border-bottom: 2px solid #E0E5EC;
-  overflow-x: auto;
 }
 
 .tab-button {
