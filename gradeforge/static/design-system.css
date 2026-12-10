@@ -125,7 +125,7 @@ h1 .gradient-text {
   padding: 12px 8px 20px 8px;
   cursor: pointer;
   transition: all 200ms ease;
-  height: 220px;
+  height: 380px;
   text-align: center;
   flex-shrink: 0;
 }
