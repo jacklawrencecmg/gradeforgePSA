@@ -229,22 +229,29 @@ input[type="file"] {
 .button-group {
   display: flex;
   gap: 12px;
-  margin-top: 48px;
+  margin-top: 24px;
   flex-wrap: wrap;
 }
 
 /* Form section */
 .form-section {
   background: #FFFFFF;
-  border: 1px solid #E0E5EC;
+  border: 2px solid transparent;
+  background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+              linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) border-box;
   border-radius: 12px;
-  padding: 32px;
-  margin-top: 48px;
+  padding: 24px;
+  margin-top: 32px;
   margin-bottom: 24px;
 }
 
+.form-section .section-title {
+  margin-top: 0;
+  margin-bottom: 20px;
+}
+
 .form-group {
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .form-group:last-child {
@@ -255,7 +262,7 @@ input[type="file"] {
   display: block;
   font-weight: 600;
   color: #0E121C;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   font-size: 14px;
 }
 
