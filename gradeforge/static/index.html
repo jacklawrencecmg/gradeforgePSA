@@ -483,6 +483,8 @@
                             img.style.objectFit = 'contain';
                             img.style.borderRadius = '8px';
                             img.style.marginBottom = '12px';
+                            img.style.position = 'relative';
+                            img.style.zIndex = '30';
                             area.appendChild(img);
 
                             const check = document.createElement('div');
@@ -492,6 +494,8 @@
                             check.style.fontWeight = 'bold';
                             check.style.fontSize = '12px';
                             check.style.marginBottom = '8px';
+                            check.style.position = 'relative';
+                            check.style.zIndex = '30';
                             area.appendChild(check);
 
                             const removeBtn = document.createElement('button');
@@ -507,6 +511,8 @@
                             removeBtn.style.borderRadius = '6px';
                             removeBtn.style.cursor = 'pointer';
                             removeBtn.style.transition = 'all 150ms ease';
+                            removeBtn.style.position = 'relative';
+                            removeBtn.style.zIndex = '30';
 
                             removeBtn.onmouseover = () => {
                                 removeBtn.style.background = '#E4573D';
