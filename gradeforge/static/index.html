@@ -7,13 +7,112 @@
     <meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
+    <link rel="stylesheet" href="/static/design-tokens.css?v=20261210c">
+    <link rel="stylesheet" href="/static/components.css?v=20261210c">
     <link rel="stylesheet" href="/static/design-system.css?v=20261210c">
     <style>
+        :root {
+            /* Spacing */
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+            --space-2xl: 48px;
+            /* Colors */
+            --color-primary: #0B8A6C;
+            --color-text: #0E121C;
+            --color-heading: #0F1220;
+            --color-border: #DDE1E8;
+            /* Typography */
+            --size-h1: 32px;
+            --size-h2: 24px;
+            --size-h3: 20px;
+            --size-h4: 18px;
+            --size-h5: 16px;
+            --size-h6: 14px;
+            --lh-tight: 1.2;
+            --lh-normal: 1.5;
+            --lh-loose: 1.8;
+            /* Transitions */
+            --transition-fast: 150ms ease;
+            --transition-normal: 300ms ease;
+        }
+
+        * {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        main {
+            padding: var(--space-lg);
+            margin: 0 auto;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 var(--space-lg);
+        }
+
+        .card {
+            border: 1px solid var(--color-border);
+            border-radius: 8px;
+            padding: var(--space-lg);
+            margin: var(--space-md) 0;
+            background: #FFFFFF;
+            animation: fadeIn 300ms ease;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--space-lg);
+            margin: var(--space-lg) 0;
+        }
+
+        h1, h2, h3, h4, h5, h6 {
+            color: var(--color-heading);
+            line-height: var(--lh-tight);
+        }
+
+        h1 { font-size: var(--size-h1); }
+        h2 { font-size: var(--size-h2); }
+        h3 { font-size: var(--size-h3); }
+        h4 { font-size: var(--size-h4); }
+        h5 { font-size: var(--size-h5); }
+        h6 { font-size: var(--size-h6); }
+
+        p {
+            color: var(--color-text);
+            line-height: var(--lh-normal);
+        }
+
+        a {
+            transition: color var(--transition-fast);
+        }
+
         header {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 40px;
+            padding: var(--space-md) 0;
+            margin: 0;
         }
 
         .header-left {
