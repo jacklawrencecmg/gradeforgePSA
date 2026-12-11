@@ -124,6 +124,59 @@
             line-height: var(--lh-normal);
         }
 
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 var(--space-sm) var(--space-sm) var(--space-sm) !important;
+            margin: 0 !important;
+            border: 2px dashed #DDE1E8 !important;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 200ms ease;
+            min-height: 180px;
+            justify-content: flex-start;
+            background: #FDFDFD;
+        }
+
+        .upload-label {
+            font-weight: 600;
+            font-size: 13px;
+            margin: 0;
+            padding: 0;
+            line-height: 1.1;
+        }
+
+        .upload-hint {
+            font-size: 10px;
+            color: #999;
+            margin: 2px 0 0 0;
+            padding: 0;
+        }
+
+        .upload-instruction {
+            font-size: 11px;
+            color: #666;
+            margin: 4px 0 0 0;
+            padding: 0;
+        }
+
+        .upload-preview {
+            margin: 6px 0 0 0 !important;
+            padding: 0 !important;
+            max-height: 150px !important;
+        }
+
+        .photo-check {
+            margin: 4px 0 0 0 !important;
+            font-size: 11px;
+        }
+
+        .remove-photo-btn {
+            margin-top: 4px !important;
+            font-size: 10px;
+        }
+
         a {
             transition: color var(--transition-fast);
         }
