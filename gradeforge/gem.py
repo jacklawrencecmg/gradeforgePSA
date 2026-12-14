@@ -326,24 +326,30 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
         if s and s.get("ok"):
             all_findings.extend(s.get("findings", []))
 
-    if all_findings:
-        try:
-            nextgen_result = next_gen_analyzer.next_gen_grade_prediction(all_findings)
-            result["advanced_ai_fusion"] = {
-                "enabled": True,
-                "quantum_neural_fusion": float(nextgen_result.get("quantum_neural_fusion", 0.5)),
-                "chaos_theory": nextgen_result.get("chaos_theory", {}),
-                "topological_data_analysis": float(nextgen_result.get("topological_data_analysis", 0.5)),
-                "swarm_intelligence": float(nextgen_result.get("swarm_intelligence", 0.5)),
-                "genetic_algorithm": nextgen_result.get("genetic_algorithm", {}),
-                "fuzzy_logic": nextgen_result.get("fuzzy_logic", {}),
-                "wavelet_analysis": nextgen_result.get("wavelet_analysis", {}),
-                "next_gen_grade": float(nextgen_result.get("next_gen_grade", 7.0)),
-                "next_gen_confidence": float(nextgen_result.get("next_gen_confidence", 0.5)),
-                "methodology": "7-algorithm quantum-AI fusion"
-            }
-        except Exception as e:
-            result["advanced_ai_fusion"] = {"enabled": False, "error": str(e)}
+    try:
+        nextgen_result = next_gen_analyzer.next_gen_grade_prediction(all_findings)
+        # Safely convert floats, replacing NaN/inf with defaults
+        def safe_float(val, default=0.5):
+            try:
+                f = float(val)
+                return f if (f != float('inf') and f != float('-inf') and f == f) else default
+            except (ValueError, TypeError):
+                return default
+        result["advanced_ai_fusion"] = {
+            "enabled": True,
+            "quantum_neural_fusion": safe_float(nextgen_result.get("quantum_neural_fusion"), 0.5),
+            "chaos_theory": nextgen_result.get("chaos_theory", {}),
+            "topological_data_analysis": safe_float(nextgen_result.get("topological_data_analysis"), 0.5),
+            "swarm_intelligence": safe_float(nextgen_result.get("swarm_intelligence"), 0.5),
+            "genetic_algorithm": nextgen_result.get("genetic_algorithm", {}),
+            "fuzzy_logic": nextgen_result.get("fuzzy_logic", {}),
+            "wavelet_analysis": nextgen_result.get("wavelet_analysis", {}),
+            "next_gen_grade": safe_float(nextgen_result.get("next_gen_grade"), 7.0),
+            "next_gen_confidence": safe_float(nextgen_result.get("next_gen_confidence"), 0.5),
+            "methodology": "7-algorithm quantum-AI fusion"
+        }
+    except Exception as e:
+        result["advanced_ai_fusion"] = {"enabled": False, "error": str(e)}
 
     return _assemble(result, std, sides, chars, finish, model, reliability)
 
@@ -496,7 +502,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",
                      "uncertain": "A PSA 10 is still plausible; open items decide it.", "credible_candidate": "Credible PSA 10 candidate on photo evidence.",
                      "insufficient_evidence": "Assessment based on available photos - limited evidence but best-guess provided."}
-    return {
+    output = {
         "engine_version": GEM_VERSION,
         "card_traits": {"finish": finish},
         "psa10_eligibility": {"status": status, "label": verdict_lines[status], "summary": ELIGIBILITY_TEXT[status],
@@ -522,6 +528,9 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
                           "Unconfirmed detector candidates never rule a PSA 10 out; only confirmed defects or measured centering beyond PSA's stated range do.",
                           "PSA 9 reverse centering (90/10) and the 'one minor flaw' wording are secondary-source values."]},
     }
+    if "advanced_ai_fusion" in result:
+        output["advanced_ai_fusion"] = result["advanced_ai_fusion"]
+    return output
 
 
 def _is_confirmed(result: dict, fid: str) -> bool:
