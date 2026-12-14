@@ -9,6 +9,31 @@
 
     <link rel="stylesheet" href="/static/design-system.css?v=20261210c">
     <style>
+        /* Desktop styling for analysis page */
+        @media (min-width: 769px) {
+            .section-title {
+                background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+                background-clip: text;
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                text-align: left;
+                margin-bottom: 24px;
+                font-size: 20px;
+                font-weight: 800;
+            }
+
+            .photo-grid {
+                grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+                gap: 32px;
+            }
+
+            .form-section {
+                border: 2px solid;
+                border-image: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) 1;
+                background: linear-gradient(#FFFFFF, #FFFFFF) padding-box;
+            }
+        }
+
         header {
             display: flex;
             align-items: center;
