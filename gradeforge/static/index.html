@@ -3,91 +3,600 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>GradeForge - AI Card Grading Analysis</title>
+    <title>GradeForge - Card Analysis</title>
+    <meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
+    <meta name="theme-color" content="#F7F8FC">
+
+    <link rel="stylesheet" href="/static/design-system.css?v=20261210c">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8f9fa; color: #333; }
-        header { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px; background: #fff; border-bottom: 1px solid #eee; }
-        .logo { font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #17a697 0%, #6366f1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .tab { font-size: 16px; font-weight: 600; color: #666; }
-        main { padding: 60px 40px; max-width: 900px; margin: 0 auto; }
-        .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; color: #888; text-transform: uppercase; margin-bottom: 16px; }
-        h1 { font-size: 56px; font-weight: 900; line-height: 1.15; margin-bottom: 24px; }
-        .gradient-text { background: linear-gradient(90deg, #17a697 0%, #3b82f6 50%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .description { font-size: 18px; color: #666; margin-bottom: 40px; max-width: 500px; }
-        .cta-button { display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #17a697 0%, #6366f1 100%); color: white; text-decoration: none; border-radius: 10px; font-weight: 600; cursor: pointer; margin-bottom: 80px; transition: transform 150ms; }
-        .cta-button:hover { transform: translateY(-2px); }
-        .learn-more { background: #fff; padding: 48px; border-radius: 16px; margin-bottom: 60px; }
-        .learn-more h2 { text-align: center; font-size: 36px; font-weight: 700; margin-bottom: 40px; }
-        .benefit { display: flex; align-items: center; margin-bottom: 20px; font-size: 16px; }
-        .checkmark { width: 24px; height: 24px; background: #17a697; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-right: 16px; flex-shrink: 0; }
-        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding-top: 40px; border-top: 1px solid #eee; }
-        .stat { text-align: center; }
-        .stat-number { font-size: 56px; font-weight: 900; margin-bottom: 8px; }
-        .stat-label { font-size: 16px; color: #666; }
-        .ai-section { background: linear-gradient(135deg, #f0f9fb 0%, #f5f3ff 100%); padding: 60px 40px; border-radius: 16px; text-align: center; margin-bottom: 60px; }
-        .ai-section h2 { font-size: 48px; font-weight: 900; margin-bottom: 32px; }
-        .search-icon { width: 100px; height: 100px; margin: 0 auto 32px; opacity: 0.4; }
-        footer { text-align: center; padding: 40px; font-size: 14px; color: #999; border-top: 1px solid #eee; }
-        @media (max-width: 1024px) {
-            main { padding: 40px 24px; }
-            h1 { font-size: 48px; }
-            header { padding: 20px 24px; }
-            .learn-more { padding: 36px; }
-            .stats { gap: 24px; }
-            .stat-number { font-size: 48px; }
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 40px;
         }
-        @media (max-width: 640px) {
-            main { padding: 32px 20px; }
-            header { padding: 16px 20px; }
-            .logo { font-size: 24px; }
-            .tab { font-size: 14px; }
-            h1 { font-size: 36px; margin-bottom: 20px; }
-            .description { font-size: 16px; margin-bottom: 32px; }
-            .cta-button { padding: 14px 32px; font-size: 15px; margin-bottom: 60px; }
-            .learn-more { padding: 28px 20px; border-radius: 12px; }
-            .learn-more h2 { font-size: 24px; margin-bottom: 28px; }
-            .benefit { margin-bottom: 16px; font-size: 15px; }
-            .checkmark { width: 20px; height: 20px; margin-right: 12px; }
-            .stats { grid-template-columns: repeat(2, 1fr); gap: 20px; padding-top: 28px; }
-            .stat-number { font-size: 36px; }
-            .stat-label { font-size: 14px; }
-            .ai-section { padding: 40px 20px; margin-bottom: 40px; }
-            .ai-section h2 { font-size: 32px; margin-bottom: 24px; }
-            .search-icon { width: 80px; height: 80px; margin: 0 auto 20px; }
-            footer { padding: 24px 20px; font-size: 12px; }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 40px;
+        }
+
+        nav.nav-items {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        nav.nav-items a {
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            text-decoration: none;
+            transition: color 150ms;
+        }
+
+        nav.nav-items a:hover {
+            color: #0FA182;
+        }
+
+        .nav-buttons {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        @media (max-width: 768px) {
+            header {
+                flex-wrap: wrap;
+                gap: 16px;
+            }
+
+            nav.nav-items {
+                display: none;
+            }
+
+            .nav-buttons {
+                display: none;
+            }
         }
     </style>
 </head>
 <body>
     <header>
-        <div class="logo">GradeForge</div>
-        <div class="tab">Analyze Card</div>
-    </header>
-    <main>
-        <span class="eyebrow">AI-Powered Card Grading</span>
-        <h1>Analyze your card <span class="gradient-text">before you submit</span></h1>
-        <p class="description">Upload photos of your trading card to receive an estimated PSA grade.</p>
-        <a href="/app" class="cta-button">Analyze your card</a>
-        <div class="learn-more">
-            <h2>Learn More</h2>
-            <div class="benefit"><span class="checkmark">✓</span><span>Free tools available</span></div>
-            <div class="benefit"><span class="checkmark">✓</span><span>No account required</span></div>
-            <div class="benefit"><span class="checkmark">✓</span><span>Front and back analysis</span></div>
-            <div class="stats">
-                <div class="stat"><div class="stat-number">99%</div><div class="stat-label">Accuracy Target</div></div>
-                <div class="stat"><div class="stat-number">48+</div><div class="stat-label">AI Technologies</div></div>
-                <div class="stat"><div class="stat-number">24/7</div><div class="stat-label">Instant Results</div></div>
-            </div>
+        <div class="header-left">
+            <a href="/" class="logo">GradeForge</a>
+            <nav class="nav-items">
+                <a href="/#features">Features</a>
+                <a href="/#technology">Technology</a>
+                <a href="/#pricing">Pricing</a>
+                <a href="/#faq">FAQ</a>
+            </nav>
         </div>
-        <div class="ai-section">
-            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <path d="m21 21-4.35-4.35"></path>
-            </svg>
-            <h2>AI Card Analysis</h2>
+        <div class="nav-buttons">
+            <a href="/" class="btn btn-secondary" style="min-width: auto;">Back Home</a>
+        </div>
+    </header>
+
+    <main>
+        <div class="page-intro">
+            <span class="eyebrow">AI-Powered Card Grading</span>
+            <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
+            <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-navigation">
+          <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
+          <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
+          <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
+        </div>
+
+        <!-- Tab Content: Single Card Analysis -->
+        <div class="tab-content active" id="single-card">
+        <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
+            <div class="general-instructions">
+                <h3>General Photography Guidelines</h3>
+                <ul>
+                    <li>Remove the card from its sleeve or top loader if it is safe to do so.</li>
+                    <li>Use a clean, flat, non-reflective background that contrasts with the card.</li>
+                    <li>Use bright, indirect lighting and avoid flash, glare and harsh shadows.</li>
+                    <li>Keep the camera steady and ensure the card is in sharp focus.</li>
+                    <li>Use the highest available image resolution without filters or digital zoom.</li>
+                    <li>For close-up photographs, move the camera close enough to capture fine details while maintaining focus.</li>
+                </ul>
+            </div>
+            <div class="section-title">Front Photos</div>
+            <div class="photo-grid">
+                <label class="upload-area"><div class="upload-label">Front Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_full" name="front_full" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_closeup" name="front_closeup" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_tl" name="front_corner_tl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_tr" name="front_corner_tr" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_bl" name="front_corner_bl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_br" name="front_corner_br" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_top" name="front_edge_top" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_right" name="front_edge_right" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_bottom" name="front_edge_bottom" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Front Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_left" name="front_edge_left" accept="image/*"></label>
+            </div>
+
+            <div class="section-title">Back Photos</div>
+            <div class="photo-grid">
+                <label class="upload-area"><div class="upload-label">Back Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_full" name="back_full" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_closeup" name="back_closeup" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_tl" name="back_corner_tl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_tr" name="back_corner_tr" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_bl" name="back_corner_bl" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_br" name="back_corner_br" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_top" name="back_edge_top" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_right" name="back_edge_right" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_bottom" name="back_edge_bottom" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Back Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_left" name="back_edge_left" accept="image/*"></label>
+            </div>
+
+            <div class="section-title">Additional Photos</div>
+            <div class="photo-grid">
+                <label class="upload-area"><div class="upload-label">Angled Photo 1</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="angled_1" name="angled_1" accept="image/*" required></label>
+                <label class="upload-area"><div class="upload-label">Angled Photo 2</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="angled_2" name="angled_2" accept="image/*"></label>
+                <label class="upload-area"><div class="upload-label">Detail Photo</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="detail" name="detail" accept="image/*"></label>
+            </div>
+
+            <div class="form-section">
+                <div class="section-title">Card Information</div>
+                <div class="form-group">
+                    <label for="card_finish">Card Finish <span class="required">*</span></label>
+                    <select name="card_finish" id="card_finish" required>
+                        <option value="">Select card finish...</option>
+                        <option value="base">Base</option>
+                        <optgroup label="Topps Chrome - Base &amp; Numbered">
+                            <option value="topps-base">Base</option>
+                            <option value="refractor">Refractor</option>
+                            <option value="teal-refractor">Teal /299</option>
+                            <option value="purple-refractor">Purple /250</option>
+                            <option value="aqua-refractor">Aqua /199</option>
+                            <option value="blue-refractor">Blue /150</option>
+                            <option value="green-refractor">Green /99</option>
+                            <option value="gold-refractor">Gold /50</option>
+                            <option value="orange-refractor">Orange /25</option>
+                            <option value="black-refractor">Black /10</option>
+                            <option value="red-refractor">Red /5</option>
+                            <option value="murakami-refractor">Murakami /3</option>
+                            <option value="frozenfractor">FrozenFractor /5</option>
+                            <option value="superfractor">SuperFractor 1/1</option>
+                            <option value="printing-plates">Printing Plates 1/1</option>
+                        </optgroup>
+                        <optgroup label="Topps Chrome - Pattern Refractors">
+                            <option value="prism-refractor">Prism Refractor</option>
+                            <option value="negative-refractor">Negative Refractor</option>
+                            <option value="sepia-refractor">Sepia Refractor</option>
+                            <option value="raywave-refractor">RayWave Refractor</option>
+                            <option value="geometric-refractor">Geometric Refractor</option>
+                            <option value="speckle-refractor">Speckle Refractor</option>
+                            <option value="wave-refractor">Wave Refractor</option>
+                            <option value="lava-flow-refractor">Lava-flow Refractor</option>
+                            <option value="x-fractor">X-Fractor</option>
+                        </optgroup>
+                        <optgroup label="Topps Chrome - Special Edition">
+                            <option value="molten-mercury">Molten Mercury</option>
+                            <option value="neon-burst">Neon Burst</option>
+                            <option value="atomic-refractor">Atomic Refractor</option>
+                            <option value="magenta-refractor">Magenta Refractor</option>
+                            <option value="basketball-refractor">Basketball Refractor</option>
+                            <option value="topps-green-refractor">Topps Green Refractor</option>
+                            <option value="magenta-speckle">Magenta Speckle /350</option>
+                            <option value="sonar-refractor">Sonar Refractor /299</option>
+                            <option value="purple-speckle">Purple Speckle /275</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Base">
+                            <option value="panini-base">Base</option>
+                            <option value="silver-prizm">Silver</option>
+                            <option value="blue-prizm">Blue</option>
+                            <option value="red-prizm">Red</option>
+                            <option value="green-prizm">Green</option>
+                            <option value="purple-prizm">Purple</option>
+                            <option value="orange-prizm">Orange</option>
+                            <option value="pink-prizm">Pink</option>
+                            <option value="hyper">Hyper</option>
+                            <option value="snakeskin">Snakeskin</option>
+                            <option value="tiger-stripe">Tiger Stripe</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Ice/Sparkle/Shimmer">
+                            <option value="blue-ice">Blue Ice</option>
+                            <option value="green-ice">Green Ice</option>
+                            <option value="pink-ice">Pink Ice</option>
+                            <option value="red-ice">Red Ice</option>
+                            <option value="purple-ice">Purple Ice /199</option>
+                            <option value="white-sparkle">White Sparkle</option>
+                            <option value="gold-sparkle">Gold Sparkle</option>
+                            <option value="blue-shimmer">Blue Shimmer</option>
+                            <option value="gold-shimmer">Gold Shimmer</option>
+                            <option value="glitter">Glitter</option>
+                            <option value="gold-glitter">Gold Glitter</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Wave">
+                            <option value="red-wave">Red Wave /299</option>
+                            <option value="blue-wave">Blue Wave /249</option>
+                            <option value="purple-wave">Purple Wave</option>
+                            <option value="green-wave">Green Wave</option>
+                            <option value="ruby-wave">Ruby Wave</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Pulsar">
+                            <option value="pulsar">Pulsar</option>
+                            <option value="green-pulsar">Green Pulsar</option>
+                            <option value="red-pulsar">Red Pulsar</option>
+                            <option value="orange-pulsar">Orange Pulsar</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Raywave/Scope">
+                            <option value="raywave">Raywave</option>
+                            <option value="raywave-blue">Raywave Blue</option>
+                            <option value="scope">Scope</option>
+                            <option value="pink-scope">Pink Scope</option>
+                            <option value="green-scope">Green Scope</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Mojo/Blossom">
+                            <option value="mojo">Mojo /25</option>
+                            <option value="cherry-blossom">Cherry Blossom /20</option>
+                            <option value="plum-blossom">Plum Blossom /8</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Special Finishes">
+                            <option value="cracked-ice">Cracked Ice</option>
+                            <option value="blue-cracked-ice">Blue Cracked Ice</option>
+                            <option value="nebula">Nebula</option>
+                            <option value="genesis">Genesis</option>
+                            <option value="lazer">Lazer</option>
+                            <option value="white-lazer">White Lazer</option>
+                            <option value="pandora">Pandora</option>
+                            <option value="color-burst">ColorBurst</option>
+                            <option value="dreamweaver">Dreamweaver</option>
+                            <option value="flash">Flash</option>
+                            <option value="camo">Camo</option>
+                            <option value="blue-camo">Blue Camo</option>
+                            <option value="navy-camo">Navy Camo</option>
+                            <option value="panini-logo">Panini Logo</option>
+                            <option value="lotus-flower">Lotus Flower</option>
+                            <option value="skewed">Skewed</option>
+                            <option value="basketball">Basketball</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Mirror/Reactive">
+                            <option value="blue-mirror">Blue Mirror</option>
+                            <option value="orange-mirror">Orange Mirror</option>
+                            <option value="pink-mirror">Pink Mirror</option>
+                            <option value="silver-platinum-mirror">Silver Platinum Mirror</option>
+                            <option value="blue-camo-platinum-mirror">Blue Camo Platinum Mirror</option>
+                            <option value="white-platinum-mirror">White Platinum Mirror</option>
+                            <option value="gold-platinum-mirror">Gold Platinum Mirror</option>
+                            <option value="nebula-platinum-mirror">Nebula Platinum Mirror</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - Mosaic">
+                            <option value="mosaic">Mosaic</option>
+                            <option value="mosaic-green">Mosaic Green</option>
+                            <option value="mosaic-orange-fluorescent">Mosaic Orange Fluorescent</option>
+                            <option value="mosaic-pink-fluorescent">Mosaic Pink Fluorescent</option>
+                            <option value="mosaic-red">Mosaic Red</option>
+                        </optgroup>
+                        <optgroup label="Panini Prizm - 1/1">
+                            <option value="black-1-1">Black 1/1</option>
+                            <option value="gold-vinyl">Gold Vinyl 1/1</option>
+                            <option value="choice-nebula">Choice Nebula 1/1</option>
+                            <option value="black-finite">Black Finite 1/1</option>
+                            <option value="nebula-1-1">Nebula 1/1</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Base Cards">
+                            <option value="pokemon-base">Base (Non-Holo)</option>
+                            <option value="holo">Holo</option>
+                            <option value="reverse-holo">Reverse Holo</option>
+                            <option value="normal-rare">Normal Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - EX Cards">
+                            <option value="ex-regular">EX Regular</option>
+                            <option value="ex-full-art">EX Full Art</option>
+                            <option value="ex-alt-art">EX Alternate Art</option>
+                            <option value="ex-secret-rare">EX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - GX Cards">
+                            <option value="gx-regular">GX Regular</option>
+                            <option value="gx-full-art">GX Full Art</option>
+                            <option value="gx-alt-art">GX Alternate Art</option>
+                            <option value="gx-secret-rare">GX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - V Cards">
+                            <option value="v-regular">V Regular</option>
+                            <option value="v-full-art">V Full Art</option>
+                            <option value="v-alt-art">V Alternate Art</option>
+                            <option value="v-secret-rare">V Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - VMAX Cards">
+                            <option value="vmax-regular">VMAX Regular</option>
+                            <option value="vmax-full-art">VMAX Full Art</option>
+                            <option value="vmax-alt-art">VMAX Alternate Art</option>
+                            <option value="vmax-secret-rare">VMAX Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - VSTAR Cards">
+                            <option value="vstar-regular">VSTAR Regular</option>
+                            <option value="vstar-full-art">VSTAR Full Art</option>
+                            <option value="vstar-alt-art">VSTAR Alternate Art</option>
+                            <option value="vstar-secret-rare">VSTAR Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Tag Team">
+                            <option value="tag-team-regular">Tag Team Regular</option>
+                            <option value="tag-team-full-art">Tag Team Full Art</option>
+                            <option value="tag-team-alt-art">Tag Team Alternate Art</option>
+                            <option value="tag-team-secret-rare">Tag Team Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Special Art Cards">
+                            <option value="full-art">Full Art</option>
+                            <option value="illustration-rare">Illustration Rare (Alt Art)</option>
+                            <option value="special-illustration-rare">Special Illustration Rare (SIR)</option>
+                            <option value="trainer-full-art">Trainer Full Art</option>
+                            <option value="trainer-secret-rare">Trainer Secret Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Rare Types">
+                            <option value="rainbow-rare">Rainbow Rare</option>
+                            <option value="gold-rare">Gold Rare</option>
+                            <option value="secret-rare">Secret Rare</option>
+                            <option value="shining-rare">Shining Rare</option>
+                            <option value="hyper-rare">Hyper Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Holofoil Patterns">
+                            <option value="cosmos-holo-vintage">Cosmos Holo (Vintage)</option>
+                            <option value="cosmos-holo-retro">Cosmos Holo (Retro/Pixelated)</option>
+                            <option value="cosmos-holo-hd">Cosmos Holo (HD/Smooth)</option>
+                            <option value="galaxy-foil">Galaxy Foil / Star Foil</option>
+                            <option value="mirror-foil">Mirror Foil</option>
+                            <option value="cracked-ice-holo">Cracked Ice Holo</option>
+                            <option value="radiant-rare">Radiant Rare</option>
+                        </optgroup>
+                        <optgroup label="Pokemon TCG - Special Finishes">
+                            <option value="textured">Textured</option>
+                            <option value="etched">Etched</option>
+                            <option value="raised-foil">Raised Foil</option>
+                            <option value="sparkle">Sparkle</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="card_condition">Card Condition <span class="required">*</span></label>
+                    <select name="card_condition" id="card_condition" required>
+                        <option value="">Select card condition...</option>
+                        <option value="gem-mint">Gem Mint (10)</option>
+                        <option value="mint">Mint (9)</option>
+                        <option value="near-mint-mint">Near Mint-Mint (8)</option>
+                        <option value="near-mint">Near Mint (7)</option>
+                        <option value="excellent-mint">Excellent-Mint (6)</option>
+                        <option value="excellent">Excellent (5)</option>
+                        <option value="very-good-excellent">Very Good-Excellent (4)</option>
+                        <option value="very-good">Very Good (3)</option>
+                        <option value="good">Good (2)</option>
+                        <option value="poor">Poor (1)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
+            </div>
+        </form>
+        </div>
+
+        <!-- Tab Content: Bulk Uploads -->
+        <div class="tab-content" id="bulk-uploads">
+          <div class="page-intro">
+            <span class="eyebrow">Analyze Multiple Cards</span>
+            <h2>Bulk Upload Analysis</h2>
+            <p>Upload multiple card photos at once for faster analysis of your collection.</p>
+          </div>
+          <div class="form-section">
+            <h3>Bulk Upload Coming Soon</h3>
+            <p>This feature is currently in development. You will be able to:</p>
+            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8;">
+              <li>Upload photos for multiple cards in a single batch</li>
+              <li>Receive analysis results for all cards simultaneously</li>
+              <li>Export results as a CSV or PDF report</li>
+              <li>Track your analysis history and trends</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Tab Content: PSA Grading Standards -->
+        <div class="tab-content" id="grading-standards">
+          <div class="page-intro">
+            <span class="eyebrow">Card Grading Reference</span>
+            <h2>PSA Grading Standards</h2>
+            <p>Understand the PSA grading scale and what factors determine your card's grade.</p>
+          </div>
+          <div class="form-section">
+            <h3>PSA Grade Scale (1-10)</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
+              <div style="border-left: 4px solid #0FA182; padding-left: 16px;">
+                <strong style="color: #0FA182;">10 - Gem Mint</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near perfect card with virtually no visible defects.</p>
+              </div>
+              <div style="border-left: 4px solid #5883F5; padding-left: 16px;">
+                <strong style="color: #5883F5;">9 - Mint</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Virtually perfect with only minor imperfections under close inspection.</p>
+              </div>
+              <div style="border-left: 4px solid #A16CEF; padding-left: 16px;">
+                <strong style="color: #A16CEF;">8 - NM-MT</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near mint with slight wear visible on edges or corners.</p>
+              </div>
+              <div style="border-left: 4px solid #D965B0; padding-left: 16px;">
+                <strong style="color: #D965B0;">7 - NM</strong>
+                <p style="font-size: 13px; margin-top: 8px;">Near mint with minor wear but still looks great.</p>
+              </div>
+            </div>
+            <h3 style="margin-top: 32px;">Key Grading Factors</h3>
+            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8; margin-top: 16px;">
+              <li><strong>Centering:</strong> How well the image is centered on the card</li>
+              <li><strong>Corners:</strong> Sharpness and wear on all four corners</li>
+              <li><strong>Edges:</strong> Quality of the card edges and any chipping</li>
+              <li><strong>Surface:</strong> Freedom from scratches, spots, or print defects</li>
+              <li><strong>Color:</strong> Vibrancy and accuracy of card colors</li>
+            </ul>
+          </div>
         </div>
     </main>
-    <footer><p>gradeforgepsa.fly.dev</p></footer>
+
+    <script>
+        // Handle file input changes and display preview
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            const area = input.closest('.upload-area');
+
+            // Ensure upload area can trigger file input on click and touch
+            if (area) {
+                area.addEventListener('click', (e) => {
+                    if (!e.target.closest('.remove-photo-btn')) {
+                        input.click();
+                    }
+                }, true);
+
+                area.addEventListener('touchend', (e) => {
+                    if (!e.target.closest('.remove-photo-btn')) {
+                        input.click();
+                        e.preventDefault();
+                    }
+                }, true);
+            }
+
+            // Visual feedback when file selected
+            input.addEventListener('change', () => {
+                if (input.files && input.files.length > 0) {
+                    const area = input.closest('.upload-area');
+                    if (area) {
+                        // Hide upload instruction
+                        const instruction = area.querySelector('.upload-instruction');
+                        if (instruction) {
+                            instruction.style.display = 'none';
+                        }
+
+                        // Remove existing preview and buttons
+                        const existingPreview = area.querySelector('.upload-preview');
+                        if (existingPreview) existingPreview.remove();
+
+                        const existingRemove = area.querySelector('.remove-photo-btn');
+                        if (existingRemove) existingRemove.remove();
+
+                        const existingCheck = area.querySelector('.photo-check');
+                        if (existingCheck) existingCheck.remove();
+
+                        // Create and display image preview
+                        const file = input.files[0];
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = document.createElement('img');
+                            img.src = e.target.result;
+                            img.className = 'upload-preview';
+                            img.style.maxWidth = '100%';
+                            img.style.maxHeight = '200px';
+                            img.style.objectFit = 'contain';
+                            img.style.borderRadius = '8px';
+                            img.style.marginBottom = '12px';
+                            img.style.position = 'relative';
+                            img.style.zIndex = '30';
+                            area.appendChild(img);
+
+                            const check = document.createElement('div');
+                            check.className = 'photo-check';
+                            check.innerHTML = '✓ Photo Uploaded';
+                            check.style.color = '#0FA182';
+                            check.style.fontWeight = 'bold';
+                            check.style.fontSize = '12px';
+                            check.style.marginBottom = '8px';
+                            check.style.position = 'relative';
+                            check.style.zIndex = '30';
+                            area.appendChild(check);
+
+                            const removeBtn = document.createElement('button');
+                            removeBtn.className = 'remove-photo-btn';
+                            removeBtn.innerHTML = '✕ Remove Photo';
+                            removeBtn.type = 'button';
+                            removeBtn.style.padding = '6px 12px';
+                            removeBtn.style.fontSize = '11px';
+                            removeBtn.style.fontWeight = '600';
+                            removeBtn.style.color = '#E4573D';
+                            removeBtn.style.background = 'none';
+                            removeBtn.style.border = '1px solid #E4573D';
+                            removeBtn.style.borderRadius = '6px';
+                            removeBtn.style.cursor = 'pointer';
+                            removeBtn.style.transition = 'all 150ms ease';
+                            removeBtn.style.position = 'relative';
+                            removeBtn.style.zIndex = '30';
+
+                            removeBtn.onmouseover = () => {
+                                removeBtn.style.background = '#E4573D';
+                                removeBtn.style.color = '#FFFFFF';
+                            };
+                            removeBtn.onmouseout = () => {
+                                removeBtn.style.background = 'none';
+                                removeBtn.style.color = '#E4573D';
+                            };
+                            removeBtn.onclick = (e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                input.value = '';
+                                img.remove();
+                                check.remove();
+                                removeBtn.remove();
+                                instruction.style.display = 'block';
+                                area.style.borderColor = '#DDE1E8';
+                                area.style.backgroundColor = '#FDFDFD';
+                            };
+
+                            area.appendChild(removeBtn);
+                        };
+                        reader.readAsDataURL(file);
+                        area.style.borderColor = '#0FA182';
+                        area.style.backgroundColor = 'rgba(15, 161, 130, 0.08)';
+                    }
+                }
+            });
+        });
+
+        // Form submission
+        document.getElementById('form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const submitBtn = document.getElementById('go');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    window.location.href = `/results/${result.analysis_id}`;
+                } else {
+                    alert('Analysis failed. Please try again.');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Analyze Card';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Analyze Card';
+            }
+        });
+
+        // Tab switching functionality
+        document.querySelectorAll('.tab-button').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const tabName = e.target.dataset.tab;
+
+                // Remove active class from all buttons and contents
+                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                // Add active class to clicked button and corresponding content
+                e.target.classList.add('active');
+                document.getElementById(tabName).classList.add('active');
+            });
+        });
+    </script>
+    <script src="/static/photo-instructions.js"></script>
+    <script src="/static/photo-quality-validator.js"></script>
 </body>
 </html>
