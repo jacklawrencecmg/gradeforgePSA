@@ -4,209 +4,58 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>GradeForge - AI Card Grading Analysis</title>
-    <meta name="description" content="AI-powered card grading analysis. Upload photos to receive an estimated PSA grade.">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8f9fa; color: #333; }
+        header { display: flex; justify-content: space-between; align-items: center; padding: 24px 40px; background: #fff; border-bottom: 1px solid #eee; }
+        .logo { font-size: 28px; font-weight: 700; background: linear-gradient(135deg, #17a697 0%, #6366f1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .tab { font-size: 16px; font-weight: 600; color: #666; }
+        main { padding: 60px 40px; max-width: 900px; margin: 0 auto; }
+        .eyebrow { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; color: #888; text-transform: uppercase; margin-bottom: 16px; }
+        h1 { font-size: 56px; font-weight: 900; line-height: 1.15; margin-bottom: 24px; }
+        .gradient-text { background: linear-gradient(90deg, #17a697 0%, #3b82f6 50%, #a855f7 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .description { font-size: 18px; color: #666; margin-bottom: 40px; max-width: 500px; }
+        .cta-button { display: inline-block; padding: 16px 40px; background: linear-gradient(135deg, #17a697 0%, #6366f1 100%); color: white; text-decoration: none; border-radius: 10px; font-weight: 600; cursor: pointer; margin-bottom: 80px; transition: transform 150ms; }
+        .cta-button:hover { transform: translateY(-2px); }
+        .learn-more { background: #fff; padding: 48px; border-radius: 16px; margin-bottom: 60px; }
+        .learn-more h2 { text-align: center; font-size: 36px; font-weight: 700; margin-bottom: 40px; }
+        .benefit { display: flex; align-items: center; margin-bottom: 20px; font-size: 16px; }
+        .checkmark { width: 24px; height: 24px; background: #17a697; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; margin-right: 16px; flex-shrink: 0; }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; padding-top: 40px; border-top: 1px solid #eee; }
+        .stat { text-align: center; }
+        .stat-number { font-size: 56px; font-weight: 900; margin-bottom: 8px; }
+        .stat-label { font-size: 16px; color: #666; }
+        .ai-section { background: linear-gradient(135deg, #f0f9fb 0%, #f5f3ff 100%); padding: 60px 40px; border-radius: 16px; text-align: center; margin-bottom: 60px; }
+        .ai-section h2 { font-size: 48px; font-weight: 900; margin-bottom: 32px; }
+        .search-icon { width: 100px; height: 100px; margin: 0 auto 32px; opacity: 0.4; }
+        footer { text-align: center; padding: 40px; font-size: 14px; color: #999; border-top: 1px solid #eee; }
+        @media (max-width: 1024px) {
+            main { padding: 40px 24px; }
+            h1 { font-size: 48px; }
+            header { padding: 20px 24px; }
+            .learn-more { padding: 36px; }
+            .stats { gap: 24px; }
+            .stat-number { font-size: 48px; }
         }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background: #f5f5f5;
-            color: #333;
-            line-height: 1.6;
-        }
-
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px;
-            background: #fff;
-            border-bottom: 1px solid #eee;
-        }
-
-        .logo {
-            font-size: 24px;
-            font-weight: 700;
-            background: linear-gradient(135deg, #17a697 0%, #6366f1 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            letter-spacing: -0.5px;
-        }
-
-        .tab {
-            font-size: 18px;
-            font-weight: 600;
-            color: #333;
-        }
-
-        main {
-            padding: 40px 20px;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .eyebrow {
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 1px;
-            color: #666;
-            text-transform: uppercase;
-            margin-bottom: 12px;
-            display: block;
-        }
-
-        h1 {
-            font-size: 48px;
-            font-weight: 900;
-            line-height: 1.1;
-            margin-bottom: 16px;
-            color: #000;
-        }
-
-        .gradient-text {
-            background: linear-gradient(90deg, #17a697 0%, #3b82f6 50%, #a855f7 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .description {
-            font-size: 16px;
-            color: #666;
-            margin-bottom: 32px;
-            line-height: 1.6;
-        }
-
-        .cta-button {
-            display: inline-block;
-            padding: 14px 32px;
-            background: linear-gradient(135deg, #17a697 0%, #6366f1 100%);
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 16px;
-            border: none;
-            cursor: pointer;
-            margin-bottom: 60px;
-            transition: transform 150ms;
-        }
-
-        .cta-button:hover {
-            transform: translateY(-2px);
-        }
-
-        .learn-more {
-            background: #fff;
-            padding: 32px;
-            border-radius: 12px;
-            margin-bottom: 40px;
-        }
-
-        .learn-more h2 {
-            text-align: center;
-            font-size: 28px;
-            margin-bottom: 24px;
-            color: #000;
-        }
-
-        .benefits {
-            margin-bottom: 32px;
-        }
-
-        .benefit {
-            display: flex;
-            align-items: center;
-            margin-bottom: 12px;
-            font-size: 16px;
-            color: #333;
-        }
-
-        .checkmark {
-            width: 20px;
-            height: 20px;
-            background: #17a697;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-weight: bold;
-            margin-right: 12px;
-            flex-shrink: 0;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 24px;
-            text-align: center;
-            padding-top: 24px;
-            border-top: 1px solid #eee;
-        }
-
-        .stat {
-            padding: 12px 0;
-        }
-
-        .stat-number {
-            font-size: 48px;
-            font-weight: 900;
-            color: #000;
-            margin-bottom: 4px;
-        }
-
-        .stat-label {
-            font-size: 14px;
-            color: #666;
-        }
-
-        .ai-section {
-            background: linear-gradient(135deg, #f0f9fb 0%, #f5f3ff 100%);
-            padding: 40px 20px;
-            border-radius: 12px;
-            text-align: center;
-            margin-bottom: 40px;
-        }
-
-        .ai-section h2 {
-            font-size: 36px;
-            font-weight: 900;
-            color: #000;
-            margin-bottom: 32px;
-        }
-
-        .search-icon {
-            width: 80px;
-            height: 80px;
-            margin: 0 auto 24px;
-            opacity: 0.3;
-        }
-
-        footer {
-            text-align: center;
-            padding: 20px;
-            font-size: 12px;
-            color: #999;
-        }
-
-        @media (max-width: 600px) {
-            h1 {
-                font-size: 36px;
-            }
-
-            .stat-number {
-                font-size: 36px;
-            }
-
-            .ai-section h2 {
-                font-size: 28px;
-            }
+        @media (max-width: 640px) {
+            main { padding: 32px 20px; }
+            header { padding: 16px 20px; }
+            .logo { font-size: 24px; }
+            .tab { font-size: 14px; }
+            h1 { font-size: 36px; margin-bottom: 20px; }
+            .description { font-size: 16px; margin-bottom: 32px; }
+            .cta-button { padding: 14px 32px; font-size: 15px; margin-bottom: 60px; }
+            .learn-more { padding: 28px 20px; border-radius: 12px; }
+            .learn-more h2 { font-size: 24px; margin-bottom: 28px; }
+            .benefit { margin-bottom: 16px; font-size: 15px; }
+            .checkmark { width: 20px; height: 20px; margin-right: 12px; }
+            .stats { grid-template-columns: repeat(2, 1fr); gap: 20px; padding-top: 28px; }
+            .stat-number { font-size: 36px; }
+            .stat-label { font-size: 14px; }
+            .ai-section { padding: 40px 20px; margin-bottom: 40px; }
+            .ai-section h2 { font-size: 32px; margin-bottom: 24px; }
+            .search-icon { width: 80px; height: 80px; margin: 0 auto 20px; }
+            footer { padding: 24px 20px; font-size: 12px; }
         }
     </style>
 </head>
@@ -215,51 +64,22 @@
         <div class="logo">GradeForge</div>
         <div class="tab">Analyze Card</div>
     </header>
-
     <main>
         <span class="eyebrow">AI-Powered Card Grading</span>
         <h1>Analyze your card <span class="gradient-text">before you submit</span></h1>
         <p class="description">Upload photos of your trading card to receive an estimated PSA grade.</p>
-
         <a href="/app" class="cta-button">Analyze your card</a>
-
         <div class="learn-more">
             <h2>Learn More</h2>
-
-            <div class="benefits">
-                <div class="benefit">
-                    <span class="checkmark">✓</span>
-                    <span>Free tools available</span>
-                </div>
-                <div class="benefit">
-                    <span class="checkmark">✓</span>
-                    <span>No account required</span>
-                </div>
-                <div class="benefit">
-                    <span class="checkmark">✓</span>
-                    <span>Front and back analysis</span>
-                </div>
-            </div>
-
+            <div class="benefit"><span class="checkmark">✓</span><span>Free tools available</span></div>
+            <div class="benefit"><span class="checkmark">✓</span><span>No account required</span></div>
+            <div class="benefit"><span class="checkmark">✓</span><span>Front and back analysis</span></div>
             <div class="stats">
-                <div class="stat">
-                    <div class="stat-number">99%</div>
-                    <div class="stat-label">Accuracy Target</div>
-                </div>
-                <div class="stat">
-                    <div class="stat-number">48+</div>
-                    <div class="stat-label">AI Technologies</div>
-                </div>
-            </div>
-
-            <div class="stats">
-                <div class="stat">
-                    <div class="stat-number">24/7</div>
-                    <div class="stat-label">Instant Results</div>
-                </div>
+                <div class="stat"><div class="stat-number">99%</div><div class="stat-label">Accuracy Target</div></div>
+                <div class="stat"><div class="stat-number">48+</div><div class="stat-label">AI Technologies</div></div>
+                <div class="stat"><div class="stat-number">24/7</div><div class="stat-label">Instant Results</div></div>
             </div>
         </div>
-
         <div class="ai-section">
             <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <circle cx="11" cy="11" r="8"></circle>
@@ -268,9 +88,6 @@
             <h2>AI Card Analysis</h2>
         </div>
     </main>
-
-    <footer>
-        <p>gradeforgepsa.fly.dev</p>
-    </footer>
+    <footer><p>gradeforgepsa.fly.dev</p></footer>
 </body>
 </html>
