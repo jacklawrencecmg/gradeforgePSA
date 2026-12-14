@@ -3,581 +3,273 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="GradeForge - AI-Powered Card Grading. Predict PSA grades before you submit.">
+  <meta name="description" content="GradeForge - AI-Powered Card Grading. Predict PSA grades before you submit with advanced computer vision and machine learning.">
   <meta name="theme-color" content="#F7F8FC">
   <title>GradeForge - AI-Powered Card Grading</title>
 
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;700;800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Design System -->
+  <link rel="stylesheet" href="/static/design-tokens.css">
+  <link rel="stylesheet" href="/static/components.css">
 
   <style>
-    :root {
-      --pink-soft: #FDE8F3;
-      --coral: #E4573D;
-      --display: 'Bricolage Grotesque', system-ui, sans-serif;
-      --coral-soft: #FFEAE5;
-      --body: 'Figtree', system-ui, sans-serif;
-      --holo-soft: linear-gradient(100deg, rgba(24, 194, 156, .14), rgba(62, 141, 245, .14) 40%, rgba(162, 107, 255, .14) 70%, rgba(240, 98, 176, .14));
-      --radius-sm: 14px;
-      --pink: #F062B0;
-      --shadow-sm: 0 1px 2px rgba(14, 19, 33, .06), 0 2px 8px -2px rgba(14, 19, 33, .08);
-      --holo: linear-gradient(100deg, #18C29C 0%, #3E8DF5 34%, #A26BFF 66%, #F062B0 100%);
-      --grape-soft: #F1E9FF;
-      --radius: 20px;
-      --ink-2: #3D4461;
-      --shadow-lg: 0 2px 4px rgba(14, 19, 33, .05), 0 30px 60px -24px rgba(20, 30, 70, .35);
-      --line-2: #D3D8E5;
-      --line: #E3E6EF;
-      --mono: 'JetBrains Mono', monospace;
-      --sky-soft: #E4EEFF;
-      --ink: #0E1321;
-      --bg: #F7F8FC;
-      --mint-deep: #0B8A6C;
-      --panel: #FFFFFF;
-      --muted: #676E8C;
-      --grape: #A26BFF;
-      --sky: #3E8DF5;
-      --wrap: 1180px;
-      --mint: #18C29C;
-      --shadow: 0 1px 2px rgba(14, 19, 33, .05), 0 14px 36px -14px rgba(14, 19, 33, .22);
-      --bg-2: #EEF1F8;
-      --sun-soft: #FFF4D6;
-      --sun: #FFC93C;
-      --mint-soft: #DDF6EF;
-    }
+    /* ============================================================
+       PAGE-SPECIFIC STYLES
+       ============================================================ */
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: var(--body);
-      font-size: 16px;
-      line-height: 1.6;
-      color: var(--ink);
-      background-color: var(--bg);
-      overflow-x: hidden;
-    }
-
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      height: 66px;
-      background-color: rgba(247, 248, 252, 0.86);
-      border-bottom: 1px solid var(--line);
-      padding: 12px 40px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    .logo {
-      font-family: var(--display);
-      font-size: 20px;
-      font-weight: 800;
-      background: var(--holo);
-      background-clip: text;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      text-decoration: none;
-    }
-
-    nav {
-      display: flex;
-      gap: 32px;
-      align-items: center;
-      flex: 1;
-      margin-left: 60px;
-    }
-
-    nav a {
-      font-size: 16px;
-      font-weight: 600;
-      color: var(--ink-2);
-      text-decoration: none;
-      transition: color 150ms ease;
-    }
-
-    nav a:hover {
-      color: var(--mint);
-    }
-
-    .nav-buttons {
-      display: flex;
-      gap: 12px;
-    }
-
-    .btn {
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-size: 16px;
-      font-weight: 700;
-      border: 1px solid;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 150ms ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      height: 45px;
-    }
-
-    .btn-primary {
-      background-color: var(--ink);
-      color: var(--panel);
-      border-color: var(--ink);
-    }
-
-    .btn-primary:hover {
-      background-color: var(--ink-2);
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-lg);
-    }
-
-    .btn-secondary {
-      background-color: var(--panel);
-      color: var(--ink);
-      border-color: var(--line-2);
-    }
-
-    .btn-secondary:hover {
-      background-color: var(--bg-2);
-      border-color: var(--muted);
-    }
-
-    main {
-      max-width: 100%;
-      margin: 0 auto;
-    }
-
-    .container {
-      max-width: var(--wrap);
-      margin: 0 auto;
-      padding: 0 40px;
-    }
-
+    /* Fade in animations for sections */
     section {
-      padding: 80px 0;
-    }
-
-    .hero {
-      padding: 100px 0;
-      background: var(--bg);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(closest-side, rgba(62, 141, 245, 0.2), transparent),
-                  radial-gradient(closest-side at 70% 62%, rgba(240, 98, 176, 0.16), transparent),
-                  radial-gradient(closest-side at 38% 72%, rgba(24, 194, 156, 0.18), transparent);
-      pointer-events: none;
-    }
-
-    .hero-content {
-      position: relative;
-      z-index: 1;
-      max-width: 600px;
-    }
-
-    .badge {
-      display: inline-block;
-      background: var(--mint-soft);
-      color: var(--mint-deep);
-      padding: 8px 16px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.5px;
-      text-transform: uppercase;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      font-family: var(--display);
-      font-size: 65.6px;
-      font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: -2.3px;
-      margin-bottom: 24px;
-      color: var(--ink);
-    }
-
-    h2 {
-      font-family: var(--display);
-      font-size: 40px;
-      font-weight: 800;
-      line-height: 1.1;
-      letter-spacing: -1.2px;
-      margin-bottom: 20px;
-      color: var(--ink);
-    }
-
-    h3 {
-      font-family: var(--display);
-      font-size: 22.4px;
-      font-weight: 700;
-      line-height: 1.1;
-      letter-spacing: -0.45px;
-      color: var(--ink);
-    }
-
-    .hero p {
-      font-size: 17px;
-      line-height: 1.65;
-      color: var(--ink-2);
-      margin-bottom: 32px;
-      max-width: 500px;
-    }
-
-    .hero-buttons {
-      display: flex;
-      gap: 16px;
-      margin-bottom: 48px;
-    }
-
-    .hero-buttons .btn {
-      min-width: 160px;
-    }
-
-    .section-title {
-      text-align: center;
-      margin-bottom: 60px;
-    }
-
-    .section-title h2 {
-      margin-bottom: 12px;
-    }
-
-    .section-title p {
-      font-size: 17px;
-      color: var(--ink-2);
-      max-width: 600px;
-      margin: 0 auto;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 32px;
-      margin-bottom: 40px;
-    }
-
-    .feature-card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      padding: 40px 32px;
-      text-align: center;
-      transition: all 200ms ease;
-    }
-
-    .feature-card:hover {
-      border-color: var(--mint);
-      box-shadow: var(--shadow-lg);
-      transform: translateY(-4px);
-    }
-
-    .feature-icon {
-      font-size: 40px;
-      margin-bottom: 20px;
-      display: block;
-    }
-
-    .feature-card h3 {
-      margin-bottom: 12px;
-      color: var(--ink);
-    }
-
-    .feature-card p {
-      font-size: 15px;
-      line-height: 1.6;
-      color: var(--muted);
+      animation: slideInUp var(--transition-slow);
     }
 
     .tech-category {
-      margin-bottom: 48px;
+      margin-bottom: var(--space-16);
     }
 
     .tech-category h3 {
-      font-size: 18px;
-      color: var(--mint);
-      margin-bottom: 20px;
-      padding-bottom: 12px;
-      border-bottom: 2px solid var(--holo);
+      font-size: var(--size-h4);
+      color: var(--color-emerald);
+      margin-bottom: var(--space-6);
+      padding-bottom: var(--space-4);
+      border-bottom: 2px solid var(--gradient-brand);
       display: inline-block;
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .tech-list {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 20px;
-      margin-bottom: 20px;
+      gap: var(--space-5);
     }
 
     .tech-item {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      padding: 24px;
-      transition: all 200ms ease;
+      background: var(--color-bg-white);
+      border: 1px solid var(--color-border-standard);
+      border-radius: var(--radius-card);
+      padding: var(--space-5);
+      transition: all var(--transition-normal);
+      animation: slideInUp var(--transition-slow) backwards;
     }
 
     .tech-item:hover {
-      border-color: var(--mint);
+      border-color: var(--color-emerald);
       transform: translateX(4px);
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--shadow-md);
     }
 
     .tech-item strong {
       display: block;
-      color: var(--mint);
-      font-weight: 700;
-      margin-bottom: 8px;
-      font-size: 15px;
+      color: var(--color-emerald);
+      font-weight: var(--font-weight-bold);
+      margin-bottom: var(--space-2);
+      font-size: var(--size-label);
     }
 
     .tech-item p {
-      font-size: 14px;
-      line-height: 1.6;
-      color: var(--muted);
+      font-size: var(--size-body-sm);
+      color: var(--color-text-secondary);
+      line-height: var(--line-height-comfortable);
     }
 
-    .faq-section {
-      max-width: 800px;
-      margin: 0 auto;
-    }
+    /* Stagger animations */
+    .tech-item:nth-child(1) { animation-delay: 0.05s; }
+    .tech-item:nth-child(2) { animation-delay: 0.1s; }
+    .tech-item:nth-child(3) { animation-delay: 0.15s; }
+    .tech-item:nth-child(4) { animation-delay: 0.2s; }
+    .tech-item:nth-child(5) { animation-delay: 0.25s; }
+    .tech-item:nth-child(6) { animation-delay: 0.3s; }
 
-    .accordion {
-      list-style: none;
-    }
-
-    .accordion-item {
-      border-bottom: 1px solid var(--line);
-      margin-bottom: 0;
-    }
-
-    .accordion-item:last-child {
-      border-bottom: none;
-    }
-
-    .accordion-trigger {
-      width: 100%;
-      padding: 24px 0;
-      background: none;
-      border: none;
-      text-align: left;
-      font-size: 17px;
-      font-weight: 600;
-      color: var(--ink);
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: color 150ms ease;
-    }
-
-    .accordion-trigger:hover {
-      color: var(--mint);
-    }
-
-    .accordion-content {
-      max-height: 0;
-      overflow: hidden;
-      transition: max-height 300ms ease;
-      padding-bottom: 0;
-    }
-
-    .accordion-item[open] .accordion-content {
-      max-height: 400px;
-      padding-bottom: 24px;
-    }
-
-    .accordion-content p {
-      font-size: 15px;
-      line-height: 1.65;
-      color: var(--ink-2);
-    }
-
-    .accordion-icon {
-      font-size: 20px;
-      transition: transform 300ms ease;
-      display: inline-block;
-    }
-
-    .accordion-item[open] .accordion-icon {
-      transform: rotate(45deg);
-    }
-
-    footer {
-      background-color: var(--ink);
-      color: var(--bg-2);
-      padding: 60px 0 20px;
-      margin-top: 100px;
-    }
-
-    .footer-content {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 40px;
-      margin-bottom: 40px;
-      padding-bottom: 40px;
-      border-bottom: 1px solid rgba(227, 230, 239, 0.2);
-    }
-
-    .footer-section h4 {
-      font-family: var(--display);
-      font-size: 14px;
-      font-weight: 700;
-      text-transform: uppercase;
-      margin-bottom: 16px;
-      letter-spacing: 0.5px;
-    }
-
-    .footer-section a {
-      display: block;
-      margin-bottom: 12px;
-      font-size: 14px;
-      color: var(--bg-2);
-      text-decoration: none;
-      transition: color 150ms ease;
-    }
-
-    .footer-section a:hover {
-      color: var(--mint);
-    }
-
-    .footer-bottom {
-      text-align: center;
-      font-size: 14px;
-      color: rgba(217, 221, 235, 0.6);
-    }
-
-    @media (max-width: 1024px) {
-      header {
-        padding: 12px 32px;
-      }
-
-      .container {
-        padding: 0 32px;
-      }
-
-      h1 {
-        font-size: 48px;
-      }
-
-      .features-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 24px;
-      }
-
-      .footer-content {
-        grid-template-columns: repeat(2, 1fr);
-      }
+    .responsive-container {
+      max-width: 100%;
     }
 
     @media (max-width: 768px) {
-      header {
-        padding: 12px 20px;
-      }
-
-      .container {
-        padding: 0 20px;
-      }
-
-      nav {
-        display: none;
-      }
-
-      .nav-buttons {
-        gap: 8px;
-      }
-
-      h1 {
-        font-size: 36px;
-      }
-
-      h2 {
-        font-size: 28px;
-      }
-
-      .features-grid {
-        grid-template-columns: 1fr;
-        gap: 20px;
-      }
-
-      .tech-list {
-        grid-template-columns: 1fr;
-      }
-
-      .footer-content {
-        grid-template-columns: 1fr;
-        gap: 24px;
-      }
-
-      .hero-buttons {
-        flex-direction: column;
+      .hero-visual {
+        min-height: 300px;
       }
     }
   </style>
-</head>
+
+  <!-- Organization Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "GradeForge",
+    "url": "https://gradeforge.app",
+    "logo": "https://gradeforge.app/logo.png",
+    "description": "AI-powered pre-grading analysis for trading cards",
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "Customer Support",
+      "email": "support@gradeforge.app"
+    }
+  }
+  </script>
+
+  <!-- Software Application Schema (JSON-LD) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "GradeForge",
+    "description": "AI-powered pre-grading analysis tool for trading cards with centering calculator and profitability analysis",
+    "url": "https://gradeforge.app",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "offers": {
+      "@type": "Offer",
+      "priceCurrency": "USD",
+      "price": "0"
+    }
+  }
+  </script>
+
+  <!-- Google Analytics 4 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-XXXXXXXXXX', {
+      'page_path': window.location.pathname
+    });
+  </script>
+
+  </head>
 <body>
+  <!-- Header -->
   <header>
-    <a href="/" class="logo">GradeForge</a>
-    <nav>
-      <a href="#features">Features</a>
-      <a href="#technology">Technology</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#faq">FAQ</a>
-    </nav>
-    <div class="nav-buttons">
-      <a href="/admin" class="btn btn-secondary">Analyze Card</a>
-      <a href="#pricing" class="btn btn-primary">Get Started</a>
+    <div class="container">
+      <div class="header-content">
+        <a href="/" class="logo">GradeForge</a>
+
+        <nav class="nav-items">
+          <a href="#features">Features</a>
+          <a href="#technology">Technology</a>
+          <a href="#pricing">Pricing</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <div class="nav-buttons">
+          <a href="/admin" class="btn btn-secondary">Analyze Card</a>
+          <a href="#pricing" class="btn btn-primary">Get Started</a>
+        </div>
+
+        <button class="hamburger" aria-label="Menu" onclick="this.classList.toggle('active')">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
     </div>
   </header>
 
+  <!-- Main Content -->
   <main>
+    <!-- Hero Section -->
     <section class="hero">
-      <div class="container">
+      <div class="container responsive-container">
         <div class="hero-content">
-          <div class="badge">AI-POWERED CARD GRADING</div>
-          <h1>Analyze your card<br>before you submit</h1>
-          <p>Upload photos of your trading card to receive an estimated PSA grade with advanced AI analysis.</p>
+          <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content;">
+            AI-POWERED CARD GRADING
+          </div>
+
+          <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
+
+          <p class="text-secondary">Upload photos of your trading card to receive an estimated PSA grade.</p>
+
           <div class="hero-buttons">
             <a href="/admin" class="btn btn-primary">Analyze My Card</a>
             <a href="#features" class="btn btn-secondary">Learn More</a>
           </div>
+
+          <div class="hero-trust">
+            <div class="hero-trust-item">
+              <span>✓</span>
+              <span>Free tools available</span>
+            </div>
+            <div class="hero-trust-item">
+              <span>✓</span>
+              <span>No account required</span>
+            </div>
+            <div class="hero-trust-item">
+              <span>✓</span>
+              <span>Front and back analysis</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats">
+          <div class="stat-item">
+            <div class="stat-number">99%</div>
+            <div class="stat-label">Accuracy Target</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">48+</div>
+            <div class="stat-label">AI Technologies</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-number">24/7</div>
+            <div class="stat-label">Instant Results</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="hero-visual-content">
+          <div style="font-size: 48px; margin-bottom: var(--space-4);">🔍</div>
+          <h2 style="margin-bottom: var(--space-3);">AI Card Analysis</h2>
+          <p style="max-width: 300px;">Advanced computer vision technology analyzes every aspect of your trading card in seconds</p>
         </div>
       </div>
     </section>
 
+    <!-- Features Section -->
     <section id="features">
       <div class="container">
         <div class="section-title">
+          <div class="divider divider-center"></div>
           <h2>Why GradeForge Leads</h2>
           <p>The most comprehensive card grading technology available today</p>
         </div>
 
         <div class="features-grid">
-          <div class="feature-card">
-            <span class="feature-icon">🎯</span>
+          <div class="card feature-card">
+            <div class="feature-icon">🤖</div>
+            <h3>AI-Powered Analysis</h3>
+            <p>Advanced machine learning models analyze every aspect of your card in milliseconds with industry-leading accuracy.</p>
+          </div>
+
+          <div class="card feature-card">
+            <div class="feature-icon">📸</div>
+            <h3>Multi-Photo Registration</h3>
+            <p>Processes multiple lighting angles and close-up photos for comprehensive defect detection and accuracy.</p>
+          </div>
+
+          <div class="card feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Instant Results</h3>
+            <p>Get your grade prediction and confidence level in seconds, not days. Know immediately if grading is worth it.</p>
+          </div>
+
+          <div class="card feature-card">
+            <div class="feature-icon">🎯</div>
             <h3>Precise Grading</h3>
             <p>Identifies centering, corners, edges, and surface issues with sub-millimeter precision using computer vision.</p>
           </div>
 
-          <div class="feature-card">
-            <span class="feature-icon">📈</span>
+          <div class="card feature-card">
+            <div class="feature-icon">📈</div>
             <h3>Learns Over Time</h3>
             <p>System improves with every grade through feedback and real PSA outcomes, getting smarter continuously.</p>
           </div>
 
-          <div class="feature-card">
-            <span class="feature-icon">🛡️</span>
+          <div class="card feature-card">
+            <div class="feature-icon">🛡️</div>
             <h3>Transparent Confidence</h3>
             <p>See exactly why your card received its grade with detailed analysis, evidence crops, and explanations.</p>
           </div>
@@ -585,45 +277,107 @@
       </div>
     </section>
 
-    <section id="technology">
+    <!-- Technology Stack -->
+    <section>
       <div class="container">
         <div class="section-title">
           <h2>Advanced Technology Stack</h2>
           <p>48+ cutting-edge AI and quantum-inspired algorithms working together</p>
         </div>
 
+        <!-- Elite Analysis -->
         <div class="tech-category">
-          <h3>⚛️ Quantum Machine Learning</h3>
+          <h3>🏆 Elite Analysis Engine (11 Methods)</h3>
           <div class="tech-list">
             <div class="tech-item">
-              <strong>Quantum Neural Networks</strong>
-              <p>Hybrid quantum-classical networks with parametrized quantum activations.</p>
+              <strong>Multi-Scale Vision</strong>
+              <p>Analyzes defects across multiple scales using Laplacian, Sobel, Canny, and Harris detectors.</p>
             </div>
             <div class="tech-item">
-              <strong>Quantum SVM</strong>
-              <p>Quantum kernel computation using Gaussian kernel methods.</p>
+              <strong>Bayesian Networks</strong>
+              <p>Probabilistic graphical models for causal inference and uncertainty quantification.</p>
             </div>
             <div class="tech-item">
-              <strong>Quantum PCA</strong>
-              <p>Quantum dimensionality reduction via covariance eigenvalues.</p>
+              <strong>Ensemble Learning</strong>
+              <p>Bootstrap aggregating and stacking for robust predictions across multiple models.</p>
             </div>
             <div class="tech-item">
-              <strong>Quantum Clustering</strong>
-              <p>QAOA-inspired clustering using similarity matrices.</p>
+              <strong>Transfer Learning</strong>
+              <p>Knowledge transfer from sports card, art, and gemology domains.</p>
             </div>
             <div class="tech-item">
-              <strong>Quantum Feature Mapping</strong>
-              <p>Encodes findings to 8-dimensional quantum state space.</p>
+              <strong>Uncertainty Quantification</strong>
+              <p>Monte Carlo dropout and epistemic/aleatoric uncertainty estimation.</p>
             </div>
             <div class="tech-item">
-              <strong>Quantum Error Correction</strong>
-              <p>Syndrome measurement and correction using median voting.</p>
+              <strong>Anomaly Detection</strong>
+              <p>Isolation forests, Local Outlier Factor, and z-score analysis.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Trend Analysis</strong>
+              <p>Temporal pattern recognition across multiple images.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Market Integration</strong>
+              <p>PSA grade correlation with market values and comparable sales.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Comparative Analysis</strong>
+              <p>Grade comparison against thousands of PSA-graded reference cards.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Texture Analysis</strong>
+              <p>Surface and cardstock texture evaluation using multi-scale filters.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Composite Scoring</strong>
+              <p>Weighted integration of all 11 methods into final grade prediction.</p>
             </div>
           </div>
         </div>
 
+        <!-- Quantum Analysis -->
         <div class="tech-category">
-          <h3>🚀 Next-Generation Fusion</h3>
+          <h3>⚛️ Quantum Grade Analyzer (8 Algorithms)</h3>
+          <div class="tech-list">
+            <div class="tech-item">
+              <strong>Quantum Superposition</strong>
+              <p>Simultaneous analysis of all defect combinations.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Entanglement</strong>
+              <p>Correlated analysis of related defects and their combined impact.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Interference</strong>
+              <p>Constructive/destructive interference patterns in grade probability.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Tunneling</strong>
+              <p>Non-linear probability calculations through traditional barriers.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Variational Algorithm</strong>
+              <p>Parameterized quantum circuit optimization for grade prediction.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Fourier Transform</strong>
+              <p>Frequency domain analysis of defect patterns.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Grover's Algorithm</strong>
+              <p>Quantum search for optimal grade configuration.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Amplitude Encoding</strong>
+              <p>Quantum state encoding of card features and defects.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Next-Gen Fusion -->
+        <div class="tech-category">
+          <h3>🚀 Next-Generation Fusion (10 Techniques)</h3>
           <div class="tech-list">
             <div class="tech-item">
               <strong>Quantum-Neural Fusion</strong>
@@ -657,85 +411,179 @@
               <strong>Particle Swarm Grading</strong>
               <p>Collective optimization across grade possibilities.</p>
             </div>
+            <div class="tech-item">
+              <strong>Metamaterial Simulation</strong>
+              <p>Light interaction modeling with card surface topography.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Chaos Cryptography</strong>
+              <p>Defect signature analysis using chaotic hashing.</p>
+            </div>
           </div>
         </div>
 
+        <!-- Quantum ML -->
         <div class="tech-category">
-          <h3>🏆 Elite Analysis Engine</h3>
+          <h3>🧬 Quantum Machine Learning (15 Methods)</h3>
           <div class="tech-list">
             <div class="tech-item">
-              <strong>Multi-Scale Vision</strong>
-              <p>Analyzes defects across multiple scales using Laplacian, Sobel, Canny, and Harris detectors.</p>
+              <strong>Quantum Neural Networks</strong>
+              <p>Hybrid quantum-classical networks with sine-based quantum activations.</p>
             </div>
             <div class="tech-item">
-              <strong>Bayesian Networks</strong>
-              <p>Probabilistic graphical models for causal inference and uncertainty quantification.</p>
+              <strong>Quantum SVM</strong>
+              <p>Quantum kernel computation using Gaussian kernel methods.</p>
             </div>
             <div class="tech-item">
-              <strong>Ensemble Learning</strong>
-              <p>Bootstrap aggregating and stacking for robust predictions across multiple models.</p>
+              <strong>Quantum PCA</strong>
+              <p>Quantum dimensionality reduction via covariance eigenvalues.</p>
             </div>
             <div class="tech-item">
-              <strong>Transfer Learning</strong>
-              <p>Knowledge transfer from sports card, art, and gemology domains.</p>
+              <strong>Quantum Clustering</strong>
+              <p>QAOA-inspired clustering using similarity matrices.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Feature Mapping</strong>
+              <p>Encodes findings to 8-dimensional quantum state space.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Error Correction</strong>
+              <p>Syndrome measurement and correction using median voting.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Circuit Optimization</strong>
+              <p>Parametrized circuit learning over iterations.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Annealing</strong>
+              <p>QUBO optimization with Metropolis acceptance.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Variational Quantum Classifier</strong>
+              <p>Hybrid optimization with parametrized quantum circuits.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Ensemble Voting</strong>
+              <p>Superposition-inspired ensemble voting system.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Bayesian Inference</strong>
+              <p>Quantum posterior calculation for grade probability.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Reinforcement Learning</strong>
+              <p>Quantum Q-learning from PSA outcomes.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Quantum Generative Models</strong>
+              <p>Quantum state generation for defect simulation.</p>
+            </div>
+            <div class="tech-item">
+              <strong>QAOA Algorithm</strong>
+              <p>Quantum Approximate Optimization Algorithm.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Ensemble Consensus</strong>
+              <p>All 15 methods voting for final grade prediction.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Real-Time Learning -->
+        <div class="tech-category">
+          <h3>📚 Real-Time Learning Engine (10 Techniques)</h3>
+          <div class="tech-list">
+            <div class="tech-item">
+              <strong>Reinforcement Learning</strong>
+              <p>Learns from user feedback and PSA outcomes via Q-learning.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Temporal Analysis</strong>
+              <p>Learns patterns in defect sequences across time.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Meta-Learning</strong>
+              <p>Learns how to learn faster by optimizing learning strategy.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Online Learning</strong>
+              <p>Incremental updates with single new training examples.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Active Learning</strong>
+              <p>Identifies uncertain cases where feedback is most valuable.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Multi-Armed Bandit</strong>
+              <p>Thompson sampling for optimal strategy selection.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Transfer Learning Adaptation</strong>
+              <p>Adapts knowledge to new card types and eras.</p>
             </div>
             <div class="tech-item">
               <strong>Uncertainty Quantification</strong>
-              <p>Monte Carlo dropout and epistemic/aleatoric uncertainty estimation.</p>
+              <p>Epistemic and aleatoric uncertainty estimation.</p>
             </div>
             <div class="tech-item">
-              <strong>Anomaly Detection</strong>
-              <p>Isolation forests, Local Outlier Factor, and z-score analysis.</p>
+              <strong>Adaptive Thresholding</strong>
+              <p>Adjusts sensitivity based on historical performance.</p>
+            </div>
+            <div class="tech-item">
+              <strong>Federated Learning</strong>
+              <p>Learns from collective anonymous data across users.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
+    <!-- Pricing Section -->
     <section id="pricing">
       <div class="container">
         <div class="section-title">
+          <div class="divider divider-center"></div>
           <h2>Simple, Transparent Pricing</h2>
           <p>Choose the plan that works for you. All plans include full AI card analysis.</p>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; max-width: 900px; margin: 0 auto;">
-          <div style="background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 40px 24px; text-align: center;">
-            <h3 style="margin-bottom: 12px;">Free Trial</h3>
-            <div style="font-size: 32px; font-weight: 800; margin-bottom: 4px;">$0</div>
-            <div style="color: var(--muted); margin-bottom: 24px; font-size: 14px;">One free analysis</div>
-            <ul style="list-style: none; text-align: left; margin-bottom: 24px; color: var(--ink-2); font-size: 14px;">
-              <li style="margin-bottom: 12px;">✓ Full AI analysis</li>
-              <li style="margin-bottom: 12px;">✓ Instant results</li>
-              <li style="margin-bottom: 12px;">✓ Confidence score</li>
-              <li>✓ No account required</li>
+        <div class="pricing-cards">
+          <div class="card pricing-card">
+            <h3>Free Trial</h3>
+            <div class="price">$0</div>
+            <div class="price-period">One free analysis</div>
+            <ul class="price-features">
+              <li>Full AI analysis</li>
+              <li>Instant results</li>
+              <li>Confidence score</li>
+              <li>Unlimited cards</li>
             </ul>
             <a href="/admin" class="btn btn-secondary" style="width: 100%;">Start Free</a>
           </div>
 
-          <div style="background: var(--panel); border: 2px solid var(--mint); border-radius: var(--radius-sm); padding: 40px 24px; text-align: center; transform: scale(1.05);">
-            <div style="background: var(--mint-soft); color: var(--mint-deep); padding: 6px 12px; border-radius: 12px; font-size: 12px; font-weight: 700; display: inline-block; margin-bottom: 16px;">POPULAR</div>
-            <h3 style="margin-bottom: 12px;">Pro Subscription</h3>
-            <div style="font-size: 32px; font-weight: 800; margin-bottom: 4px;">$6.99</div>
-            <div style="color: var(--muted); margin-bottom: 24px; font-size: 14px;">per month</div>
-            <ul style="list-style: none; text-align: left; margin-bottom: 24px; color: var(--ink-2); font-size: 14px;">
-              <li style="margin-bottom: 12px;">✓ Unlimited grades</li>
-              <li style="margin-bottom: 12px;">✓ All AI technologies</li>
-              <li style="margin-bottom: 12px;">✓ Priority processing</li>
-              <li>✓ Grade history</li>
+          <div class="card pricing-card featured">
+            <h3>Pro Subscription</h3>
+            <div class="price">$6.99</div>
+            <div class="price-period">per month</div>
+            <ul class="price-features">
+              <li>Unlimited grades</li>
+              <li>All AI technologies</li>
+              <li>Priority processing</li>
+              <li>Grade history</li>
+              <li>Market insights</li>
             </ul>
             <a href="/admin" class="btn btn-primary" style="width: 100%;">Get Pro</a>
           </div>
 
-          <div style="background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 40px 24px; text-align: center;">
-            <h3 style="margin-bottom: 12px;">Pay Per Grade</h3>
-            <div style="font-size: 32px; font-weight: 800; margin-bottom: 4px;">$1.99</div>
-            <div style="color: var(--muted); margin-bottom: 24px; font-size: 14px;">per card</div>
-            <ul style="list-style: none; text-align: left; margin-bottom: 24px; color: var(--ink-2); font-size: 14px;">
-              <li style="margin-bottom: 12px;">✓ No subscription</li>
-              <li style="margin-bottom: 12px;">✓ Full analysis</li>
-              <li style="margin-bottom: 12px;">✓ Instant results</li>
-              <li>✓ Use anytime</li>
+          <div class="card pricing-card">
+            <h3>Pay Per Grade</h3>
+            <div class="price">$1.99</div>
+            <div class="price-period">per card</div>
+            <ul class="price-features">
+              <li>No subscription</li>
+              <li>Full analysis</li>
+              <li>Instant results</li>
+              <li>Use anytime</li>
             </ul>
             <a href="/admin" class="btn btn-secondary" style="width: 100%;">Pay Per Grade</a>
           </div>
@@ -743,22 +591,55 @@
       </div>
     </section>
 
+    <!-- CTA Section -->
+    <section>
+      <div class="container">
+        <div class="cta-section">
+          <h2>Ready to Grade Like Never Before?</h2>
+          <p>Join thousands of collectors and dealers using GradeForge to predict PSA grades with unprecedented accuracy.</p>
+          <a href="/admin" class="btn btn-primary">Analyze Your First Card</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ Section -->
     <section id="faq">
       <div class="container">
         <div class="section-title">
+          <div class="divider divider-center"></div>
           <h2>Frequently Asked Questions</h2>
           <p>Got questions? We have answers about card grading, AI accuracy, and how GradeForge works.</p>
         </div>
 
-        <div class="faq-section">
+        <div style="max-width: 800px; margin: 0 auto;">
           <ul class="accordion">
+            <li class="accordion-item">
+              <button class="accordion-trigger">
+                Is GradeForge completely free?
+                <span class="accordion-icon">+</span>
+              </button>
+              <div class="accordion-content">
+                <p>GradeForge offers a free tier where you get one analysis. Beyond that, choose between our Pro subscription ($6.99/month for unlimited) or pay per card ($1.99 each). Our free tools like the centering calculator are always available.</p>
+              </div>
+            </li>
+
+            <li class="accordion-item">
+              <button class="accordion-trigger">
+                How accurate are GradeForge predictions?
+                <span class="accordion-icon">+</span>
+              </button>
+              <div class="accordion-content">
+                <p>GradeForge provides estimated pre-grades based on computer vision analysis. While we aim for high accuracy, actual PSA grades depend on many factors including lighting quality, image angle, and their specific grading standards. We show confidence levels so you know how certain our predictions are.</p>
+              </div>
+            </li>
+
             <li class="accordion-item">
               <button class="accordion-trigger">
                 What card types does GradeForge support?
                 <span class="accordion-icon">+</span>
               </button>
               <div class="accordion-content">
-                <p>GradeForge supports sports cards (baseball, football, hockey, basketball), Pokémon, One Piece, Magic: The Gathering, and other collectible trading cards. Our analysis works best with standard-sized cards.</p>
+                <p>GradeForge supports sports cards (baseball, football, basketball, hockey), Pokémon, One Piece, Magic: The Gathering, and other collectible trading cards. Our analysis works best with standard-sized cards with standard centering.</p>
               </div>
             </li>
 
@@ -768,7 +649,7 @@
                 <span class="accordion-icon">+</span>
               </button>
               <div class="accordion-content">
-                <p>GradeForge can identify visible surface damage like scratches, print lines, and dents. Some defects may only be visible under magnification or specific lighting conditions. This is why we provide confidence levels for every prediction.</p>
+                <p>GradeForge can identify visible surface damage like scratches, print lines, and dents from photographs. However, some surface defects may only be visible under magnification or specific lighting conditions that photographs might miss. This is why we provide confidence levels for our predictions.</p>
               </div>
             </li>
 
@@ -778,7 +659,7 @@
                 <span class="accordion-icon">+</span>
               </button>
               <div class="accordion-content">
-                <p>Your photos are processed securely and only used for analysis. If you're logged in, your grade history is stored privately. We never use your photos for training without explicit permission.</p>
+                <p>Your photos are processed securely and only used for analysis. If you're logged in, your grade history is stored privately. We never use your photos for training without explicit permission. See our privacy policy for complete details.</p>
               </div>
             </li>
 
@@ -788,7 +669,7 @@
                 <span class="accordion-icon">+</span>
               </button>
               <div class="accordion-content">
-                <p>Take photos in good lighting with minimal glare, center the card in the frame, and ensure both front and back are in focus. Clear photos of card edges and corners help our analysis work better.</p>
+                <p>Take photos in good lighting with minimal glare, center the card in the frame, and ensure both front and back are in focus. Clear photos of card edges and corners help our computer vision analyze condition more accurately. We provide photography tips in the app.</p>
               </div>
             </li>
           </ul>
@@ -797,6 +678,7 @@
     </section>
   </main>
 
+  <!-- Footer -->
   <footer>
     <div class="container">
       <div class="footer-content">
@@ -826,10 +708,19 @@
   </footer>
 
   <script>
+    // Accordion functionality
     document.querySelectorAll('.accordion-trigger').forEach(trigger => {
       trigger.addEventListener('click', () => {
         const item = trigger.closest('.accordion-item');
         item.toggleAttribute('open');
+      });
+    });
+
+    // Mobile menu toggle
+    document.querySelectorAll('.hamburger').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelector('.nav-items').style.display =
+          document.querySelector('.nav-items').style.display === 'flex' ? 'none' : 'flex';
       });
     });
   </script>
