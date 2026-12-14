@@ -24,6 +24,7 @@ from .storage import Store
 from . import accounts as acc_mod, billing, dataset_api, shots
 from .config import Settings, load_env_file
 from .valuation import get_valuation_service
+from .value_analysis import TCGPlayerValueAnalyzer
 
 MAX_FILE_BYTES = 30 * 1024 * 1024
 MAX_BATCH_CARDS = 100
@@ -391,6 +392,35 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 set_cookie(request, response, acc_mod.COOKIE_ANON, anon)
                 if measured:
                     set_cookie(request, response, acc_mod.COOKIE_FREE, "1")
+        # Add market value analysis
+        try:
+            if result.get("gem"):
+                gem_data = result["gem"]
+                # Extract predicted grade
+                most_likely = gem_data.get("most_likely", {})
+                predicted_grade = most_likely.get("grade")
+                
+                if predicted_grade and label:
+                    # Try to get TCGPlayer value data
+                    analyzer = TCGPlayerValueAnalyzer()
+                    # Determine category based on card type/finish
+                    card_category = "1"  # 1 = Pokemon by default
+                    value_data = analyzer.lookup_card_value(label, finish or "unknown", card_category)
+                    
+                    if value_data and value_data.get("market_price", 0) > 0:
+                        # Calculate ROI if we have market price
+                        roi_analysis = analyzer.analyze_grading_roi(
+                            value_data["market_price"],
+                            predicted_grade
+                        )
+                        result["market_analysis"] = {
+                            "market_value": value_data,
+                            "grading_roi": roi_analysis,
+                        }
+        except Exception as e:
+            # Silently fail on value analysis - don't block the main analysis
+            pass
+        
         return {"id": aid, "label": label.strip()[:120], **result}
 
     @app.post("/api/batch")
