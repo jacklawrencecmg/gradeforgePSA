@@ -439,23 +439,7 @@
     <script>
         // Handle file input changes and display preview
         document.querySelectorAll('input[type="file"]').forEach(input => {
-            const area = input.closest('.upload-area');
-
-            // Ensure upload area can trigger file input on click and touch
-            if (area) {
-                area.addEventListener('click', (e) => {
-                    if (!e.target.closest('.remove-photo-btn')) {
-                        input.click();
-                    }
-                }, true);
-
-                area.addEventListener('touchend', (e) => {
-                    if (!e.target.closest('.remove-photo-btn')) {
-                        input.click();
-                        e.preventDefault();
-                    }
-                }, true);
-            }
+            input.style.cursor = 'pointer';
 
             // Visual feedback when file selected
             input.addEventListener('change', () => {
