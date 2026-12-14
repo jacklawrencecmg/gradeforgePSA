@@ -694,6 +694,7 @@ input[type="file"] {
   .upload-preview {
     max-height: 200px !important;
     margin-bottom: 8px !important;
+    margin-top: -67px !important;
   }
 
   .photo-check {
@@ -711,6 +712,7 @@ input[type="file"] {
   .upload-preview {
     max-height: 200px !important;
     margin-bottom: 6px !important;
+    margin-top: -67px !important;
   }
 
   .photo-check {
