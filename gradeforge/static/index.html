@@ -170,6 +170,25 @@
             font-size: 14px;
         }
 
+        label.upload-area {
+            display: block;
+            cursor: pointer;
+            padding: 16px;
+            border: 2px dashed #E0E5EC;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 150ms ease;
+            background: #FAFBFC;
+        }
+
+        label.upload-area:hover {
+            border-color: #0FA182;
+            background: #F0F9F7;
+        }
+
+        label.upload-area input[type="file"] {
+            display: none;
+        }
         .form-group select,
         .form-group input[type="text"] {
             width: 100%;
@@ -1427,23 +1446,27 @@
 
         // File input handler with preview and remove button
         document.querySelectorAll('input[type="file"]').forEach(input => {
-            input.addEventListener('change', () => {
-                const area = input.closest('.upload-area');
-                if (area && input.files && input.files.length > 0) {
-                    const file = input.files[0];
+            input.addEventListener('change', function(event) {
+                console.log('[Photo Upload] File selected:', this.files);
+                const area = this.closest('.upload-area');
+                console.log('[Photo Upload] Found upload-area:', !!area);
+                
+                if (area && this.files && this.files.length > 0) {
+                    const file = this.files[0];
+                    console.log('[Photo Upload] Processing file:', file.name);
                     const reader = new FileReader();
 
                     reader.onload = (e) => {
+                        console.log('[Photo Upload] FileReader ready');
+                        
                         // Remove existing preview if any
-                        let preview = area.querySelector('.upload-preview');
-                        let removeBtn = area.querySelector('.upload-remove-btn');
-                        if (preview) preview.remove();
-                        if (removeBtn) removeBtn.remove();
+                        const oldPreview = area.querySelector('.upload-preview');
+                        if (oldPreview) oldPreview.remove();
 
                         // Create preview container
                         const previewContainer = document.createElement('div');
                         previewContainer.className = 'upload-preview';
-                        previewContainer.style.cssText = 'position: relative; margin-top: 12px;';
+                        previewContainer.style.cssText = 'position: relative; margin-top: 12px; width: 100%; display: block;';
 
                         // Create image element
                         const img = document.createElement('img');
@@ -1453,13 +1476,13 @@
                         // Create remove button
                         const removeBtn = document.createElement('button');
                         removeBtn.type = 'button';
-                        removeBtn.className = 'upload-remove-btn';
                         removeBtn.textContent = '✕ Remove';
                         removeBtn.style.cssText = 'position: absolute; top: 8px; right: 8px; background: #E74C3C; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 10;';
 
                         removeBtn.addEventListener('click', (e) => {
                             e.preventDefault();
                             e.stopPropagation();
+                            console.log('[Photo Upload] Remove clicked');
                             input.value = '';
                             previewContainer.remove();
                             const instruction = area.querySelector('.upload-instruction');
@@ -1472,6 +1495,7 @@
                         previewContainer.appendChild(img);
                         previewContainer.appendChild(removeBtn);
                         area.appendChild(previewContainer);
+                        console.log('[Photo Upload] Preview shown');
 
                         // Update instruction
                         const instruction = area.querySelector('.upload-instruction');
