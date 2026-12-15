@@ -19,4 +19,18 @@ jobs:
           node-version: '22'
       - run: pip install -r requirements.txt pillow playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py -q
+      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py -q
+  docker-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t gemgradeiq-test .
+      - name: Start built container and check routes
+        run: |
+          docker run -d --name gemgradeiq-test -p 8000:8000 gemgradeiq-test
+          trap 'docker logs gemgradeiq-test; docker rm -f gemgradeiq-test' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/api/health
+          curl -fsS http://localhost:8000/admin | grep -q GemGradeIQ
+          curl -fsS http://localhost:8000/static/gemgradeiq-analysis.css -o /tmp/analysis.css
+          curl -fsS http://localhost:8000/static/gem-logo.png -o /tmp/gem-logo.png
