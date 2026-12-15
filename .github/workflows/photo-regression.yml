@@ -1,5 +1,6 @@
 name: Photo upload regressions
 on:
+  workflow_call:
   pull_request:
     branches: [main]
   workflow_dispatch:
