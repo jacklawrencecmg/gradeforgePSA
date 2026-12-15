@@ -30,13 +30,157 @@ GEM_VERSION = "gem-rules-1.0 (uncalibrated)"
 FINISHES = (
     # Base finishes
     "standard", "chrome", "refractor", "foil_holo", "matte", "unknown",
-    # Panini product lines
-    "panini_optic", "panini_obsidian", "panini_national_treasure", "panini_flawless",
-    "panini_immaculate", "panini_prestige", "panini_phoenix", "panini_revolution",
-    # Donruss product lines
-    "donruss", "donruss_absolute", "donruss_origins", "donruss_score", "donruss_mosaic", "donruss_contenders",
+    # Panini Optic
+    "panini_optic", "panini_optic_gold", "panini_optic_silver", "panini_optic_black", "panini_optic_red",
+    "panini_optic_blue", "panini_optic_green", "panini_optic_purple", "panini_optic_pink", "panini_optic_orange",
+    "panini_optic_yellow", "panini_optic_aqua", "panini_optic_lime", "panini_optic_burgundy", "panini_optic_teal",
+    "panini_optic_prizm", "panini_optic_prizm_gold", "panini_optic_prizm_silver", "panini_optic_prizm_black",
+    "panini_optic_color_blast", "panini_optic_fanatics_exclusive", "panini_optic_retail_exclusive",
+    # Panini Select
+    "panini_select", "panini_select_gold", "panini_select_silver", "panini_select_black", "panini_select_red",
+    "panini_select_blue", "panini_select_green", "panini_select_purple", "panini_select_pink", "panini_select_orange",
+    "panini_select_concourse", "panini_select_concourse_gold", "panini_select_concourse_silver",
+    "panini_select_zebra", "panini_select_dragon_scale", "panini_select_tie_dye",
+    # Panini Obsidian
+    "panini_obsidian", "panini_obsidian_gold", "panini_obsidian_silver", "panini_obsidian_black",
+    "panini_obsidian_red", "panini_obsidian_blue", "panini_obsidian_green", "panini_obsidian_purple",
+    "panini_obsidian_pink", "panini_obsidian_orange", "panini_obsidian_dual", "panini_obsidian_triple",
+    # Panini National Treasure
+    "panini_national_treasure", "panini_national_treasure_gold", "panini_national_treasure_silver",
+    "panini_national_treasure_black", "panini_national_treasure_red", "panini_national_treasure_blue",
+    "panini_national_treasure_green", "panini_national_treasure_purple", "panini_national_treasure_pink",
+    "panini_national_treasure_orange", "panini_national_treasure_autograph", "panini_national_treasure_patch",
+    # Panini Flawless
+    "panini_flawless", "panini_flawless_gold", "panini_flawless_silver", "panini_flawless_black",
+    "panini_flawless_red", "panini_flawless_blue", "panini_flawless_green", "panini_flawless_purple",
+    "panini_flawless_pink", "panini_flawless_orange", "panini_flawless_diamond", "panini_flawless_emerald",
+    "panini_flawless_ruby", "panini_flawless_sapphire", "panini_flawless_autograph", "panini_flawless_patch",
+    # Panini Immaculate
+    "panini_immaculate", "panini_immaculate_gold", "panini_immaculate_silver", "panini_immaculate_black",
+    "panini_immaculate_red", "panini_immaculate_blue", "panini_immaculate_green", "panini_immaculate_purple",
+    "panini_immaculate_pink", "panini_immaculate_orange", "panini_immaculate_autograph", "panini_immaculate_patch",
+    "panini_immaculate_dual", "panini_immaculate_triple",
+    # Panini Prestige
+    "panini_prestige", "panini_prestige_gold", "panini_prestige_silver", "panini_prestige_black",
+    "panini_prestige_red", "panini_prestige_blue", "panini_prestige_green", "panini_prestige_purple",
+    "panini_prestige_pink", "panini_prestige_orange", "panini_prestige_xfractor", "panini_prestige_xfractor_gold",
+    # Panini Phoenix
+    "panini_phoenix", "panini_phoenix_gold", "panini_phoenix_silver", "panini_phoenix_black",
+    "panini_phoenix_red", "panini_phoenix_blue", "panini_phoenix_green", "panini_phoenix_purple",
+    "panini_phoenix_pink", "panini_phoenix_orange",
+    # Panini Revolution
+    "panini_revolution", "panini_revolution_gold", "panini_revolution_silver", "panini_revolution_black",
+    "panini_revolution_red", "panini_revolution_blue", "panini_revolution_green", "panini_revolution_purple",
+    "panini_revolution_pink", "panini_revolution_orange",
+    # Panini Contenders
+    "panini_contenders", "panini_contenders_gold", "panini_contenders_silver", "panini_contenders_black",
+    "panini_contenders_red", "panini_contenders_blue", "panini_contenders_green", "panini_contenders_purple",
+    "panini_contenders_playoff_ticket", "panini_contenders_autograph",
+    # Panini Spectra
+    "panini_spectra", "panini_spectra_gold", "panini_spectra_silver", "panini_spectra_black",
+    "panini_spectra_red", "panini_spectra_blue", "panini_spectra_green", "panini_spectra_purple",
+    # Donruss Base and Variants
+    "donruss", "donruss_gold", "donruss_silver", "donruss_black", "donruss_red", "donruss_blue",
+    "donruss_green", "donruss_purple", "donruss_pink", "donruss_orange", "donruss_yellow",
+    "donruss_optic", "donruss_optic_gold", "donruss_optic_silver", "donruss_optic_black",
+    "donruss_optic_red", "donruss_optic_blue", "donruss_optic_green", "donruss_optic_purple",
+    "donruss_optic_pink", "donruss_optic_orange", "donruss_optic_prizm", "donruss_optic_prizm_gold",
+    # Donruss Absolute
+    "donruss_absolute", "donruss_absolute_gold", "donruss_absolute_silver", "donruss_absolute_black",
+    "donruss_absolute_red", "donruss_absolute_blue", "donruss_absolute_green", "donruss_absolute_purple",
+    "donruss_absolute_pink", "donruss_absolute_orange", "donruss_absolute_memorabilia",
+    # Donruss Origins
+    "donruss_origins", "donruss_origins_gold", "donruss_origins_silver", "donruss_origins_black",
+    "donruss_origins_red", "donruss_origins_blue", "donruss_origins_green", "donruss_origins_purple",
+    # Donruss Score
+    "donruss_score", "donruss_score_gold", "donruss_score_silver", "donruss_score_black",
+    "donruss_score_red", "donruss_score_blue", "donruss_score_green", "donruss_score_purple",
+    # Donruss Mosaic
+    "donruss_mosaic", "donruss_mosaic_gold", "donruss_mosaic_silver", "donruss_mosaic_black",
+    "donruss_mosaic_red", "donruss_mosaic_blue", "donruss_mosaic_green", "donruss_mosaic_purple",
+    "donruss_mosaic_pink", "donruss_mosaic_orange", "donruss_mosaic_prizm", "donruss_mosaic_prizm_gold",
+    # Donruss Contenders
+    "donruss_contenders", "donruss_contenders_gold", "donruss_contenders_silver", "donruss_contenders_black",
+    "donruss_contenders_red", "donruss_contenders_blue", "donruss_contenders_green", "donruss_contenders_purple",
+    "donruss_contenders_playoff_ticket", "donruss_contenders_autograph",
+    # Donruss Diamond Kings
+    "donruss_diamond_kings", "donruss_diamond_kings_gold", "donruss_diamond_kings_silver",
+    "donruss_diamond_kings_black", "donruss_diamond_kings_red", "donruss_diamond_kings_blue",
+    # Donruss Elite
+    "donruss_elite", "donruss_elite_gold", "donruss_elite_silver", "donruss_elite_black",
+    "donruss_elite_red", "donruss_elite_blue", "donruss_elite_green",
+    # Donruss The Rookies
+    "donruss_the_rookies", "donruss_the_rookies_gold", "donruss_the_rookies_silver",
+    # Topps Chrome
+    "topps_chrome", "topps_chrome_gold", "topps_chrome_silver", "topps_chrome_black",
+    "topps_chrome_red", "topps_chrome_blue", "topps_chrome_green", "topps_chrome_purple",
+    "topps_chrome_pink", "topps_chrome_orange", "topps_chrome_refractor", "topps_chrome_refractor_gold",
+    # Topps Finest
+    "topps_finest", "topps_finest_gold", "topps_finest_silver", "topps_finest_black",
+    "topps_finest_red", "topps_finest_blue", "topps_finest_green", "topps_finest_purple",
+    "topps_finest_refractor", "topps_finest_refractor_gold",
+    # Topps Supreme
+    "topps_supreme", "topps_supreme_gold", "topps_supreme_silver", "topps_supreme_black",
+    "topps_supreme_red", "topps_supreme_blue",
+    # Topps Gold Label
+    "topps_gold_label", "topps_gold_label_class_1", "topps_gold_label_class_2", "topps_gold_label_class_3",
+    # Topps Inception
+    "topps_inception", "topps_inception_gold", "topps_inception_silver", "topps_inception_autograph",
+    # Topps Luminaries
+    "topps_luminaries", "topps_luminaries_gold", "topps_luminaries_silver", "topps_luminaries_black",
     # Rookies and Stars
-    "rookies_and_stars"
+    "rookies_and_stars", "rookies_and_stars_gold", "rookies_and_stars_silver", "rookies_and_stars_black",
+    "rookies_and_stars_red", "rookies_and_stars_blue", "rookies_and_stars_green", "rookies_and_stars_purple",
+    "rookies_and_stars_longevity", "rookies_and_stars_triple_threads",
+    # Panini Prizm (General)
+    "prizm", "prizm_gold", "prizm_silver", "prizm_black", "prizm_red", "prizm_blue", "prizm_green",
+    "prizm_purple", "prizm_pink", "prizm_orange", "prizm_yellow", "prizm_aqua", "prizm_lime", "prizm_burgundy",
+    # Panini Prizm Parallels - Premium
+    "prizm_diamond", "prizm_emerald", "prizm_ruby", "prizm_sapphire", "prizm_amethyst", "prizm_aquamarine",
+    # Chrome Refractor Variants (Generic)
+    "chrome_refractor", "chrome_gold_refractor", "chrome_silver_refractor", "chrome_xfractor",
+    "chrome_xfractor_gold", "chrome_xfractor_silver",
+    # Holo/Foil Variants (Generic)
+    "holo_silver", "holo_gold", "holo_black", "holo_red", "holo_blue", "holo_green", "holo_purple",
+    "holo_pink", "holo_orange", "holo_yellow",
+    # Matte Finish Variants
+    "matte_black", "matte_white", "matte_gold", "matte_silver", "matte_red", "matte_blue",
+    # Pokemon Products
+    "pokemon_base_set", "pokemon_base_set_shadowless", "pokemon_jungle", "pokemon_fossil",
+    "pokemon_neo_genesis", "pokemon_neo_discovery", "pokemon_neo_revelation", "pokemon_neo_destiny",
+    "pokemon_expedition", "pokemon_aquapolis", "pokemon_skyridge", "pokemon_ruby_sapphire",
+    "pokemon_sandstorm", "pokemon_fire_red_leaf_green", "pokemon_emerald", "pokemon_unseen_forces",
+    "pokemon_power_keepers", "pokemon_diamond_pearl", "pokemon_legends_awakened",
+    "pokemon_mysterious_treasures", "pokemon_secret_wonders", "pokemon_majestic_dawn",
+    "pokemon_rising_rivals", "pokemon_supreme_victors", "pokemon_arceus", "pokemon_heartgold_soulsilver",
+    "pokemon_undaunted", "pokemon_unleashed", "pokemon_unhinged", "pokemon_unstable",
+    # Other Premium Sports
+    "prestige_gold", "prestige_silver", "prestige_black", "prestige_xfractor",
+    "revolution_gold", "revolution_silver", "revolution_black", "revolution_xfractor",
+    "crown_royale", "crown_royale_gold", "crown_royale_silver",
+    # Misc Specialty Finishes
+    "acetate", "acetate_gold", "acetate_silver", "acetate_black",
+    "clear", "clear_gold", "clear_silver",
+    "laser", "laser_cut", "die_cut", "embossed", "raised",
+    "sepia", "black_and_white", "colorized",
+    "sketch", "sketch_autograph", "artist_proof",
+    "manufactured_patch", "game_worn", "game_used", "autograph",
+    "rookie_autograph", "rookie_patch_autograph", "triple_autograph",
+    # 1-of-1 and Premium Variants
+    "one_of_one", "redemption", "preview", "promotional", "nba_finals", "championship",
+    "all_star", "hall_of_fame", "legend", "legacy",
+    # University and Prospect Variants
+    "prospect", "prospect_gold", "prospect_silver", "pre_rookie", "college",
+    # Signature Series
+    "signature_series", "signature_gold", "signature_silver", "signature_black",
+    # Insert Sets and Special
+    "insert_base", "insert_rare", "insert_very_rare", "insert_ultra_rare",
+    "odds_one", "odds_to_one", "limited_edition", "numbered", "serial_numbered",
+    # Black Label, Platinum, Diamond
+    "black_label", "platinum_edition", "diamond_edition", "emerald_edition", "sapphire_edition",
+    # Misc Generic Variants
+    "vintage", "vintage_reprint", "modern", "contemporary",
+    "pristine", "mint_condition", "near_mint", "excellent"
 )
 CHROMELIKE = ("chrome", "refractor", "foil_holo")
 CORNERS = ("tl", "tr", "br", "bl")
