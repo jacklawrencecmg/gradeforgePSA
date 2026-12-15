@@ -7,31 +7,199 @@
     <meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
-    <link rel="stylesheet" href="/static/design-system.css?v=20261210c">
+    <link rel="stylesheet" href="/static/design-system.css?v=20261214">
     <style>
-        /* Desktop styling for analysis page */
+        /* Upload item with description layout */
+        .upload-item {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-bottom: 32px;
+            align-items: start;
+        }
+
+        .upload-item-left {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .upload-item-right {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 20px 0;
+        }
+
+        .upload-item-description {
+            font-size: 15px;
+            color: #0E121C;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+
+        .upload-item-diagram {
+            width: 120px;
+            height: 120px;
+            background: #F5F7FA;
+            border: 2px solid #0FA182;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        /* Mobile: stack vertically */
+        @media (max-width: 768px) {
+            .upload-item {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+
+            .upload-item-right {
+                padding: 0;
+            }
+        }
+
+        /* Desktop: show side-by-side */
+        @media (min-width: 769px) {
+            .upload-item {
+                grid-template-columns: 320px 1fr;
+                gap: 48px;
+            }
+        }
+
+        /* Section container */
+        .photo-section {
+            margin-bottom: 48px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #0E121C;
+            margin-top: 32px;
+            margin-bottom: 32px;
+            letter-spacing: -0.01em;
+            background: none;
+            -webkit-text-fill-color: unset;
+        }
+
         @media (min-width: 769px) {
             .section-title {
                 background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
                 background-clip: text;
                 -webkit-background-clip: text;
                 -webkit-text-fill-color: transparent;
-                text-align: left;
-                margin-bottom: 24px;
                 font-size: 20px;
-                font-weight: 800;
+                margin-bottom: 24px;
             }
+        }
 
-            .photo-grid {
-                grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
-                gap: 32px;
-            }
+        .general-instructions {
+            background: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 48px;
+            border: 2px solid;
+            border-image: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) 1;
+            background-origin: border-box;
+            background-clip: padding-box;
+        }
 
-            .form-section {
-                border: 2px solid;
-                border-image: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) 1;
-                background: linear-gradient(#FFFFFF, #FFFFFF) padding-box;
-            }
+        .general-instructions h3 {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0FA182;
+            margin-bottom: 16px;
+            margin-top: 0;
+        }
+
+        .general-instructions ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .general-instructions li {
+            font-size: 14px;
+            color: #0E121C;
+            margin-bottom: 12px;
+            padding-left: 20px;
+            position: relative;
+            line-height: 1.6;
+        }
+
+        .general-instructions li:before {
+            content: "•";
+            position: absolute;
+            left: 0;
+            color: #0FA182;
+            font-weight: bold;
+        }
+
+        .form-section {
+            background: #FFFFFF;
+            border: 2px solid transparent;
+            background: linear-gradient(#FFFFFF, #FFFFFF) padding-box,
+                        linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) border-box;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 32px;
+            margin-bottom: 24px;
+        }
+
+        .form-section .section-title {
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            color: #0E121C;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .form-group select,
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #E0E5EC;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            color: #0E121C;
+            background: #FFFFFF;
+            transition: all 150ms ease;
+        }
+
+        .form-group select:focus,
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #0FA182;
+            box-shadow: 0 0 0 3px rgba(15, 161, 130, 0.1);
+        }
+
+        .required {
+            color: #E4573D;
+            font-weight: 700;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
         }
 
         header {
@@ -85,6 +253,61 @@
                 display: none;
             }
         }
+
+        .tab-navigation {
+            display: flex;
+            gap: 24px;
+            border-bottom: 1px solid #E0E5EC;
+            margin-bottom: 32px;
+            padding-bottom: 16px;
+        }
+
+        .tab-button {
+            background: none;
+            border: none;
+            font-size: 15px;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            padding: 8px 0;
+            transition: color 150ms;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -19px;
+        }
+
+        .tab-button:hover {
+            color: #0FA182;
+        }
+
+        .tab-button.active {
+            color: #0FA182;
+            border-bottom-color: #0FA182;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-instruction {
+            font-size: 11px;
+            color: #999999;
+            margin-top: 8px;
+            display: block;
+        }
+
+        /* Underline accent for descriptions */
+        .upload-item-description::after {
+            content: "";
+            display: block;
+            width: 56px;
+            height: 2px;
+            background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #A16CEF 100%);
+            margin-top: 12px;
+        }
     </style>
 </head>
 <body>
@@ -112,516 +335,674 @@
 
         <!-- Tab Navigation -->
         <div class="tab-navigation">
-          <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
-          <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
-          <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
+            <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
+            <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
+            <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
         </div>
 
         <!-- Tab Content: Single Card Analysis -->
         <div class="tab-content active" id="single-card">
-        <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
-            <div class="general-instructions">
-                <h3>General Photography Guidelines</h3>
-                <ul>
-                    <li>Remove the card from its sleeve or top loader if it is safe to do so.</li>
-                    <li>Use a clean, flat, non-reflective background that contrasts with the card.</li>
-                    <li>Use bright, indirect lighting and avoid flash, glare and harsh shadows.</li>
-                    <li>Keep the camera steady and ensure the card is in sharp focus.</li>
-                    <li>Use the highest available image resolution without filters or digital zoom.</li>
-                    <li>For close-up photographs, move the camera close enough to capture fine details while maintaining focus.</li>
-                </ul>
-            </div>
-            <div class="section-title">Front Photos</div>
-            <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Front Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_full" name="front_full" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_closeup" name="front_closeup" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_tl" name="front_corner_tl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_tr" name="front_corner_tr" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_bl" name="front_corner_bl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_corner_br" name="front_corner_br" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_top" name="front_edge_top" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_right" name="front_edge_right" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_bottom" name="front_edge_bottom" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Front Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="front_edge_left" name="front_edge_left" accept="image/*"></label>
-            </div>
-
-            <div class="section-title">Back Photos</div>
-            <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Back Full</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_full" name="back_full" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Close-up</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_closeup" name="back_closeup" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Top Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_tl" name="back_corner_tl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Top Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_tr" name="back_corner_tr" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Left</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_bl" name="back_corner_bl" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Corner - Bottom Right</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_corner_br" name="back_corner_br" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Top</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_top" name="back_edge_top" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Right</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_right" name="back_edge_right" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Bottom</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_bottom" name="back_edge_bottom" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Back Edge - Left</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="back_edge_left" name="back_edge_left" accept="image/*"></label>
-            </div>
-
-            <div class="section-title">Additional Photos</div>
-            <div class="photo-grid">
-                <label class="upload-area"><div class="upload-label">Angled Photo 1</div><div class="upload-hint">Required</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="angled_1" name="angled_1" accept="image/*" required></label>
-                <label class="upload-area"><div class="upload-label">Angled Photo 2</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="angled_2" name="angled_2" accept="image/*"></label>
-                <label class="upload-area"><div class="upload-label">Detail Photo</div><div class="upload-hint">Optional</div><div class="upload-instruction">Click to upload photo</div><input type="file" id="detail" name="detail" accept="image/*"></label>
-            </div>
-
-            <div class="form-section">
-                <div class="section-title">Card Information</div>
-                <div class="form-group">
-                    <label for="card_finish">Card Finish <span class="required">*</span></label>
-                    <select name="card_finish" id="card_finish" required>
-                        <option value="">Select card finish...</option>
-                        <option value="base">Base</option>
-                        <optgroup label="Topps Chrome - Base &amp; Numbered">
-                            <option value="topps-base">Base</option>
-                            <option value="refractor">Refractor</option>
-                            <option value="teal-refractor">Teal /299</option>
-                            <option value="purple-refractor">Purple /250</option>
-                            <option value="aqua-refractor">Aqua /199</option>
-                            <option value="blue-refractor">Blue /150</option>
-                            <option value="green-refractor">Green /99</option>
-                            <option value="gold-refractor">Gold /50</option>
-                            <option value="orange-refractor">Orange /25</option>
-                            <option value="black-refractor">Black /10</option>
-                            <option value="red-refractor">Red /5</option>
-                            <option value="murakami-refractor">Murakami /3</option>
-                            <option value="frozenfractor">FrozenFractor /5</option>
-                            <option value="superfractor">SuperFractor 1/1</option>
-                            <option value="printing-plates">Printing Plates 1/1</option>
-                        </optgroup>
-                        <optgroup label="Topps Chrome - Pattern Refractors">
-                            <option value="prism-refractor">Prism Refractor</option>
-                            <option value="negative-refractor">Negative Refractor</option>
-                            <option value="sepia-refractor">Sepia Refractor</option>
-                            <option value="raywave-refractor">RayWave Refractor</option>
-                            <option value="geometric-refractor">Geometric Refractor</option>
-                            <option value="speckle-refractor">Speckle Refractor</option>
-                            <option value="wave-refractor">Wave Refractor</option>
-                            <option value="lava-flow-refractor">Lava-flow Refractor</option>
-                            <option value="x-fractor">X-Fractor</option>
-                        </optgroup>
-                        <optgroup label="Topps Chrome - Special Edition">
-                            <option value="molten-mercury">Molten Mercury</option>
-                            <option value="neon-burst">Neon Burst</option>
-                            <option value="atomic-refractor">Atomic Refractor</option>
-                            <option value="magenta-refractor">Magenta Refractor</option>
-                            <option value="basketball-refractor">Basketball Refractor</option>
-                            <option value="topps-green-refractor">Topps Green Refractor</option>
-                            <option value="magenta-speckle">Magenta Speckle /350</option>
-                            <option value="sonar-refractor">Sonar Refractor /299</option>
-                            <option value="purple-speckle">Purple Speckle /275</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Base">
-                            <option value="panini-base">Base</option>
-                            <option value="silver-prizm">Silver</option>
-                            <option value="blue-prizm">Blue</option>
-                            <option value="red-prizm">Red</option>
-                            <option value="green-prizm">Green</option>
-                            <option value="purple-prizm">Purple</option>
-                            <option value="orange-prizm">Orange</option>
-                            <option value="pink-prizm">Pink</option>
-                            <option value="hyper">Hyper</option>
-                            <option value="snakeskin">Snakeskin</option>
-                            <option value="tiger-stripe">Tiger Stripe</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Ice/Sparkle/Shimmer">
-                            <option value="blue-ice">Blue Ice</option>
-                            <option value="green-ice">Green Ice</option>
-                            <option value="pink-ice">Pink Ice</option>
-                            <option value="red-ice">Red Ice</option>
-                            <option value="purple-ice">Purple Ice /199</option>
-                            <option value="white-sparkle">White Sparkle</option>
-                            <option value="gold-sparkle">Gold Sparkle</option>
-                            <option value="blue-shimmer">Blue Shimmer</option>
-                            <option value="gold-shimmer">Gold Shimmer</option>
-                            <option value="glitter">Glitter</option>
-                            <option value="gold-glitter">Gold Glitter</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Wave">
-                            <option value="red-wave">Red Wave /299</option>
-                            <option value="blue-wave">Blue Wave /249</option>
-                            <option value="purple-wave">Purple Wave</option>
-                            <option value="green-wave">Green Wave</option>
-                            <option value="ruby-wave">Ruby Wave</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Pulsar">
-                            <option value="pulsar">Pulsar</option>
-                            <option value="green-pulsar">Green Pulsar</option>
-                            <option value="red-pulsar">Red Pulsar</option>
-                            <option value="orange-pulsar">Orange Pulsar</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Raywave/Scope">
-                            <option value="raywave">Raywave</option>
-                            <option value="raywave-blue">Raywave Blue</option>
-                            <option value="scope">Scope</option>
-                            <option value="pink-scope">Pink Scope</option>
-                            <option value="green-scope">Green Scope</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Mojo/Blossom">
-                            <option value="mojo">Mojo /25</option>
-                            <option value="cherry-blossom">Cherry Blossom /20</option>
-                            <option value="plum-blossom">Plum Blossom /8</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Special Finishes">
-                            <option value="cracked-ice">Cracked Ice</option>
-                            <option value="blue-cracked-ice">Blue Cracked Ice</option>
-                            <option value="nebula">Nebula</option>
-                            <option value="genesis">Genesis</option>
-                            <option value="lazer">Lazer</option>
-                            <option value="white-lazer">White Lazer</option>
-                            <option value="pandora">Pandora</option>
-                            <option value="color-burst">ColorBurst</option>
-                            <option value="dreamweaver">Dreamweaver</option>
-                            <option value="flash">Flash</option>
-                            <option value="camo">Camo</option>
-                            <option value="blue-camo">Blue Camo</option>
-                            <option value="navy-camo">Navy Camo</option>
-                            <option value="panini-logo">Panini Logo</option>
-                            <option value="lotus-flower">Lotus Flower</option>
-                            <option value="skewed">Skewed</option>
-                            <option value="basketball">Basketball</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Mirror/Reactive">
-                            <option value="blue-mirror">Blue Mirror</option>
-                            <option value="orange-mirror">Orange Mirror</option>
-                            <option value="pink-mirror">Pink Mirror</option>
-                            <option value="silver-platinum-mirror">Silver Platinum Mirror</option>
-                            <option value="blue-camo-platinum-mirror">Blue Camo Platinum Mirror</option>
-                            <option value="white-platinum-mirror">White Platinum Mirror</option>
-                            <option value="gold-platinum-mirror">Gold Platinum Mirror</option>
-                            <option value="nebula-platinum-mirror">Nebula Platinum Mirror</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - Mosaic">
-                            <option value="mosaic">Mosaic</option>
-                            <option value="mosaic-green">Mosaic Green</option>
-                            <option value="mosaic-orange-fluorescent">Mosaic Orange Fluorescent</option>
-                            <option value="mosaic-pink-fluorescent">Mosaic Pink Fluorescent</option>
-                            <option value="mosaic-red">Mosaic Red</option>
-                        </optgroup>
-                        <optgroup label="Panini Prizm - 1/1">
-                            <option value="black-1-1">Black 1/1</option>
-                            <option value="gold-vinyl">Gold Vinyl 1/1</option>
-                            <option value="choice-nebula">Choice Nebula 1/1</option>
-                            <option value="black-finite">Black Finite 1/1</option>
-                            <option value="nebula-1-1">Nebula 1/1</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Base Cards">
-                            <option value="pokemon-base">Base (Non-Holo)</option>
-                            <option value="holo">Holo</option>
-                            <option value="reverse-holo">Reverse Holo</option>
-                            <option value="normal-rare">Normal Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - EX Cards">
-                            <option value="ex-regular">EX Regular</option>
-                            <option value="ex-full-art">EX Full Art</option>
-                            <option value="ex-alt-art">EX Alternate Art</option>
-                            <option value="ex-secret-rare">EX Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - GX Cards">
-                            <option value="gx-regular">GX Regular</option>
-                            <option value="gx-full-art">GX Full Art</option>
-                            <option value="gx-alt-art">GX Alternate Art</option>
-                            <option value="gx-secret-rare">GX Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - V Cards">
-                            <option value="v-regular">V Regular</option>
-                            <option value="v-full-art">V Full Art</option>
-                            <option value="v-alt-art">V Alternate Art</option>
-                            <option value="v-secret-rare">V Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - VMAX Cards">
-                            <option value="vmax-regular">VMAX Regular</option>
-                            <option value="vmax-full-art">VMAX Full Art</option>
-                            <option value="vmax-alt-art">VMAX Alternate Art</option>
-                            <option value="vmax-secret-rare">VMAX Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - VSTAR Cards">
-                            <option value="vstar-regular">VSTAR Regular</option>
-                            <option value="vstar-full-art">VSTAR Full Art</option>
-                            <option value="vstar-alt-art">VSTAR Alternate Art</option>
-                            <option value="vstar-secret-rare">VSTAR Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Tag Team">
-                            <option value="tag-team-regular">Tag Team Regular</option>
-                            <option value="tag-team-full-art">Tag Team Full Art</option>
-                            <option value="tag-team-alt-art">Tag Team Alternate Art</option>
-                            <option value="tag-team-secret-rare">Tag Team Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Special Art Cards">
-                            <option value="full-art">Full Art</option>
-                            <option value="illustration-rare">Illustration Rare (Alt Art)</option>
-                            <option value="special-illustration-rare">Special Illustration Rare (SIR)</option>
-                            <option value="trainer-full-art">Trainer Full Art</option>
-                            <option value="trainer-secret-rare">Trainer Secret Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Rare Types">
-                            <option value="rainbow-rare">Rainbow Rare</option>
-                            <option value="gold-rare">Gold Rare</option>
-                            <option value="secret-rare">Secret Rare</option>
-                            <option value="shining-rare">Shining Rare</option>
-                            <option value="hyper-rare">Hyper Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Holofoil Patterns">
-                            <option value="cosmos-holo-vintage">Cosmos Holo (Vintage)</option>
-                            <option value="cosmos-holo-retro">Cosmos Holo (Retro/Pixelated)</option>
-                            <option value="cosmos-holo-hd">Cosmos Holo (HD/Smooth)</option>
-                            <option value="galaxy-foil">Galaxy Foil / Star Foil</option>
-                            <option value="mirror-foil">Mirror Foil</option>
-                            <option value="cracked-ice-holo">Cracked Ice Holo</option>
-                            <option value="radiant-rare">Radiant Rare</option>
-                        </optgroup>
-                        <optgroup label="Pokemon TCG - Special Finishes">
-                            <option value="textured">Textured</option>
-                            <option value="etched">Etched</option>
-                            <option value="raised-foil">Raised Foil</option>
-                            <option value="sparkle">Sparkle</option>
-                        </optgroup>
-                    </select>
+            <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
+                <!-- General Photography Guidelines -->
+                <div class="general-instructions">
+                    <h3>General Photography Guidelines</h3>
+                    <ul>
+                        <li>Remove the card from its sleeve or top loader if it is safe to do so.</li>
+                        <li>Use a clean, flat, non-reflective background that contrasts with the card.</li>
+                        <li>Use bright, indirect lighting and avoid flash, glare and harsh shadows.</li>
+                        <li>Keep the camera steady and ensure the card is in sharp focus.</li>
+                        <li>Use the highest available image resolution without filters or digital zoom.</li>
+                        <li>For close-up photographs, move the camera close enough to capture fine details while maintaining focus.</li>
+                    </ul>
                 </div>
-                <div class="form-group">
-                    <label for="card_condition">Card Condition <span class="required">*</span></label>
-                    <select name="card_condition" id="card_condition" required>
-                        <option value="">Select card condition...</option>
-                        <option value="gem-mint">Gem Mint (10)</option>
-                        <option value="mint">Mint (9)</option>
-                        <option value="near-mint-mint">Near Mint-Mint (8)</option>
-                        <option value="near-mint">Near Mint (7)</option>
-                        <option value="excellent-mint">Excellent-Mint (6)</option>
-                        <option value="excellent">Excellent (5)</option>
-                        <option value="very-good-excellent">Very Good-Excellent (4)</option>
-                        <option value="very-good">Very Good (3)</option>
-                        <option value="good">Good (2)</option>
-                        <option value="poor">Poor (1)</option>
-                    </select>
-                </div>
-            </div>
 
-            <div class="button-group">
-                <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
-            </div>
-        </form>
+                <!-- FRONT PHOTOS SECTION -->
+                <div class="photo-section">
+                    <div class="section-title">Front Photos</div>
+
+                    <!-- Front Full -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Full</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_full" name="front_full" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the entire front of the card directly overhead, ensuring all four corners and borders are visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="20" y="20" width="40" height="40" fill="none" stroke="#0FA182" stroke-width="1" stroke-dasharray="3 2"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Close-up -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Close-up</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_closeup" name="front_closeup" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the entire front of the card in close-up detail.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <circle cx="40" cy="40" r="6" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Corner - Top Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Corner - Top Left</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_corner_tl" name="front_corner_tl" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture a sharp close-up of the top-left corner, showing the tip and adjoining edges.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="8" y="12" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Corner - Top Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Corner - Top Right</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_corner_tr" name="front_corner_tr" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture a sharp close-up of the top-right corner, showing the tip and adjoining edges.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="52" y="12" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Corner - Bottom Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Corner - Bottom Left</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_corner_bl" name="front_corner_bl" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture a sharp close-up of the bottom-left corner, showing the tip and adjoining edges.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="8" y="52" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Corner - Bottom Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Corner - Bottom Right</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_corner_br" name="front_corner_br" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture a sharp close-up of the bottom-right corner, showing the tip and adjoining edges.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="52" y="52" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Edge - Top -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Edge - Top</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_edge_top" name="front_edge_top" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire top edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="12" x2="72" y2="12" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Edge - Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Edge - Right</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_edge_right" name="front_edge_right" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire right edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="72" y1="12" x2="72" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Edge - Bottom -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Edge - Bottom</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_edge_bottom" name="front_edge_bottom" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire bottom edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="68" x2="72" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Front Edge - Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Front Edge - Left</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="front_edge_left" name="front_edge_left" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire left edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="12" x2="8" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BACK PHOTOS SECTION -->
+                <div class="photo-section">
+                    <div class="section-title">Back Photos</div>
+
+                    <!-- Back Full -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Full</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_full" name="back_full" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the entire back of the card directly overhead, ensuring all four corners and borders are visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="20" y="20" width="40" height="40" fill="none" stroke="#0FA182" stroke-width="1" stroke-dasharray="3 2"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Close-up -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Close-up</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_closeup" name="back_closeup" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the entire back of the card in close-up detail.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <circle cx="40" cy="40" r="6" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Corner - Top Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Corner - Top Left</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_corner_tl" name="back_corner_tl" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the back top-left corner, ensuring any whitening, fraying or damage is visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="8" y="12" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Corner - Top Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Corner - Top Right</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_corner_tr" name="back_corner_tr" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the back top-right corner, ensuring any whitening, fraying or damage is visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="52" y="12" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Corner - Bottom Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Corner - Bottom Left</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_corner_bl" name="back_corner_bl" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the back bottom-left corner, ensuring any whitening, fraying or damage is visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="8" y="52" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Corner - Bottom Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Corner - Bottom Right</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_corner_br" name="back_corner_br" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the back bottom-right corner, ensuring any whitening, fraying or damage is visible.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <rect x="52" y="52" width="20" height="20" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Edge - Top -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Edge - Top</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_edge_top" name="back_edge_top" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire top edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="12" x2="72" y2="12" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Edge - Right -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Edge - Right</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_edge_right" name="back_edge_right" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire right edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="72" y1="12" x2="72" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Edge - Bottom -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Edge - Bottom</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_edge_bottom" name="back_edge_bottom" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire bottom edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="68" x2="72" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Back Edge - Left -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Back Edge - Left</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="back_edge_left" name="back_edge_left" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture the entire left edge from corner to corner, showing any chipping, wear or roughness.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="4" y="8" width="72" height="64" rx="2" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <line x1="8" y1="12" x2="8" y2="68" stroke="#0FA182" stroke-width="3"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ADDITIONAL PHOTOS SECTION -->
+                <div class="photo-section">
+                    <div class="section-title">Additional Photos</div>
+
+                    <!-- Angled Photo 1 -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Angled Photo 1</div>
+                                <div class="upload-hint">Required</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="angled_1" name="angled_1" accept="image/*" required>
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the card at an angle to show three-dimensional depth and surface characteristics.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <path d="M 20 50 L 40 20 L 60 30 L 60 65 L 20 65 Z" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Angled Photo 2 -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Angled Photo 2</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="angled_2" name="angled_2" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Photograph the card at a different angle for additional perspective on condition and surface quality.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <path d="M 60 50 L 40 20 L 20 30 L 20 65 L 60 65 Z" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detail Photo -->
+                    <div class="upload-item">
+                        <div class="upload-item-left">
+                            <label class="upload-area">
+                                <div class="upload-label">Detail Photo</div>
+                                <div class="upload-hint">Optional</div>
+                                <div class="upload-instruction">Click to upload photo</div>
+                                <input type="file" id="detail" name="detail" accept="image/*">
+                            </label>
+                        </div>
+                        <div class="upload-item-right">
+                            <div class="upload-item-description">Capture a detailed, sharply focused photograph of the card surface, highlighting any visible imperfections.</div>
+                            <div class="upload-item-diagram">
+                                <svg width="80" height="80" viewBox="0 0 80 80" fill="none">
+                                    <rect x="20" y="20" width="40" height="40" fill="none" stroke="#0FA182" stroke-width="2"/>
+                                    <circle cx="30" cy="30" r="2" fill="#0FA182"/>
+                                    <circle cx="50" cy="40" r="2" fill="#0FA182"/>
+                                    <circle cx="35" cy="55" r="2" fill="#0FA182"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card Information Section -->
+                <div class="form-section">
+                    <div class="section-title">Card Information</div>
+                    <div class="form-group">
+                        <label for="card_finish">Card Finish <span class="required">*</span></label>
+                        <select name="card_finish" id="card_finish" required>
+                            <option value="">Select card finish...</option>
+                            <option value="base">Base</option>
+                            <optgroup label="Topps Chrome - Base &amp; Numbered">
+                                <option value="topps-base">Base</option>
+                                <option value="refractor">Refractor</option>
+                                <option value="teal-refractor">Teal /299</option>
+                                <option value="purple-refractor">Purple /250</option>
+                                <option value="aqua-refractor">Aqua /199</option>
+                                <option value="blue-refractor">Blue /150</option>
+                                <option value="green-refractor">Green /99</option>
+                                <option value="gold-refractor">Gold /50</option>
+                                <option value="orange-refractor">Orange /25</option>
+                                <option value="black-refractor">Black /10</option>
+                                <option value="red-refractor">Red /5</option>
+                                <option value="murakami-refractor">Murakami /3</option>
+                                <option value="frozenfractor">FrozenFractor /5</option>
+                                <option value="superfractor">SuperFractor 1/1</option>
+                                <option value="printing-plates">Printing Plates 1/1</option>
+                            </optgroup>
+                            <optgroup label="Pokemon TCG">
+                                <option value="pokemon-base">Base (Non-Holo)</option>
+                                <option value="holo">Holo</option>
+                                <option value="reverse-holo">Reverse Holo</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="card_condition">Card Condition <span class="required">*</span></label>
+                        <select name="card_condition" id="card_condition" required>
+                            <option value="">Select card condition...</option>
+                            <option value="gem-mint">Gem Mint (10)</option>
+                            <option value="mint">Mint (9)</option>
+                            <option value="near-mint-mint">Near Mint-Mint (8)</option>
+                            <option value="near-mint">Near Mint (7)</option>
+                            <option value="excellent-mint">Excellent-Mint (6)</option>
+                            <option value="excellent">Excellent (5)</option>
+                            <option value="very-good-excellent">Very Good-Excellent (4)</option>
+                            <option value="very-good">Very Good (3)</option>
+                            <option value="good">Good (2)</option>
+                            <option value="poor">Poor (1)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
+                </div>
+            </form>
         </div>
 
         <!-- Tab Content: Bulk Uploads -->
         <div class="tab-content" id="bulk-uploads">
-          <div class="page-intro">
-            <span class="eyebrow">Analyze Multiple Cards</span>
-            <h2>Bulk Upload Analysis</h2>
-            <p>Upload multiple card photos at once for faster analysis of your collection.</p>
-          </div>
-          <div class="form-section">
-            <h3>Bulk Upload Coming Soon</h3>
-            <p>This feature is currently in development. You will be able to:</p>
-            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8;">
-              <li>Upload photos for multiple cards in a single batch</li>
-              <li>Receive analysis results for all cards simultaneously</li>
-              <li>Export results as a CSV or PDF report</li>
-              <li>Track your analysis history and trends</li>
-            </ul>
-          </div>
+            <div class="page-intro">
+                <span class="eyebrow">Analyze Multiple Cards</span>
+                <h2>Bulk Upload Analysis</h2>
+                <p>Upload multiple card photos at once for faster analysis of your collection.</p>
+            </div>
+            <div class="form-section">
+                <h3>Bulk Upload Coming Soon</h3>
+                <p>This feature is currently in development. You will be able to:</p>
+                <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8;">
+                    <li>Upload photos for multiple cards in a single batch</li>
+                    <li>Receive analysis results for all cards simultaneously</li>
+                    <li>Export results as a CSV or PDF report</li>
+                    <li>Track your analysis history and trends</li>
+                </ul>
+            </div>
         </div>
 
         <!-- Tab Content: PSA Grading Standards -->
         <div class="tab-content" id="grading-standards">
-          <div class="page-intro">
-            <span class="eyebrow">Card Grading Reference</span>
-            <h2>PSA Grading Standards</h2>
-            <p>Understand the PSA grading scale and what factors determine your card's grade.</p>
-          </div>
-          <div class="form-section">
-            <h3>PSA Grade Scale (1-10)</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
-              <div style="border-left: 4px solid #0FA182; padding-left: 16px;">
-                <strong style="color: #0FA182;">10 - Gem Mint</strong>
-                <p style="font-size: 13px; margin-top: 8px;">Near perfect card with virtually no visible defects.</p>
-              </div>
-              <div style="border-left: 4px solid #5883F5; padding-left: 16px;">
-                <strong style="color: #5883F5;">9 - Mint</strong>
-                <p style="font-size: 13px; margin-top: 8px;">Virtually perfect with only minor imperfections under close inspection.</p>
-              </div>
-              <div style="border-left: 4px solid #A16CEF; padding-left: 16px;">
-                <strong style="color: #A16CEF;">8 - NM-MT</strong>
-                <p style="font-size: 13px; margin-top: 8px;">Near mint with slight wear visible on edges or corners.</p>
-              </div>
-              <div style="border-left: 4px solid #D965B0; padding-left: 16px;">
-                <strong style="color: #D965B0;">7 - NM</strong>
-                <p style="font-size: 13px; margin-top: 8px;">Near mint with minor wear but still looks great.</p>
-              </div>
+            <div class="page-intro">
+                <span class="eyebrow">Card Grading Reference</span>
+                <h2>PSA Grading Standards</h2>
+                <p>Understand the PSA grading scale and what factors determine your card's grade.</p>
             </div>
-            <h3 style="margin-top: 32px;">Key Grading Factors</h3>
-            <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8; margin-top: 16px;">
-              <li><strong>Centering:</strong> How well the image is centered on the card</li>
-              <li><strong>Corners:</strong> Sharpness and wear on all four corners</li>
-              <li><strong>Edges:</strong> Quality of the card edges and any chipping</li>
-              <li><strong>Surface:</strong> Freedom from scratches, spots, or print defects</li>
-              <li><strong>Color:</strong> Vibrancy and accuracy of card colors</li>
-            </ul>
-          </div>
+            <div class="form-section">
+                <h3>PSA Grade Scale (1-10)</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
+                    <div style="border-left: 4px solid #0FA182; padding-left: 16px;">
+                        <strong style="color: #0FA182;">10 - Gem Mint</strong>
+                        <p style="font-size: 13px; margin-top: 8px;">Near perfect card with virtually no visible defects.</p>
+                    </div>
+                    <div style="border-left: 4px solid #5883F5; padding-left: 16px;">
+                        <strong style="color: #5883F5;">9 - Mint</strong>
+                        <p style="font-size: 13px; margin-top: 8px;">Virtually perfect with only minor imperfections under close inspection.</p>
+                    </div>
+                    <div style="border-left: 4px solid #A16CEF; padding-left: 16px;">
+                        <strong style="color: #A16CEF;">8 - NM-MT</strong>
+                        <p style="font-size: 13px; margin-top: 8px;">Near mint with slight wear visible on edges or corners.</p>
+                    </div>
+                    <div style="border-left: 4px solid #D965B0; padding-left: 16px;">
+                        <strong style="color: #D965B0;">7 - NM</strong>
+                        <p style="font-size: 13px; margin-top: 8px;">Near mint with minor wear but still looks great.</p>
+                    </div>
+                </div>
+                <h3 style="margin-top: 32px;">Key Grading Factors</h3>
+                <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8; margin-top: 16px;">
+                    <li><strong>Centering:</strong> How well the image is centered on the card</li>
+                    <li><strong>Corners:</strong> Sharpness and wear on all four corners</li>
+                    <li><strong>Edges:</strong> Quality of the card edges and any chipping</li>
+                    <li><strong>Surface:</strong> Freedom from scratches, spots, or print defects</li>
+                    <li><strong>Color:</strong> Vibrancy and accuracy of card colors</li>
+                </ul>
+            </div>
         </div>
     </main>
 
     <script>
-        // Handle file input changes and display preview
-        document.querySelectorAll('input[type="file"]').forEach(input => {
-            const area = input.closest('.upload-area');
+        // Tab navigation
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tabName = btn.dataset.tab;
 
-            // Ensure upload area can trigger file input on click and touch
-            if (area) {
-                area.addEventListener('click', (e) => {
-                    if (!e.target.closest('.remove-photo-btn')) {
-                        input.click();
-                    }
-                }, true);
+                // Hide all tabs
+                document.querySelectorAll('.tab-content').forEach(tab => {
+                    tab.classList.remove('active');
+                });
 
-                area.addEventListener('touchend', (e) => {
-                    if (!e.target.closest('.remove-photo-btn')) {
-                        input.click();
-                        e.preventDefault();
-                    }
-                }, true);
-            }
+                // Remove active from all buttons
+                document.querySelectorAll('.tab-button').forEach(b => {
+                    b.classList.remove('active');
+                });
 
-            // Visual feedback when file selected
-            input.addEventListener('change', () => {
-                if (input.files && input.files.length > 0) {
-                    const area = input.closest('.upload-area');
-                    if (area) {
-                        // Hide upload instruction
-                        const instruction = area.querySelector('.upload-instruction');
-                        if (instruction) {
-                            instruction.style.display = 'none';
-                        }
-
-                        // Remove existing preview and buttons
-                        const existingPreview = area.querySelector('.upload-preview');
-                        if (existingPreview) existingPreview.remove();
-
-                        const existingRemove = area.querySelector('.remove-photo-btn');
-                        if (existingRemove) existingRemove.remove();
-
-                        const existingCheck = area.querySelector('.photo-check');
-                        if (existingCheck) existingCheck.remove();
-
-                        // Create and display image preview
-                        const file = input.files[0];
-                        const reader = new FileReader();
-                        reader.onload = (e) => {
-                            const img = document.createElement('img');
-                            img.src = e.target.result;
-                            img.className = 'upload-preview';
-                            img.style.maxWidth = '100%';
-                            img.style.maxHeight = '200px';
-                            img.style.objectFit = 'contain';
-                            img.style.borderRadius = '8px';
-                            img.style.marginBottom = '12px';
-                            img.style.position = 'relative';
-                            img.style.zIndex = '30';
-                            area.appendChild(img);
-
-                            const check = document.createElement('div');
-                            check.className = 'photo-check';
-                            check.innerHTML = '✓ Photo Uploaded';
-                            check.style.color = '#0FA182';
-                            check.style.fontWeight = 'bold';
-                            check.style.fontSize = '12px';
-                            check.style.marginBottom = '8px';
-                            check.style.position = 'relative';
-                            check.style.zIndex = '30';
-                            area.appendChild(check);
-
-                            const removeBtn = document.createElement('button');
-                            removeBtn.className = 'remove-photo-btn';
-                            removeBtn.innerHTML = '✕ Remove Photo';
-                            removeBtn.type = 'button';
-                            removeBtn.style.padding = '6px 12px';
-                            removeBtn.style.fontSize = '11px';
-                            removeBtn.style.fontWeight = '600';
-                            removeBtn.style.color = '#E4573D';
-                            removeBtn.style.background = 'none';
-                            removeBtn.style.border = '1px solid #E4573D';
-                            removeBtn.style.borderRadius = '6px';
-                            removeBtn.style.cursor = 'pointer';
-                            removeBtn.style.transition = 'all 150ms ease';
-                            removeBtn.style.position = 'relative';
-                            removeBtn.style.zIndex = '30';
-
-                            removeBtn.onmouseover = () => {
-                                removeBtn.style.background = '#E4573D';
-                                removeBtn.style.color = '#FFFFFF';
-                            };
-                            removeBtn.onmouseout = () => {
-                                removeBtn.style.background = 'none';
-                                removeBtn.style.color = '#E4573D';
-                            };
-                            removeBtn.onclick = (e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                input.value = '';
-                                img.remove();
-                                check.remove();
-                                removeBtn.remove();
-                                instruction.style.display = 'block';
-                                area.style.borderColor = '#DDE1E8';
-                                area.style.backgroundColor = '#FDFDFD';
-                            };
-
-                            area.appendChild(removeBtn);
-                        };
-                        reader.readAsDataURL(file);
-                        area.style.borderColor = '#0FA182';
-                        area.style.backgroundColor = 'rgba(15, 161, 130, 0.08)';
-                    }
-                }
+                // Show selected tab
+                document.getElementById(tabName).classList.add('active');
+                btn.classList.add('active');
             });
         });
 
-        // Form submission
-        document.getElementById('form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const formData = new FormData(e.target);
-            const submitBtn = document.getElementById('go');
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Analyzing...';
-
-            try {
-                const response = await fetch('/api/analyze', {
-                    method: 'POST',
-                    body: formData
-                });
-
-                if (response.ok) {
-                    const result = await response.json();
-                    window.location.href = `/results/${result.analysis_id}`;
-                } else {
-                    alert('Analysis failed. Please try again.');
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Analyze Card';
+        // File input handler
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', () => {
+                const area = input.closest('.upload-area');
+                if (area && input.files && input.files.length > 0) {
+                    const instruction = area.querySelector('.upload-instruction');
+                    if (instruction) {
+                        instruction.textContent = input.files[0].name;
+                        instruction.style.color = '#0FA182';
+                    }
                 }
-            } catch (error) {
-                console.error('Error:', error);
-                alert('An error occurred.');
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Analyze Card';
-            }
-        });
-
-        // Tab switching functionality
-        document.querySelectorAll('.tab-button').forEach(button => {
-            button.addEventListener('click', (e) => {
-                const tabName = e.target.dataset.tab;
-
-                // Remove active class from all buttons and contents
-                document.querySelectorAll('.tab-button').forEach(b => b.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-
-                // Add active class to clicked button and corresponding content
-                e.target.classList.add('active');
-                document.getElementById(tabName).classList.add('active');
             });
         });
     </script>
-    <script src="/static/photo-instructions.js"></script>
-    <script src="/static/photo-quality-validator.js"></script>
 </body>
 </html>
