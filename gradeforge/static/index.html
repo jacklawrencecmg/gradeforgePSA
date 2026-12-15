@@ -379,6 +379,7 @@
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261215-1">
 </head>
 <body>
     <header>
@@ -1552,6 +1553,7 @@
             const host = input.closest('.upload-item-left');
             const instruction = area.querySelector('.upload-instruction');
             const title = area.querySelector('.upload-label').textContent.trim();
+            host.classList.add('ggiq-upload-card');
             input.setAttribute('aria-label', title);
             const frame = document.createElement('div');
             frame.className = 'upload-frame';
@@ -1589,7 +1591,7 @@
                 img.onload=null; img.onerror=null;
                 img.removeAttribute('src'); img.hidden=true;
                 if (state.url) URL.revokeObjectURL(state.url);
-                state.url=null; placeholder.hidden=false; actions.hidden=true; quality.hidden=true; replace.hidden=true;
+                state.url=null; placeholder.hidden=false; actions.hidden=true; quality.hidden=true; replace.hidden=true; host.classList.remove('has-photo');
                 instruction.textContent='Click to upload photo';
                 setStatus('empty','');
                 input.setCustomValidity('');
@@ -1601,7 +1603,7 @@
                 const file=input.files[0];
                 if (!file) return;
                 const version=state.version;
-                actions.hidden=false; replace.hidden=false;
+                actions.hidden=false; replace.hidden=false; host.classList.add('has-photo');
                 instruction.textContent=file.name;
                 setStatus('pending','Checking photo quality…');
                 state.url=URL.createObjectURL(file);
@@ -1699,27 +1701,38 @@
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
             const color = score === null ? '#64748b' : score >= 80 ? '#0d9488' : score >= 60 ? '#b45309' : '#b91c1c';
             const esc = value => escapeHtml(String(value ?? ''));
-            html += '<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin:0 0 24px;">';
-            html += '<div class="confidence-panel"><h3>Projected PSA Grade</h3><p style="font-size:30px;font-weight:800;color:#126b5c;">' + grade + '</p><p>' + ceilingText + '</p><p>' + (supported ? esc(projection.note) : 'Insufficient verified evidence for a reliable point estimate.') + '</p><p>Ceilings are upper bounds, not a prediction interval.</p></div>';
-            html += '<div class="confidence-panel"><h3>Analysis Confidence Score</h3><p style="font-size:36px;font-weight:800;color:'+color+';">' + (score === null ? 'Unavailable' : score + '%') + '</p>';
-            if (score !== null) html += '<progress class="confidence-gauge" max="100" value="'+score+'" style="accent-color:'+color+';" aria-label="Analysis confidence"></progress>';
-            html += '<p><strong>' + esc(confidence.classification || 'Unavailable') + '</strong></p><p>' + esc(confidence.meaning || 'Weighted confidence not returned by this analysis.') + '</p></div></section>';
+            const processing=result.processing || {};
+            const ledger=result.photo_analysis || {};
+            const failed=ledger.counts?.failed;
+            const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
+            html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
+            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Features evaluated</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Confidence</th></tr></thead><tbody>';
+            const categoryNames={centering:'Centering',corners:'Corners',edges:'Edges',surface:'Surface',structural_integrity:'Structural integrity',defect_detection:'Defect detection'};
+            for (const key of [...Object.keys(categoryNames),...Object.keys(confidence.categories || {}).filter(k=>!Object.hasOwn(categoryNames,k))]) {
+                const item=confidence.categories?.[key];
+                const value=typeof item?.confidence==='number'?item.confidence:null;
+                html += '<tr><td>'+esc(categoryNames[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition_score ?? '—')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
+            }
+            html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. A dash means no supported measurement.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
             if (score !== null) {
-                const processing=result.processing || {};
-                html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Characteristics evaluated: '+esc(confidence.features_evaluated)+' / '+esc(confidence.features_total)+'</p><p>Photos processed: '+esc(processing.photos_processed ?? 'Unknown')+' / '+esc(processing.photos_received ?? 'Unknown')+'</p><p>Required photo evidence usable: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
+                html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Required photo evidence usable: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
+                if (ledger.photos) {
+                    html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Unable to assess: '+esc(ledger.counts?.unable_to_assess)+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
+                    for (const photo of ledger.photos) {
+                        html += '<details class="feature-confidence"><summary>'+esc(photo.side+' '+(photo.slot || photo.name || photo.role))+' — '+(photo.usable?'Registered evidence':'Limited evidence')+'</summary><p>'+esc(photo.sha256)+'</p><ul>'+Object.entries(photo.checks || {}).map(([k,v])=>'<li>'+esc(k.replaceAll('_',' '))+': '+esc(v.status==='evaluated'?JSON.stringify(v.value):v.status+' — '+v.reason)+'</li>').join('')+'</ul></details>';
+                    }
+                    html += '</details>';
+                }
                 html += '<details><summary>Confidence calculation and deductions</summary><div class="confidence-breakdown">';
                 for (const factor of confidence.breakdown || []) {
                     html += '<div><strong>'+esc(factor.label)+'</strong><p>Weight '+esc(factor.weight)+'% · factor '+esc(factor.score)+'% · deduction '+esc(factor.deduction)+' points</p><progress class="confidence-gauge" max="100" value="'+esc(factor.score)+'"></progress></div>';
                 }
-                html += '</div></details></section><section class="confidence-panel"><h3>Individual category confidence</h3>';
-                for (const [key, item] of Object.entries(confidence.categories || {})) {
-                    html += '<div class="confidence-category"><strong>'+esc(key.replaceAll('_',' '))+'</strong><span>'+esc(item.confidence)+'%</span><progress class="confidence-gauge" max="100" value="'+esc(item.confidence)+'"></progress><p>'+esc(item.note || (item.total != null ? item.evaluated+' of '+item.total+' characteristics evaluated' : 'Evidence coverage only'))+'</p></div>';
-                }
-                html += '</section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
+                html += '</div></details></section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
                 for (const f of confidence.features || []) {
                     html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : 'Unable to Assess')+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
-                    if (f.grade_ceiling) html += '<p>Characteristic grade ceiling: '+esc(f.grade_ceiling.join('–'))+'</p>';
+                    if (f.grade_ceiling != null) html += '<p>Characteristic grade ceiling: '+esc(Array.isArray(f.grade_ceiling)?f.grade_ceiling.join('–'):JSON.stringify(f.grade_ceiling))+'</p>';
                     if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
                     if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';
                     for (const defect of f.imperfections || []) html += '<p>Finding '+esc(defect.id)+' · '+esc(defect.severity)+' · '+esc(defect.classification)+'</p>';
