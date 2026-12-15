@@ -1463,7 +1463,7 @@
                         // Create preview container
                         const previewContainer = document.createElement('div');
                         previewContainer.className = 'upload-preview';
-                        previewContainer.style.cssText = 'position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: auto !important; overflow: visible !important; padding: 0 !important; margin: 0 !important;';
+                        previewContainer.style.cssText = 'position: relative !important; display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; height: auto !important; overflow: visible !important; padding: 12px 0 !important; margin: 0 !important; gap: 12px !important;';
 
                         // Create image element
                         const img = document.createElement('img');
@@ -1476,7 +1476,7 @@
                         const removeBtn = document.createElement('button');
                         removeBtn.type = 'button';
                         removeBtn.textContent = '✕ Remove';
-                        removeBtn.style.cssText = 'position: static; display: block; margin-top: 12px; background: #E74C3C; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 100;';
+                        removeBtn.style.cssText = 'position: static; display: block; background: #E74C3C; color: white; border: none; padding: 10px 20px; border-radius: 4px; font-size: 14px; font-weight: 600; cursor: pointer; z-index: 100; min-height: 44px; min-width: 100px;';
 
                         removeBtn.addEventListener('click', (e) => {
                             e.preventDefault();
@@ -1492,9 +1492,8 @@
                         });
 
                         previewContainer.appendChild(img);
-                        // removeBtn moved outside container
+                        previewContainer.appendChild(removeBtn);
                         area.appendChild(previewContainer);
-                        area.appendChild(removeBtn);
                         console.log('[Photo Upload] Preview shown');
 
                         // Update instruction
