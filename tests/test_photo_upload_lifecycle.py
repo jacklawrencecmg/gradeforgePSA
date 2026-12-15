@@ -163,6 +163,8 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
             field.set_input_files(photo)
         for status in page.locator("#form .photo-status").all():
             expect(status).not_to_have_attribute("data-state", "pending")
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
         page.locator("#go").click()
         expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
         expect(page.get_by_text("Analysis Confidence Score", exact=True)).to_be_visible()
