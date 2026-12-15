@@ -1415,16 +1415,63 @@
             });
         });
 
-        // File input handler
+        // File input handler with preview and remove button
         document.querySelectorAll('input[type="file"]').forEach(input => {
             input.addEventListener('change', () => {
                 const area = input.closest('.upload-area');
                 if (area && input.files && input.files.length > 0) {
-                    const instruction = area.querySelector('.upload-instruction');
-                    if (instruction) {
-                        instruction.textContent = input.files[0].name;
-                        instruction.style.color = '#0FA182';
-                    }
+                    const file = input.files[0];
+                    const reader = new FileReader();
+
+                    reader.onload = (e) => {
+                        // Remove existing preview if any
+                        let preview = area.querySelector('.upload-preview');
+                        let removeBtn = area.querySelector('.upload-remove-btn');
+                        if (preview) preview.remove();
+                        if (removeBtn) removeBtn.remove();
+
+                        // Create preview container
+                        const previewContainer = document.createElement('div');
+                        previewContainer.className = 'upload-preview';
+                        previewContainer.style.cssText = 'position: relative; margin-top: 12px;';
+
+                        // Create image element
+                        const img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.style.cssText = 'width: 100%; height: auto; border-radius: 8px; border: 2px solid #0FA182; display: block;';
+
+                        // Create remove button
+                        const removeBtn = document.createElement('button');
+                        removeBtn.type = 'button';
+                        removeBtn.className = 'upload-remove-btn';
+                        removeBtn.textContent = '✕ Remove';
+                        removeBtn.style.cssText = 'position: absolute; top: 8px; right: 8px; background: #E74C3C; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 10;';
+
+                        removeBtn.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            input.value = '';
+                            previewContainer.remove();
+                            const instruction = area.querySelector('.upload-instruction');
+                            if (instruction) {
+                                instruction.textContent = 'Click to upload photo';
+                                instruction.style.color = '#666';
+                            }
+                        });
+
+                        previewContainer.appendChild(img);
+                        previewContainer.appendChild(removeBtn);
+                        area.appendChild(previewContainer);
+
+                        // Update instruction
+                        const instruction = area.querySelector('.upload-instruction');
+                        if (instruction) {
+                            instruction.textContent = file.name;
+                            instruction.style.color = '#0FA182';
+                        }
+                    };
+
+                    reader.readAsDataURL(file);
                 }
             });
         });
