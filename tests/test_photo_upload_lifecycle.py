@@ -1,0 +1,170 @@
+"""Regression coverage for the actual 23-slot analysis HTML (no live API writes)."""
+from collections import Counter
+from functools import partial
+from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import threading
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+HTML = ROOT / "gradeforge" / "static" / "index.html"
+
+
+class Slots(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.inputs = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "input" and a.get("type") == "file":
+            self.inputs.append(a)
+
+
+def test_all_slots_and_api_mappings():
+    parser = Slots()
+    parser.feed(HTML.read_text(encoding="utf-8"))
+    inputs = parser.inputs
+    assert len(inputs) == 23
+    assert len({a["id"] for a in inputs}) == 23
+    assert sum("required" in a for a in inputs) == 13
+    counts = Counter(a["name"] for a in inputs)
+    for side in ("front", "back"):
+        assert counts[side] == 1
+        assert counts[side + "_macro"] == 1
+        for slot in ("corner_tl", "corner_tr", "corner_bl", "corner_br",
+                     "edge_top", "edge_right", "edge_bottom", "edge_left"):
+            assert counts[f"shot__{side}__{slot}"] == 1
+    assert counts["front_light"] == 2
+    assert counts["shot__front__surface"] == 1
+
+
+def test_scripts_parse(tmp_path):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is required for JS syntax checking")
+    source = HTML.read_text(encoding="utf-8")
+    scripts = re.findall(r"<script(?:\s[^>]*)?>([\s\S]*?)</script>", source)
+    for i, script in enumerate(scripts):
+        if not script.strip():
+            continue
+        js = tmp_path / f"inline-{i}.js"
+        js.write_text(script, encoding="utf-8")
+        subprocess.run([node, "--check", str(js)], check=True, capture_output=True)
+    subprocess.run([node, "--check", str(HTML.parent / "analysis_progress.js")],
+                   check=True, capture_output=True)
+
+
+@pytest.fixture(scope="module")
+def static_url():
+    handler = partial(SimpleHTTPRequestHandler, directory=str(ROOT / "gradeforge"))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}/static/index.html"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join()
+
+
+@pytest.fixture(scope="module")
+def chromium():
+    sync_api = pytest.importorskip("playwright.sync_api")
+    with sync_api.sync_playwright() as p:
+        browser = p.chromium.launch()
+        try:
+            yield browser
+        finally:
+            browser.close()
+
+
+def make_photo():
+    # Deterministic test photo, not a real card. Only exercises upload/preview.
+    from io import BytesIO
+    from PIL import Image, ImageDraw
+    img = Image.new("RGB", (800, 1100), "#c0d8d0")
+    draw = ImageDraw.Draw(img)
+    for y in range(0, 1100, 50):
+        draw.rectangle((50, y, 750, y + 20), fill="#345770")
+    output = BytesIO()
+    img.save(output, "PNG")
+    return {"name": "test-card.png", "mimeType": "image/png", "buffer": output.getvalue()}
+
+
+@pytest.mark.parametrize("width", [1920, 1440, 1024, 768, 390, 375])
+def test_photo_lifecycle(chromium, static_url, width):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(static_url, wait_until="domcontentloaded")
+        expect(page.locator("#form .upload-frame")).to_have_count(23)
+        for area in page.locator("#form .upload-frame").all():
+            expect(area).to_be_visible()
+            size = area.bounding_box()
+            assert size["height"] >= 270 and size["width"] >= 200
+        photo = make_photo()
+        front = page.locator("#front_full")
+        back = page.locator("#back_full")
+        front.set_input_files(photo)
+        back.set_input_files(photo)
+        first = front.locator("xpath=ancestor::div[contains(@class, 'upload-item-left')]")
+        second = back.locator("xpath=ancestor::div[contains(@class, 'upload-item-left')]")
+        expect(first.locator(".upload-frame img")).to_be_visible()
+        expect(second.locator(".upload-frame img")).to_be_visible()
+        expect(first.locator(".photo-status")).not_to_have_attribute("data-state", "pending")
+        button = first.get_by_role("button", name="Remove Front Full photo")
+        expect(button).to_be_visible()
+        assert button.bounding_box()["y"] >= first.locator(".upload-frame").bounding_box()["y"] + 280
+        button.click()
+        expect(first.locator(".upload-placeholder")).to_be_visible()
+        expect(first.locator(".upload-frame img")).to_be_hidden()
+        expect(second.locator(".upload-frame img")).to_be_visible()
+        assert front.evaluate("(el) => el.files.length") == 0
+        front.set_input_files(photo)
+        expect(first.locator(".upload-frame img")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert not errors, errors
+    finally:
+        page.close()
+
+
+def test_analysis_submission_includes_every_photo(chromium, static_url):
+    from playwright.sync_api import expect
+    page = chromium.new_page()
+    requests = []
+    try:
+        page.route("**/api/analyze/start", lambda route: route.fulfill(
+            json={"analysis_id": "regression-test"}))
+        page.route("**/api/analyze/regression-test/progress", lambda route: route.fulfill(
+            json={"overall_progress": 0, "stages": [], "total_photos": 23}))
+        def respond(route):
+            requests.append(route.request.post_data_buffer)
+            route.fulfill(json={
+                "gem": {"most_likely": {"grade": 9}, "grade_ceiling": {"conservative": 9, "optimistic": 9}},
+                "assessment": {"inspection_coverage": {"assessed": 8, "total": 10}},
+            })
+        page.route("**/api/analyze?*", respond)
+        page.goto(static_url, wait_until="domcontentloaded")
+        photo = make_photo()
+        for field in page.locator('#form input[type="file"]').all():
+            field.set_input_files(photo)
+        for status in page.locator("#form .photo-status").all():
+            expect(status).not_to_have_attribute("data-state", "pending")
+        page.locator("#go").click()
+        expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
+        expect(page.get_by_text("Evidence Confidence Score", exact=True)).to_be_visible()
+        assert len(requests) == 1
+        assert requests[0].count(b'filename="test-card.png"') == 23
+        assert b'name="shot__front__edge_left"' in requests[0]
+        assert b'name="shot__back__edge_left"' in requests[0]
+    finally:
+        page.close()
