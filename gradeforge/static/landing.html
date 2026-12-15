@@ -13,7 +13,7 @@
 
   <style>
     /* ============================================================
-       PAGE-SPECIFIC STYLES
+       PAGE-SPECIFIC STYLES - DESKTOP ENHANCEMENT
        ============================================================ */
 
     /* Fade in animations for sections */
@@ -85,9 +85,214 @@
       max-width: 100%;
     }
 
+    /* Desktop Enhancement Styles */
+    @media (min-width: 769px) {
+      /* Hero section improvements */
+      .hero {
+        padding: 80px 0;
+      }
+
+      .hero h1 {
+        font-size: 56px;
+        line-height: 1.2;
+        margin-bottom: 24px;
+      }
+
+      .hero p {
+        font-size: 18px;
+        max-width: 600px;
+        margin-bottom: 32px;
+      }
+
+      .hero-buttons {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      /* Features grid */
+      .features-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+        margin-top: 48px;
+      }
+
+      .feature-card {
+        padding: 32px;
+        border-radius: 16px;
+      }
+
+      .feature-icon {
+        font-size: 48px;
+        margin-bottom: 16px;
+      }
+
+      .feature-card h3 {
+        font-size: 20px;
+        margin-bottom: 12px;
+      }
+
+      .feature-card p {
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      /* Pricing cards */
+      .pricing-cards {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 32px;
+        margin-top: 48px;
+      }
+
+      .pricing-card {
+        padding: 40px 32px;
+      }
+
+      .pricing-card.featured {
+        transform: scale(1.05);
+        box-shadow: 0 20px 40px rgba(15, 161, 130, 0.15);
+      }
+
+      .price {
+        font-size: 48px;
+        font-weight: 800;
+        margin: 20px 0 8px 0;
+      }
+
+      /* Section titles */
+      section .section-title {
+        margin-bottom: 60px;
+      }
+
+      section .section-title h2 {
+        font-size: 42px;
+        margin-bottom: 12px;
+      }
+
+      section .section-title p {
+        font-size: 18px;
+        color: #666;
+      }
+
+      /* Stats */
+      .stats {
+        display: flex;
+        gap: 48px;
+        justify-content: space-between;
+        margin-top: 48px;
+        padding-top: 48px;
+        border-top: 1px solid #E0E5EC;
+      }
+
+      .stat-item {
+        flex: 1;
+        text-align: center;
+      }
+
+      .stat-number {
+        font-size: 36px;
+        font-weight: 800;
+        color: #0FA182;
+        margin-bottom: 8px;
+      }
+
+      .stat-label {
+        font-size: 14px;
+        color: #666;
+      }
+
+      /* CTA Section */
+      .cta-section {
+        text-align: center;
+        padding: 80px 32px;
+        background: linear-gradient(135deg, #F5F7FA 0%, #EBF0FA 55%, #DDE0F3 100%);
+        border-radius: 20px;
+      }
+
+      .cta-section h2 {
+        font-size: 42px;
+        margin-bottom: 20px;
+      }
+
+      .cta-section p {
+        font-size: 18px;
+        margin-bottom: 32px;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        color: #666;
+      }
+
+      /* Footer */
+      footer {
+        padding: 60px 0;
+      }
+
+      .footer-content {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 48px;
+        margin-bottom: 48px;
+        padding-bottom: 48px;
+        border-bottom: 1px solid #E0E5EC;
+      }
+
+      .footer-section {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .footer-section h4 {
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .footer-section a {
+        font-size: 14px;
+        color: #666;
+        text-decoration: none;
+        transition: color 150ms;
+      }
+
+      .footer-section a:hover {
+        color: #0FA182;
+      }
+
+      .footer-bottom {
+        text-align: center;
+        font-size: 13px;
+        color: #999;
+      }
+    }
+
     @media (max-width: 768px) {
       .hero-visual {
         min-height: 300px;
+      }
+
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pricing-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .pricing-card.featured {
+        transform: none;
+      }
+
+      .stats {
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .footer-content {
+        grid-template-columns: 1fr;
+        gap: 24px;
       }
     }
   </style>
