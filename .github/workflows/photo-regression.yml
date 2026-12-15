@@ -30,7 +30,8 @@ jobs:
         run: |
           docker run -d --name gemgradeiq-test -p 8000:8000 gemgradeiq-test
           trap 'docker logs gemgradeiq-test; docker rm -f gemgradeiq-test' EXIT
-          curl --retry 20 --retry-connrefused --retry-delay 2 -fsS http://localhost:8000/api/health
-          curl -fsS http://localhost:8000/admin | grep -q GemGradeIQ
+          curl --retry 30 --retry-all-errors --retry-delay 2 --max-time 5 -fsS http://localhost:8000/api/health
+          curl -fsS http://localhost:8000/admin -o /tmp/admin.html
+          grep -q GemGradeIQ /tmp/admin.html
           curl -fsS http://localhost:8000/static/gemgradeiq-analysis.css -o /tmp/analysis.css
           curl -fsS http://localhost:8000/static/gem-logo.png -o /tmp/gem-logo.png
