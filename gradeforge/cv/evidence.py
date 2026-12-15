@@ -26,7 +26,7 @@ def _ensure_disk_space(target_dir: Path = None, min_free_mb: int = 500):
         free_mb = (stat.f_bavail * stat.f_frsize) / (1024 * 1024)
         
         if free_mb < min_free_mb:
-            print(f"[GradeForge] Low disk space ({free_mb:.0f} MB free). Cleaning up old evidence...")
+            print(f"[GemGradeIQ] Low disk space ({free_mb:.0f} MB free). Cleaning up old evidence...")
             evidence_dir = target_dir / "evidence"
             if not evidence_dir.exists():
                 return
@@ -44,12 +44,12 @@ def _ensure_disk_space(target_dir: Path = None, min_free_mb: int = 500):
                         removed += 1
                     except Exception:
                         pass
-            print(f"[GradeForge] Cleaned {removed} analyses. Rechecking disk space...")
+            print(f"[GemGradeIQ] Cleaned {removed} analyses. Rechecking disk space...")
             stat = os.statvfs(str(target_dir))
             free_mb = (stat.f_bavail * stat.f_frsize) / (1024 * 1024)
-            print(f"[GradeForge] Free space now: {free_mb:.0f} MB")
+            print(f"[GemGradeIQ] Free space now: {free_mb:.0f} MB")
     except Exception as e:
-        print(f"[GradeForge] Disk space check failed: {e}")
+        print(f"[GemGradeIQ] Disk space check failed: {e}")
 
 
 def _heat(spec: np.ndarray, box) -> np.ndarray:

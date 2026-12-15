@@ -78,9 +78,9 @@ class StorageManager:
                         removed += 1
                         freed_mb += size_mb
                         free_mb += size_mb
-                        print(f"[GradeForge] Cleaned: {analysis_dir.name} ({size_mb:.1f}MB)")
+                        print(f"[GemGradeIQ] Cleaned: {analysis_dir.name} ({size_mb:.1f}MB)")
                     except Exception as e:
-                        print(f"[GradeForge] Failed to clean {analysis_dir.name}: {e}")
+                        print(f"[GemGradeIQ] Failed to clean {analysis_dir.name}: {e}")
 
             self.stats["cleanups"] += 1
             self.stats["removed_analyses"] += removed
@@ -93,21 +93,21 @@ class StorageManager:
                 "timestamp": datetime.now().isoformat()
             }
         except Exception as e:
-            print(f"[GradeForge] Cleanup failed: {e}")
+            print(f"[GemGradeIQ] Cleanup failed: {e}")
             return {"removed": 0, "freed_mb": 0, "error": str(e)}
 
     def _cleanup_loop(self):
         """Background loop that periodically cleans up."""
-        print(f"[GradeForge] Storage manager started (check every {self.cleanup_interval}s)")
+        print(f"[GemGradeIQ] Storage manager started (check every {self.cleanup_interval}s)")
         while self.running:
             try:
                 time.sleep(self.cleanup_interval)
                 if self.running:
                     result = self.cleanup_old_evidence()
                     if result["removed"] > 0:
-                        print(f"[GradeForge] Auto-cleanup: removed {result['removed']} analyses, freed {result['freed_mb']:.1f}MB")
+                        print(f"[GemGradeIQ] Auto-cleanup: removed {result['removed']} analyses, freed {result['freed_mb']:.1f}MB")
             except Exception as e:
-                print(f"[GradeForge] Cleanup loop error: {e}")
+                print(f"[GemGradeIQ] Cleanup loop error: {e}")
 
     def start(self):
         """Start the background cleanup thread."""

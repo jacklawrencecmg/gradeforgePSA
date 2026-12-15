@@ -1,5 +1,5 @@
 """
-GradeForge Visual Verification & Regression Testing Script
+GemGradeIQ Visual Verification & Regression Testing Script
 Captures screenshots at 7 viewport sizes and runs functional tests
 """
 import asyncio
@@ -229,7 +229,7 @@ async def test_functional_requirements():
 
 
 async def main():
-    print(">> Starting GradeForge Verification Suite...\n")
+    print(">> Starting GemGradeIQ Verification Suite...\n")
 
     # Capture screenshots
     print(">> Capturing screenshots at 7 viewport sizes...")

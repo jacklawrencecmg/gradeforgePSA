@@ -23,13 +23,13 @@
 
 ## TYPOGRAPHY ROLES & SPECIFICATIONS
 
-### 1. BRAND WORDMARK (GradeForge)
+### 1. BRAND WORDMARK (GemGradeIQ)
 **Current Rendering:**
 - Font: Figtree (via `.logo` class using homepage styling)
 - Weight: 600-700
 - Size: 20px (desktop)
 - Color: Gradient (var(--gradient-holo) or primary color)
-- Style: Sentence case "GradeForge"
+- Style: Sentence case "GemGradeIQ"
 
 **Status:** ✅ CORRECT - Matches homepage branding
 
@@ -139,22 +139,22 @@ Based on industry standards and common premium design patterns:
 
 ### Display Font
 - **MintGrade:** Likely Bricolage Grotesque or Inter
-- **GradeForge:** Bricolage Grotesque ✅ MATCH
+- **GemGradeIQ:** Bricolage Grotesque ✅ MATCH
 - **Status:** ✅ ALIGNED
 
 ### Body Font
 - **MintGrade:** Likely Figtree or Inter
-- **GradeForge:** Figtree ✅ MATCH
+- **GemGradeIQ:** Figtree ✅ MATCH
 - **Status:** ✅ ALIGNED
 
 ### Monospace Font
 - **MintGrade:** Likely JetBrains Mono or SF Mono
-- **GradeForge:** JetBrains Mono ✅ MATCH
+- **GemGradeIQ:** JetBrains Mono ✅ MATCH
 - **Status:** ✅ ALIGNED
 
 ### Font Weights Used
 - **MintGrade:** 400, 500, 600, 700, 800
-- **GradeForge:** 400, 500, 600, 700, 800 ✅ MATCH
+- **GemGradeIQ:** 400, 500, 600, 700, 800 ✅ MATCH
 - **Status:** ✅ ALIGNED
 
 ---
@@ -321,7 +321,7 @@ buttons: 14px-16px (varies by style)
 10. ✅ No conflicting inline font styles detected
 
 ### Font Stack Comparison
-| Element | GradeForge | Industry Standard | Status |
+| Element | GemGradeIQ | Industry Standard | Status |
 |---------|-----------|------------------|--------|
 | Display/Headings | Bricolage Grotesque | ✓ Common choice | ✅ MATCH |
 | Body Text | Figtree | ✓ Common choice | ✅ MATCH |

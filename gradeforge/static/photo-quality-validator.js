@@ -1,4 +1,4 @@
-// Photo Quality Validation for GradeForge
+// Photo Quality Validation for GemGradeIQ
 // Validates photo quality before submission
 
 class PhotoQualityValidator {

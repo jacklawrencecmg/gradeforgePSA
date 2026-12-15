@@ -87,7 +87,7 @@ class Accounts:
         if self.s.admin_emails and not self.admin_code_file.exists():
             self.admin_code_file.write_text(secrets.token_hex(6))
         if self.s.admin_emails:
-            print(f"[GradeForge] Admin setup code (needed once to register {', '.join(sorted(self.s.admin_emails))}): "
+            print(f"[GemGradeIQ] Admin setup code (needed once to register {', '.join(sorted(self.s.admin_emails))}): "
                   f"{self.admin_code_file.read_text().strip()}  (also saved in {self.admin_code_file})", flush=True)
 
     def _c(self):
@@ -426,5 +426,5 @@ class Accounts:
         return {"days": days, "today": today, "totals": {"unique_visitors": tot_vis, "cards_graded": tot_gr, "accounts": users, "active_subscribers": subs},
                 "daily": series, "by_source": by_source, "grades_by_country": by_country, "visitors_by_country": vis_country, "by_referrer": by_ref, "recent": recent_rows,
                 "notes": ["Days follow your browser's time zone. A unique visitor is one IP address (hashed) seen in a day; a visit within 30 minutes of the last one is not counted again.",
-                          "'Grade' means GradeForge's photo-based estimate (best possible grade, floor, verdict), not a PSA grade. 'actual_psa' appears only where the real PSA result was recorded.",
+                          "'Grade' means GemGradeIQ's photo-based estimate (best possible grade, floor, verdict), not a PSA grade. 'actual_psa' appears only where the real PSA result was recorded.",
                           "Country needs a host that adds a country header (Cloudflare, Vercel, CloudFront, App Engine) and GRADEFORGE_TRUST_PROXY=1; otherwise it shows 'unknown'. Raw IP addresses are not stored."]}

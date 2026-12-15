@@ -1,4 +1,4 @@
-# GradeForge MintGrade Visual Replication — Design System
+# GemGradeIQ MintGrade Visual Replication — Design System
 
 **Extracted from:** Live MintGrade.app inspection (2026-12-07)
 **Reference:** design-reference/mintgrade/ (screenshots + JSON specifications)
@@ -301,7 +301,7 @@ height: 56px;
 ## 7. Next Steps for Implementation
 
 1. ✅ Extract design system (COMPLETE)
-2. → Audit existing GradeForge styling for conflicts
+2. → Audit existing GemGradeIQ styling for conflicts
 3. → Create centralized CSS variables matching this spec
 4. → Replace all legacy fonts with Bricolage Grotesque + Figtree
 5. → Rebuild homepage following MintGrade section order

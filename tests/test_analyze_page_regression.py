@@ -1,5 +1,5 @@
 """
-Automated regression tests for GradeForge Analyze page
+Automated regression tests for GemGradeIQ Analyze page
 Verifies that the Analyze page renders all required content and functionality
 """
 
@@ -52,7 +52,7 @@ class TestAnalyzePageRegression:
         page.close()
 
     def test_header_displays_correctly(self, browser, app_url):
-        """REGRESSION TEST: Verify correct GradeForge logo/header renders"""
+        """REGRESSION TEST: Verify correct GemGradeIQ logo/header renders"""
         page = browser.new_page()
         page.goto(app_url, wait_until="networkidle")
 
@@ -61,7 +61,7 @@ class TestAnalyzePageRegression:
         assert logo is not None, "Logo element not found"
 
         logo_text = logo.inner_text()
-        assert "GradeForge" in logo_text, f"Logo text incorrect: {logo_text}"
+        assert "GemGradeIQ" in logo_text, f"Logo text incorrect: {logo_text}"
 
         # Verify logo-icon (generic G) is NOT present
         logo_icon = page.query_selector(".logo-icon")

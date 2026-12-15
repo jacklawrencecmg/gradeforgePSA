@@ -1,6 +1,6 @@
 # Market Value Analysis Setup Guide
 
-GradeForge now includes cost-benefit analysis for grading decisions. This guide explains how to set up TCGPlayer API integration.
+GemGradeIQ now includes cost-benefit analysis for grading decisions. This guide explains how to set up TCGPlayer API integration.
 
 ## Features
 
@@ -22,7 +22,7 @@ After analyzing a card, the system now shows:
 3. Click "Generate API Key"
 4. Copy your **API Key** and **Partner Code**
 
-### 2. Configure GradeForge
+### 2. Configure GemGradeIQ
 
 Add your credentials to `gradeforge.env`:
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Inspect MintGrade's actual rendered fonts using Playwright
-Provides typography audit for GradeForge alignment
+Provides typography audit for GemGradeIQ alignment
 """
 
 try:

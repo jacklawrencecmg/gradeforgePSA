@@ -1,6 +1,6 @@
-# GradeForge: project guide for Claude Code
+# GemGradeIQ: project guide for Claude Code
 
-GradeForge is a PSA card-grading **pre-assessment** web app (FastAPI + OpenCV + SQLite, one static HTML page). Owner: Jack Lawrence.
+GemGradeIQ is a PSA card-grading **pre-assessment** web app (FastAPI + OpenCV + SQLite, one static HTML page). Owner: Jack Lawrence.
 Run: `pip install -r requirements.txt && python -m uvicorn gradeforge.app:app --port 8000`. Tests: `python -m pytest -q` (149 tests, ~7 minutes; run in the background, and use `-x -q tests/test_paywall.py` for quick loops).
 
 ## Rules that must not be broken

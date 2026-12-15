@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Phase 12: Visual Regression Testing
-Compares GradeForge visual design against MintGrade reference screenshots
+Compares GemGradeIQ visual design against MintGrade reference screenshots
 """
 
 import os
@@ -35,7 +35,7 @@ def setup_output_dir():
     (OUTPUT_DIR / "screenshots").mkdir(exist_ok=True)
 
 def take_screenshots(use_fly=False):
-    """Take screenshots of GradeForge at all viewports"""
+    """Take screenshots of GemGradeIQ at all viewports"""
     url = FLY_URL if use_fly else GRADEFORGE_URL
     screenshots = {}
 
@@ -157,7 +157,7 @@ def main():
     setup_output_dir()
 
     # Take screenshots
-    print("Capturing current GradeForge screenshots from Fly.io...\n")
+    print("Capturing current GemGradeIQ screenshots from Fly.io...\n")
     screenshots = take_screenshots(use_fly=True)
 
     # Analyze colors and typography

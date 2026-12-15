@@ -76,9 +76,9 @@
 - Grading cost calculator (/tools/grading-cost-calculator/)
 - Match MintGrade layouts exactly
 
-### Phase 8: GradeForge AI Analysis Pages ⏳ PENDING
+### Phase 8: GemGradeIQ AI Analysis Pages ⏳ PENDING
 - Styling for analysis/results pages
-- Extend design system to custom GradeForge features
+- Extend design system to custom GemGradeIQ features
 - Preserve all existing functionality
 
 ### Phase 9: Original Illustration Assets ⏳ PENDING
@@ -97,7 +97,7 @@
 - Verify button/card dimensions
 
 ### Phase 12: Visual Regression Testing ⏳ PENDING
-- Side-by-side screenshots (MintGrade vs GradeForge)
+- Side-by-side screenshots (MintGrade vs GemGradeIQ)
 - Computed style comparison
 - Identify remaining mismatches
 - Iterative fixes
@@ -301,7 +301,7 @@ All component styling now matches MintGrade design system exactly:
 
 ---
 
-## PHASE 8 COMPLETE - GradeForge AI Analysis Pages Enhanced
+## PHASE 8 COMPLETE - GemGradeIQ AI Analysis Pages Enhanced
 
 **Status:** Phase 8 (AI Analysis Pages) ✅ COMPLETE
 **Commit:** af45771

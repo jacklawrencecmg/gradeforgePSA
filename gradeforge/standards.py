@@ -1,7 +1,7 @@
 """Versioned PSA criteria database.
 
 Everything in the JSON files is *PSA's published standard as reported by sources*.
-Everything in engine.py is *GradeForge's own model*. Keep the two separate.
+Everything in engine.py is *GemGradeIQ's own model*. Keep the two separate.
 """
 from __future__ import annotations
 

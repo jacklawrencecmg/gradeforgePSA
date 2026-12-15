@@ -1,4 +1,4 @@
-# GradeForge SEO Robot Configuration
+# GemGradeIQ SEO Robot Configuration
 # Generated: December 2026
 
 # Allow all bots to crawl the site

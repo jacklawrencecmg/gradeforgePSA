@@ -26,6 +26,7 @@ from .config import Settings, load_env_file
 from .valuation import get_valuation_service
 from .storage_manager import get_storage_manager
 from .progress_tracker import get_progress_tracker
+from .photo_quality_validator import validate_photo
 
 from .value_analysis import TCGPlayerValueAnalyzer
 
@@ -126,7 +127,7 @@ class Credentials(BaseModel):
 
 
 def create_app(data_dir: str | Path | None = None, settings: Settings | None = None, stripe: billing.Stripe | None = None) -> FastAPI:
-    app = FastAPI(title="GradeForge", version=__version__)
+    app = FastAPI(title="GemGradeIQ", version=__version__)
     app.add_middleware(PerformanceMiddleware)
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
@@ -341,6 +342,21 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def photo_guide():
         return {"headers": shots.HEADERS, "howto": shots.HOWTO, "why": shots.WHY}
 
+    @app.post("/api/photo/validate")
+    async def validate_photo_endpoint(photo: UploadFile = File(...), photo_type: str = Form("close_up")):
+        """Validate a single photo's quality before analysis."""
+        photo_bytes = await _read(photo)
+        if photo_bytes is None:
+            raise HTTPException(400, "Photo file is required or too large.")
+        try:
+            result = await run_in_threadpool(validate_photo, photo_bytes, photo_type)
+            return result
+        except BaseException as e:
+            import traceback
+            error_msg = str(e) or "Photo validation failed."
+            print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
+            raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
+
     @app.get("/api/standards")
     def standards():
         std = load_standards()
@@ -413,7 +429,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 acct.refund(ticket)
             import traceback
             error_msg = str(e) or "Analysis failed. Please try again or check your image quality."
-            print(f"[GradeForge] Analysis error: {error_msg}\n{traceback.format_exc()}", flush=True)
+            print(f"[GemGradeIQ] Analysis error: {error_msg}\n{traceback.format_exc()}", flush=True)
             raise HTTPException(500, detail={"code": "analysis_error", "message": error_msg})
         if acct:
             anon = request.cookies.get(acc_mod.COOKIE_ANON) or (None if user else uuid.uuid4().hex)
@@ -498,7 +514,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if acct and not rows:
                     acct.refund(ticket)
                 import traceback
-                print(f"[GradeForge] Batch analysis error on card {card}: {str(e)}\n{traceback.format_exc()}", flush=True)
+                print(f"[GemGradeIQ] Batch analysis error on card {card}: {str(e)}\n{traceback.format_exc()}", flush=True)
                 raise
             aid = store.save(card[:120], result, arts)
             store.log_prediction(aid, result)

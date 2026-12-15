@@ -4,7 +4,7 @@ Three kinds of statement are kept strictly apart, and every output item is tagge
 
   official   PSA's own published wording (standards_db official_items, read from psacard.com/gradingstandards).
   secondary  Numbers/wording reported by third parties that quote PSA; not verified against PSA.
-  model      GradeForge assumptions in this file (thresholds, caps, visibility heuristic). UNCALIBRATED until
+  model      GemGradeIQ assumptions in this file (thresholds, caps, visibility heuristic). UNCALIBRATED until
              validated on real PSA outcomes (see gem_model.py).
 
 Design rules:
@@ -186,7 +186,7 @@ def _centering_char(side_name: str, s: dict | None, std: Standards) -> dict:
             obs = (f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is above 55/45 but within PSA's stated 'approximately 55/45 to 60/40' range. "
                    "A PSA 10 here depends on grader judgment and eye appeal.")
             notes.append("Official wording: the front tolerance 'not to exceed approximately 55/45 to 60/40'. Where inside that range a card "
-                         "lands is a grader judgment GradeForge cannot predict.")
+                         "lands is a grader judgment GemGradeIQ cannot predict.")
         elif zone == "straddles_outer":
             status, impact = "blocks_10", "likely_block"
             obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is at the outer end of PSA's stated range (60/40) or beyond it."
@@ -313,7 +313,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                   "observed": (f"{len(vis)} finding(s) likely visible without magnification, {len(mag)} needing a loupe. "
                                "Eye appeal itself is a PSA grader judgment."),
                   "notes": ["Official: graders may make a judgment call based on the strength or weakness of eye appeal.",
-                            "Visibility split is a GradeForge heuristic (length >= 3 mm, area >= 2 mm2, or moderate severity)."]
+                            "Visibility split is a GemGradeIQ heuristic (length >= 3 mm, area >= 2 mm2, or moderate severity)."]
                   + (["Front centering is in PSA's discretion range, so eye appeal decides it."]
                      if cen_f and (cen_f.get("detail") or {}).get("zone") in ("discretion_band", "straddles_nominal") else []),
                   "detail": {"visible_findings": vis, "magnification_only": mag}})
@@ -537,11 +537,11 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     if model and model.get("validated") and model.get("prediction") and sufficient:
         p = model["prediction"]
         most_likely = {"grade": 10 if (p["p_psa10"] >= model["threshold"] and cons >= 10) else min(9, cons), "basis": "trained_model",
-                       "note": "From a model that passed GradeForge's validation criteria; see reliability for its measured accuracy. "
+                       "note": "From a model that passed GemGradeIQ's validation criteria; see reliability for its measured accuracy. "
                                 "The model can never raise a grade above the rules' ceiling."}
     elif sufficient and cons < 10 and cons == opt:
         most_likely = {"grade": cons, "basis": "rules",
-                       "note": "Set by reviewed, confirmed defects under GradeForge's uncalibrated rules; not a probability."}
+                       "note": "Set by reviewed, confirmed defects under GemGradeIQ's uncalibrated rules; not a probability."}
     else:
         why = ("a defect, an open item or an unreviewed candidate remains" if not sufficient else
                "photos cannot confirm a PSA 10 and no validated model exists")
@@ -571,7 +571,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
                       "official_page_verified": std.official_page_verified,
                       "official_page_partially_verified": bool(std.data.get("official_page_partially_verified")),
                       "model_assumptions": [
-                          "Defect-to-ceiling caps (engine.FINDING_CAPS) and the 'two flaw sites => 8' rule are GradeForge assumptions.",
+                          "Defect-to-ceiling caps (engine.FINDING_CAPS) and the 'two flaw sites => 8' rule are GemGradeIQ assumptions.",
                           f"A flaw is 'visible without magnification' at >= {VISIBLE_LENGTH_MM} mm length, >= {VISIBLE_AREA_MM2} mm2 area or moderate severity.",
                           "Unconfirmed detector candidates never rule a PSA 10 out; only confirmed defects or measured centering beyond PSA's stated range do.",
                           "PSA 9 reverse centering (90/10) and the 'one minor flaw' wording are secondary-source values."]},
@@ -605,7 +605,7 @@ def _reliability_block(reliability: dict | None, model: dict | None) -> dict:
     r = dict(reliability or {})
     r.setdefault("rules_validated", False)
     r.setdefault("model_validated", bool(model and model.get("validated")))
-    r["statement"] = ("These rules are uncalibrated assumptions. No probability is reported unless a trained model has passed GradeForge's "
+    r["statement"] = ("These rules are uncalibrated assumptions. No probability is reported unless a trained model has passed GemGradeIQ's "
                       "cross-validated criteria on real PSA outcomes, and even then it is a statistical estimate, not a guarantee.")
     if model:
         r["model"] = {"version": model.get("version"), "threshold": model.get("threshold"), "validated": bool(model.get("validated"))}

@@ -40,8 +40,8 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
     a = res["assessment"]
     buf = io.BytesIO()
     doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=0.7 * inch, rightMargin=0.7 * inch,
-                            topMargin=0.7 * inch, bottomMargin=0.7 * inch, title="GradeForge report")
-    story = [Paragraph("GradeForge inspection report", h1),
+                            topMargin=0.7 * inch, bottomMargin=0.7 * inch, title="GemGradeIQ report")
+    story = [Paragraph("GemGradeIQ inspection report", h1),
              Paragraph(f"Card: {record.get('label') or record['id']} &nbsp; | &nbsp; Analysis ID: {record['id']}", body),
              Paragraph(f"Model: {a['model_version']} &nbsp; | &nbsp; PSA criteria database v{a['standards']['database_version']} "
                        f"({'verified against official page' if a['standards']['official_page_verified'] else 'NOT verified against the official PSA page'})",
@@ -81,7 +81,7 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
         story.append(Paragraph("Official PSA wording used (read from psacard.com/gradingstandards)", body))
         for i in sd["official_items"]:
             story.append(Paragraph(f"• {_e(i['text'])}", small))
-        story.append(Paragraph("GradeForge assumptions (not PSA rules, uncalibrated)", body))
+        story.append(Paragraph("GemGradeIQ assumptions (not PSA rules, uncalibrated)", body))
         for i in sd["model_assumptions"]:
             story.append(Paragraph(f"• {_e(i)}", small))
         story.append(Paragraph("<b>Prediction reliability:</b> " + _e(g["reliability"]["statement"]), small))
@@ -185,7 +185,7 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
     story += [PageBreak(), Paragraph("Limitations", h2)]
     for text in [
         "PSA's official grading standards page could not be read automatically; numeric limits come from secondary sources and are marked unverified in the criteria database.",
-        "Defect thresholds are GradeForge model assumptions, uncalibrated until validated against real PSA outcomes.",
+        "Defect thresholds are GemGradeIQ model assumptions, uncalibrated until validated against real PSA outcomes.",
         "Every detector is a hand-written classical image-processing rule; no trained or pretrained defect model is used, and none has been validated on real cards.",
         "Artwork relief is judged only from differences between registered lighting photos. Print lines, staining, foil damage, and alteration/authenticity are not assessed automatically.",
         "Features narrower than about two source-photo pixels cannot be resolved and are never reported as physical damage.",

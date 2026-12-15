@@ -1,4 +1,4 @@
-# GradeForge as a paid site: setup
+# GemGradeIQ as a paid site: setup
 
 What it does (when `GRADEFORGE_PAYWALL=1`):
 - A visitor gets **1 free grade** with no account. After that, the same IP address is blocked until someone creates an account and subscribes.
@@ -20,7 +20,7 @@ Accounts are not email-verified, so nobody can register an admin email without a
 
 ## What the admin page measures
 - Unique visitors: distinct (hashed) IP addresses per day on your browser's clock; repeat page loads within 30 minutes count once; bots are skipped. Many people behind one IP count as one, and one person on two networks counts as two.
-- "Grade" is GradeForge's photo-based estimate (best possible grade, floor, verdict). It is not a PSA grade. The real PSA result shows only if the user recorded it.
+- "Grade" is GemGradeIQ's photo-based estimate (best possible grade, floor, verdict). It is not a PSA grade. The real PSA result shows only if the user recorded it.
 - Source: free grade, subscriber, batch, or admin. Country appears only if your host adds a country header (Cloudflare, Vercel, CloudFront, App Engine) with `GRADEFORGE_TRUST_PROXY=1`; otherwise it reads "unknown". No GeoIP database is bundled, and raw IP addresses are not stored. Referrer is the site that sent the visitor.
 - Tracking starts when the paywall mode is on; nothing is back-filled.
 - Tell your visitors about this tracking in your privacy policy.

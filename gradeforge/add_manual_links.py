@@ -22,8 +22,8 @@ else:
     print("[-] Could not find inspection section in preparing-cards")
 
 # Link 2: Add link to storage guide in final tips
-old_str2 = '''<p>GradeForge's services help you prepare cards accurately and make informed grading decisions.</p>'''
-new_str2 = '''<p>See our guide on <a href="/guide/protecting-storing-cards">protecting and storing cards</a> for long-term preservation strategies. GradeForge's services help you prepare cards accurately and make informed grading decisions.</p>'''
+old_str2 = '''<p>GemGradeIQ's services help you prepare cards accurately and make informed grading decisions.</p>'''
+new_str2 = '''<p>See our guide on <a href="/guide/protecting-storing-cards">protecting and storing cards</a> for long-term preservation strategies. GemGradeIQ's services help you prepare cards accurately and make informed grading decisions.</p>'''
 
 if old_str2 in content:
     content = content.replace(old_str2, new_str2)

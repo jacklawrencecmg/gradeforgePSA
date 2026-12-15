@@ -85,7 +85,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("csv", type=Path)
     ap.add_argument("--photos", type=Path, default=Path("."))
-    ap.add_argument("--data", type=Path, default=None, help="GradeForge data directory (default ./data)")
+    ap.add_argument("--data", type=Path, default=None, help="GemGradeIQ data directory (default ./data)")
     ap.add_argument("--attest-rights", action="store_true")
     a = ap.parse_args(argv)
     rep = import_csv(a.csv, a.photos, Store(a.data), a.attest_rights)

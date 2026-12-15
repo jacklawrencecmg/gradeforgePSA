@@ -214,7 +214,7 @@ I can include data/research that isn't available elsewhere.
 Would you be interested?
 
 Best regards,
-GradeForge Team
+GemGradeIQ Team
 ```
 
 #### Template 2: Resource Link Request
@@ -233,7 +233,7 @@ You can see it here: [URL]
 Would it be a good fit to include in your resources?
 
 Best regards,
-GradeForge Team
+GemGradeIQ Team
 ```
 
 #### Template 3: Broken Link Replacement
@@ -250,7 +250,7 @@ We have a similar resource that covers the same topic:
 It might be a good replacement for your readers.
 
 Best regards,
-GradeForge Team
+GemGradeIQ Team
 ```
 
 ### 2.4 Link Building Checklist
@@ -420,7 +420,7 @@ GradeForge Team
 ## 7. Quick Reference: Content Silos Map
 
 ```
-GradeForge (Root)
+GemGradeIQ (Root)
 │
 ├─ Grading Fundamentals Silo
 │  ├─ How Card Grading Works (Pillar)

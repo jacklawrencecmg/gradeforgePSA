@@ -91,10 +91,10 @@ if 'function gemPanel(data)' in html:
   g.characteristics.forEach(c => t.append(el('tr', {}, el('td', {}, c.label, c.human_required ? el('div', {class:'note'}, 'needs a person') : null), el('td', {}, c.observed, c.notes?.length ? el('div', {class:'note'}, c.notes[0]) : null), el('td', {}, el('span', {class:'chip '+c.status}, pretty(c.status))), el('td', {}, srcTag(c.basis)))));
   root.append(el('details', {}, el('summary', {}, 'Every characteristic evaluated'), t));
   const sd = g.standards;
-  root.append(el('details', {}, el('summary', {}, 'Official PSA wording vs GradeForge assumptions'),
+  root.append(el('details', {}, el('summary', {}, 'Official PSA wording vs GemGradeIQ assumptions'),
     el('p', {class:'note'}, `Criteria database v${sd.database_version}: ` + (sd.official_page_partially_verified ? 'partially verified against psacard.com/gradingstandards (listed items only).' : 'not verified.')),
     el('h4', {}, 'Official (PSA)'), el('ul', {}, sd.official_items.map(i => el('li', {}, i.text))),
-    el('h4', {}, 'Model assumptions (GradeForge, uncalibrated)'), el('ul', {}, sd.model_assumptions.map(i => el('li', {}, i)))));
+    el('h4', {}, 'Model assumptions (GemGradeIQ, uncalibrated)'), el('ul', {}, sd.model_assumptions.map(i => el('li', {}, i)))));
   const rl = g.reliability;
   root.append(el('p', {class:'note'}, el('b', {}, 'Reliability: '), rl.statement,
     rl.n_eligible != null ? ` Real PSA outcomes recorded for evaluation: ${rl.n_eligible}.` : '',

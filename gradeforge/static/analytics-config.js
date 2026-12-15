@@ -1,5 +1,5 @@
 /**
- * GradeForge Analytics Configuration
+ * GemGradeIQ Analytics Configuration
  * Google Analytics 4 Setup
  *
  * To enable analytics:

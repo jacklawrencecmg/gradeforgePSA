@@ -11,7 +11,7 @@
 ### 1. SVG Illustrations Library
 **File:** `gradeforge/static/illustrations.svg`
 
-Comprehensive collection of 6 original illustrations designed specifically for GradeForge:
+Comprehensive collection of 6 original illustrations designed specifically for GemGradeIQ:
 
 #### A. 3D Card in Grading Slab
 - **Purpose:** Hero/showcase section
