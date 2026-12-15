@@ -1,0 +1,22 @@
+name: Photo upload regressions
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upload-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install pytest pillow playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m pytest tests/test_photo_upload_lifecycle.py -q
