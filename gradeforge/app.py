@@ -449,6 +449,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             # Silently fail on value analysis - don't block the main analysis
             pass
         
+        if progress_id:
+            get_progress_tracker().complete_analysis(progress_id)
         return {"id": aid, "label": label.strip()[:120], **result}
 
     @app.post("/api/batch")
