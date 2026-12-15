@@ -440,13 +440,6 @@ input[type="file"] {
   margin-top: 24px;
 }
 
-.general-instructions h3 {
-  font-size: 18px;
-  font-weight: 800;
-  color: #0E121C;
-  margin-bottom: 24px;
-  letter-spacing: -0.01em;
-}
 
 .general-instructions ul {
   list-style: none;
@@ -542,10 +535,10 @@ input[type="file"] {
 /* General instructions heading with gradient */
 .general-instructions h3 {
   color: #FFFFFF;
-  background: none;
-  background-clip: unset;
-  -webkit-background-clip: unset;
-  -webkit-text-fill-color: unset;
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 24px;
+  letter-spacing: -0.01em;
 }
 
 /* General instructions section with subtle gradient border */
