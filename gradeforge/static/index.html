@@ -862,27 +862,119 @@
                         <select name="card_finish" id="card_finish" required>
                             <option value="">Select card finish...</option>
                             <option value="base">Base</option>
-                            <optgroup label="Topps Chrome - Base &amp; Numbered">
+                            <optgroup label="Topps - Base">
                                 <option value="topps-base">Base</option>
-                                <option value="refractor">Refractor</option>
-                                <option value="teal-refractor">Teal /299</option>
-                                <option value="purple-refractor">Purple /250</option>
-                                <option value="aqua-refractor">Aqua /199</option>
-                                <option value="blue-refractor">Blue /150</option>
-                                <option value="green-refractor">Green /99</option>
-                                <option value="gold-refractor">Gold /50</option>
-                                <option value="orange-refractor">Orange /25</option>
-                                <option value="black-refractor">Black /10</option>
-                                <option value="red-refractor">Red /5</option>
-                                <option value="murakami-refractor">Murakami /3</option>
-                                <option value="frozenfractor">FrozenFractor /5</option>
-                                <option value="superfractor">SuperFractor 1/1</option>
-                                <option value="printing-plates">Printing Plates 1/1</option>
+                                <option value="topps-normal">Normal</option>
                             </optgroup>
-                            <optgroup label="Pokemon TCG">
+                            <optgroup label="Topps - Foil &amp; Special">
+                                <option value="topps-rainbow-foil">Rainbow Foil</option>
+                                <option value="topps-diamante-foil">Diamante Foil</option>
+                                <option value="topps-holo-foil">Holo Foil</option>
+                                <option value="topps-sandglitter">Sandglitter</option>
+                                <option value="topps-aqua-holo">Aqua Holo Foil</option>
+                                <option value="topps-pink-holo">Pink Holo Foil</option>
+                                <option value="topps-gold-holo">Gold Holo Foil</option>
+                                <option value="topps-canvas">Canvas</option>
+                                <option value="topps-camo">Camo</option>
+                            </optgroup>
+                            <optgroup label="Topps Chrome - Refractors">
+                                <option value="topps-refractor">Refractor</option>
+                                <option value="topps-x-fractor">X-Fractor</option>
+                                <option value="topps-prism-refractor">Prism Refractor</option>
+                                <option value="topps-wave-refractor">Wave Refractor</option>
+                                <option value="topps-raywave-refractor">RayWave Refractor</option>
+                                <option value="topps-shimmer-refractor">Shimmer Refractor</option>
+                                <option value="topps-negative-refractor">Negative Refractor</option>
+                                <option value="topps-sepia-refractor">Sepia Refractor</option>
+                                <option value="topps-pink-refractor">Pink Refractor</option>
+                                <option value="topps-speckle-refractor">Speckle Refractor</option>
+                                <option value="topps-frozenfractor">FrozenFractor</option>
+                                <option value="topps-lava-refractor">Lava Refractor</option>
+                                <option value="topps-superfractor">SuperFractor</option>
+                            </optgroup>
+                            <optgroup label="Topps Chrome - Numbered Colors">
+                                <option value="topps-teal-refractor">Teal Refractor /299</option>
+                                <option value="topps-purple-refractor">Purple Refractor /250</option>
+                                <option value="topps-aqua-refractor">Aqua Refractor /199</option>
+                                <option value="topps-blue-refractor">Blue Refractor /150</option>
+                                <option value="topps-green-refractor">Green Refractor /99</option>
+                                <option value="topps-gold-refractor">Gold Refractor /50</option>
+                                <option value="topps-orange-refractor">Orange Refractor /25</option>
+                                <option value="topps-black-refractor">Black Refractor /10</option>
+                                <option value="topps-red-refractor">Red Refractor /5</option>
+                                <option value="topps-murakami-refractor">Murakami Refractor /3</option>
+                            </optgroup>
+                            <optgroup label="Topps - Ink &amp; Special">
+                                <option value="topps-green-ink">Green Ink</option>
+                                <option value="topps-gold-ink">Gold Ink</option>
+                                <option value="topps-red-ink">Red Ink</option>
+                                <option value="topps-printing-plates">Printing Plates 1/1</option>
+                            </optgroup>
+                            <optgroup label="Panini - Base">
+                                <option value="panini-base">Base</option>
+                                <option value="panini-normal">Normal</option>
+                            </optgroup>
+                            <optgroup label="Panini Prizm - Special Finishes">
+                                <option value="panini-silver-prizm">Silver Prizm</option>
+                                <option value="panini-nebula">Nebula Prizm</option>
+                                <option value="panini-tiger-stripe">Tiger Stripe Prizm</option>
+                                <option value="panini-shimmer">Shimmer Prizm</option>
+                                <option value="panini-choice">Choice Prizm</option>
+                                <option value="panini-gold-vinyl">Gold Vinyl Prizm</option>
+                            </optgroup>
+                            <optgroup label="Panini - Colored Parallels">
+                                <option value="panini-white-parallel">White Border Parallel</option>
+                                <option value="panini-orange-parallel">Orange Border Parallel</option>
+                                <option value="panini-blue-parallel">Blue Border Parallel</option>
+                                <option value="panini-red-parallel">Red Border Parallel</option>
+                                <option value="panini-purple-parallel">Purple Border Parallel</option>
+                                <option value="panini-green-parallel">Green Border Parallel</option>
+                                <option value="panini-black-parallel">Black Border Parallel</option>
+                            </optgroup>
+                            <optgroup label="Panini - Premium Finishes">
+                                <option value="panini-bronze-parallel">Bronze Parallel</option>
+                                <option value="panini-silver-parallel">Silver Parallel</option>
+                                <option value="panini-gold-parallel">Gold Parallel</option>
+                                <option value="panini-glossy">Glossy Finish</option>
+                                <option value="panini-matte">Matte Finish</option>
+                                <option value="panini-textured">Textured Surface</option>
+                            </optgroup>
+                            <optgroup label="Pokemon TCG - Base">
                                 <option value="pokemon-base">Base (Non-Holo)</option>
-                                <option value="holo">Holo</option>
-                                <option value="reverse-holo">Reverse Holo</option>
+                                <option value="pokemon-normal">Normal</option>
+                            </optgroup>
+                            <optgroup label="Pokemon TCG - Holo &amp; Foil">
+                                <option value="pokemon-holo">Holofoil</option>
+                                <option value="pokemon-reverse-holo">Reverse Holofoil</option>
+                                <option value="pokemon-full-art-foil">Full-Art Foil</option>
+                                <option value="pokemon-etched-foil">Etched Foil</option>
+                                <option value="pokemon-cold-foil">Cold Foil</option>
+                                <option value="pokemon-rainbow-rare">Rainbow Rare</option>
+                                <option value="pokemon-gold-finish">Gold Finish</option>
+                            </optgroup>
+                            <optgroup label="Pokemon TCG - Special Treatments">
+                                <option value="pokemon-textured">Textured Card</option>
+                                <option value="pokemon-embossed">Embossed</option>
+                                <option value="pokemon-foil-stamp">Foil Stamping</option>
+                                <option value="pokemon-cast-cure">Cast-and-Cure</option>
+                                <option value="pokemon-mega-hyper">Mega Hyper Rare</option>
+                                <option value="pokemon-spot-uv">Spot UV</option>
+                                <option value="pokemon-edge-gilding">Edge Gilding</option>
+                                <option value="pokemon-air-cushion">Air-Cushion Finish</option>
+                            </optgroup>
+                            <optgroup label="TCGPlayer - Standard">
+                                <option value="tcgplayer-standard">Standard (Non-Foil)</option>
+                                <option value="tcgplayer-normal">Normal</option>
+                            </optgroup>
+                            <optgroup label="TCGPlayer - Foil &amp; Special">
+                                <option value="tcgplayer-foil">Foil</option>
+                                <option value="tcgplayer-rainbow">Rainbow</option>
+                                <option value="tcgplayer-gold">Gold</option>
+                                <option value="tcgplayer-rainbow-foil">Rainbow Foil</option>
+                                <option value="tcgplayer-etched-foil">Etched Foil</option>
+                                <option value="tcgplayer-surge">Surge</option>
+                                <option value="tcgplayer-galaxy">Galaxy</option>
+                                <option value="tcgplayer-textured">Textured</option>
                             </optgroup>
                         </select>
                     </div>
