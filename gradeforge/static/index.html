@@ -1413,7 +1413,7 @@
         </div>
     
         <!-- Tab Content: PSA Data Analysis (Results) -->
-        <div class="tab-content" id="psa-data" style="display: none;">
+        <div class="tab-content" id="psa-data">
             <div id="analysis-results-container">
                 <div style="text-align: center; padding: 40px;">
                     <p>Upload card photos and click "Analyze Card" to view comprehensive PSA data</p>
@@ -1531,9 +1531,9 @@
 
                 // Show the PSA Data tab
                 document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(tab => tab.style.display = 'none');
+                document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
                 document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
-                document.getElementById('psa-data').style.display = 'block';
+                document.getElementById('psa-data').classList.add('active');
 
             } catch (error) {
                 console.error('Error:', error);
