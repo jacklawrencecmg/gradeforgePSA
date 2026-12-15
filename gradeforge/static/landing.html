@@ -112,10 +112,10 @@
 
       /* Features grid */
       .features-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 32px;
-        margin-top: 48px;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 32px !important;
+        margin-top: 48px !important;
       }
 
       .feature-card {
@@ -293,6 +293,128 @@
       .footer-content {
         grid-template-columns: 1fr;
         gap: 24px;
+      }
+    }
+
+    /* ============================================================
+       AGGRESSIVE DESKTOP REBUILD - FORCE MAJOR VISUAL CHANGES
+       ============================================================ */
+    @media (min-width: 1200px) {
+      /* HERO - MASSIVE & BOLD */
+      .hero h1 {
+        font-size: 72px !important;
+        font-weight: 900 !important;
+        letter-spacing: -2px !important;
+        line-height: 1.1 !important;
+      }
+
+      .hero p {
+        font-size: 24px !important;
+        line-height: 1.4 !important;
+      }
+
+      .hero-buttons {
+        gap: 24px !important;
+      }
+
+      .btn {
+        padding: 16px 40px !important;
+        font-size: 18px !important;
+      }
+
+      /* FEATURES - HARD 3 COLUMN */
+      .features-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 48px !important;
+      }
+
+      .feature-card {
+        padding: 48px !important;
+        border-radius: 24px !important;
+      }
+
+      .feature-card h3 {
+        font-size: 24px !important;
+      }
+
+      .feature-icon {
+        font-size: 56px !important;
+      }
+
+      /* PRICING - HARD 3 COLUMN */
+      .pricing-cards {
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 48px !important;
+      }
+
+      .pricing-card {
+        padding: 48px !important;
+        border-radius: 24px !important;
+      }
+
+      .pricing-card.featured {
+        transform: scale(1.08) !important;
+        box-shadow: 0 20px 50px rgba(15, 161, 130, 0.2) !important;
+      }
+
+      .price {
+        font-size: 56px !important;
+        font-weight: 900 !important;
+      }
+
+      /* SECTION TITLES */
+      .section-title h2 {
+        font-size: 56px !important;
+        font-weight: 900 !important;
+      }
+
+      .section-title p {
+        font-size: 20px !important;
+      }
+
+      /* TECH LIST */
+      .tech-list {
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 48px !important;
+      }
+
+      /* FOOTER */
+      .footer-content {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 64px !important;
+      }
+
+      /* STATS */
+      .stats {
+        display: flex !important;
+        flex-direction: row !important;
+        gap: 64px !important;
+        justify-content: space-around !important;
+      }
+
+      .stat-number {
+        font-size: 48px !important;
+      }
+
+      .stat-label {
+        font-size: 16px !important;
+      }
+
+      /* CTA SECTION */
+      .cta-section {
+        padding: 120px 48px !important;
+        border-radius: 32px !important;
+      }
+
+      .cta-section h2 {
+        font-size: 56px !important;
+        font-weight: 900 !important;
+      }
+
+      .cta-section p {
+        font-size: 20px !important;
       }
     }
   </style>
