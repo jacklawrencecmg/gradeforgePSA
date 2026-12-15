@@ -1463,7 +1463,7 @@
                         // Create preview container
                         const previewContainer = document.createElement('div');
                         previewContainer.className = 'upload-preview';
-                        previewContainer.style.cssText = 'position: relative !important; margin-top: 12px !important; max-width: 288px !important; width: 100% !important; min-height: 288px !important; max-height: 288px !important; display: flex !important; align-items: center !important; justify-content: center !important; z-index: 100 !important; overflow: visible !important; margin: 0 auto !important; padding: 0 !important;';
+                        previewContainer.style.cssText = 'position: relative !important; margin-top: 12px !important; max-width: 384px !important; width: 100% !important; min-height: 384px !important; max-height: 384px !important; display: flex !important; align-items: center !important; justify-content: center !important; z-index: 100 !important; overflow: visible !important; margin: 0 auto !important; padding: 0 !important;';
 
                         // Create image element
                         const img = document.createElement('img');
@@ -1474,7 +1474,7 @@
                         const removeBtn = document.createElement('button');
                         removeBtn.type = 'button';
                         removeBtn.textContent = '✕ Remove';
-                        removeBtn.style.cssText = 'position: absolute; top: 8px; right: 8px; background: #E74C3C; color: white; border: none; padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 1000;';
+                        removeBtn.style.cssText = 'position: static; display: block; margin-top: 12px; background: #E74C3C; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; z-index: 100;';
 
                         removeBtn.addEventListener('click', (e) => {
                             e.preventDefault();
@@ -1490,8 +1490,9 @@
                         });
 
                         previewContainer.appendChild(img);
-                        previewContainer.appendChild(removeBtn);
+                        // removeBtn moved outside container
                         area.appendChild(previewContainer);
+                        area.appendChild(removeBtn);
                         console.log('[Photo Upload] Preview shown');
 
                         // Update instruction
