@@ -27,7 +27,17 @@ from .standards import Standards, load_standards
 
 GEM_VERSION = "gem-rules-1.0 (uncalibrated)"
 
-FINISHES = ("standard", "chrome", "refractor", "foil_holo", "matte", "unknown")
+FINISHES = (
+    # Base finishes
+    "standard", "chrome", "refractor", "foil_holo", "matte", "unknown",
+    # Panini product lines
+    "panini_optic", "panini_obsidian", "panini_national_treasure", "panini_flawless",
+    "panini_immaculate", "panini_prestige", "panini_phoenix", "panini_revolution",
+    # Donruss product lines
+    "donruss", "donruss_absolute", "donruss_origins", "donruss_score", "donruss_mosaic", "donruss_contenders",
+    # Rookies and Stars
+    "rookies_and_stars"
+)
 CHROMELIKE = ("chrome", "refractor", "foil_holo")
 CORNERS = ("tl", "tr", "br", "bl")
 EDGES = ("top", "right", "bottom", "left")
