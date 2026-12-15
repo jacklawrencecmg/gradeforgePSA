@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from ..findings import assign_ids, new_finding
+from ..shots import check_slot
 from ..smart_filtering import analyze_all_findings_with_best_technology, aggressive_filter_findings
 from .centering import measure_centering
 from .completeness import assess_completeness
@@ -106,6 +107,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     sources = [{"role": "primary", "sha256": sha256(data)}]
     for i, lb in enumerate(lighting or []):
         role = f"light{i + 1}"
+        originals[role] = lb
         limg = decode_image(lb)
         ldet = detect_card(limg) if limg is not None else None
         if ldet is None or not ldet.ok:
@@ -187,8 +189,12 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
                 x0, y0 = pts.min(axis=0); x1, y1 = pts.max(axis=0)
                 scale = 1.0 / float(np.sqrt(abs(np.linalg.det(H[:2, :2])) + 1e-12))
                 if (x1 - x0) * (y1 - y0) <= 1.5 * w * h and scale >= 1.0:
-                    m.update(registered=True, footprint=[float(x0), float(y0), float(x1), float(y1)],
+                    footprint = [float(x0), float(y0), float(x1), float(y1)]
+                    chk = check_slot(slot, footprint, w, h) if slot else {"ok": True, "note": ""}
+                    m.update(registered=True, footprint=footprint, slot_valid=chk["ok"],
                              to_canvas=H, scale=scale, img=mimg, macro_px_per_mm=round(scale * ppm, 1))
+                    if not chk["ok"]:
+                        m["reason"] = chk["note"]
                 else:
                     m["reason"] = "Registration was geometrically implausible; not used."
             else:
@@ -198,7 +204,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         sources.append({"role": f"macro{i + 1}", "sha256": m["sha256"]})
 
     evidence_files = write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
-                                    [m for m in macro_out if m.get("registered")], sources)
+                                    [m for m in macro_out if m.get("registered") and m.get("slot_valid", True)], sources)
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info)
     res_floor = 2.0 / src_ppm
