@@ -338,6 +338,7 @@
             <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
             <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
             <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
+            <button class="tab-button" data-tab="psa-data">PSA Data Analysis</button>
         </div>
 
         <!-- Tab Content: Single Card Analysis -->
@@ -1391,7 +1392,16 @@
                 </ul>
             </div>
         </div>
-    </main>
+    
+        <!-- Tab Content: PSA Data Analysis (Results) -->
+        <div class="tab-content" id="psa-data" style="display: none;">
+            <div id="analysis-results-container">
+                <div style="text-align: center; padding: 40px;">
+                    <p>Upload card photos and click "Analyze Card" to view comprehensive PSA data</p>
+                </div>
+            </div>
+        </div>
+</main>
 
     <script>
         // Tab navigation
@@ -1475,6 +1485,228 @@
                 }
             });
         });
-    </script>
+    
+
+        // Handle form submission for analysis
+        document.getElementById('form')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error('Analysis failed: ' + response.statusText);
+                }
+
+                const data = await response.json();
+                displayPSAData(data);
+
+                // Show the PSA Data tab
+                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(tab => tab.style.display = 'none');
+                document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
+                document.getElementById('psa-data').style.display = 'block';
+
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Analysis failed: ' + error.message);
+            }
+        });
+
+        // Display comprehensive PSA data
+        function displayPSAData(data) {
+            const result = data;
+            const gem = result.gem || {};
+
+            let html = '<div style="padding: 20px; max-width: 1200px; margin: 0 auto;">';
+
+            // Header
+            html += '<div style="margin-bottom: 30px;">';
+            html += '<h2>Comprehensive PSA Analysis Report</h2>';
+            if (result.label) {
+                html += '<p style="font-size: 16px; color: #666;">Card: ' + escapeHtml(result.label) + '</p>';
+            }
+            html += '</div>';
+
+            // PSA 10 Eligibility Status
+            if (gem.psa10_eligibility) {
+                html += '<div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                html += '<h3>PSA 10 Eligibility Status</h3>';
+                html += '<p style="font-size: 18px; font-weight: bold; color: #0FA182;">' + (gem.psa10_eligibility.status || 'Unknown') + '</p>';
+                html += '<p>' + (gem.psa10_eligibility.summary || '') + '</p>';
+                if (gem.psa10_eligibility.evidence_gaps && gem.psa10_eligibility.evidence_gaps.length > 0) {
+                    html += '<p><strong>Evidence Gaps:</strong></p><ul>';
+                    gem.psa10_eligibility.evidence_gaps.forEach(gap => {
+                        html += '<li>' + escapeHtml(gap) + '</li>';
+                    });
+                    html += '</ul>';
+                }
+                html += '</div>';
+            }
+
+            // Grade Ceiling
+            if (gem.grade_ceiling) {
+                html += '<div style="background: #f0f8ff; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                html += '<h3>Grade Ceiling Analysis</h3>';
+                html += '<p><strong>Conservative Ceiling:</strong> ' + gem.grade_ceiling.conservative + '/10</p>';
+                html += '<p><strong>Optimistic Ceiling:</strong> ' + gem.grade_ceiling.optimistic + '/10</p>';
+                if (gem.grade_ceiling.multi_flaw_rule_applied) {
+                    html += '<p style="color: #d9534f;"><strong>Multi-Flaw Rule Applied:</strong> Yes - Multiple defects detected</p>';
+                }
+                html += '</div>';
+            }
+
+            // Detailed Characteristics - COMPREHENSIVE
+            if (gem.characteristics && gem.characteristics.length > 0) {
+                html += '<div style="margin-bottom: 30px;">';
+                html += '<h3>Detailed Characteristics Assessment</h3>';
+
+                // Group by category
+                const groups = {};
+                gem.characteristics.forEach(char => {
+                    const group = char.group || 'other';
+                    if (!groups[group]) groups[group] = [];
+                    groups[group].push(char);
+                });
+
+                // Display each group
+                Object.keys(groups).sort().forEach(groupName => {
+                    html += '<div style="margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; padding: 15px; background: #fafafa;">';
+                    html += '<h4 style="margin-top: 0; text-transform: capitalize;">' + groupName + '</h4>';
+
+                    groups[groupName].forEach(char => {
+                        html += '<div style="margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px solid #eee;">';
+                        html += '<p style="margin: 0; font-weight: bold; font-size: 15px;">' + escapeHtml(char.label || char.id) + '</p>';
+                        html += '<p style="margin: 5px 0; color: #666;">Side: ' + (char.side || 'N/A') + ' | Status: <strong>' + (char.status || 'N/A') + '</strong></p>';
+                        html += '<p style="margin: 5px 0; color: #666;">Impact: ' + (char.impact || 'N/A') + ' | Grade Cap: ' + (char.grade_cap ? char.grade_cap[0] + '-' + char.grade_cap[1] : 'N/A') + '</p>';
+
+                        if (char.observed) {
+                            html += '<p style="margin: 5px 0;"><strong>Observed:</strong> ' + escapeHtml(char.observed) + '</p>';
+                        }
+
+                        if (char.detail) {
+                            html += '<div style="background: white; padding: 10px; border-radius: 4px; margin-top: 10px;">';
+                            html += '<strong>Detailed Analysis:</strong><br>';
+                            html += '<pre style="font-size: 12px; white-space: pre-wrap;">' + JSON.stringify(char.detail, null, 2) + '</pre>';
+                            html += '</div>';
+                        }
+
+                        if (char.notes && char.notes.length > 0) {
+                            html += '<p style="margin: 5px 0;"><strong>Notes:</strong></p><ul style="margin: 5px 0;">';
+                            char.notes.forEach(note => {
+                                html += '<li>' + escapeHtml(note) + '</li>';
+                            });
+                            html += '</ul>';
+                        }
+
+                        html += '</div>';
+                    });
+
+                    html += '</div>';
+                });
+
+                html += '</div>';
+            }
+
+            // Centering Details (from front centering characteristic)
+            if (gem.characteristics) {
+                const frontCent = gem.characteristics.find(c => c.id === 'front_centering');
+                const backCent = gem.characteristics.find(c => c.id === 'back_centering');
+
+                if (frontCent || backCent) {
+                    html += '<div style="background: #fff3cd; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                    html += '<h3>Centering Percentages</h3>';
+
+                    if (frontCent && frontCent.detail) {
+                        const fd = frontCent.detail;
+                        html += '<div style="margin-bottom: 15px;">';
+                        html += '<h4>Front Centering</h4>';
+                        html += '<p><strong>Worst Split:</strong> ' + (fd.worst_pct ? fd.worst_pct.toFixed(2) : 'N/A') + '% / ' + (fd.worst_pct ? (100 - fd.worst_pct).toFixed(2) : 'N/A') + '%</p>';
+                        html += '<p><strong>Measurement Uncertainty:</strong> ±' + (fd.uncertainty_pct ? fd.uncertainty_pct.toFixed(2) : 'N/A') + '%</p>';
+                        html += '<p><strong>Interval:</strong> ' + (fd.interval ? fd.interval.map(x => x.toFixed(2)).join(' - ') : 'N/A') + '</p>';
+                        html += '<p><strong>Zone:</strong> ' + (fd.zone || 'N/A') + '</p>';
+                        html += '<p><strong>Nominal Limit (PSA 10):</strong> ' + (fd.nominal_limit_pct ? fd.nominal_limit_pct.toFixed(2) : 'N/A') + '%</p>';
+                        if (fd.outer_limit_pct) {
+                            html += '<p><strong>Outer Limit:</strong> ' + fd.outer_limit_pct.toFixed(2) + '%</p>';
+                        }
+                        html += '<p><strong>Margin to Nominal:</strong> ' + (fd.margin_to_nominal_points ? fd.margin_to_nominal_points.toFixed(2) : 'N/A') + ' points</p>';
+                        html += '<p><strong>Resolves 50/50 vs 55/45:</strong> ' + (fd.resolves_50_vs_55 ? 'Yes' : 'No (uncertainty too large)') + '</p>';
+                        html += '</div>';
+                    }
+
+                    if (backCent && backCent.detail) {
+                        const bd = backCent.detail;
+                        html += '<div>';
+                        html += '<h4>Back Centering</h4>';
+                        html += '<p><strong>Worst Split:</strong> ' + (bd.worst_pct ? bd.worst_pct.toFixed(2) : 'N/A') + '% / ' + (bd.worst_pct ? (100 - bd.worst_pct).toFixed(2) : 'N/A') + '%</p>';
+                        html += '<p><strong>Measurement Uncertainty:</strong> ±' + (bd.uncertainty_pct ? bd.uncertainty_pct.toFixed(2) : 'N/A') + '%</p>';
+                        html += '<p><strong>Interval:</strong> ' + (bd.interval ? bd.interval.map(x => x.toFixed(2)).join(' - ') : 'N/A') + '</p>';
+                        html += '<p><strong>Zone:</strong> ' + (bd.zone || 'N/A') + '</p>';
+                        html += '<p><strong>Nominal Limit (PSA 10):</strong> ' + (bd.nominal_limit_pct ? bd.nominal_limit_pct.toFixed(2) : 'N/A') + '%</p>';
+                        html += '</div>';
+                    }
+
+                    html += '</div>';
+                }
+            }
+
+            // Reasons for PSA 9
+            if (gem.reasons_psa9 && gem.reasons_psa9.length > 0) {
+                html += '<div style="background: #ffe6e6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                html += '<h3>Reasons Card May Grade PSA 9 or Lower</h3>';
+                html += '<ul>';
+                gem.reasons_psa9.forEach(reason => {
+                    html += '<li><strong>' + escapeHtml(reason.characteristic) + ':</strong> ' + escapeHtml(reason.text) + ' (Strength: ' + reason.strength + ')</li>';
+                });
+                html += '</ul>';
+                html += '</div>';
+            }
+
+            // Reasons for PSA 10
+            if (gem.reasons_psa10_plausible && gem.reasons_psa10_plausible.length > 0) {
+                html += '<div style="background: #e6ffe6; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                html += '<h3>Factors Supporting PSA 10 Possibility</h3>';
+                html += '<ul>';
+                gem.reasons_psa10_plausible.forEach(reason => {
+                    html += '<li><strong>' + escapeHtml(reason.characteristic) + ':</strong> ' + escapeHtml(reason.text) + '</li>';
+                });
+                html += '</ul>';
+                html += '</div>';
+            }
+
+            // Reliability
+            if (gem.reliability) {
+                html += '<div style="background: #f0f0f0; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+                html += '<h3>Reliability & Validation</h3>';
+                html += '<p>' + (gem.reliability.statement || '') + '</p>';
+                if (gem.reliability.model) {
+                    html += '<p><strong>Model Version:</strong> ' + (gem.reliability.model.version || 'N/A') + '</p>';
+                    html += '<p><strong>Validated:</strong> ' + (gem.reliability.model.validated ? 'Yes' : 'No (Uncalibrated Model)') + '</p>';
+                }
+                html += '</div>';
+            }
+
+            html += '</div>';
+
+            document.getElementById('analysis-results-container').innerHTML = html;
+        }
+
+        // Helper function to escape HTML
+        function escapeHtml(text) {
+            if (!text) return '';
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+</script>
 </body>
 </html>
