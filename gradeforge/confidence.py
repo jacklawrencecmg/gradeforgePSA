@@ -182,6 +182,29 @@ def calculate_confidence(result):
         "cross_image_consistency": mean(_consistency(s) for s in sides.values()),
         "defect_detection_reliability": defect,
     }
+    # Every submitted view affects reliability; unregistered and duplicate views
+    # cannot increase confidence just because they were uploaded.
+    views = (result.get("photo_analysis") or {}).get("photos", [])
+    if views:
+        seen = set()
+        quality_scores = []
+        for view in views:
+            checks = view.get("checks", {})
+            def measured(key, default=0.0):
+                return number(checks.get(key, {}).get("value"), default)
+            duplicate = view.get("sha256") in seen
+            seen.add(view.get("sha256"))
+            if duplicate or not view.get("usable"):
+                quality_scores.append(0.)
+                continue
+            width, height = view.get("source_resolution") or view.get("resolution") or (0, 0)
+            quality_scores.append(mean((
+                unit(min(width, height) / 1200),
+                unit(measured("laplacian_variance") / 40),
+                unit(1 - measured("highlight_fraction", 1.) / .2),
+                unit(1 - measured("shadow_fraction", 1.) / .5),
+            )))
+        factors["image_quality"] = min(factors["image_quality"], mean(quality_scores))
     breakdown = [{"id": k, "label": LABELS[k], "weight": w, "score": pct(factors[k]),
                   "contribution": round(w * factors[k], 3), "deduction": round(w * (1 - factors[k]), 3)}
                  for k, w in WEIGHTS.items()]
@@ -213,6 +236,10 @@ def calculate_confidence(result):
         for m in (s.get("registration") or {}).get("macros", []):
             if not m.get("registered") or not m.get("slot_valid", True):
                 recommendations.append(f"Retake {name.capitalize()} {m.get('slot') or 'Close-up'}: {m.get('reason') or 'could not match the requested region'}.")
+    for view in views:
+        label = f"{view.get('side', '').capitalize()} {view.get('slot') or view.get('role')}"
+        for request in view.get("requests", []):
+            recommendations.append(f"{label}: {request}")
     if not completed:
         recommendations.append("No grading characteristics could be evaluated reliably.")
     return {
