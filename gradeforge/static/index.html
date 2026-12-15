@@ -1558,7 +1558,7 @@
             // Show progress view with actual photo count
             await analysisProgressManager.show(totalPhotos);
             
-            const formData = new FormData(this);
+            formData = new FormData(this);
 
             try {
                 // Add progress ID to the request so backend can track it

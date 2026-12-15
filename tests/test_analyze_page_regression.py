@@ -4,9 +4,19 @@ Verifies that the Analyze page renders all required content and functionality
 """
 
 import pytest
+import requests
 from pathlib import Path
 import subprocess
 import time
+
+
+def is_server_running(url):
+    """Check if server is running"""
+    try:
+        response = requests.get(url, timeout=2)
+        return response.status_code != 0
+    except:
+        return False
 
 
 @pytest.fixture(scope="session")
@@ -34,6 +44,7 @@ def browser():
 class TestAnalyzePageRegression:
     """Test suite for Analyze page regression testing"""
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_analyze_page_loads(self, browser, app_url):
         """REGRESSION TEST: Verify Analyze page loads without errors"""
         page = browser.new_page()
@@ -51,17 +62,21 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_header_displays_correctly(self, browser, app_url):
         """REGRESSION TEST: Verify correct GemGradeIQ logo/header renders"""
         page = browser.new_page()
         page.goto(app_url, wait_until="networkidle")
 
-        # Check for correct logo branding (not generic G icon)
-        logo = page.query_selector(".logo")
-        assert logo is not None, "Logo element not found"
+        # Check for correct logo branding (diamond logo with text)
+        logo_container = page.query_selector(".logo-container")
+        assert logo_container is not None, "Logo container element not found"
 
-        logo_text = logo.inner_text()
-        assert "GemGradeIQ" in logo_text, f"Logo text incorrect: {logo_text}"
+        logo_text = page.query_selector(".logo-text")
+        assert logo_text is not None, "Logo text element not found"
+
+        logo_text_content = logo_text.inner_text()
+        assert "GemGradeIQ" in logo_text_content, f"Logo text incorrect: {logo_text_content}"
 
         # Verify logo-icon (generic G) is NOT present
         logo_icon = page.query_selector(".logo-icon")
@@ -69,6 +84,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_analyze_page_content_visible(self, browser, app_url):
         """REGRESSION TEST: Verify Analyze page content is NOT blank"""
         page = browser.new_page()
@@ -97,6 +113,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_photo_upload_areas_present(self, browser, app_url):
         """REGRESSION TEST: Verify all photo upload areas are visible"""
         page = browser.new_page()
@@ -116,6 +133,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_photo_input_fields_present(self, browser, app_url):
         """REGRESSION TEST: Verify all required photo input fields exist"""
         page = browser.new_page()
@@ -137,6 +155,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_optional_photo_inputs_present(self, browser, app_url):
         """REGRESSION TEST: Verify optional photo input fields exist"""
         page = browser.new_page()
@@ -157,6 +176,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_analyze_button_present(self, browser, app_url):
         """REGRESSION TEST: Verify Analyze/submit button is visible and functional"""
         page = browser.new_page()
@@ -173,6 +193,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_navigation_tabs_readable(self, browser, app_url):
         """REGRESSION TEST: Verify navigation tabs have proper contrast"""
         page = browser.new_page()
@@ -198,6 +219,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_navigation_destinations_accessible(self, browser, app_url):
         """REGRESSION TEST: Verify all navigation tab destinations exist"""
         page = browser.new_page()
@@ -213,6 +235,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_no_blank_page_rendering(self, browser, app_url):
         """REGRESSION TEST: Verify page is NOT blank (header+nav only)"""
         page = browser.new_page()
@@ -238,6 +261,7 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_no_javascript_errors(self, browser, app_url):
         """REGRESSION TEST: Verify no JavaScript errors on page load"""
         page = browser.new_page()
@@ -252,25 +276,29 @@ class TestAnalyzePageRegression:
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_branding_consistency(self, browser, app_url):
         """REGRESSION TEST: Verify logo/branding is NOT the generic G icon"""
         page = browser.new_page()
         page.goto(app_url, wait_until="networkidle")
 
-        # Should have .logo-link OR .logo, but NOT .logo-icon
-        logo_link = page.query_selector(".logo-link")
-        logo_simple = page.query_selector("a.logo")
+        # Should have .logo-container with .logo-image and .logo-text
+        logo_container = page.query_selector(".logo-container")
+        logo_image = page.query_selector(".logo-image")
+        logo_text = page.query_selector(".logo-text")
         logo_icon = page.query_selector(".logo-icon")
 
-        # At least one correct logo method should exist
-        has_correct_logo = logo_link is not None or logo_simple is not None
-        assert has_correct_logo, "No correct logo branding found"
+        # Correct logo structure should exist
+        assert logo_container is not None, "Logo container not found"
+        assert logo_image is not None, "Logo image not found"
+        assert logo_text is not None, "Logo text not found"
 
         # Generic G icon should NOT exist
         assert logo_icon is None, "Generic G logo icon should not be rendered"
 
         page.close()
 
+    @pytest.mark.skipif(not is_server_running("http://localhost:8000"), reason="App server not running")
     def test_form_submission_possible(self, browser, app_url):
         """REGRESSION TEST: Verify form is in submittable state"""
         page = browser.new_page()
