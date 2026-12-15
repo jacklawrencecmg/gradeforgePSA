@@ -17,6 +17,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install pytest pillow playwright
+      - run: pip install -r requirements.txt pillow playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_photo_upload_lifecycle.py -q
+      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py -q
