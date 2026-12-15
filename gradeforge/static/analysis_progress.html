@@ -1,0 +1,134 @@
+<!-- Premium Analysis Progress Component -->
+<div id="analysis-progress-container" style="display: none;">
+    <div class="analysis-progress-overlay">
+        <div class="analysis-progress-modal">
+            <!-- GradeForge Logo -->
+            <div class="progress-logo-section">
+                <svg class="progress-logo" viewBox="0 0 200 60" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="logoGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" style="stop-color:#0D9488;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#9863DB;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <text x="10" y="45" font-size="36" font-weight="bold" fill="url(#logoGradient)" font-family="system-ui, -apple-system, sans-serif">GradeForge</text>
+                </svg>
+            </div>
+
+            <!-- Main Heading -->
+            <h2 class="progress-heading">Analyzing Your Card</h2>
+            <p class="progress-subtitle">Performing comprehensive card condition analysis</p>
+
+            <!-- Circular Progress Indicator -->
+            <div class="progress-circle-container">
+                <svg class="progress-circle" viewBox="0 0 160 160">
+                    <!-- Background track -->
+                    <circle cx="80" cy="80" r="70" fill="none" stroke="#E7E9EF" stroke-width="10" stroke-linecap="round"/>
+                    <!-- Progress arc -->
+                    <circle class="progress-arc" cx="80" cy="80" r="70" fill="none" stroke="#0D9488" stroke-width="10" stroke-linecap="round" stroke-dasharray="439.8" stroke-dashoffset="439.8"/>
+                </svg>
+                <div class="progress-circle-content">
+                    <div class="progress-percentage" id="progress-percentage">0</div>
+                    <div class="progress-label">COMPLETE</div>
+                </div>
+            </div>
+
+            <!-- Statistics Section -->
+            <div class="progress-statistics">
+                <div class="stat-column">
+                    <div class="stat-value" id="stat-photos">0/2</div>
+                    <div class="stat-label">Photos Processed</div>
+                </div>
+                <div class="stat-column">
+                    <div class="stat-value" id="stat-features">0/48</div>
+                    <div class="stat-label">Features Evaluated</div>
+                </div>
+                <div class="stat-column">
+                    <div class="stat-value" id="stat-elapsed">0s</div>
+                    <div class="stat-label">Elapsed Time</div>
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="progress-divider"></div>
+
+            <!-- Analysis Stages Checklist -->
+            <div class="progress-stages">
+                <div class="stage-item" data-stage="Photo Validation">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Photo Validation</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Image Optimization">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Image Optimization</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Centering Analysis">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Centering Analysis</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Corner Analysis">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Corner Analysis</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Edge Analysis">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Edge Analysis</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Surface Analysis">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Surface Analysis</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Structural Integrity">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Structural Integrity</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Additional Defect Detection">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Additional Defect Detection</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Projected PSA Grade Calculation">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Projected PSA Grade Calculation</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Confidence Score Calculation">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Confidence Score Calculation</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+                <div class="stage-item" data-stage="Generating Comprehensive Report">
+                    <div class="stage-icon"><div class="stage-status-icon pending"></div></div>
+                    <div class="stage-name">Generating Comprehensive Report</div>
+                    <div class="stage-status pending-text">Pending</div>
+                </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="progress-divider"></div>
+
+            <!-- Status Message -->
+            <div class="progress-message">
+                <p id="progress-message-text">Initializing analysis...</p>
+            </div>
+
+            <!-- Error Container (hidden by default) -->
+            <div class="progress-error" id="progress-error" style="display: none;">
+                <div class="error-icon">⚠</div>
+                <div class="error-content">
+                    <h3 id="error-stage">Analysis Failed</h3>
+                    <p id="error-message">An error occurred during analysis.</p>
+                    <p id="error-reference" class="error-reference"></p>
+                    <button id="error-retry-btn" class="error-retry-btn">Retry Analysis</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

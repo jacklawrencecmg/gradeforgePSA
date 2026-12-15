@@ -25,6 +25,8 @@ from . import accounts as acc_mod, billing, dataset_api, shots
 from .config import Settings, load_env_file
 from .valuation import get_valuation_service
 from .storage_manager import get_storage_manager
+from .progress_tracker import get_progress_tracker
+
 from .value_analysis import TCGPlayerValueAnalyzer
 
 MAX_FILE_BYTES = 30 * 1024 * 1024
@@ -308,6 +310,23 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         """Manually trigger evidence cleanup."""
         result = storage_mgr.cleanup_old_evidence(force=True)
         return {"status": "cleaned", "details": result}
+
+    @app.post("/api/analyze/start")
+    async def analyze_start():
+        """Create a new analysis progress tracker."""
+        progress_tracker = get_progress_tracker()
+        analysis_id = progress_tracker.create_progress(total_photos=2)
+        return {"analysis_id": analysis_id}
+
+    @app.get("/api/analyze/{analysis_id}/progress")
+    async def analyze_progress(analysis_id: str):
+        """Get current analysis progress."""
+        progress_tracker = get_progress_tracker()
+        progress = progress_tracker.get_progress(analysis_id)
+        if not progress:
+            raise HTTPException(404, "Analysis not found")
+        return progress.to_dict()
+
     @app.get("/api/setup-code")
     def get_setup_code():
         """Debug endpoint: return current admin setup code"""

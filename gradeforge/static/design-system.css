@@ -720,3 +720,415 @@ input[type="file"] {
     width: auto;
   }
 }
+
+/* ===== Premium Analysis Progress Component ===== */
+
+.analysis-progress-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(15, 23, 42, 0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 10000;
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.analysis-progress-modal {
+    background: #FFFFFF;
+    border-radius: 16px;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    max-width: 560px;
+    width: 100%;
+    padding: 32px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: slideUp 0.4s ease-out;
+}
+
+@media (max-width: 768px) {
+    .analysis-progress-modal {
+        padding: 20px;
+        border-radius: 12px;
+    }
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Logo Section */
+.progress-logo-section {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.progress-logo {
+    width: 120px;
+    height: auto;
+    animation: fadeIn 0.5s ease-out;
+}
+
+/* Heading and Subtitle */
+.progress-heading {
+    font-size: 24px;
+    font-weight: bold;
+    color: #0F172A;
+    text-align: center;
+    margin: 0 0 8px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.progress-subtitle {
+    font-size: 14px;
+    color: #64748B;
+    text-align: center;
+    margin: 0 0 32px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* Circular Progress */
+.progress-circle-container {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 32px 0;
+}
+
+.progress-circle {
+    width: 160px;
+    height: 160px;
+    animation: spin 2s linear infinite;
+}
+
+@media (max-width: 480px) {
+    .progress-circle {
+        width: 145px;
+        height: 145px;
+    }
+}
+
+@keyframes spin {
+    from { transform: rotate(-90deg); }
+    to { transform: rotate(270deg); }
+}
+
+.progress-arc {
+    transition: stroke-dashoffset 0.5s ease-out;
+    transform-origin: 80px 80px;
+}
+
+.progress-circle-content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+}
+
+.progress-percentage {
+    font-size: 36px;
+    font-weight: bold;
+    color: #0D9488;
+    line-height: 1;
+    font-family: 'Monaco', 'Courier New', monospace;
+    margin-bottom: 4px;
+}
+
+.progress-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748B;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Statistics Section */
+.progress-statistics {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 24px 0;
+    padding: 16px 0;
+}
+
+.stat-column {
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 24px;
+    font-weight: 600;
+    color: #0D9488;
+    font-family: 'Monaco', 'Courier New', monospace;
+    margin-bottom: 8px;
+    white-space: nowrap;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #64748B;
+    font-weight: 500;
+}
+
+/* Divider */
+.progress-divider {
+    height: 1px;
+    background: #E2E8F0;
+    margin: 24px 0;
+}
+
+/* Analysis Stages */
+.progress-stages {
+    margin: 24px 0;
+}
+
+.stage-item {
+    display: grid;
+    grid-template-columns: 32px 1fr auto;
+    gap: 12px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #E7E9EF;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.stage-item:last-child {
+    border-bottom: none;
+}
+
+.stage-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+}
+
+.stage-status-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.stage-status-icon.pending {
+    border: 2px solid #94A3B8;
+    background: transparent;
+    color: #94A3B8;
+}
+
+.stage-status-icon.processing {
+    background: #9863DB;
+    color: white;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.stage-status-icon.completed {
+    background: #0D9488;
+    color: white;
+}
+
+.stage-status-icon.failed {
+    background: #DC2626;
+    color: white;
+}
+
+.stage-status-icon.warning {
+    background: #D97706;
+    color: white;
+}
+
+@keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+}
+
+.stage-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: #0F172A;
+    text-align: left;
+}
+
+.stage-item[data-stage] .stage-status-icon.processing + .stage-name {
+    color: #0F172A;
+}
+
+.stage-item.pending .stage-name {
+    color: #94A3B8;
+}
+
+.stage-status {
+    font-size: 12px;
+    font-weight: 500;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.stage-status.pending-text {
+    color: #94A3B8;
+}
+
+.stage-status.processing-text {
+    color: #9863DB;
+}
+
+.stage-status.completed-text {
+    color: #0D9488;
+}
+
+.stage-status.failed-text {
+    color: #DC2626;
+}
+
+.stage-status.warning-text {
+    color: #D97706;
+}
+
+/* Status Message */
+.progress-message {
+    text-align: center;
+    padding: 16px;
+    background: #F5F7FA;
+    border-radius: 8px;
+    margin: 24px 0;
+}
+
+#progress-message-text {
+    font-size: 14px;
+    color: #64748B;
+    margin: 0;
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Error State */
+.progress-error {
+    background: #FEF2F2;
+    border: 1px solid #FE9999;
+    border-radius: 8px;
+    padding: 16px;
+    margin: 24px 0;
+}
+
+.error-icon {
+    font-size: 32px;
+    text-align: center;
+    color: #DC2626;
+    margin-bottom: 12px;
+}
+
+.error-content h3 {
+    color: #DC2626;
+    font-size: 16px;
+    margin: 0 0 8px 0;
+    text-align: center;
+}
+
+.error-content p {
+    color: #64748B;
+    font-size: 14px;
+    text-align: center;
+    margin: 0 0 8px 0;
+}
+
+.error-reference {
+    font-size: 12px;
+    color: #94A3B8;
+    font-family: 'Monaco', monospace;
+    margin-bottom: 16px !important;
+}
+
+.error-retry-btn {
+    display: block;
+    width: 100%;
+    padding: 10px 16px;
+    background: #0D9488;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.3s ease;
+}
+
+.error-retry-btn:hover {
+    background: #0B7D78;
+}
+
+/* Responsive Design */
+@media (max-width: 480px) {
+    .analysis-progress-modal {
+        max-width: 100%;
+        padding: 16px;
+        border-radius: 12px;
+    }
+
+    .progress-heading {
+        font-size: 20px;
+    }
+
+    .progress-subtitle {
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    .progress-statistics {
+        gap: 12px;
+        margin: 20px 0;
+        padding: 12px 0;
+    }
+
+    .stat-value {
+        font-size: 20px;
+    }
+
+    .stat-label {
+        font-size: 11px;
+    }
+
+    .stage-name {
+        font-size: 13px;
+    }
+
+    .progress-circle {
+        width: 140px;
+        height: 140px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    .analysis-progress-overlay,
+    .analysis-progress-modal,
+    .progress-circle,
+    .progress-arc,
+    #progress-message-text,
+    .stage-status-icon.processing {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+

@@ -331,6 +331,8 @@
             margin-top: 12px;
         }
     </style>
+
+    <script src="/static/analysis_progress.js"></script>
 </head>
 <body>
     <header>
@@ -1522,9 +1524,10 @@
             }
             
             const submitBtn = document.getElementById('go');
-            const originalText = submitBtn.textContent;
             submitBtn.disabled = true;
-            submitBtn.textContent = 'Analyzing Card...';
+            
+            // Show progress view
+            await analysisProgressManager.show(2);
             
             const formData = new FormData(this);
 
@@ -1540,19 +1543,31 @@
                 }
 
                 const data = await response.json();
-                displayPSAData(data);
-
-                // Show the PSA Data tab
-                document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-                document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
-                document.getElementById('psa-data')?.classList.add('active');
+                
+                // Mark analysis as complete
+                if (analysisProgressManager.analysisId) {
+                    const tracker = get_progress_tracker();
+                    tracker.complete_analysis(analysisProgressManager.analysisId);
+                }
+                
+                // Brief delay for UI to update
+                setTimeout(() => {
+                    displayPSAData(data);
+                    
+                    // Show the PSA Data tab
+                    document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+                    document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
+                    document.getElementById('psa-data')?.classList.add('active');
+                    
+                    analysisProgressManager.close();
+                }, 500);
 
             } catch (error) {
-                alert('Analysis failed: ' + error.message);
+                analysisProgressManager.showError('Analysis', 'Error: ' + error.message, 'SUBMIT_ERROR');
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
+                submitBtn.textContent = 'Analyze Card';
             }
         });
 

@@ -1,0 +1,329 @@
+/**
+ * Premium Analysis Progress Manager
+ * Handles display and real-time updates of card analysis progress
+ */
+
+class AnalysisProgressManager {
+    constructor() {
+        this.analysisId = null;
+        this.progressData = null;
+        this.pollInterval = null;
+        this.updateInterval = 500; // Update every 500ms
+        this.startTime = null;
+    }
+
+    /**
+     * Show the progress view and start tracking
+     */
+    async show(uploadedPhotos = 2) {
+        // Ensure progress HTML is loaded
+        if (!document.getElementById('analysis-progress-container')) {
+            await this.loadProgressHTML();
+        }
+
+        // Show the progress container
+        document.getElementById('analysis-progress-container').style.display = 'block';
+
+        // Start the analysis and get ID
+        try {
+            const response = await fetch('/api/analyze/start', { method: 'POST' });
+            if (!response.ok) throw new Error('Failed to start analysis tracking');
+            const result = await response.json();
+            this.analysisId = result.analysis_id;
+            this.startTime = Date.now();
+
+            // Initialize with uploaded photo count
+            this.updateStatistics({ photos_processed: 0, total_photos: uploadedPhotos, features_evaluated: 0 });
+
+            // Start polling for progress
+            this.startPolling();
+        } catch (error) {
+            console.error('Error starting analysis progress:', error);
+            this.showError('Failed to initialize analysis tracking', error.message, 'INIT_ERROR');
+        }
+    }
+
+    /**
+     * Load the progress HTML component
+     */
+    async loadProgressHTML() {
+        try {
+            const response = await fetch('/static/analysis_progress.html');
+            if (!response.ok) throw new Error('Failed to load progress HTML');
+            const html = await response.text();
+            const container = document.createElement('div');
+            container.innerHTML = html;
+            document.body.appendChild(container.firstElementChild);
+        } catch (error) {
+            console.error('Error loading progress HTML:', error);
+            // Fallback: create inline container
+            this.createFallbackProgressContainer();
+        }
+    }
+
+    /**
+     * Create fallback progress container if HTML loading fails
+     */
+    createFallbackProgressContainer() {
+        const container = document.createElement('div');
+        container.id = 'analysis-progress-container';
+        container.style.display = 'none';
+        container.innerHTML = '<p>Analysis in progress...</p>';
+        document.body.appendChild(container);
+    }
+
+    /**
+     * Start polling for progress updates
+     */
+    startPolling() {
+        this.pollInterval = setInterval(() => {
+            this.fetchProgress();
+        }, this.updateInterval);
+    }
+
+    /**
+     * Stop polling for progress updates
+     */
+    stopPolling() {
+        if (this.pollInterval) {
+            clearInterval(this.pollInterval);
+            this.pollInterval = null;
+        }
+    }
+
+    /**
+     * Fetch current progress from backend
+     */
+    async fetchProgress() {
+        if (!this.analysisId) return;
+
+        try {
+            const response = await fetch(`/api/analyze/${this.analysisId}/progress`);
+            if (!response.ok) {
+                console.error('Failed to fetch progress:', response.status);
+                return;
+            }
+
+            const progress = await response.json();
+            this.progressData = progress;
+            this.updateProgressUI(progress);
+
+            // Check if complete or failed
+            if (progress.is_complete) {
+                this.onAnalysisComplete();
+            } else if (progress.is_failed) {
+                this.showError(progress.current_stage, progress.error_message, 'ANALYSIS_FAILED');
+            }
+        } catch (error) {
+            console.error('Error fetching progress:', error);
+        }
+    }
+
+    /**
+     * Update the progress UI with current data
+     */
+    updateProgressUI(progress) {
+        // Update circular progress
+        const percentage = Math.round(progress.overall_progress);
+        this.updateCircularProgress(percentage);
+
+        // Update statistics
+        this.updateStatistics({
+            photos_processed: progress.photos_processed,
+            total_photos: progress.total_photos,
+            features_evaluated: progress.features_evaluated,
+            elapsed_seconds: progress.elapsed_seconds,
+        });
+
+        // Update stages
+        this.updateStages(progress.stages);
+
+        // Update message
+        this.updateStatusMessage(progress.current_stage || 'Starting analysis...');
+    }
+
+    /**
+     * Update the circular progress indicator
+     */
+    updateCircularProgress(percentage) {
+        const circle = document.querySelector('.progress-arc');
+        const percentageEl = document.getElementById('progress-percentage');
+
+        if (circle) {
+            const radius = 70;
+            const circumference = 2 * Math.PI * radius;
+            const offset = circumference - (percentage / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+        }
+
+        if (percentageEl) {
+            percentageEl.textContent = percentage;
+        }
+    }
+
+    /**
+     * Update statistics display
+     */
+    updateStatistics(stats) {
+        const photosEl = document.getElementById('stat-photos');
+        const featuresEl = document.getElementById('stat-features');
+        const elapsedEl = document.getElementById('stat-elapsed');
+
+        if (photosEl && stats.photos_processed !== undefined && stats.total_photos !== undefined) {
+            photosEl.textContent = `${stats.photos_processed}/${stats.total_photos}`;
+        }
+
+        if (featuresEl && stats.features_evaluated !== undefined) {
+            const total = stats.total_features || 48;
+            featuresEl.textContent = `${stats.features_evaluated}/${total}`;
+        }
+
+        if (elapsedEl && stats.elapsed_seconds !== undefined) {
+            const seconds = Math.round(stats.elapsed_seconds);
+            elapsedEl.textContent = `${seconds}s`;
+        }
+    }
+
+    /**
+     * Update the analysis stages checklist
+     */
+    updateStages(stages) {
+        const stagesContainer = document.querySelector('.progress-stages');
+        if (!stagesContainer) return;
+
+        stages.forEach(stage => {
+            const stageEl = document.querySelector(`[data-stage="${stage.name}"]`);
+            if (!stageEl) return;
+
+            const iconEl = stageEl.querySelector('.stage-status-icon');
+            const statusEl = stageEl.querySelector('.stage-status');
+            const nameEl = stageEl.querySelector('.stage-name');
+
+            // Update icon
+            iconEl.className = 'stage-status-icon ' + stage.status;
+            if (stage.status === 'completed') {
+                iconEl.textContent = 'checkmark';
+            } else if (stage.status === 'failed') {
+                iconEl.textContent = 'x';
+            } else if (stage.status === 'processing') {
+                iconEl.textContent = '';
+            } else if (stage.status === 'warning') {
+                iconEl.textContent = '!';
+            }
+
+            // Update status text
+            statusEl.className = 'stage-status ' + stage.status + '-text';
+            statusEl.textContent = this.formatStatusText(stage.status);
+
+            // Update stage name color
+            if (stage.status === 'pending') {
+                stageEl.classList.add('pending');
+            } else {
+                stageEl.classList.remove('pending');
+            }
+        });
+    }
+
+    /**
+     * Format status text for display
+     */
+    formatStatusText(status) {
+        const statusMap = {
+            'pending': 'Pending',
+            'processing': 'Processing',
+            'completed': 'Complete',
+            'failed': 'Failed',
+            'unable_to_assess': 'Unable to Assess',
+            'warning': 'Warning',
+        };
+        return statusMap[status] || status;
+    }
+
+    /**
+     * Update status message
+     */
+    updateStatusMessage(message) {
+        const messageEl = document.getElementById('progress-message-text');
+        if (messageEl) {
+            messageEl.textContent = message || 'Processing...';
+        }
+    }
+
+    /**
+     * Show error state
+     */
+    showError(stage, message, errorCode) {
+        this.stopPolling();
+
+        const errorContainer = document.getElementById('progress-error');
+        const stageEl = document.getElementById('error-stage');
+        const messageEl = document.getElementById('error-message');
+        const referenceEl = document.getElementById('error-reference');
+        const retryBtn = document.getElementById('error-retry-btn');
+
+        if (errorContainer) {
+            stageEl.textContent = `Failed: ${stage}`;
+            messageEl.textContent = message;
+            referenceEl.textContent = `Error Code: ${errorCode} | Analysis ID: ${this.analysisId}`;
+            errorContainer.style.display = 'block';
+
+            retryBtn.onclick = () => this.onRetryClick();
+        }
+    }
+
+    /**
+     * Handle analysis completion
+     */
+    onAnalysisComplete() {
+        this.stopPolling();
+        this.updateCircularProgress(100);
+
+        // Show completion message
+        const messageEl = document.getElementById('progress-message-text');
+        if (messageEl) {
+            messageEl.textContent = 'Analysis complete! Preparing results...';
+        }
+
+        // Brief delay before closing progress view
+        setTimeout(() => {
+            this.close();
+        }, 1500);
+    }
+
+    /**
+     * Close the progress view
+     */
+    close() {
+        this.stopPolling();
+        const container = document.getElementById('analysis-progress-container');
+        if (container) {
+            container.style.display = 'none';
+        }
+    }
+
+    /**
+     * Handle retry button click
+     */
+    onRetryClick() {
+        // Reset and close
+        this.close();
+
+        // Re-enable analyze button
+        const submitBtn = document.getElementById('go');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Analyze Card';
+        }
+
+        // Allow user to retry
+        document.getElementById('form')?.dispatchEvent(new Event('submit'));
+    }
+}
+
+// Global instance
+const analysisProgressManager = new AnalysisProgressManager();
+
+// Load CSS if not already present
+document.addEventListener('DOMContentLoaded', () => {
+    // CSS is loaded via design-system.css
+});
