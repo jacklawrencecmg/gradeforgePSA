@@ -1,0 +1,39 @@
+/* GemGradeIQ analysis: scoped styles; no changes to other pages. */
+#form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items:start; background:#fff; }
+#form .ggiq-upload-card { min-width:0; border:1px solid #dce7e6; border-radius:16px; padding:12px; background:#fff; box-shadow:0 4px 16px #15344e08; }
+#form .ggiq-upload-card.has-photo { border-color:#90d8c8; }
+#form .ggiq-upload-card label.upload-area { border-color:#c5d4d9; background:#f7fafb; }
+#form .ggiq-upload-card.has-photo label.upload-area { border:1px solid #e1ecea; background:white; }
+#form .upload-frame { background:#f1f5f7; min-height:280px; }
+#form .upload-frame img { max-height:600px; width:100%; object-fit:contain; }
+#form .photo-actions .remove-photo-btn { background:#dc2626; border-color:#dc2626; color:white; width:100%; font-weight:600; }
+#form .photo-actions .remove-photo-btn:hover { background:#b91c1c; }
+#form .photo-quality-gauge { accent-color:#0d9488; height:12px; }
+#form .ggiq-upload-card > button { width:100%; min-height:44px; }
+.ggiq-summary { padding:24px; border:1px solid #dbe7e5; background:white; border-radius:20px; box-shadow:0 8px 30px #183a4010; color:#192b3a; margin-bottom:24px; overflow-wrap:anywhere; }
+.ggiq-summary .ggiq-report-brand { position:static; background:none; box-shadow:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:0 0 18px; border-bottom:1px solid #e5ecef; }
+.ggiq-report-brand strong { font-size:22px; background:linear-gradient(100deg,#0d9488,#348bb9,#9764db); background-clip:text; color:transparent; }
+.ggiq-report-brand span { flex-basis:100%; text-align:center; font-size:11px; font-weight:700; letter-spacing:1.4px; color:#657588; }
+.ggiq-hero { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; text-align:center; padding:22px 0; }
+.ggiq-hero > div { padding:18px 8px; border-radius:16px; border:1px solid #e0eae8; background:linear-gradient(140deg,#f2fcf8,#f9f8ff); }
+.ggiq-hero h3 { font-size:14px; margin:0 0 12px; }
+.ggiq-hero p { font-size:13px; margin:8px 0; }
+.ggiq-hero .ggiq-grade { font-size:72px; line-height:1.1; font-weight:800; margin:12px 0; color:#0c8d80; }
+.ggiq-ring { width:132px; height:132px; margin:8px auto 14px; border-radius:50%; background:conic-gradient(var(--ring-color) var(--confidence),#e4ecef 0); display:grid; place-items:center; }
+.ggiq-ring > div { width:112px; height:112px; border-radius:50%; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ggiq-ring strong { font-size:29px; color:#163c46; }
+.ggiq-ring small { font-size:9px; letter-spacing:1px; color:#64748b; }
+.ggiq-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:0 0 24px; }
+.ggiq-counts > div { border:1px solid #e1e9ed; border-radius:12px; background:#f9fcfc; padding:12px 6px; text-align:center; }
+.ggiq-counts strong { display:block; font-size:23px; color:#147c72; }
+.ggiq-counts span { font-size:11px; color:#526174; }
+.ggiq-category-table { width:100%; border-collapse:collapse; font-size:13px; table-layout:fixed; }
+.ggiq-category-table th,.ggiq-category-table td { text-align:left; padding:12px 6px; border-bottom:1px solid #e5ecef; }
+.ggiq-category-table th:first-child { width:43%; }
+.ggiq-category-table th:nth-child(2) { width:20%; }
+.ggiq-mini { display:flex; gap:6px; align-items:center; }
+.ggiq-mini progress { width:100%; min-width:0; height:10px; }
+.ggiq-mini span { white-space:nowrap; font-weight:600; }
+.ggiq-note { color:#64748b; font-size:12px; margin-top:12px; }
+@media(max-width:768px) { #form .upload-item { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:480px) { .ggiq-summary { padding:12px; } .ggiq-hero { gap:8px; } .ggiq-hero .ggiq-grade { font-size:56px; } .ggiq-ring { width:100px;height:100px; } .ggiq-ring>div{width:84px;height:84px;} .ggiq-ring strong{font-size:22px;} .ggiq-counts strong{font-size:18px;} .ggiq-category-table{font-size:11px;} .ggiq-mini{flex-wrap:wrap;} }

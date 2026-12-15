@@ -1,0 +1,155 @@
+"""Per-photo execution ledger: actual pixel measurements plus existing detector evidence.
+
+Quality/texture statistics are diagnostic observations, not validated physical defect labels.
+Partial views never pretend to measure whole-card geometry.
+"""
+from __future__ import annotations
+
+import math
+import cv2
+import numpy as np
+
+from ..deep_photo_analysis import deep_photo_analysis
+from .prep import sha256
+
+PIXEL_CHECKS = (
+    "width_px", "height_px", "megapixels", "aspect_ratio", "region_coverage",
+    "luminance_mean", "luminance_std", "luminance_p10", "luminance_p50", "luminance_p90",
+    "contrast_range", "highlight_fraction", "shadow_fraction", "dark_fraction",
+    "red_mean", "green_mean", "blue_mean", "red_std", "green_std", "blue_std",
+    "chroma_mean", "chroma_std", "saturation_mean", "saturation_std",
+    "laplacian_variance", "laplacian_abs_mean", "sobel_x_energy", "sobel_y_energy",
+    "gradient_mean", "gradient_std", "gradient_p90", "edge_density",
+    "horizontal_edge_fraction", "vertical_edge_fraction", "canny_edge_density",
+    "local_residual_std", "local_residual_p90", "coarse_residual_std",
+    "entropy", "jpeg_horizontal_block_ratio", "jpeg_vertical_block_ratio",
+    "illumination_variation", "cardstock_density_candidates", "surface_texture_candidates",
+    "surface_texture_gradient_mean", "surface_texture_gradient_std",
+)
+GEOMETRY_CHECKS = (
+    "card_detected", "card_width_px", "card_height_px", "rectangularity", "perspective_skew",
+    "centering_horizontal", "centering_vertical", "centering_uncertainty",
+    "corner_whitening", "corner_rounding", "corner_chip", "corner_fray", "corner_missing_stock",
+    "corner_softness", "edge_whitening", "edge_rough_cut", "edge_notch", "edge_layer_anomaly",
+    "surface_linear_mark", "surface_spot", "surface_stain", "surface_relief_line",
+    "surface_relief_dipole", "surface_gloss_variation", "surface_periodic_banding",
+    "alteration_indicator", "registration", "registered_region_comparison",
+)
+CHECKS = PIXEL_CHECKS + GEOMETRY_CHECKS
+
+
+def new_view(data, side, role, slot=None, name=None):
+    return {"side": side, "role": role, "slot": slot, "name": name or role,
+            "sha256": sha256(data), "status": "unable_to_assess", "usable": False,
+            "checks": {key: {"status": "unable_to_assess", "reason": "No suitable evidence"} for key in CHECKS},
+            "requests": []}
+
+
+def record(row, name, value, reason=None):
+    if isinstance(value, (float, np.floating, int, np.integer, np.bool_)):
+        value = float(value)
+        if not math.isfinite(value):
+            value = None
+        elif value.is_integer():
+            value = int(value)
+        else:
+            value = round(value, 5)
+    row["checks"][name] = ({"status": "evaluated", "value": value} if value is not None
+                           else {"status": "unable_to_assess", "reason": reason or "No reliable measurement"})
+
+
+def inspect_pixels(row, img, *, mask=None, ppm=None):
+    if img is None or not img.size:
+        row["requests"].append("Retake: file could not be decoded.")
+        return row
+    h, w = img.shape[:2]
+    k = min(1., 768. / max(w, h))
+    size = (max(1, round(w*k)), max(1, round(h*k)))
+    sample = cv2.resize(img, size, interpolation=cv2.INTER_AREA) if k < 1 else img
+    gray = cv2.cvtColor(sample, cv2.COLOR_BGR2GRAY)
+    valid = cv2.resize(mask, size, interpolation=cv2.INTER_NEAREST) > 0 if mask is not None else np.ones(gray.shape, bool)
+    row["resolution"] = [w, h]
+    for key, value in (("width_px", w), ("height_px", h), ("megapixels", w*h/1e6), ("aspect_ratio", w/h)):
+        record(row, key, value)
+    if mask is not None:
+        record(row, "region_coverage", valid.mean())
+    if min(size) < 3 or not valid.any():
+        row["requests"].append("Retake: too few usable pixels.")
+        return row
+    row["status"] = "evaluated"
+    row["region_verified"] = mask is not None
+    lum = gray[valid].astype(np.float32)
+    p10,p50,p90 = np.percentile(lum, [10,50,90])
+    clipped = (sample.min(axis=2)[valid] >= 250).mean()
+    shadows = (lum < 16).mean()
+    lap = cv2.Laplacian(gray, cv2.CV_32F)[valid]
+    dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)[valid]
+    dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)[valid]
+    grad = np.hypot(dx,dy)
+    hist = np.bincount(gray[valid], minlength=256).astype(float)
+    prob = hist[hist>0]/hist.sum()
+    lab = cv2.cvtColor(sample,cv2.COLOR_BGR2LAB).astype(np.float32)[valid]
+    chroma = np.hypot(lab[:,1]-128,lab[:,2]-128)
+    saturation = cv2.cvtColor(sample,cv2.COLOR_BGR2HSV)[...,1][valid]
+    gf = gray.astype(np.float32)
+    residual = np.abs(gf-cv2.GaussianBlur(gf,(0,0),1.5))[valid]
+    coarse = np.abs(gf-cv2.GaussianBlur(gf,(0,0),6))[valid]
+    illumination = cv2.GaussianBlur(gf,(0,0),12)[valid]
+    metrics = {
+        "luminance_mean": lum.mean(), "luminance_std": lum.std(),
+        "luminance_p10": p10,"luminance_p50":p50,"luminance_p90":p90,"contrast_range":p90-p10,
+        "highlight_fraction":clipped,"shadow_fraction":shadows,"dark_fraction":(lum<40).mean(),
+        "chroma_mean":chroma.mean(),"chroma_std":chroma.std(),"saturation_mean":saturation.mean(),
+        "saturation_std":saturation.std(),"laplacian_variance":lap.var(),"laplacian_abs_mean":np.abs(lap).mean(),
+        "sobel_x_energy":np.mean(dx**2),"sobel_y_energy":np.mean(dy**2),"gradient_mean":grad.mean(),
+        "gradient_std":grad.std(),"gradient_p90":np.percentile(grad,90),"edge_density":(grad>80).mean(),
+        "horizontal_edge_fraction":(np.abs(dy)>80).mean(),"vertical_edge_fraction":(np.abs(dx)>80).mean(),
+        "canny_edge_density":(cv2.Canny(gray,50,150)[valid]>0).mean(),"local_residual_std":residual.std(),
+        "local_residual_p90":np.percentile(residual,90),"coarse_residual_std":coarse.std(),
+        "entropy":-(prob*np.log2(prob)).sum(),"illumination_variation":illumination.std(),
+    }
+    for i,color in enumerate(("blue","green","red")):
+        channel=sample[...,i][valid]
+        metrics[color+"_mean"]=channel.mean()
+        metrics[color+"_std"]=channel.std()
+    # Native block boundaries are meaningful only without resampling.
+    if k == 1:
+        for axis,name in ((1,"jpeg_horizontal_block_ratio"),(0,"jpeg_vertical_block_ratio")):
+            dif=np.abs(np.diff(gf,axis=axis))
+            pair=(valid[:,1:] & valid[:,:-1]) if axis==1 else (valid[1:,:] & valid[:-1,:])
+            boundary=np.arange(dif.shape[axis])%8==7
+            boundary=np.broadcast_to(boundary[None,:] if axis==1 else boundary[:,None],dif.shape)
+            on=dif[pair & boundary]; off=dif[pair & ~boundary]
+            if on.size and off.size:
+                metrics[name]=on.mean()/max(float(off.mean()),1e-6)
+    for key,value in metrics.items():
+        record(row,key,value)
+    if min(w,h)<600: row["requests"].append("Retake with higher resolution.")
+    if lap.var()<20: row["requests"].append("Refocus; fine details look soft.")
+    if clipped>.10: row["requests"].append("Reduce glare or exposure.")
+    if shadows>.35: row["requests"].append("Use brighter, even lighting.")
+    # Existing deep inspection methods, only with verified card pixels and measured scale.
+    if mask is not None and ppm and ppm>0 and valid.sum()>=100:
+        try:
+            deep=deep_photo_analysis(sample,valid.astype(np.uint8)*255,ppm*k)
+            density,texture=deep["cardstock"],deep["texture"]
+            record(row,"cardstock_density_candidates",len(density.get("regions",[])) if lum.std()>30 else None)
+            record(row,"surface_texture_candidates",len(texture.get("anomalies",[])) if np.isfinite(texture.get("gradient_std",np.nan)) else None)
+            record(row,"surface_texture_gradient_mean",texture.get("mean_gradient"))
+            record(row,"surface_texture_gradient_std",texture.get("gradient_std"))
+            row["optical_candidates"]={"density":density.get("regions",[])[:12],"texture":texture.get("anomalies",[])[:12],
+                "sample_size":list(size),"note":"Unvalidated optical signals, not confirmed damage."}
+        except Exception as exc:
+            for key in PIXEL_CHECKS[-4:]:
+                row["checks"][key]={"status":"failed","reason":type(exc).__name__}
+    return row
+
+
+def summarize_views(rows):
+    counts={"evaluated":0,"unable_to_assess":0,"failed":0}
+    for row in rows:
+        for item in row["checks"].values():
+            counts[item["status"]]+=1
+    return {"registered_checks":len(CHECKS),"photo_count":len(rows),"photos_with_measurements":sum(r["status"]=="evaluated" for r in rows),
+            "photos_used":sum(bool(r["usable"]) for r in rows),"checks_total":len(rows)*len(CHECKS),"counts":counts,"photos":rows,
+            "note":"Measured image diagnostics and region-specific detector outcomes; not independent validated grading models."}

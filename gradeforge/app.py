@@ -1,6 +1,8 @@
 """FastAPI application: upload, analyze, history, outcomes, PDF reports, batch."""
 from __future__ import annotations
 
+from .photo_quality_validator import validate_photo
+
 import io
 import re
 import time
@@ -26,7 +28,6 @@ from .config import Settings, load_env_file
 from .valuation import get_valuation_service
 from .storage_manager import get_storage_manager
 from .progress_tracker import get_progress_tracker
-from .photo_quality_validator import validate_photo
 
 from .value_analysis import TCGPlayerValueAnalyzer
 
@@ -45,31 +46,16 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
         response = await call_next(request)
         path = request.url.path
         
-        # CSS & JS files: Cache for 1 year (long-term caching)
-        if path.endswith(('.css', '.js')):
-            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        # Dynamic API responses (particularly progress) must never be served stale.
+        if path.startswith('/api/'):
+            response.headers['Cache-Control'] = 'private, no-store'
+        elif path.startswith('/static/') and path.endswith(('.css', '.js', '.svg', '.png', '.jpg', '.jpeg', '.webp', '.gif')):
+            # Asset filenames are not content hashed, so immutable caching is unsafe.
+            response.headers['Cache-Control'] = 'public, max-age=0, must-revalidate'
             response.headers['X-Content-Type-Options'] = 'nosniff'
-        
-        # SVG illustrations: Cache for 1 year
-        elif path.endswith('.svg'):
-            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
-        
-        # Images: Cache for 1 year
-        elif path.endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif')):
-            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
-        
-        # HTML pages: Cache for 1 hour (can be updated)
-        elif path.endswith('.html') or path == '/':
-            response.headers['Cache-Control'] = 'public, max-age=3600, must-revalidate'
-        
-        # API responses: Cache for 5 minutes
-        elif path.startswith('/api/'):
-            response.headers['Cache-Control'] = 'private, max-age=300'
-        
-        # HTML index (served for SPA routes)
         else:
-            response.headers['Cache-Control'] = 'public, max-age=3600, must-revalidate'
-        
+            response.headers['Cache-Control'] = 'private, no-store'
+
         # Security headers
         response.headers['X-Frame-Options'] = 'SAMEORIGIN'
         response.headers['X-XSS-Protection'] = '1; mode=block'
@@ -313,10 +299,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         return {"status": "cleaned", "details": result}
 
     @app.post("/api/analyze/start")
-    async def analyze_start():
+    async def analyze_start(total_photos: int = 2):
         """Create a new analysis progress tracker."""
         progress_tracker = get_progress_tracker()
-        analysis_id = progress_tracker.create_progress(total_photos=2)
+        analysis_id = progress_tracker.create_progress(total_photos=max(1, min(100, total_photos)))
         return {"analysis_id": analysis_id}
 
     @app.get("/api/analyze/{analysis_id}/progress")
@@ -351,7 +337,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         try:
             result = await run_in_threadpool(validate_photo, photo_bytes, photo_type)
             return result
-        except BaseException as e:
+        except Exception as e:
             import traceback
             error_msg = str(e) or "Photo validation failed."
             print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
@@ -424,13 +410,21 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             result["photos"] = shots.build_inventory(result, uploads)
             aid = store.save(label.strip()[:120], result, arts)
             store.log_prediction(aid, result)
-        except BaseException as e:
+        except Exception as e:
             if acct:
                 acct.refund(ticket)
             import traceback
-            error_msg = str(e) or "Analysis failed. Please try again or check your image quality."
-            print(f"[GemGradeIQ] Analysis error: {error_msg}\n{traceback.format_exc()}", flush=True)
-            raise HTTPException(500, detail={"code": "analysis_error", "message": error_msg})
+            progress_id = request.query_params.get("progress_id")
+            reference = progress_id or uuid.uuid4().hex[:12]
+            tracker = get_progress_tracker()
+            progress = tracker.get_progress(progress_id) if progress_id else None
+            stage = progress.current_stage if progress and progress.current_stage else "Photo processing"
+            print(f"[GemGradeIQ] Analysis error {reference}: {stage}: {type(e).__name__}\n{traceback.format_exc()}", flush=True)
+            if progress:
+                tracker.fail_stage(progress_id, stage, "Processing failed. Reference: " + reference)
+            if isinstance(e, HTTPException):
+                raise
+            raise HTTPException(500, detail={"code": "analysis_error", "message": "Processing failed at " + stage + ". Try again or provide this reference to support.", "reference": reference})
         if acct:
             anon = request.cookies.get(acc_mod.COOKIE_ANON) or (None if user else uuid.uuid4().hex)
             acct.set_owner(aid, ticket, anon, user)
@@ -456,7 +450,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     analyzer = TCGPlayerValueAnalyzer()
                     # Determine category based on card type/finish
                     card_category = "1"  # 1 = Pokemon by default
-                    value_data = analyzer.lookup_card_value(label, card_description or "unknown", card_category)
+                    value_data = await run_in_threadpool(analyzer.lookup_card_value, label, card_description or "unknown", card_category)
                     
                     if value_data and value_data.get("market_price", 0) > 0:
                         # Calculate ROI if we have market price
@@ -472,6 +466,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             # Silently fail on value analysis - don't block the main analysis
             pass
         
+        if progress_id:
+            get_progress_tracker().complete_analysis(progress_id)
         return {"id": aid, "label": label.strip()[:120], **result}
 
     @app.post("/api/batch")

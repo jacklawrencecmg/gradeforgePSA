@@ -1,6 +1,7 @@
 name: Tests
 
 on:
+  workflow_call:
   push:
     branches: [ main ]
   pull_request:
@@ -25,7 +26,7 @@ jobs:
 
     - name: Run tests
       run: |
-        timeout 900 python -m pytest tests -q --tb=short || true
+        python -m pytest tests -q --tb=short
       timeout-minutes: 30
 
     - name: Upload coverage

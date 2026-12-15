@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from .cv.pipeline import analyze_side
+from .cv.view_analysis import summarize_views
 from .plain import plain_summary
 from .engine import assess_card
 from .gem import analyze_gem
 from .gem_model import extract_features, model_public
 from .standards import load_standards
 from .progress_tracker import get_progress_tracker
+from .confidence import calculate_confidence
+from time import perf_counter
 
 
 def evaluate_gem(result: dict, std=None, model: dict | None = None, reliability: dict | None = None) -> dict:
@@ -30,7 +33,11 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     """Returns (result_dict, {"front": artifacts|None, "back": artifacts|None}).
     artifacts = {rect, evidence{filename: png bytes}, originals{role: bytes}}."""
     tracker = get_progress_tracker() if progress_id else None
+    progress = tracker.get_progress(progress_id) if tracker else None
+    if progress is None:
+        tracker = None  # Missing/expired progress IDs must not abort grading.
     
+    started = perf_counter()
     std = load_standards(standards_version)
     arts = {"front": None, "back": None}
     sides = {"front": None, "back": None}
@@ -46,20 +53,21 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     ])
     
     if tracker and total_photos > 0:
-        tracker._progress_map[progress_id].total_photos = total_photos
+        progress.total_photos = total_photos
 
     # Photo Validation - ALL photos examined
     if tracker:
         tracker.start_stage(progress_id, "Photo Validation")
     if tracker:
-        tracker.complete_stage(progress_id, "Photo Validation", f"Validated all {total_photos} photos")
-        tracker.update_metrics(progress_id, photos_processed=total_photos)
+        tracker.complete_stage(progress_id, "Photo Validation", f"Received {total_photos} photos for validation")
+        # Photos are counted after the processing pipeline returns.
 
     # Image Optimization - ALL photos processed
     if tracker:
         tracker.start_stage(progress_id, "Image Optimization")
 
-    # Run front and back analysis in parallel - each photo goes through all 48+ features
+    cv_started = perf_counter()
+    # Existing bounded front/back processing; close-ups are registered to their primary photo.
     with ThreadPoolExecutor(max_workers=2) as executor:
         front_future = executor.submit(analyze_side, front_bytes, "front", front_lighting, front_macros) if front_bytes else None
         back_future = executor.submit(analyze_side, back_bytes, "back", back_lighting, back_macros) if back_bytes else None
@@ -69,76 +77,88 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         if back_future:
             sides["back"], arts["back"] = back_future.result()
 
+    cv_seconds = perf_counter() - cv_started
     if tracker:
-        tracker.complete_stage(progress_id, "Image Optimization", f"Optimized all {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 4))
+        tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
 
     # Centering Analysis - Measured on all photos
     if tracker:
         tracker.start_stage(progress_id, "Centering Analysis")
     if tracker:
-        tracker.complete_stage(progress_id, "Centering Analysis", f"Centered all {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 5))
+        tracker.complete_stage(progress_id, "Centering Analysis", "Centering results available where measurable")
 
     # Corner Analysis - Examined on all photos
     if tracker:
         tracker.start_stage(progress_id, "Corner Analysis")
     if tracker:
-        tracker.complete_stage(progress_id, "Corner Analysis", f"Corner analysis on {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 6))
+        tracker.complete_stage(progress_id, "Corner Analysis", "Corner assessment results available")
 
     # Edge Analysis - Examined on all photos
     if tracker:
         tracker.start_stage(progress_id, "Edge Analysis")
     if tracker:
-        tracker.complete_stage(progress_id, "Edge Analysis", f"Edge analysis on {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 7))
+        tracker.complete_stage(progress_id, "Edge Analysis", "Edge assessment results available")
 
     # Surface Analysis - All photos examined for surface texture
     if tracker:
         tracker.start_stage(progress_id, "Surface Analysis")
     if tracker:
-        tracker.complete_stage(progress_id, "Surface Analysis", f"Surface analysis on {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 8))
+        tracker.complete_stage(progress_id, "Surface Analysis", "Surface assessment results available")
 
     # Structural Integrity - Cross-checked across all photos
     if tracker:
         tracker.start_stage(progress_id, "Structural Integrity")
     if tracker:
-        tracker.complete_stage(progress_id, "Structural Integrity", f"Structural integrity verified on {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=int(total_photos * 9))
+        tracker.complete_stage(progress_id, "Structural Integrity", "Structural indicators assessed where supported")
 
     # Additional Defect Detection - All features evaluated on all photos
     if tracker:
         tracker.start_stage(progress_id, "Additional Defect Detection")
     result = {"assessment": assess_card(sides["front"], sides["back"], std), "front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
+    result["photo_analysis"] = summarize_views([row for side in sides.values() if side for row in side.get("view_analysis", [])])
     if tracker:
-        tracker.complete_stage(progress_id, "Additional Defect Detection", f"Defect detection complete on {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=min(48, int(total_photos * 10)))
+        tracker.complete_stage(progress_id, "Additional Defect Detection", "Defect assessment completed")
 
     # Projected PSA Grade Calculation - Combining all photo analyses
     if tracker:
         tracker.start_stage(progress_id, "Projected PSA Grade Calculation")
+    grade_started = perf_counter()
     result["gem"] = evaluate_gem(result, std, model, reliability)
+    grade_seconds = perf_counter() - grade_started
     if tracker:
-        tracker.complete_stage(progress_id, "Projected PSA Grade Calculation", f"Grade calculated from analysis of all {total_photos} photos")
+        tracker.complete_stage(progress_id, "Projected PSA Grade Calculation", "Evidence-based grade assessment returned")
 
     # Confidence Score Calculation - Higher with more photos analyzed
     if tracker:
         tracker.start_stage(progress_id, "Confidence Score Calculation")
+    confidence_started = perf_counter()
+    result["analysis_confidence"] = calculate_confidence(result)
+    confidence_seconds = perf_counter() - confidence_started
     if tracker:
-        tracker.complete_stage(progress_id, "Confidence Score Calculation", f"Confidence scored across all {total_photos} photos")
-        tracker.update_metrics(progress_id, features_evaluated=48)
+        tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")
+        progress.total_features = result["analysis_confidence"]["features_total"]
+        tracker.update_metrics(progress_id, features_evaluated=result["analysis_confidence"]["features_evaluated"])
 
     # Generating Comprehensive Report - Final synthesis across all photos
     if tracker:
         tracker.start_stage(progress_id, "Generating Comprehensive Report")
     result["plain"] = plain_summary(result)
+    processed = result["photo_analysis"]["photos_with_measurements"]
+    result["processing"] = {
+        "photos_received": total_photos, "photos_processed": processed,
+        "input_bytes": sum(len(x) for x in (front_bytes, back_bytes) if x) +
+                       sum(len(x) for x in (front_lighting or []) + (back_lighting or [])) +
+                       sum(len(x[1] if isinstance(x, tuple) else x) for x in (front_macros or []) + (back_macros or [])),
+        "computer_vision_seconds": round(cv_seconds, 3),
+        "grading_seconds": round(grade_seconds, 3),
+        "confidence_seconds": round(confidence_seconds, 3),
+        "total_pipeline_seconds": round(perf_counter() - started, 3),
+    }
     if tracker:
-        tracker.complete_stage(progress_id, "Generating Comprehensive Report", f"Report generated from comprehensive analysis of {total_photos} photos")
-        tracker.update_metrics(progress_id, photos_processed=total_photos)
-        tracker.complete_analysis(progress_id)
+        tracker.complete_stage(progress_id, "Generating Comprehensive Report", "Report generated from available evidence")
+        tracker.update_metrics(progress_id, photos_processed=processed)
+        # HTTP caller completes progress only after the report is saved.
     
     return result, arts
 
@@ -148,5 +168,6 @@ def reassess(result: dict, model: dict | None = None, reliability: dict | None =
     std = load_standards(result.get("standards_version"))
     result["assessment"] = assess_card(result.get("front"), result.get("back"), std)
     result["gem"] = evaluate_gem(result, std, model, reliability)
+    result["analysis_confidence"] = calculate_confidence(result)
     result["plain"] = plain_summary(result)
     return result

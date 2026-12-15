@@ -10,6 +10,7 @@ import cv2
 import numpy as np
 
 from ..findings import assign_ids, new_finding
+from ..shots import check_slot
 from ..smart_filtering import analyze_all_findings_with_best_technology, aggressive_filter_findings
 from .centering import measure_centering
 from .completeness import assess_completeness
@@ -23,6 +24,7 @@ from .prep import sha256
 from .quality import assess_quality
 from .register import register_ecc, register_orb
 from . import surface as surf
+from .view_analysis import new_view, inspect_pixels, record
 
 
 def to_py(obj):
@@ -76,16 +78,67 @@ def _alteration_indicators(det, side, w, h):
     return out
 
 
+def _safe_decode(data):
+    try:
+        return decode_image(data)
+    except cv2.error:
+        return None
+
+
+def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None):
+    row = new_view(data, side, role, slot, name)
+    try:
+        inspect_pixels(row, img, mask=mask, ppm=ppm)
+    except Exception as exc:
+        row["requests"].append("Image inspection interrupted: " + type(exc).__name__)
+        for check in row["checks"].values():
+            if check["status"] == "unable_to_assess":
+                check.update(status="failed", reason=type(exc).__name__)
+    return row
+
+
+def _geometry(row, det, cen=None, quality=None):
+    record(row, "card_detected", bool(det and det.ok))
+    if det and det.ok:
+        record(row, "card_width_px", det.card_width_px)
+        record(row, "card_height_px", det.card_height_px)
+        record(row, "rectangularity", det.rectangularity)
+        if quality:
+            record(row, "perspective_skew", quality.get("perspective_skew"))
+        if cen and cen.get("measurable"):
+            record(row, "centering_horizontal", cen.get("lr_share_pct"))
+            record(row, "centering_vertical", cen.get("tb_share_pct"))
+            record(row, "centering_uncertainty", cen.get("uncertainty_pct"))
+
+
+def _remaining_views(side, lighting, macros, reason):
+    rows = []
+    for i, data in enumerate(lighting or []):
+        row = _view(data, side, f"light{i+1}", _safe_decode(data))
+        row["requests"].append(reason)
+        rows.append(row)
+    for i, item in enumerate(macros or []):
+        name, data, *extra = item if isinstance(item, tuple) else (f"macro{i+1}", item)
+        row = _view(data, side, f"macro{i+1}", _safe_decode(data), extra[0] if extra else None, name)
+        row["requests"].append(reason)
+        rows.append(row)
+    return rows
+
+
 def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, macros: list | None = None):
     """Returns (result_dict, artifacts). artifacts = {rect, evidence{name:bytes}, originals{role:bytes}}."""
-    img = decode_image(data)
+    img = _safe_decode(data)
     base = {"side": side, "ok": False}
     if img is None:
         base["reason"] = "The file could not be decoded as an image."
+        base["view_analysis"] = [_view(data, side, "primary", img)] + _remaining_views(side, lighting, macros, "Primary photo unavailable; cannot register this view.")
         return base, None
     det = detect_card(img)
     if not det.ok:
         base["reason"] = det.reason
+        row = _view(data, side, "primary", img)
+        _geometry(row, det)
+        base["view_analysis"] = [row] + _remaining_views(side, lighting, macros, "Primary card not located; cannot register this view.")
         return base, None
 
     cw = choose_canvas_width(det)
@@ -99,6 +152,11 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     ring = surf.build_ring(mask, cen, ppm) if cen.get("measurable") else None
     glare = surf.glare_report(rect, mask, ring, ppm)
     quality = assess_quality(det, rect, mask, cen, glare)
+    primary = _view(data, side, "primary", rect, mask=mask, ppm=ppm)
+    primary["source_resolution"] = list(img.shape[:2][::-1])
+    _geometry(primary, det, cen, quality)
+    primary["usable"] = True
+    views = [primary]
 
     # ---- additional lighting photos: rectify at the same canvas width, then register to the primary ----
     reg_info, light_dicts, evidence_lights = [], [], []
@@ -106,13 +164,32 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     sources = [{"role": "primary", "sha256": sha256(data)}]
     for i, lb in enumerate(lighting or []):
         role = f"light{i + 1}"
-        limg = decode_image(lb)
+        originals[role] = lb
+        limg = _safe_decode(lb)
         ldet = detect_card(limg) if limg is not None else None
         if ldet is None or not ldet.ok:
+            row = _view(lb, side, role, limg)
+            views.append(row)
+            _geometry(row, ldet)
+            record(row, "registration", False)
+            row["requests"].append("Retake: entire card not found in angled view.")
             reg_info.append({"role": role, "ok": False, "reason": "Card not found in this photo.", "sha256": sha256(lb)})
             continue
-        lrect, _, Ml = rectify(limg, ldet, cw, with_transform=True)
+        lrect, lmask, Ml = rectify(limg, ldet, cw, with_transform=True)
+        lcen = measure_centering(lrect)
+        lring = surf.build_ring(lmask, lcen, ppm) if lcen.get("measurable") else None
+        lquality = assess_quality(ldet, lrect, lmask, lcen, surf.glare_report(lrect, lmask, lring, ppm))
+        row = _view(lb, side, role, lrect, mask=lmask, ppm=ppm)
+        views.append(row)
+        _geometry(row, ldet, lcen, lquality)
+        row["source_resolution"] = list(limg.shape[:2][::-1])
         res = register_ecc(rect, lrect, mask)
+        record(row, "registration", bool(res["ok"]))
+        row["usable"] = bool(res["ok"])
+        if res["ok"]:
+            record(row, "registered_region_comparison", res.get("cc"))
+        else:
+            row["requests"].append("Retake: angled view did not align with primary.")
         reg_info.append({"role": role, "ok": res["ok"], "reason": res.get("reason", ""), "cc": round(res.get("cc", 0.0), 3),
                          "residual_shift_px": round(res.get("residual_shift_px", 0.0), 2), "sha256": sha256(lb)})
         originals[role] = lb
@@ -174,7 +251,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         else:
             name, mb = f"macro{i + 1}", item
         m = {"index": i, "name": name, "slot": slot, "sha256": sha256(mb), "registered": False}
-        mimg = decode_image(mb)
+        mimg = _safe_decode(mb)
         if mimg is None:
             m["reason"] = "Could not decode."
         else:
@@ -187,18 +264,39 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
                 x0, y0 = pts.min(axis=0); x1, y1 = pts.max(axis=0)
                 scale = 1.0 / float(np.sqrt(abs(np.linalg.det(H[:2, :2])) + 1e-12))
                 if (x1 - x0) * (y1 - y0) <= 1.5 * w * h and scale >= 1.0:
-                    m.update(registered=True, footprint=[float(x0), float(y0), float(x1), float(y1)],
+                    footprint = [float(x0), float(y0), float(x1), float(y1)]
+                    chk = check_slot(slot, footprint, w, h) if slot else {"ok": True, "note": ""}
+                    m.update(registered=True, footprint=footprint, slot_valid=chk["ok"],
                              to_canvas=H, scale=scale, img=mimg, macro_px_per_mm=round(scale * ppm, 1))
+                    if not chk["ok"]:
+                        m["reason"] = chk["note"]
                 else:
                     m["reason"] = "Registration was geometrically implausible; not used."
             else:
                 m["reason"] = r.get("reason", "")
+        if m.get("registered") and m.get("slot_valid", True):
+            # Analyze native close-up pixels within the registered card silhouette.
+            try:
+                inv = np.linalg.inv(m["to_canvas"])
+                native_mask = cv2.warpPerspective(mask, inv, (mimg.shape[1], mimg.shape[0]), flags=cv2.INTER_NEAREST)
+                row = _view(mb, side, f"macro{i+1}", mimg, slot, name, native_mask, m["macro_px_per_mm"])
+                row["usable"] = row["status"] == "evaluated" and bool(np.any(native_mask))
+                row["footprint"] = m["footprint"]
+                record(row, "registered_region_comparison", m["inliers"])
+            except (cv2.error, np.linalg.LinAlgError):
+                row = _view(mb, side, f"macro{i+1}", mimg, slot, name)
+                row["requests"].append("Retake: close-up transform could not be verified.")
+        else:
+            row = _view(mb, side, f"macro{i+1}", mimg, slot, name)
+            row["requests"].append(m.get("reason") or "Retake: close-up could not be matched to the card.")
+        record(row, "registration", row["usable"])
+        views.append(row)
         macro_out.append(m)
         originals[f"macro{i + 1}"] = mb
         sources.append({"role": f"macro{i + 1}", "sha256": m["sha256"]})
 
     evidence_files = write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
-                                    [m for m in macro_out if m.get("registered")], sources)
+                                    [m for m in macro_out if m.get("registered") and m.get("slot_valid", True)], sources)
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info)
     res_floor = 2.0 / src_ppm
@@ -225,7 +323,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
             "images": stack.count, "diversity_ratio": round(float(stack.diversity_ratio), 2), "diversity_ok": stack.diversity_ok,
             "noise_sigma": round(float(stack.noise_sigma), 3), "max_residual_px": round(float(stack.max_residual_px), 2)},
             "macros": macro_out},
-        "completeness": comp, "findings": findings,
+        "completeness": comp, "findings": findings, "view_analysis": views,
         "overlays": _overlays(cen, findings, glare, w, h),
         "detector_note": "All detectors are hand-written classical image-processing rules (OpenCV/numpy). No trained "
                          "or pretrained defect model is used, and thresholds are uncalibrated until validated on labeled outcomes.",
