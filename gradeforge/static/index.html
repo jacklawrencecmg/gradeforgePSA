@@ -1532,7 +1532,11 @@
             const formData = new FormData(this);
 
             try {
-                const response = await fetch('/api/analyze', {
+                // Add progress ID to the request so backend can track it
+                const url = new URL('/api/analyze', window.location.origin);
+                url.searchParams.set('progress_id', analysisProgressManager.analysisId);
+                
+                const response = await fetch(url, {
                     method: 'POST',
                     body: formData
                 });

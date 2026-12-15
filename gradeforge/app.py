@@ -400,8 +400,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             uploads = {"front": {"primary": front.filename, "lights": [n for n, _ in fl_n]},
                        "back": {"primary": back.filename if back else None, "lights": [n for n, _ in bl_n]}}
             traits = {"finish": card_description if card_description in FINISHES else "unknown"}
+            # Get progress ID from query params if provided
+            progress_id = request.query_params.get("progress_id")
+            
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability())
+                                                   store.load_model(), store.reliability(), progress_id)
             result["photos"] = shots.build_inventory(result, uploads)
             aid = store.save(label.strip()[:120], result, arts)
             store.log_prediction(aid, result)
