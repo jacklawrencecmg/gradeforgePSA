@@ -1513,6 +1513,19 @@
         // Handle form submission for analysis
         document.getElementById('form')?.addEventListener('submit', async function(e) {
             e.preventDefault();
+            
+            // Validate front photo is selected
+            const frontInput = document.getElementById('front_full');
+            if (!frontInput || !frontInput.files || frontInput.files.length === 0) {
+                alert('Front Full photo is required');
+                return;
+            }
+            
+            const submitBtn = document.getElementById('go');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Analyzing Card...';
+            
             const formData = new FormData(this);
 
             try {
@@ -1522,7 +1535,8 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error('Analysis failed: ' + response.statusText);
+                    const errorText = await response.text();
+                    throw new Error(errorText || response.statusText);
                 }
 
                 const data = await response.json();
@@ -1532,11 +1546,13 @@
                 document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
                 document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
-                document.getElementById('psa-data').classList.add('active');
+                document.getElementById('psa-data')?.classList.add('active');
 
             } catch (error) {
-                console.error('Error:', error);
                 alert('Analysis failed: ' + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
             }
         });
 
