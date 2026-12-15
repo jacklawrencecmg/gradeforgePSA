@@ -114,6 +114,7 @@ def test_photo_lifecycle(chromium, static_url, width):
         photo = make_photo()
         front = page.locator("#front_full")
         back = page.locator("#back_full")
+        expect(page.locator("#go")).to_be_disabled()
         front.set_input_files(photo)
         back.set_input_files(photo)
         first = front.locator("xpath=ancestor::div[contains(@class, 'upload-item-left')]")
@@ -121,9 +122,11 @@ def test_photo_lifecycle(chromium, static_url, width):
         expect(first.locator(".upload-frame img")).to_be_visible()
         expect(second.locator(".upload-frame img")).to_be_visible()
         expect(first.locator(".photo-status")).not_to_have_attribute("data-state", "pending")
+        expect(first.locator(".photo-quality-gauge")).to_be_visible()
         button = first.get_by_role("button", name="Remove Front Full photo")
         expect(button).to_be_visible()
-        assert button.bounding_box()["y"] >= first.locator(".upload-frame").bounding_box()["y"] + 280
+        frame_box = first.locator(".upload-frame").bounding_box()
+        assert button.bounding_box()["y"] >= frame_box["y"] + frame_box["height"]
         button.click()
         expect(first.locator(".upload-placeholder")).to_be_visible()
         expect(first.locator(".upload-frame img")).to_be_hidden()
@@ -151,6 +154,7 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
             route.fulfill(json={
                 "gem": {"most_likely": {"grade": 9}, "grade_ceiling": {"conservative": 9, "optimistic": 9}},
                 "assessment": {"inspection_coverage": {"assessed": 8, "total": 10}},
+                "analysis_confidence": {"score": 80, "classification": "High Confidence", "projection_supported": True, "features_evaluated": 8, "features_total": 10, "required_photos_usable": 13, "required_photos": [{}] * 13},
             })
         page.route("**/api/analyze?*", respond)
         page.goto(static_url, wait_until="domcontentloaded")
@@ -161,7 +165,7 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
             expect(status).not_to_have_attribute("data-state", "pending")
         page.locator("#go").click()
         expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
-        expect(page.get_by_text("Evidence Confidence Score", exact=True)).to_be_visible()
+        expect(page.get_by_text("Analysis Confidence Score", exact=True)).to_be_visible()
         assert len(requests) == 1
         assert requests[0].count(b'filename="test-card.png"') == 23
         assert b'name="shot__front__edge_left"' in requests[0]
