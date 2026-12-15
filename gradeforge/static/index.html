@@ -330,6 +330,17 @@
             background: linear-gradient(90deg, #0FA182 0%, #5883F5 50%, #A16CEF 100%);
             margin-top: 12px;
         }
+        .confidence-panel { padding: 20px; margin-bottom: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #fff; overflow-wrap: anywhere; }
+        .confidence-panel h3 { margin: 0 0 12px; }
+        .confidence-panel p { margin: 6px 0; }
+        .confidence-panel summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+        .confidence-panel ul { padding-left: 24px; }
+        .confidence-panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+        .confidence-gauge { width: 100%; height: 12px; accent-color: #0d9488; }
+        .confidence-category { display: grid; grid-template-columns: 1fr auto; gap: 4px; margin: 12px 0; text-transform: capitalize; }
+        .confidence-category progress, .confidence-category p { grid-column: 1/-1; }
+        .confidence-breakdown { display: grid; gap: 12px; }
+        .feature-confidence { border-top: 1px solid #e2e8f0; }
         /* Stable upload layout: no overlay pseudo-elements or interactive controls inside labels. */
         #form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; padding: 20px; border: 1px solid #e0e5ec; border-radius: 16px; background: #fff; }
         #form .upload-item-left, #form .upload-item-right { min-width: 0; }
@@ -1650,20 +1661,48 @@
             }
             html += '</div>';
 
-            // Show the engine's supported projection and a transparent evidence-coverage score.
-            // A coverage score is not a calibrated probability that PSA will award a grade.
+            // Use only confidence computed by the backend from actual evidence.
             const projection = gem.most_likely || {};
             const ceiling = gem.grade_ceiling || {};
-            const coverage = result.assessment?.inspection_coverage || {};
-            const assessed = Number(coverage.assessed), total = Number(coverage.total);
-            const confidence = Number.isFinite(assessed) && Number.isFinite(total) && total > 0
-                ? Math.round(100 * Math.max(0, Math.min(1, assessed / total))) : null;
-            const grade = projection.grade != null ? 'PSA ' + escapeHtml(String(projection.grade)) : 'Not established';
+            const confidence = result.analysis_confidence || {};
+            const score = typeof confidence.score === 'number' && Number.isFinite(confidence.score) ? confidence.score : null;
+            const supported = confidence.projection_supported === true;
+            const grade = supported && projection.grade != null ? 'PSA ' + escapeHtml(String(projection.grade)) : 'Not established';
             const ceilingText = ceiling.conservative != null && ceiling.optimistic != null
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
+            const color = score === null ? '#64748b' : score >= 80 ? '#0d9488' : score >= 60 ? '#b45309' : '#b91c1c';
+            const esc = value => escapeHtml(String(value ?? ''));
             html += '<section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:16px;margin:0 0 24px;">';
-            html += '<div style="padding:24px;background:#f0faf7;border:1px solid #b8d9d2;border-radius:12px;"><h3>Projected PSA Grade</h3><p style="font-size:28px;font-weight:800;color:#126b5c;">' + grade + '</p><p>' + ceilingText + '</p><p>' + escapeHtml(projection.note || '') + '</p></div>';
-            html += '<div style="padding:24px;background:#f2f5ff;border:1px solid #d9dff3;border-radius:12px;"><h3>Evidence Confidence Score</h3><p style="font-size:28px;font-weight:800;color:#3956a0;">' + (confidence === null ? 'Unavailable' : confidence + '%') + '</p><p>' + (confidence === null ? 'No inspection coverage returned.' : assessed + ' of ' + total + ' checklist items assessed.') + '</p><p>Inspection coverage only — not a calibrated probability of receiving a PSA grade.</p></div></section>';
+            html += '<div class="confidence-panel"><h3>Projected PSA Grade</h3><p style="font-size:30px;font-weight:800;color:#126b5c;">' + grade + '</p><p>' + ceilingText + '</p><p>' + (supported ? esc(projection.note) : 'Insufficient verified evidence for a reliable point estimate.') + '</p><p>Ceilings are upper bounds, not a prediction interval.</p></div>';
+            html += '<div class="confidence-panel"><h3>Analysis Confidence Score</h3><p style="font-size:36px;font-weight:800;color:'+color+';">' + (score === null ? 'Unavailable' : score + '%') + '</p>';
+            if (score !== null) html += '<progress class="confidence-gauge" max="100" value="'+score+'" style="accent-color:'+color+';" aria-label="Analysis confidence"></progress>';
+            html += '<p><strong>' + esc(confidence.classification || 'Unavailable') + '</strong></p><p>' + esc(confidence.meaning || 'Weighted confidence not returned by this analysis.') + '</p></div></section>';
+            if (score !== null) {
+                const processing=result.processing || {};
+                html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Characteristics evaluated: '+esc(confidence.features_evaluated)+' / '+esc(confidence.features_total)+'</p><p>Photos processed: '+esc(processing.photos_processed ?? 'Unknown')+' / '+esc(processing.photos_received ?? 'Unknown')+'</p><p>Required photo evidence usable: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
+                if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
+                html += '<details><summary>Confidence calculation and deductions</summary><div class="confidence-breakdown">';
+                for (const factor of confidence.breakdown || []) {
+                    html += '<div><strong>'+esc(factor.label)+'</strong><p>Weight '+esc(factor.weight)+'% · factor '+esc(factor.score)+'% · deduction '+esc(factor.deduction)+' points</p><progress class="confidence-gauge" max="100" value="'+esc(factor.score)+'"></progress></div>';
+                }
+                html += '</div></details></section><section class="confidence-panel"><h3>Individual category confidence</h3>';
+                for (const [key, item] of Object.entries(confidence.categories || {})) {
+                    html += '<div class="confidence-category"><strong>'+esc(key.replaceAll('_',' '))+'</strong><span>'+esc(item.confidence)+'%</span><progress class="confidence-gauge" max="100" value="'+esc(item.confidence)+'"></progress><p>'+esc(item.note || (item.total != null ? item.evaluated+' of '+item.total+' characteristics evaluated' : 'Evidence coverage only'))+'</p></div>';
+                }
+                html += '</section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
+                for (const f of confidence.features || []) {
+                    html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : 'Unable to Assess')+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
+                    if (f.grade_ceiling) html += '<p>Characteristic grade ceiling: '+esc(f.grade_ceiling.join('–'))+'</p>';
+                    if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
+                    if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';
+                    for (const defect of f.imperfections || []) html += '<p>Finding '+esc(defect.id)+' · '+esc(defect.severity)+' · '+esc(defect.classification)+'</p>';
+                    if ((f.deductions || []).length) html += '<ul>'+f.deductions.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+                    html += '</details>';
+                }
+                html += '</section><section class="confidence-panel"><h3>How to improve confidence</h3>';
+                html += (confidence.recommendations || []).length ? '<ul>'+confidence.recommendations.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>' : '<p>No additional evidence requests were returned.</p>';
+                html += '<button type="button" class="btn" id="return-to-photos">Review or replace photos</button></section>';
+            }
 
             // PSA 10 Eligibility Status
             if (gem.psa10_eligibility) {
@@ -1826,6 +1865,7 @@
             html += '</div>';
 
             document.getElementById('analysis-results-container').innerHTML = html;
+            document.getElementById('return-to-photos')?.addEventListener('click', () => { document.querySelector('[data-tab="single-card"]')?.click(); window.scrollTo(0,0); });
         }
 
         // Helper function to escape HTML
