@@ -22,7 +22,7 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
 
     primary_clip = stack.clip[0] if stack.clip else np.zeros((ctx.h, ctx.w), np.uint8)
     n_ok = sum(1 for r in registration if r.get("ok"))
-    macro_ok = [m for m in macros if m.get("registered")]
+    macro_ok = [m for m in macros if m.get("registered") and m.get("slot_valid", True)]
 
     def macro_cover(box):
         x, y, w, h = box
