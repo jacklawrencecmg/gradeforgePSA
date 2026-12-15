@@ -24,6 +24,7 @@ from .storage import Store
 from . import accounts as acc_mod, billing, dataset_api, shots
 from .config import Settings, load_env_file
 from .valuation import get_valuation_service
+from .storage_manager import get_storage_manager
 from .value_analysis import TCGPlayerValueAnalyzer
 
 MAX_FILE_BYTES = 30 * 1024 * 1024
@@ -128,6 +129,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
     acct = acc_mod.Accounts(store.dir, cfg) if cfg.paywall else None
+    storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
     pay = stripe or billing.Stripe(cfg.stripe_secret, cfg.stripe_price_id, cfg.price_cents, cfg.currency, per_grade_cents=cfg.per_grade_cents)
 
     def set_cookie(request: Request, response: Response, name: str, value: str, days: int = 365):
@@ -295,6 +297,17 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     @app.get("/api/health")
     def health():
         return {"status": "ok", "version": __version__, "standards_versions": available_versions()}
+    
+    @app.get("/api/storage/status")
+    def storage_status():
+        """Get disk space and cleanup statistics."""
+        return storage_mgr.status()
+
+    @app.post("/api/storage/cleanup")
+    def trigger_cleanup():
+        """Manually trigger evidence cleanup."""
+        result = storage_mgr.cleanup_old_evidence(force=True)
+        return {"status": "cleaned", "details": result}
     @app.get("/api/setup-code")
     def get_setup_code():
         """Debug endpoint: return current admin setup code"""
