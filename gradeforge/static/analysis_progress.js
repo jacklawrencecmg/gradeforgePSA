@@ -29,7 +29,7 @@ class AnalysisProgressManager {
 
         // Start the analysis and get ID
         try {
-            const response = await fetch('/api/analyze/start', { method: 'POST' });
+            const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST' });
             if (!response.ok) throw new Error('Failed to start analysis tracking');
             const result = await response.json();
             this.analysisId = result.analysis_id;
@@ -135,6 +135,7 @@ class AnalysisProgressManager {
             photos_processed: progress.photos_processed,
             total_photos: progress.total_photos,
             features_evaluated: progress.features_evaluated,
+            total_features: progress.total_features,
             elapsed_seconds: progress.elapsed_seconds,
         });
 
@@ -177,7 +178,7 @@ class AnalysisProgressManager {
         }
 
         if (featuresEl && stats.features_evaluated !== undefined) {
-            const total = stats.total_features || 48;
+            const total = stats.total_features ?? 48;
             featuresEl.textContent = `${stats.features_evaluated}/${total}`;
         }
 
@@ -205,7 +206,7 @@ class AnalysisProgressManager {
             // Update icon
             iconEl.className = 'stage-status-icon ' + stage.status;
             if (stage.status === 'completed') {
-                iconEl.textContent = 'checkmark';
+                iconEl.textContent = '✓';
             } else if (stage.status === 'failed') {
                 iconEl.textContent = 'x';
             } else if (stage.status === 'processing') {
