@@ -9,6 +9,8 @@ from .gem import analyze_gem
 from .gem_model import extract_features, model_public
 from .standards import load_standards
 from .progress_tracker import get_progress_tracker
+from .confidence import calculate_confidence
+from time import perf_counter
 
 
 def evaluate_gem(result: dict, std=None, model: dict | None = None, reliability: dict | None = None) -> dict:
@@ -34,6 +36,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if progress is None:
         tracker = None  # Missing/expired progress IDs must not abort grading.
     
+    started = perf_counter()
     std = load_standards(standards_version)
     arts = {"front": None, "back": None}
     sides = {"front": None, "back": None}
@@ -62,7 +65,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if tracker:
         tracker.start_stage(progress_id, "Image Optimization")
 
-    # Run front and back analysis in parallel - each photo goes through all 48+ features
+    cv_started = perf_counter()
+    # Existing bounded front/back processing; close-ups are registered to their primary photo.
     with ThreadPoolExecutor(max_workers=2) as executor:
         front_future = executor.submit(analyze_side, front_bytes, "front", front_lighting, front_macros) if front_bytes else None
         back_future = executor.submit(analyze_side, back_bytes, "back", back_lighting, back_macros) if back_bytes else None
@@ -72,6 +76,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         if back_future:
             sides["back"], arts["back"] = back_future.result()
 
+    cv_seconds = perf_counter() - cv_started
     if tracker:
         tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
 
@@ -116,28 +121,46 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     # Projected PSA Grade Calculation - Combining all photo analyses
     if tracker:
         tracker.start_stage(progress_id, "Projected PSA Grade Calculation")
+    grade_started = perf_counter()
     result["gem"] = evaluate_gem(result, std, model, reliability)
+    grade_seconds = perf_counter() - grade_started
     if tracker:
         tracker.complete_stage(progress_id, "Projected PSA Grade Calculation", "Evidence-based grade assessment returned")
 
     # Confidence Score Calculation - Higher with more photos analyzed
     if tracker:
         tracker.start_stage(progress_id, "Confidence Score Calculation")
+    confidence_started = perf_counter()
+    result["analysis_confidence"] = calculate_confidence(result)
+    confidence_seconds = perf_counter() - confidence_started
     if tracker:
-        tracker.complete_stage(progress_id, "Confidence Score Calculation", "Evidence coverage available in report")
-        characteristics = result['gem'].get('characteristics', [])
-        progress.total_features = len(characteristics)
-        assessed = sum(c.get('impact') != 'open' and not c.get('human_required') for c in characteristics)
-        tracker.update_metrics(progress_id, features_evaluated=assessed)
+        tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")
+        progress.total_features = result["analysis_confidence"]["features_total"]
+        tracker.update_metrics(progress_id, features_evaluated=result["analysis_confidence"]["features_evaluated"])
 
     # Generating Comprehensive Report - Final synthesis across all photos
     if tracker:
         tracker.start_stage(progress_id, "Generating Comprehensive Report")
     result["plain"] = plain_summary(result)
+    processed = sum(
+        (1 + len((side.get("registration") or {}).get("lighting", [])) +
+         len((side.get("registration") or {}).get("macros", []))) if side and side.get("ok") else int(side is not None)
+        for side in sides.values()
+    )
+    result["processing"] = {
+        "photos_received": total_photos, "photos_processed": processed,
+        "input_bytes": sum(len(x) for x in (front_bytes, back_bytes) if x) +
+                       sum(len(x) for x in (front_lighting or []) + (back_lighting or [])) +
+                       sum(len(x[1] if isinstance(x, tuple) else x) for x in (front_macros or []) + (back_macros or [])),
+        "computer_vision_seconds": round(cv_seconds, 3),
+        "grading_seconds": round(grade_seconds, 3),
+        "confidence_seconds": round(confidence_seconds, 3),
+        "total_pipeline_seconds": round(perf_counter() - started, 3),
+    }
     if tracker:
         tracker.complete_stage(progress_id, "Generating Comprehensive Report", "Report generated from available evidence")
-        tracker.update_metrics(progress_id, photos_processed=total_photos)
-        tracker.complete_analysis(progress_id)
+        tracker.update_metrics(progress_id, photos_processed=processed)
+        # HTTP caller completes progress only after the report is saved.
     
     return result, arts
 
@@ -147,5 +170,6 @@ def reassess(result: dict, model: dict | None = None, reliability: dict | None =
     std = load_standards(result.get("standards_version"))
     result["assessment"] = assess_card(result.get("front"), result.get("back"), std)
     result["gem"] = evaluate_gem(result, std, model, reliability)
+    result["analysis_confidence"] = calculate_confidence(result)
     result["plain"] = plain_summary(result)
     return result
