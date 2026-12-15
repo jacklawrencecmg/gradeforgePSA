@@ -1466,12 +1466,12 @@
                         // Create preview container
                         const previewContainer = document.createElement('div');
                         previewContainer.className = 'upload-preview';
-                        previewContainer.style.cssText = 'position: relative; margin-top: 12px; width: 100%; display: block;';
+                        previewContainer.style.cssText = 'position: relative; margin-top: 12px; width: 100%; display: block; z-index: 100;';
 
                         // Create image element
                         const img = document.createElement('img');
                         img.src = e.target.result;
-                        img.style.cssText = 'width: 100%; height: auto; border-radius: 8px; border: 2px solid #0FA182; display: block;';
+                        img.style.cssText = 'width: 100%; height: auto; border-radius: 8px; border: 2px solid #0FA182; display: block; position: relative; z-index: 101;';
 
                         // Create remove button
                         const removeBtn = document.createElement('button');

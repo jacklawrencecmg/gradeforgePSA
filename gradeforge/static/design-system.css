@@ -541,10 +541,11 @@ input[type="file"] {
 
 /* General instructions heading with gradient */
 .general-instructions h3 {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #FFFFFF;
+  background: none;
+  background-clip: unset;
+  -webkit-background-clip: unset;
+  -webkit-text-fill-color: unset;
 }
 
 /* General instructions section with subtle gradient border */
