@@ -1513,61 +1513,30 @@
         // Handle form submission for analysis
         document.getElementById('form')?.addEventListener('submit', async function(e) {
             e.preventDefault();
-            
-            // Validate that at least front photo is selected
-            const frontInput = document.getElementById('front_full');
-            if (!frontInput || !frontInput.files || frontInput.files.length === 0) {
-                alert('Front Full photo is required. Please upload a photo.');
-                return;
-            }
-            
-            console.log('[Analysis] Form submitted with front photo:', frontInput.files[0].name);
-            
-            // Show loading state
-            const submitBtn = document.getElementById('go');
-            const originalText = submitBtn.textContent;
-            submitBtn.disabled = true;
-            submitBtn.textContent = 'Analyzing Card...';
-            
             const formData = new FormData(this);
-            console.log('[Analysis] FormData created, files included');
 
             try {
-                console.log('[Analysis] Sending POST to /api/analyze');
                 const response = await fetch('/api/analyze', {
                     method: 'POST',
                     body: formData
                 });
 
-                console.log('[Analysis] Response status:', response.status, response.statusText);
-                
                 if (!response.ok) {
-                    const errorText = await response.text();
-                    console.error('[Analysis] Error response:', errorText);
-                    throw new Error('Analysis failed: ' + response.statusText + ' - ' + errorText);
+                    throw new Error('Analysis failed: ' + response.statusText);
                 }
 
                 const data = await response.json();
-                console.log('[Analysis] Analysis complete, displaying results');
                 displayPSAData(data);
 
                 // Show the PSA Data tab
                 document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
                 document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
-                document.getElementById('psa-data')?.classList.add('active');
+                document.getElementById('psa-data').classList.add('active');
 
             } catch (error) {
-                console.error('[Analysis] Error:', error);
-                alert('Analysis failed: ' + error.message + '
-
-Please check:
-- All required photos are uploaded
-- Photos are valid image files
-- Your internet connection is working');
-            } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = originalText;
+                console.error('Error:', error);
+                alert('Analysis failed: ' + error.message);
             }
         });
 
