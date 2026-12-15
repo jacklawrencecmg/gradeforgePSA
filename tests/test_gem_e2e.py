@@ -19,7 +19,7 @@ def client(tmp_path):
 
 def test_analyze_returns_gem_block_and_feedback_flow(client):
     r = client.post("/api/analyze", files={"front": ("f.jpg", jpg(), "image/jpeg"), "back": ("b.jpg", jpg(seed=3), "image/jpeg")},
-                    data={"label": "e2e", "finish": "chrome"})
+                    data={"label": "e2e", "card_description": "chrome"})
     assert r.status_code == 200, r.text
     body = r.json()
     g = body["gem"]
