@@ -318,7 +318,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     async def analyze(request: Request, response: Response, front: UploadFile = File(...), back: UploadFile | None = File(None),
                       front_light: list[UploadFile] = File(default=[]), back_light: list[UploadFile] = File(default=[]),
                       front_macro: list[UploadFile] = File(default=[]), back_macro: list[UploadFile] = File(default=[]),
-                      label: str = Form(""), finish: str = Form("unknown")):
+                      label: str = Form(""), card_description: str = Form("unknown")):
         fb = await _read(front)
         if fb is None:
             raise HTTPException(400, "A front image is required.")
@@ -367,7 +367,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     per_side[side_k].append(((val.filename or slot)[:120], d, slot))
             uploads = {"front": {"primary": front.filename, "lights": [n for n, _ in fl_n]},
                        "back": {"primary": back.filename if back else None, "lights": [n for n, _ in bl_n]}}
-            traits = {"finish": finish if finish in FINISHES else "unknown"}
+            traits = {"finish": card_description if card_description in FINISHES else "unknown"}
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
                                                    store.load_model(), store.reliability())
             result["photos"] = shots.build_inventory(result, uploads)
@@ -405,7 +405,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     analyzer = TCGPlayerValueAnalyzer()
                     # Determine category based on card type/finish
                     card_category = "1"  # 1 = Pokemon by default
-                    value_data = analyzer.lookup_card_value(label, finish or "unknown", card_category)
+                    value_data = analyzer.lookup_card_value(label, card_description or "unknown", card_category)
                     
                     if value_data and value_data.get("market_price", 0) > 0:
                         # Calculate ROI if we have market price
