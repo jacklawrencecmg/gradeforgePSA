@@ -125,9 +125,9 @@ h1 .gradient-text {
   padding: 12px 8px 20px 8px;
   cursor: pointer;
   transition: all 200ms ease;
-  height: 380px;
+  min-height: 380px; height: auto;
   text-align: center;
-  flex-shrink: 0;
+  flex-shrink: 0; flex-grow: 1;
 }
 
 .upload-area:hover {
@@ -320,7 +320,7 @@ input[type="file"] {
 
   .upload-area {
     position: relative;
-    height: 380px;
+    min-height: 380px; height: auto;
     padding: 12px 8px 20px 8px;
   }
 
@@ -358,7 +358,7 @@ input[type="file"] {
 
   .upload-area {
     position: relative;
-    height: 380px;
+    min-height: 380px; height: auto;
     padding: 12px 6px 20px 6px;
   }
 
@@ -427,7 +427,7 @@ input[type="file"] {
   visibility: visible !important;
   opacity: 1 !important;
   min-height: auto;
-  flex-shrink: 0;
+  flex-shrink: 0; flex-grow: 1;
 }
 
 /* General photography instructions section */
@@ -505,7 +505,7 @@ input[type="file"] {
   display: flex;
   justify-content: center;
   align-items: center;
-  flex-shrink: 0;
+  flex-shrink: 0; flex-grow: 1;
 }
 
 .photo-guide-illustration svg {
@@ -686,9 +686,9 @@ input[type="file"] {
 /* Mobile responsiveness for photo upload preview */
 @media (max-width: 768px) {
   .upload-preview {
-    max-height: 200px !important;
+    max-height: none !important;
     margin-bottom: 8px !important;
-    margin-top: -67px !important;
+    margin-top: 12px !important;
   }
 
   .photo-check {
@@ -704,9 +704,9 @@ input[type="file"] {
 
 @media (max-width: 480px) {
   .upload-preview {
-    max-height: 200px !important;
+    max-height: none !important;
     margin-bottom: 6px !important;
-    margin-top: -67px !important;
+    margin-top: 12px !important;
   }
 
   .photo-check {

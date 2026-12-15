@@ -1463,7 +1463,7 @@
                         // Create preview container
                         const previewContainer = document.createElement('div');
                         previewContainer.className = 'upload-preview';
-                        previewContainer.style.cssText = 'position: relative !important; margin-top: 12px !important; width: 100% !important; min-height: 100px !important; max-height: none !important; display: flex !important; align-items: center !important; justify-content: center !important; z-index: 100 !important; overflow: visible !important; margin: 0 auto !important; padding: 0 !important;';
+                        previewContainer.style.cssText = 'position: relative !important; display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; height: auto !important; overflow: visible !important; padding: 0 !important; margin: 0 !important;';
 
                         // Create image element
                         const img = document.createElement('img');
@@ -1471,15 +1471,6 @@
                         img.style.cssText = 'width: auto; height: auto; max-width: 100%; object-fit: contain; border-radius: 8px; border: 2px solid #0FA182; display: block; position: relative; z-index: 101;';
                         
                         // Dynamically size container based on image dimensions
-                        img.onload = () => {
-                            const padding = 20; // 20px padding
-                            const displayWidth = img.offsetWidth || 300;
-                            const displayHeight = img.offsetHeight || 300;
-                            previewContainer.style.minHeight = (displayHeight + padding) + 'px !important';
-                            previewContainer.style.maxHeight = (displayHeight + padding) + 'px !important';
-                            previewContainer.style.maxWidth = (displayWidth + padding) + 'px !important';
-                            console.log('[Photo Upload] Container sized to', displayWidth, 'x', displayHeight);
-                        };
 
                         // Create remove button
                         const removeBtn = document.createElement('button');
