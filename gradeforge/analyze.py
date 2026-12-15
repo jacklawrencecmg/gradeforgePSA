@@ -34,14 +34,26 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     std = load_standards(standards_version)
     arts = {"front": None, "back": None}
     sides = {"front": None, "back": None}
+    
+    # Count total photos for progress tracking
+    total_photos = sum([
+        1 if front_bytes else 0,
+        1 if back_bytes else 0,
+        len(front_lighting) if front_lighting else 0,
+        len(back_lighting) if back_lighting else 0,
+        len(front_macros) if front_macros else 0,
+        len(back_macros) if back_macros else 0,
+    ])
+    
+    if tracker and total_photos > 0:
+        tracker._progress_map[progress_id].total_photos = total_photos
 
     # Photo Validation
     if tracker:
         tracker.start_stage(progress_id, "Photo Validation")
-    tracker_upd = tracker
     if tracker:
         tracker.complete_stage(progress_id, "Photo Validation", "Photos validated")
-        tracker.update_metrics(progress_id, photos_processed=1 if front_bytes else 0)
+        tracker.update_metrics(progress_id, photos_processed=total_photos)
     
     # Image Optimization
     if tracker:
@@ -59,7 +71,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
 
     if tracker:
         tracker.complete_stage(progress_id, "Image Optimization", "Images optimized")
-        tracker.update_metrics(progress_id, photos_processed=2 if front_bytes and back_bytes else 1)
+        tracker.update_metrics(progress_id, photos_processed=total_photos)
     
     # Centering Analysis
     if tracker:

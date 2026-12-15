@@ -1526,8 +1526,34 @@
             const submitBtn = document.getElementById('go');
             submitBtn.disabled = true;
             
-            // Show progress view
-            await analysisProgressManager.show(2);
+            // Count all uploaded photos
+            let totalPhotos = 0;
+            const photoInputs = [
+                'front_full', 'back_full',
+                'front_light_1', 'front_light_2', 'front_light_3', 'front_light_4',
+                'back_light_1', 'back_light_2', 'back_light_3', 'back_light_4',
+                'front_macro_1', 'front_macro_2', 'front_macro_3', 'front_macro_4', 'front_macro_5', 'front_macro_6',
+                'back_macro_1', 'back_macro_2', 'back_macro_3', 'back_macro_4', 'back_macro_5', 'back_macro_6'
+            ];
+            photoInputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (input && input.files && input.files.length > 0) {
+                    totalPhotos += input.files.length;
+                }
+            });
+            
+            // Also check for closeup slot photos (shot__front/back__<slot>)
+            const formData = new FormData(this);
+            for (let [key, value] of formData.entries()) {
+                if (key.startsWith('shot__')) {
+                    totalPhotos++;
+                }
+            }
+            
+            totalPhotos = Math.max(1, totalPhotos); // At least 1 (front photo is required)
+            
+            // Show progress view with actual photo count
+            await analysisProgressManager.show(totalPhotos);
             
             const formData = new FormData(this);
 
