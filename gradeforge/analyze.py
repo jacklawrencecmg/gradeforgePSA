@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
 from .cv.pipeline import analyze_side
+from .cv.view_analysis import summarize_views
 from .plain import plain_summary
 from .engine import assess_card
 from .gem import analyze_gem
@@ -115,6 +116,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         tracker.start_stage(progress_id, "Additional Defect Detection")
     result = {"assessment": assess_card(sides["front"], sides["back"], std), "front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
+    result["photo_analysis"] = summarize_views([row for side in sides.values() if side for row in side.get("view_analysis", [])])
     if tracker:
         tracker.complete_stage(progress_id, "Additional Defect Detection", "Defect assessment completed")
 
@@ -142,11 +144,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if tracker:
         tracker.start_stage(progress_id, "Generating Comprehensive Report")
     result["plain"] = plain_summary(result)
-    processed = sum(
-        (1 + len((side.get("registration") or {}).get("lighting", [])) +
-         len((side.get("registration") or {}).get("macros", []))) if side and side.get("ok") else int(side is not None)
-        for side in sides.values()
-    )
+    processed = result["photo_analysis"]["photos_with_measurements"]
     result["processing"] = {
         "photos_received": total_photos, "photos_processed": processed,
         "input_bytes": sum(len(x) for x in (front_bytes, back_bytes) if x) +
