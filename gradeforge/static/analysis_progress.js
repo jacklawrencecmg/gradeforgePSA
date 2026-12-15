@@ -16,6 +16,9 @@ class AnalysisProgressManager {
      * Show the progress view and start tracking
      */
     async show(uploadedPhotos = 2) {
+        this.stopPolling();
+        this.analysisId = null;
+        this.progressData = null;
         // Ensure progress HTML is loaded
         if (!document.getElementById('analysis-progress-container')) {
             await this.loadProgressHTML();
@@ -39,7 +42,7 @@ class AnalysisProgressManager {
             this.startPolling();
         } catch (error) {
             console.error('Error starting analysis progress:', error);
-            this.showError('Failed to initialize analysis tracking', error.message, 'INIT_ERROR');
+            this.close(); // Tracking unavailable; the actual analysis request can still proceed.
         }
     }
 
@@ -316,7 +319,7 @@ class AnalysisProgressManager {
         }
 
         // Allow user to retry
-        document.getElementById('form')?.dispatchEvent(new Event('submit'));
+        document.getElementById('form')?.requestSubmit();
     }
 }
 
