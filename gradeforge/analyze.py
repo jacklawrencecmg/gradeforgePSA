@@ -1,6 +1,7 @@
 """Glue: run both sides through the CV pipeline, then the grading engine."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from .cv.pipeline import analyze_side
 from .plain import plain_summary
 from .engine import assess_card
@@ -30,10 +31,17 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     std = load_standards(standards_version)
     arts = {"front": None, "back": None}
     sides = {"front": None, "back": None}
-    if front_bytes:
-        sides["front"], arts["front"] = analyze_side(front_bytes, "front", front_lighting, front_macros)
-    if back_bytes:
-        sides["back"], arts["back"] = analyze_side(back_bytes, "back", back_lighting, back_macros)
+
+    # Run front and back analysis in parallel to reduce total time
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        front_future = executor.submit(analyze_side, front_bytes, "front", front_lighting, front_macros) if front_bytes else None
+        back_future = executor.submit(analyze_side, back_bytes, "back", back_lighting, back_macros) if back_bytes else None
+
+        if front_future:
+            sides["front"], arts["front"] = front_future.result()
+        if back_future:
+            sides["back"], arts["back"] = back_future.result()
+
     result = {"assessment": assess_card(sides["front"], sides["back"], std), "front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
     result["gem"] = evaluate_gem(result, std, model, reliability)
