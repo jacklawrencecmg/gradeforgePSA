@@ -350,14 +350,16 @@
         #form .upload-label { margin: 0; font-size: 16px; }
         #form .upload-hint { display: block; margin: 0; color: #526174; font-size: 12px; }
         #form .upload-instruction { background: none; padding: 0; margin: 0; font-size: 13px; color: #526174; flex-grow: 0; overflow-wrap: anywhere; }
-        #form .upload-frame { display: grid; place-items: center; height: 280px; width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: #eef3f7; }
+        #form .upload-frame { display: grid; place-items: center; min-height: 280px; height: auto; width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: #eef3f7; }
         #form .upload-placeholder { display: grid; place-items: center; gap: 8px; color: #167c70; font-weight: 600; }
         #form .upload-placeholder svg { width: 42px; height: 42px; }
-        #form .upload-frame img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+        #form .upload-frame img { display: block; width: 100%; height: auto; max-height: 600px; min-width: 0; object-fit: contain; }
         #form [hidden] { display: none !important; }
         #form .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
         #form .photo-actions button { flex: 1 1 120px; min-height: 44px; padding: 10px; border: 1px solid #b8d9d2; background: #f2fbf8; color: #126b5c; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
-        #form .photo-actions .remove-photo-btn { border-color: #f0b9bf; background: #fff2f3; color: #a52636; }
+        #form .photo-actions .remove-photo-btn { border-color: #b91c1c; background: #b91c1c; color: #fff; }
+        #form .photo-quality-gauge { width: 100%; height: 12px; accent-color: #0d9488; }
+        #form .photo-readiness { margin: 16px 0; padding: 16px; border: 1px solid #b8d9d2; border-radius: 12px; background: #fff; }
         #form .photo-status { margin-top: 8px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; color: #526174; }
         #form .photo-status[data-state="warning"] { color: #91520b; }
         #form .photo-status[data-state="error"] { color: #a52636; }
@@ -367,7 +369,7 @@
         #form .analysis-submit-error { color: #a52636; padding: 12px; border: 1px solid #f0b9bf; border-radius: 8px; background: #fff2f3; margin-top: 12px; overflow-wrap: anywhere; }
         @media (max-width: 768px) {
             #form .upload-item { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
-            #form .upload-frame { height: 280px; }
+            #form .upload-frame { min-height: 280px; height: auto; }
         }
         @media (max-width: 480px) {
             main { padding-left: 12px; padding-right: 12px; }
@@ -1501,7 +1503,7 @@
             canvas.width = Math.max(1, Math.round(w * scale));
             canvas.height = Math.max(1, Math.round(h * scale));
             const ctx = canvas.getContext('2d', {willReadFrequently: true});
-            if (!ctx) return warnings;
+            if (!ctx) return {warnings, score:null};
             ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
             const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
             const cw = canvas.width, ch = canvas.height, n = cw * ch;
@@ -1521,10 +1523,29 @@
                 const i = y*cw+x, lap = 4*gray[i]-gray[i-1]-gray[i+1]-gray[i-cw]-gray[i+cw];
                 a += lap; b += lap*lap; count++;
             }
-            if (count && b/count-(a/count)**2 < 30) warnings.push('Possible blur: steady the camera and refocus.');
-            return warnings;
+            const sharpness = count ? Math.max(0,b/count-(a/count)**2) : 0;
+            if (sharpness < 30) warnings.push('Possible blur: steady the camera and refocus.');
+            const clamp = n => Math.max(0,Math.min(1,n));
+            const score=Math.round(100*(.35*clamp(Math.min(w,h)/1200)+.35*clamp(sharpness/60)+.15*clamp((sum/n)/70)+.15*clamp(1-white/n)));
+            return {warnings,score};
         }
 
+        const readiness=document.createElement('section');
+        readiness.className='photo-readiness';
+        readiness.setAttribute('role','status');
+        analysisForm.prepend(readiness);
+        function updateReadiness() {
+            const required=photoInputs.filter(input=>input.required);
+            const valid=input=>['ready','warning'].includes(uploadStates.get(input)?.status);
+            const ready=required.filter(valid).length;
+            const invalid=photoInputs.filter(input=>uploadStates.get(input)?.status==='error').length;
+            const checking=photoInputs.filter(input=>uploadStates.get(input)?.status==='pending').length;
+            const warnings=photoInputs.filter(input=>uploadStates.get(input)?.status==='warning').length;
+            readiness.textContent='Photo readiness: '+ready+' / '+required.length+' required photos checked · '+warnings+' warnings · '+invalid+' rejected · '+checking+' checking';
+            const go=document.getElementById('go');
+            if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
+        }
+        let submitting=false;
         function setupPhoto(input) {
             const area = input.closest('.upload-area');
             const host = input.closest('.upload-item-left');
@@ -1539,7 +1560,7 @@
             const img = document.createElement('img');
             img.alt = title + ' photo preview'; img.hidden = true;
             frame.append(placeholder, img);
-            area.insertBefore(frame, instruction);
+            area.insertBefore(frame, input);
             const status = document.createElement('div');
             status.className = 'photo-status';
             status.setAttribute('role', 'status');
@@ -1551,16 +1572,23 @@
             const remove = document.createElement('button');
             remove.type = 'button'; remove.textContent = 'Remove Photo'; remove.className = 'remove-photo-btn';
             remove.setAttribute('aria-label','Remove '+title+' photo');
-            actions.append(replace, remove); host.append(status, actions);
+            remove.textContent='✕ Remove Photo';
+            const quality=document.createElement('div'); quality.hidden=true;
+            const qualityLabel=document.createElement('p');
+            const gauge=document.createElement('progress'); gauge.className='photo-quality-gauge'; gauge.max=100; gauge.setAttribute('aria-label','Photo quality indicator');
+            quality.append(qualityLabel,gauge);
+            actions.append(remove); host.append(actions,status,quality,replace);
+            replace.hidden=true; replace.className='btn';
+            replace.style.marginTop='10px';
             const state = {url:null, version:0, status:'empty'};
             uploadStates.set(input, state);
-            const setStatus = (kind, message) => { state.status=kind; status.dataset.state=kind; status.textContent=message; };
+            const setStatus = (kind, message) => { state.status=kind; status.dataset.state=kind; status.textContent=message; updateReadiness(); };
             function clearPreview() {
                 state.version++;
                 img.onload=null; img.onerror=null;
                 img.removeAttribute('src'); img.hidden=true;
                 if (state.url) URL.revokeObjectURL(state.url);
-                state.url=null; placeholder.hidden=false; actions.hidden=true;
+                state.url=null; placeholder.hidden=false; actions.hidden=true; quality.hidden=true; replace.hidden=true;
                 instruction.textContent='Click to upload photo';
                 setStatus('empty','');
                 input.setCustomValidity('');
@@ -1572,19 +1600,17 @@
                 const file=input.files[0];
                 if (!file) return;
                 const version=state.version;
-                actions.hidden=false;
+                actions.hidden=false; replace.hidden=false;
                 instruction.textContent=file.name;
-                if (file.size > 30*1024*1024 || file.size === 0) {
-                    const message='Retake required: choose a nonempty image under 30 MB.';
-                    setStatus('error',message); input.setCustomValidity(message); return;
-                }
                 setStatus('pending','Checking photo quality…');
                 state.url=URL.createObjectURL(file);
                 img.onload=() => {
                     if (version !== state.version) return;
                     img.hidden=false; placeholder.hidden=true;
-                    let warnings=[];
-                    try { warnings=inspectPhoto(img); } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
+                    let warnings=[], score=null;
+                    try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
+                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Basic photo quality: '+score+'% (uncalibrated)'; gauge.value=score; }
+                    if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
                     const framing = /_full$/.test(input.id) ? 'Check that the entire card and all corners are visible, with a little background.' : 'Check that the requested detail fills the frame and is in focus.';
                     setStatus(warnings.length?'warning':'ready', (warnings.length?'Warning: '+warnings.join(' '):'Basic quality checks passed.')+' '+framing);
                 };
@@ -1597,12 +1623,12 @@
             });
         }
         photoInputs.forEach(setupPhoto);
+        updateReadiness();
         analysisForm.addEventListener('reset', () => setTimeout(() => photoInputs.forEach(input => input.dispatchEvent(new Event('change'))),0));
 
         const submitError=document.createElement('div');
         submitError.className='analysis-submit-error'; submitError.setAttribute('role','alert'); submitError.hidden=true;
         document.getElementById('go').after(submitError);
-        let submitting=false;
         analysisForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             if (submitting) return;
@@ -1642,7 +1668,7 @@
                 submitError.hidden=false;
                 analysisProgressManager.close();
             } finally {
-                submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card';
+                submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
 
