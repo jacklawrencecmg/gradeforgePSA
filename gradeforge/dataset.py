@@ -187,7 +187,7 @@ class Dataset:
             raise ValueError(f"image_source must be one of {IMAGE_SOURCES}")
         if not rights_attested:
             raise ValueError("rights_attested must be true: confirm you took these photographs (or have permission to use "
-                             "them) and that using them to train and evaluate GradeForge is allowed.")
+                             "them) and that using them to train and evaluate GemGradeIQ is allowed.")
         issue = "|".join(_norm(x) for x in (set_name, str(year or ""), card_number, variant))
         group = _norm(group_key) or (f"issue:{issue}" if set_name and year and card_number else "")
         uid = "c" + uuid.uuid4().hex[:10]
@@ -382,7 +382,7 @@ class Dataset:
         return self.get_card(uid)
 
     def verify_result(self, uid: str, *, verified_by: str, cert_number_seen: str, cert_page_grade: int, reference: str = "") -> dict:
-        """A person looked the certification up on PSA's cert page and reports what it shows. GradeForge does not
+        """A person looked the certification up on PSA's cert page and reports what it shows. GemGradeIQ does not
         contact PSA itself and never marks a result verified on its own."""
         if not verified_by.strip():
             raise ValueError("verified_by is required")

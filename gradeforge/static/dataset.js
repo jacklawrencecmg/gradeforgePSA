@@ -48,7 +48,7 @@ async function cards(box) {
       field('Subject / player / character', inputs.subject), field('Card number', inputs.card_number), field('Variant', inputs.variant),
       field('Why did/will you submit this card? (selection bias is reported from this)', basis)),
     note('Copies of the same set + year + number are kept in the same partition so near-identical cards cannot sit on both sides of the split.'),
-    el('label', {style:'display:flex;gap:6px;align-items:center'}, rights, 'I took these photographs (or have permission) and may use them to train and evaluate GradeForge.'),
+    el('label', {style:'display:flex;gap:6px;align-items:center'}, rights, 'I took these photographs (or have permission) and may use them to train and evaluate GemGradeIQ.'),
     el('button', {class:'primary', type:'button', onclick: async () => {
       try { const b = {card_type:typeSel.value, finish:fin.value, selection_basis:basis.value, rights_attested:rights.checked};
         for (const [k, i] of Object.entries(inputs)) b[k] = k === 'year' ? (i.value ? +i.value : null) : i.value;
@@ -81,7 +81,7 @@ async function cardPanel(uid) {
   if (!sub.grade) {
     const g = el('select', {}, [...Array(10)].map((_, k) => el('option', {value:10 - k}, 'PSA ' + (10 - k)))), q = el('select', {}, vocab.qualifiers.map(x => el('option', {value:x}, x || 'no qualifier'))), cert = el('input', {type:'text', placeholder:'cert number'});
     p.append(el('h4', {}, '3. Result from PSA'), el('div', {class:'grid g2'}, field('Grade', g), field('Qualifier', q), field('Cert number', cert)),
-      note('Recording the result freezes the features GradeForge saw for the most recent pre-grading photographs. Later reviews cannot change them.'),
+      note('Recording the result freezes the features GemGradeIQ saw for the most recent pre-grading photographs. Later reviews cannot change them.'),
       el('button', {class:'primary', type:'button', onclick: () => run(() => J('POST', `/api/dataset/cards/${uid}/result`, {grade:+g.value, qualifier:q.value, cert:cert.value}))}, 'Record result'));
   } else {
     const seen = el('input', {type:'text', value:sub.cert || ''}), pg = el('input', {type:'number', min:1, max:10}), by = el('input', {type:'text', placeholder:'your name'});
@@ -89,7 +89,7 @@ async function cardPanel(uid) {
       c.cert_page ? el('p', {}, 'Look the cert up on PSA\'s page, then type what it shows: ', el('a', {href:c.cert_page, target:'_blank', rel:'noopener'}, c.cert_page)) : el('p', {class:'note'}, 'Record the cert number to enable verification.'),
       el('div', {class:'grid g2'}, field('Cert number shown on the PSA page', seen), field('Grade shown on the PSA page', pg), field('Verified by', by)),
       el('button', {class:'ghost', type:'button', onclick: () => run(() => J('POST', `/api/dataset/cards/${uid}/verify`, {verified_by:by.value, cert_number_seen:seen.value, cert_page_grade:+pg.value}))}, 'Record verification'),
-      note('GradeForge does not contact PSA and never marks a grade verified by itself; a mismatch is recorded as a conflict and the card is excluded.'));
+      note('GemGradeIQ does not contact PSA and never marks a grade verified by itself; a mismatch is recorded as a conflict and the card is excluded.'));
   }
   const why = el('input', {type:'text', placeholder:'reason, e.g. re-holdered before grading'});
   p.append(el('div', {style:'margin-top:10px'}, why, ' ', el('button', {class:'ghost', type:'button', onclick: () => run(() => J('POST', `/api/dataset/cards/${uid}/exclude`, {reason:why.value}))}, 'Exclude this card')), out);
@@ -133,7 +133,7 @@ async function annotate(box) {
         try { const r = await J('POST', '/api/dataset/annotations', {card_uid:cs.value, analysis_id:ia.value, side:side.value, kind:kind.value, box:pend, severity:sev.value, annotator:who.value});
           pend = null; say(msg, r.warning || ' saved (blind)', !!r.warning); await load(); } catch (e) { say(msg, ' ' + e.message, true); } }}, 'Save annotation'), ' ',
       el('button', {class:'ghost', type:'button', onclick: async () => { await J('POST', '/api/dataset/annotations/complete', {analysis_id:ia.value, side:side.value, annotator:who.value}); say(msg, ' marked: this side is completely annotated'); }}, 'This side is completely annotated'), msg, lst,
-      note('Marking a side complete lets GradeForge count detector findings you did not mark as false alarms. Only do it if you really checked the whole side.'));
+      note('Marking a side complete lets GemGradeIQ count detector findings you did not mark as false alarms. Only do it if you really checked the whole side.'));
     await load();
   };
   cs.onchange = draw; await draw();

@@ -1,4 +1,4 @@
-# GradeForge Deployment Guide
+# GemGradeIQ Deployment Guide
 
 ## Quick Start: Deploy to Fly.io (Free Tier) ⭐
 
@@ -193,6 +193,6 @@ flyctl scale memory 1024
 ## Support
 
 - Fly.io docs: https://fly.io/docs/
-- GradeForge README: See README.md
+- GemGradeIQ README: See README.md
 - Stripe docs: https://stripe.com/docs
 - GitHub repo: https://github.com/jacklawrencecmg/gradeforgePSA

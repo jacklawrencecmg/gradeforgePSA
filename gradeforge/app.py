@@ -1,6 +1,8 @@
 """FastAPI application: upload, analyze, history, outcomes, PDF reports, batch."""
 from __future__ import annotations
 
+from .photo_quality_validator import validate_photo
+
 import io
 import re
 import time
@@ -111,7 +113,7 @@ class Credentials(BaseModel):
 
 
 def create_app(data_dir: str | Path | None = None, settings: Settings | None = None, stripe: billing.Stripe | None = None) -> FastAPI:
-    app = FastAPI(title="GradeForge", version=__version__)
+    app = FastAPI(title="GemGradeIQ", version=__version__)
     app.add_middleware(PerformanceMiddleware)
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
@@ -326,6 +328,21 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def photo_guide():
         return {"headers": shots.HEADERS, "howto": shots.HOWTO, "why": shots.WHY}
 
+    @app.post("/api/photo/validate")
+    async def validate_photo_endpoint(photo: UploadFile = File(...), photo_type: str = Form("close_up")):
+        """Validate a single photo's quality before analysis."""
+        photo_bytes = await _read(photo)
+        if photo_bytes is None:
+            raise HTTPException(400, "Photo file is required or too large.")
+        try:
+            result = await run_in_threadpool(validate_photo, photo_bytes, photo_type)
+            return result
+        except Exception as e:
+            import traceback
+            error_msg = str(e) or "Photo validation failed."
+            print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
+            raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
+
     @app.get("/api/standards")
     def standards():
         std = load_standards()
@@ -402,7 +419,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             tracker = get_progress_tracker()
             progress = tracker.get_progress(progress_id) if progress_id else None
             stage = progress.current_stage if progress and progress.current_stage else "Photo processing"
-            print(f"[GradeForge] Analysis error {reference}: {stage}: {type(e).__name__}\n{traceback.format_exc()}", flush=True)
+            print(f"[GemGradeIQ] Analysis error {reference}: {stage}: {type(e).__name__}\n{traceback.format_exc()}", flush=True)
             if progress:
                 tracker.fail_stage(progress_id, stage, "Processing failed. Reference: " + reference)
             if isinstance(e, HTTPException):
@@ -493,7 +510,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if acct and not rows:
                     acct.refund(ticket)
                 import traceback
-                print(f"[GradeForge] Batch analysis error on card {card}: {str(e)}\n{traceback.format_exc()}", flush=True)
+                print(f"[GemGradeIQ] Batch analysis error on card {card}: {str(e)}\n{traceback.format_exc()}", flush=True)
                 raise
             aid = store.save(card[:120], result, arts)
             store.log_prediction(aid, result)

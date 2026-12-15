@@ -1,5 +1,5 @@
 # Card Centering Measurement Guide
-**GradeForge - Professional Guide for Accurate Centering Assessment**
+**GemGradeIQ - Professional Guide for Accurate Centering Assessment**
 
 ---
 
@@ -76,7 +76,7 @@ Centering is one of the most critical factors in determining a trading card's gr
 - Magnifying glass (for detail inspection)
 - Protractor (for angled cards)
 - Smartphone app (centering calculator)
-- GradeForge Centering Calculator
+- GemGradeIQ Centering Calculator
 
 ---
 
@@ -210,7 +210,7 @@ Centering ratio = Top:Bottom (e.g., 50:50 or 55:45)
 
 ---
 
-## Using the GradeForge Centering Calculator
+## Using the GemGradeIQ Centering Calculator
 
 **Advantages:**
 - Quick measurement recording
@@ -350,7 +350,7 @@ Create a spreadsheet with columns for:
 
 ## References & Resources
 
-**GradeForge Guides:**
+**GemGradeIQ Guides:**
 - [Understanding Card Centering](https://gradeforge.app/guide/understanding-card-centering)
 - [How Card Grading Works](https://gradeforge.app/guide/how-card-grading-works)
 - [Card Grading Preparation](https://gradeforge.app/guide/preparing-cards-submission)
@@ -361,13 +361,13 @@ Create a spreadsheet with columns for:
 - Beckett Grading Standards
 
 **Tools:**
-- [GradeForge Centering Calculator](https://gradeforge.app/calculator)
+- [GemGradeIQ Centering Calculator](https://gradeforge.app/calculator)
 - Ruler/measuring tape
 - Magnifying glass
 
 ---
 
-**GradeForge: Centering Measurement Guide**
+**GemGradeIQ: Centering Measurement Guide**
 *Master the art of precise card centering measurement.*
 
 ---

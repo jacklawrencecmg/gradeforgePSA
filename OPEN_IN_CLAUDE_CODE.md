@@ -1,4 +1,4 @@
-# Moving GradeForge to Claude Code
+# Moving GemGradeIQ to Claude Code
 
 1. Install Claude Code (https://docs.claude.com/en/docs/claude-code/overview) and Python 3.11+.
 2. Unzip `gradeforge_v0.5.2.zip` to a folder, e.g. `Documents\gradeforge`.

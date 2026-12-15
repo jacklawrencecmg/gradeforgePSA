@@ -2,7 +2,7 @@
 
 All measurements come from the rectified canvas and its silhouette mask. Precision is limited by the pixel
 density of the source photo; findings smaller than ~2 source pixels are marked at the resolution limit.
-Thresholds are GradeForge model assumptions, not PSA standards.
+Thresholds are GemGradeIQ model assumptions, not PSA standards.
 """
 from __future__ import annotations
 

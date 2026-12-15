@@ -1,4 +1,4 @@
-// Photo-specific capture instructions and SVG illustrations for GradeForge
+// Photo-specific capture instructions and SVG illustrations for GemGradeIQ
 const photoInstructions = {
   front_full: "Photograph the entire front of the card directly overhead, ensuring all four corners and borders are visible.",
   front_closeup: "Photograph the entire front of the card in close-up detail.",

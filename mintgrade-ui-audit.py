@@ -418,7 +418,7 @@ async def main():
 
         print("\n[*] Next steps:")
         print("   1. Review the extracted tokens in design-reference/mintgrade/")
-        print("   2. Compare computed styles with current GradeForge styling")
+        print("   2. Compare computed styles with current GemGradeIQ styling")
         print("   3. Document any missing values or CSS variables")
         print("   4. Create a centralized design system based on extracted values\n")
 

@@ -302,7 +302,7 @@ I have a comprehensive resource that covers the same topic:
 Would it be a good replacement for your readers?
 
 Best,
-GradeForge Team
+GemGradeIQ Team
 ```
 
 ---
@@ -407,7 +407,7 @@ Would this be a good fit for your editorial calendar?
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 [Email & Website]
 ```
 
@@ -430,7 +430,7 @@ Would it be useful to include in your resources section?
 
 Best,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 3: Broken Link Replacement
@@ -451,7 +451,7 @@ Would this be a good replacement for your readers?
 
 Best,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 4: Collaboration/Interview Request
@@ -473,7 +473,7 @@ Interested?
 
 Best,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ---

@@ -17,8 +17,8 @@ else:
     print("[-] Could not find centering intro paragraph")
 
 # Link 2: Add link to calculator in the measurement section
-old_text2 = '<p>Professional graders measure centering with precision instruments. The GradeForge Centering Calculator tool helps you measure centering accurately by identifying borders digitally and calculating exact ratios from card photographs.</p>'
-new_text2 = '<p>Professional graders measure centering with precision instruments. The <a href="/calculator">GradeForge Centering Calculator</a> tool helps you measure centering accurately by identifying borders digitally and calculating exact ratios from card photographs.</p>'
+old_text2 = '<p>Professional graders measure centering with precision instruments. The GemGradeIQ Centering Calculator tool helps you measure centering accurately by identifying borders digitally and calculating exact ratios from card photographs.</p>'
+new_text2 = '<p>Professional graders measure centering with precision instruments. The <a href="/calculator">GemGradeIQ Centering Calculator</a> tool helps you measure centering accurately by identifying borders digitally and calculating exact ratios from card photographs.</p>'
 
 if old_text2 in content:
     content = content.replace(old_text2, new_text2)

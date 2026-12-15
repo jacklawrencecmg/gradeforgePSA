@@ -215,7 +215,7 @@ class CardValuation:
 
     def get_valuation_for_result(self, result_data: Dict[str, Any]) -> Dict[str, Any]:
         """
-        Convenience method: get valuation from a GradeForge result.
+        Convenience method: get valuation from a GemGradeIQ result.
 
         Extracts card info from the analysis result and fetches valuation.
         """

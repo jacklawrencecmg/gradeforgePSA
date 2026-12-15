@@ -1,4 +1,4 @@
-# GradeForge Frontend Redesign - Complete Summary
+# GemGradeIQ Frontend Redesign - Complete Summary
 
 **Date:** December 7-8, 2026
 **Status:** ✅ Committed & Deployed to Fly.io
@@ -60,7 +60,7 @@ The original HTML had multiple layers of CSS conflicts:
 **Components:**
 - Logo Section:
   - Holographic gradient icon (G) with radial gradient: #0B8A6C → #538BED → #966FFE
-  - Text: "GradeForge" (Bricolage Grotesque, 20px, 800 weight)
+  - Text: "GemGradeIQ" (Bricolage Grotesque, 20px, 800 weight)
   - Combined in logo-link class
 
 - Navigation Area:

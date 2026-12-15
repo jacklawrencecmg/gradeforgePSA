@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-GradeForge now has 5 premium linkable assets optimized for link building:
+GemGradeIQ now has 5 premium linkable assets optimized for link building:
 
 1. **2026 Trading Card Market Analysis** - Original research data
 2. **Sports Card Grading ROI Case Study** - Real-world examples
@@ -185,7 +185,7 @@ be helpful for your audience?
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 2: Business Publication Guest Post Pitch
@@ -220,7 +220,7 @@ Interested in learning more?
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 3: Community Resource Request (Reddit/Forums)
@@ -252,7 +252,7 @@ Let me know if you'd like more details.
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 4: YouTube Creator Collaboration
@@ -284,7 +284,7 @@ Would you be interested in partnering?
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ### Template 5: Broken Link Replacement
@@ -315,7 +315,7 @@ Would this be a good replacement for your readers?
 
 Best regards,
 [Your Name]
-GradeForge
+GemGradeIQ
 ```
 
 ---
@@ -420,7 +420,7 @@ GradeForge
 
 **Anchor Text Profile:**
 - 30% keyword anchors (card grading, ROI, etc.)
-- 40% branded anchors (GradeForge)
+- 40% branded anchors (GemGradeIQ)
 - 30% generic anchors (visit, resources, etc.)
 
 **Link Type Distribution:**

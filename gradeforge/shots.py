@@ -1,4 +1,4 @@
-"""Photo categories: what each upload slot is for, how to take it, and what GradeForge did with each photo.
+"""Photo categories: what each upload slot is for, how to take it, and what GemGradeIQ did with each photo.
 
 Every photo belongs to a named category (header) so the app knows what it is looking at and can tell you exactly which
 header a missing photo goes under. Corner and edge close-ups are registered to the card; if a close-up lands in the wrong
@@ -37,7 +37,7 @@ HOWTO = {
 
 WHY = {
     "overall": "Centering, overall condition, and where everything is on the card. Required.",
-    "angle": "The only way GradeForge can look for scratches, dents, creases and gloss loss inside the artwork.",
+    "angle": "The only way GemGradeIQ can look for scratches, dents, creases and gloss loss inside the artwork.",
     "corner": "Close look at whitening, softness and chips. PSA 10 requires four sharp corners.",
     "edge": "Close look at edge whitening, nicks and rough cuts.",
     "surface": "A closer look at a specific suspected flaw, shown next to the finding it covers.",
@@ -84,7 +84,7 @@ def check_slot(slot: str, footprint: list[float], w: int, h: int) -> dict:
 
 # ---------------------------------------------------------------------------------------------------------------
 def build_inventory(result: dict, uploads: dict | None) -> dict:
-    """Every uploaded photo, under its category header, with what GradeForge did with it. Also lists what is missing."""
+    """Every uploaded photo, under its category header, with what GemGradeIQ did with it. Also lists what is missing."""
     uploads = uploads or {}
     out = {"sides": {}, "totals": {"uploaded": 0, "used": 0, "not_used": 0}}
     for side in ("front", "back"):

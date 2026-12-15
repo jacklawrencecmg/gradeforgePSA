@@ -1,4 +1,4 @@
-# GradeForge v0.5.2 — PSA Card Grading Pre-Assessment with Stripe Paywall
+# GemGradeIQ v0.5.2 — PSA Card Grading Pre-Assessment with Stripe Paywall
 
 Evidence-based PSA grade **ceilings** from card photographs. A pre-grading aid, not a PSA opinion.
 
@@ -62,10 +62,10 @@ always shown beside simple baselines (majority grade, always-9, rules ceiling) s
 
 * **Only physical cards, only verified grades.** A card counts only if it is graded, the grade was checked by a person against PSA's
   cert page (a mismatch is recorded as a conflict and excluded), the primary photos are marked `pre_grading`, and they were
-  captured on or before the submission date. GradeForge never contacts PSA and never marks a grade verified by itself.
+  captured on or before the submission date. GemGradeIQ never contacts PSA and never marks a grade verified by itself.
 * **Slab photos are not substitutes.** Every image link needs an explicit phase. `post_grading_slab` and `other` are stored for
   reference and can never be the primary image or be annotated. Linking a new "pre-grading" photo after the grade is recorded is refused.
-  GradeForge cannot detect a slab in a photo; the safeguard is the phase you declare, so declare it honestly.
+  GemGradeIQ cannot detect a slab in a photo; the safeguard is the phase you declare, so declare it honestly.
 * **Partition at card level, before any fitting.** Copies of the same issue (set + year + number) share a group and always land in
   the same partition. Partitions are never edited; the audit recomputes them.
 * **Frozen features.** Recording the result freezes the Gem Mint feature snapshot of the primary analysis. Later reviews can
@@ -84,7 +84,7 @@ always shown beside simple baselines (majority grade, always-9, rules ceiling) s
 
 ### Selection bias and photo quality
 
-You can only learn from cards that were photographed, submitted and graded. GradeForge reports, but cannot remove, the resulting bias:
+You can only learn from cards that were photographed, submitted and graded. GemGradeIQ reports, but cannot remove, the resulting bias:
 the collection funnel; the declared reason each card was submitted (`all_owned_cards` vs `prescreened_by_owner`) with PSA 10 rate per
 reason; photographed-but-never-submitted cards compared with graded cards on measured features; PSA 10 rate and accuracy by photo-quality
 tier; and how many graded cards the pipeline abstained on. Accuracy applies to cards like the ones you submit, photographed like yours.
@@ -159,10 +159,10 @@ always need a person: photos never clear them.
 **Dominance rule**: the grade ceiling is the minimum over all characteristics. No score exists that centering can raise;
 `dominance.offsets_applied` is always `false` and is tested.
 
-### Official PSA wording vs GradeForge assumptions
+### Official PSA wording vs GemGradeIQ assumptions
 
 Every statement carries a source tag: `official` (PSA's own wording, read from psacard.com/gradingstandards on
-2026-11-03), `secondary` (third-party reports of PSA's standards), or `model` (a GradeForge assumption, uncalibrated).
+2026-11-03), `secondary` (third-party reports of PSA's standards), or `model` (a GemGradeIQ assumption, uncalibrated).
 
 | Item | Source |
 |---|---|
@@ -196,7 +196,7 @@ Rules come first. A trained model is only used once real outcomes justify it.
 
 No probability is shown without that validation. No output is a guaranteed PSA grade.
 
-### Integrating into an existing GradeForge
+### Integrating into an existing GemGradeIQ
 
 1. Copy `gem.py`, `gem_model.py`, `standards_db/psa_standards_v1.1.0.json` and the changed `standards.py`, `analyze.py`,
    `storage.py`, `app.py`, `report.py`, `validation.py`, `static/index.html`.
@@ -284,7 +284,7 @@ findings and crops are included in the PDF report.
   used**, and nothing here is presented as one. Each finding records `trained: false, validated: false`.
 * No generic "enhancement" is used to create findings. The lighting-difference map is a measurement of how pixels change
   between photos, not an enhanced image.
-* All thresholds and all defect-to-grade caps (`engine.FINDING_CAPS`) are **uncalibrated GradeForge assumptions**,
+* All thresholds and all defect-to-grade caps (`engine.FINDING_CAPS`) are **uncalibrated GemGradeIQ assumptions**,
   kept separate from PSA's published standards in `standards_db/`.
 
 ## Honesty rules

@@ -1,5 +1,5 @@
 # Card Grading Preparation Checklist
-**GradeForge - Essential Guide for Serious Collectors**
+**GemGradeIQ - Essential Guide for Serious Collectors**
 
 ---
 
@@ -272,7 +272,7 @@
 
 ---
 
-**GradeForge: Preparation Checklist**
+**GemGradeIQ: Preparation Checklist**
 *Use this checklist to prepare your cards for professional grading.*
 
 **For more information:**

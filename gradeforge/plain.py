@@ -127,6 +127,6 @@ def plain_summary(result: dict) -> dict:
         "most_likely_grade": ml.get("grade"), "most_likely_note": ml.get("note", ""),
         "looks_good": good, "worries": worry, "flagged": flags, "next_steps": steps[:7],
         "how_to_read": ("'Best this card could grade' is a ceiling set by what the photos show, not a prediction of the grade PSA will give. "
-                        "PSA looks at the physical card, and photos can hide flaws. GradeForge has not yet been checked against real PSA results, "
+                        "PSA looks at the physical card, and photos can hide flaws. GemGradeIQ has not yet been checked against real PSA results, "
                         "so it gives no percentage chances."),
     }

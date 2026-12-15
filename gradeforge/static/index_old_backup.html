@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GradeForge</title>
-<meta name="description" content="GradeForge - AI-Powered Card Grading Analysis">
+<title>GemGradeIQ</title>
+<meta name="description" content="GemGradeIQ - AI-Powered Card Grading Analysis">
 <meta name="theme-color" content="#F7F8FC">
 <!-- PHASE 15: Performance Optimization - Minified CSS Deployment -->
 
@@ -1407,7 +1407,7 @@
   {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "GradeForge",
+    "name": "GemGradeIQ",
     "url": "https://gradeforge.app",
     "logo": "https://gradeforge.app/logo.png",
     "description": "AI-powered pre-grading analysis for trading cards",
@@ -1424,7 +1424,7 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "GradeForge",
+    "name": "GemGradeIQ",
     "description": "AI-powered pre-grading analysis tool for trading cards",
     "url": "https://gradeforge.app",
     "applicationCategory": "BusinessApplication",
@@ -1455,7 +1455,7 @@
   {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "GradeForge",
+    "name": "GemGradeIQ",
     "url": "https://gradeforge.app",
     "logo": "https://gradeforge.app/logo.png",
     "description": "AI-powered pre-grading analysis for trading cards",
@@ -1472,7 +1472,7 @@
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    "name": "GradeForge",
+    "name": "GemGradeIQ",
     "description": "AI-powered pre-grading analysis tool for trading cards",
     "url": "https://gradeforge.app",
     "applicationCategory": "BusinessApplication",
@@ -1499,7 +1499,7 @@
 <header>
   <div class="container">
     <div class="header-content">
-      <a href="/" class="logo">GradeForge</a>
+      <a href="/" class="logo">GemGradeIQ</a>
       
       <nav class="nav-items">
         <span style="font-size: var(--size-caption); color: var(--color-muted);">AI Card Analysis</span>
@@ -1956,7 +1956,7 @@ $('#form').addEventListener('submit', async e => {
 
 function statBox(label, value, sub) { return el('div', {class:'stat'}, el('small',{},label), el('b',{}, value ?? '—'), sub ? el('small',{},sub) : null); }
 
-function srcTag(s) { return el('span', {class:'chip', title:'official = PSA wording; secondary = third-party reports; model = GradeForge assumption'}, s); }
+function srcTag(s) { return el('span', {class:'chip', title:'official = PSA wording; secondary = third-party reports; model = GemGradeIQ assumption'}, s); }
 function gemPanel(data) {
   const g = data.gem; const root = el('div', {class:'panel gem'});
   if (!g) return root;
@@ -2028,10 +2028,10 @@ function gemPanel(data) {
   g.characteristics.forEach(c => t.append(el('tr', {}, el('td', {}, c.label, c.human_required ? el('div', {class:'note'}, 'needs a person') : null), el('td', {}, c.observed, c.notes?.length ? el('div', {class:'note'}, c.notes[0]) : null), el('td', {}, el('span', {class:'chip '+c.status}, pretty(c.status))), el('td', {}, srcTag(c.basis)))));
   root.append(el('details', {}, el('summary', {}, 'Every characteristic evaluated'), t));
   const sd = g.standards;
-  root.append(el('details', {}, el('summary', {}, 'Official PSA wording vs GradeForge assumptions'),
+  root.append(el('details', {}, el('summary', {}, 'Official PSA wording vs GemGradeIQ assumptions'),
     el('p', {class:'note'}, `Criteria database v${sd.database_version}: ` + (sd.official_page_partially_verified ? 'partially verified against psacard.com/gradingstandards (listed items only).' : 'not verified.')),
     el('h4', {}, 'Official (PSA)'), el('ul', {}, sd.official_items.map(i => el('li', {}, i.text))),
-    el('h4', {}, 'Model assumptions (GradeForge, uncalibrated)'), el('ul', {}, sd.model_assumptions.map(i => el('li', {}, i)))));
+    el('h4', {}, 'Model assumptions (GemGradeIQ, uncalibrated)'), el('ul', {}, sd.model_assumptions.map(i => el('li', {}, i)))));
   const rl = g.reliability;
   root.append(el('p', {class:'note'}, el('b', {}, 'Reliability: '), rl.statement,
     rl.n_eligible != null ? ` Real PSA outcomes recorded for evaluation: ${rl.n_eligible}.` : '',
@@ -2147,13 +2147,13 @@ function showPaywall(detail, root) {
     ME.billing_ready === false ? el('div', {class:'banner'}, 'Payments are not switched on for this site yet (the owner needs to add a Stripe key). The buttons below will show an error until then.') : null,
     el('div', {class:'grid g2'}, sub, per),
     loggedIn ? null : el('p', {}, el('button', {class:'ghost', type:'button', onclick: () => authDialog('login')}, 'I already have an account')),
-    el('p', {class:'note'}, 'GradeForge is a pre-grading aid. It cannot guarantee the grade PSA gives, and it has not yet been checked against real PSA results.'));
+    el('p', {class:'note'}, 'GemGradeIQ is a pre-grading aid. It cannot guarantee the grade PSA gives, and it has not yet been checked against real PSA results.'));
   root.replaceChildren(card);
 }
 (async function init() {
   await refreshMe();
   if (location.pathname === '/app' || location.pathname === '/') { $('#tabs button[data-tab=analyze]').click(); }
-  if (location.pathname === '/admin') { if (ME.user && ME.user.is_admin) $('#tabs button[data-tab=admin]').click(); else { notice('Welcome to GradeForge Analysis Dashboard'); } }
+  if (location.pathname === '/admin') { if (ME.user && ME.user.is_admin) $('#tabs button[data-tab=admin]').click(); else { notice('Welcome to GemGradeIQ Analysis Dashboard'); } }
   const q = new URLSearchParams(location.search);
   if (q.get('checkout') === 'success' && q.get('session_id')) {
     history.replaceState({}, '', '/');

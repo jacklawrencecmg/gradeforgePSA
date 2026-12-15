@@ -15,7 +15,7 @@ GRADEFORGE - HOW TO START (no typing needed)
 3. A black window opens and installs what it needs. The first time this takes a few minutes.
    If Python is missing it will tell you exactly what to install (tick "Add python.exe to PATH").
 
-4. Your browser opens GradeForge at http://localhost:8000. Keep the black window open while you use it.
+4. Your browser opens GemGradeIQ at http://localhost:8000. Keep the black window open while you use it.
    To stop: close the black window. To start again later: double-click the same file (it starts in seconds).
 
 YOUR DATA
@@ -29,4 +29,4 @@ USING IT
 
 IF SOMETHING GOES WRONG
    Take a screenshot of the black window and send it to Claude.
-   "Address already in use" means GradeForge is already running: just open http://localhost:8000
+   "Address already in use" means GemGradeIQ is already running: just open http://localhost:8000

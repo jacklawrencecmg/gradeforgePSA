@@ -177,7 +177,7 @@ def cross_validated_brier(x: np.ndarray, y: np.ndarray, k: int = 5, seed: int = 
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Evaluate GradeForge against real PSA-graded cards.")
+    ap = argparse.ArgumentParser(description="Evaluate GemGradeIQ against real PSA-graded cards.")
     ap.add_argument("dataset_csv")
     ap.add_argument("--consistency", action="store_true", help="also test prediction stability under small image perturbations")
     args = ap.parse_args()

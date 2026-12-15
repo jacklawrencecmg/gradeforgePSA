@@ -2,7 +2,7 @@
 
 Two layers are kept apart on purpose:
   * PSA's published standards (standards_db/*.json): centering limits per grade.
-  * GradeForge's own model (this file): how measured defect candidates cap a grade.
+  * GemGradeIQ's own model (this file): how measured defect candidates cap a grade.
     Those caps are UNCALIBRATED assumptions until validated on labeled PSA outcomes.
 
 The engine produces grade CEILINGS (upper bounds), not a point estimate, because

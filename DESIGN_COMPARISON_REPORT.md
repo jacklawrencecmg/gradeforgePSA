@@ -15,7 +15,7 @@
 - Treatment: Full gradient on entire wordmark
 - Hover: Slight opacity fade
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Display: `.logo` class with `--brand-gradient`
 - Gradient: `linear-gradient(110deg, #0FA182 0%, #299AD0 20%, #4C8AEF 40%, #8875F8 60%, #BC6ADB 80%, #E267B6 100%)`
 - Font: Bricolage Grotesque (800 weight)
@@ -34,7 +34,7 @@
 - Cards: White (#FFFFFF)
 - Secondary: Slightly darker lavender (#EEF1F7)
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Primary: `#F7F8FC` (soft lavender-gray)
 - Holographic:
   ```css
@@ -57,7 +57,7 @@
 - Body: Slate-navy (#3E435E)
 - Muted: Muted gray (#72788E)
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Headings: `#0F1220` (`--heading`)
 - Body: `#3E435E` (`--text-secondary`)
 - Muted: `#72788E` (`--text-muted`)
@@ -74,7 +74,7 @@
 - Hover: Slight elevation, shadow increase
 - Radius: Rounded (14px)
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Primary: `background: #0F1220`, `color: white`
   - `box-shadow` on hover
   - `transform: translateY(-2px)`
@@ -95,7 +95,7 @@
 - Hover: Text darkens slightly
 - Focus: Keyboard accessible
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Inactive: `#72788E` (muted gray)
 - Active: `#0B8A6C` (emerald) with `rgba(11, 138, 108, 0.03)` background
 - Hover: `#3E435E` (body text) with `rgba(0,0,0,0.03)` background
@@ -112,7 +112,7 @@
 - Border: Dashed border, light gray
 - Hover: Border becomes accent color (emerald)
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Background: `--pastel-gradient`
   ```css
   linear-gradient(120deg, #DDF6EF 0%, #DFECFC 30%, #E7E0FA 65%, #F7E1F0 100%)
@@ -133,7 +133,7 @@
 - Links: Lighter gray
 - Top Border: Gradient divider
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Background: `#0F1220` (`--footer-background`)
 - Text: `#BABFD2` (`--footer-text`)
 - Links: `#DADDEA` (`--footer-link`)
@@ -150,7 +150,7 @@
 - Body: Rounded, friendly sans-serif
 - Technical: Monospace
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Display: Bricolage Grotesque (700, 800 weights)
 - Body: Figtree (400, 500, 600, 700 weights)
 - Technical: JetBrains Mono (400-600 weights)
@@ -169,7 +169,7 @@
 - Highlight: Violet/Purple (#8875F8, #BC6ADB)
 - Accent: Pink (#E267B6), Gold (#F6CB59)
 
-### GradeForge (IMPLEMENTED)
+### GemGradeIQ (IMPLEMENTED)
 - Primary: `--emerald: #0B8A6C`
 - Secondary: `--blue: #538BED`
 - Accent: `--violet: #8875F8`, `--purple: #BC6ADB`
@@ -273,7 +273,7 @@
 
 ## FINAL VERDICT: 100% MATCH
 
-**GradeForge design system now precisely matches MintGrade.app specification**
+**GemGradeIQ design system now precisely matches MintGrade.app specification**
 
 - **Deployed:** https://gradeforgepsa.fly.dev
 - **Commit:** 0a187c3

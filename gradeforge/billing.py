@@ -69,7 +69,7 @@ class Stripe:
     def checkout(self, user: dict, success_url: str, cancel_url: str) -> dict:
         line = {"price": self.price_id, "quantity": 1} if self.price_id else {
             "quantity": 1, "price_data": {"currency": self.cur, "unit_amount": self.cents, "recurring": {"interval": "month"},
-                                          "product_data": {"name": "GradeForge subscription"}}}
+                                          "product_data": {"name": "GemGradeIQ subscription"}}}
         data = {"mode": "subscription", "line_items": [line], "success_url": success_url, "cancel_url": cancel_url,
                 "client_reference_id": user["id"], "allow_promotion_codes": True,
                 "metadata": {"user_id": user["id"]}, "subscription_data": {"metadata": {"user_id": user["id"]}}}
@@ -82,7 +82,7 @@ class Stripe:
     def checkout_credits(self, user: dict, qty: int, success_url: str, cancel_url: str) -> dict:
         data = {"mode": "payment", "success_url": success_url, "cancel_url": cancel_url, "client_reference_id": user["id"], "customer_email": user["email"],
                 "line_items": [{"quantity": qty, "price_data": {"currency": self.cur, "unit_amount": self.per_grade_cents,
-                                                                "product_data": {"name": "GradeForge analysis credit"}}}],
+                                                                "product_data": {"name": "GemGradeIQ analysis credit"}}}],
                 "metadata": {"user_id": user["id"], "kind": "credits", "qty": qty}, "payment_intent_data": {"metadata": {"user_id": user["id"], "kind": "credits"}}}
         return self._call("POST", "/checkout/sessions", data)
 
