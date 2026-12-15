@@ -142,7 +142,7 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
     page = chromium.new_page()
     requests = []
     try:
-        page.route("**/api/analyze/start", lambda route: route.fulfill(
+        page.route("**/api/analyze/start?*", lambda route: route.fulfill(
             json={"analysis_id": "regression-test"}))
         page.route("**/api/analyze/regression-test/progress", lambda route: route.fulfill(
             json={"overall_progress": 0, "stages": [], "total_photos": 23}))
