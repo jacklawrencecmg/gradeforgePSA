@@ -1,0 +1,48 @@
+name: Deploy GemGradeIQ to Fly.io
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemgradeiq-production
+  cancel-in-progress: false
+
+jobs:
+  full-suite:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/test.yml
+  regression-and-docker:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/photo-regression.yml
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [full-suite, regression-and-docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check deployment credential
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          if [ -z "$FLY_API_TOKEN" ]; then
+            echo "::error::Add the app-scoped FLY_API_TOKEN repository secret before deploying."
+            exit 1
+          fi
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Build and deploy existing app
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: flyctl deploy --local-only --app gradeforgepsa --config fly.toml
+      - name: Verify production routes and new stylesheet
+        run: |
+          curl --retry 15 --retry-all-errors --retry-delay 3 --max-time 10 -fsS https://gradeforgepsa.fly.dev/api/health
+          curl -fsS https://gradeforgepsa.fly.dev/admin -o /tmp/admin.html
+          grep -q 'gemgradeiq-analysis.css' /tmp/admin.html
+          curl -fsS https://gradeforgepsa.fly.dev/static/gemgradeiq-analysis.css -o /tmp/analysis.css
+          curl -fsS https://gradeforgepsa.fly.dev/static/gem-logo.png -o /tmp/gem-logo.png
