@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from .cv.pipeline import analyze_side
+from .cv.pipeline import analyze_side, to_py
 from .cv.view_analysis import summarize_views
 from .plain import plain_summary
 from .engine import assess_card
@@ -22,7 +22,10 @@ def evaluate_gem(result: dict, std=None, model: dict | None = None, reliability:
         gem = analyze_gem(result, std, model=model_public(model, extract_features(gem, result)), reliability=reliability)
     elif model:
         gem = analyze_gem(result, std, model=model_public(model), reliability=reliability)
-    return gem
+    # Experimental detectors may emit nonfinite values. Missing measurements are
+    # JSON null, not fabricated numbers or invalid JSON.
+    result["advanced_ai_fusion"] = to_py(result.get("advanced_ai_fusion"))
+    return to_py(gem)
 
 
 def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
@@ -160,7 +163,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         tracker.update_metrics(progress_id, photos_processed=processed)
         # HTTP caller completes progress only after the report is saved.
     
-    return result, arts
+    return to_py(result), arts
 
 
 def reassess(result: dict, model: dict | None = None, reliability: dict | None = None) -> dict:
@@ -170,4 +173,8 @@ def reassess(result: dict, model: dict | None = None, reliability: dict | None =
     result["gem"] = evaluate_gem(result, std, model, reliability)
     result["analysis_confidence"] = calculate_confidence(result)
     result["plain"] = plain_summary(result)
+    # Update in place: callers persist the original result object after review.
+    clean = to_py(result)
+    result.clear()
+    result.update(clean)
     return result
