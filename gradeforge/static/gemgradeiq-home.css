@@ -101,3 +101,48 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-tech-body li span{display:block;font-size:12px;font-weight:400;color:var(--gg-muted);line-height:1.5;margin-top:2px}
 @media(max-width:860px){.gg-tech-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
 @media(max-width:500px){.gg-tech-grid{grid-template-columns:minmax(0,1fr)}.gg-home .gg-tech-card summary{min-height:0;padding:18px}.gg-tech-body{padding:0 18px 18px}}
+
+/* Fictional, original collector-card illustrations. One local sprite sheet,
+   decorative only; all inspection information remains real HTML. */
+.gg-home .gg-collectible{display:block;flex:none;aspect-ratio:2/3;width:100px;max-width:100%;border-radius:6px;background-color:#E0F3ED;background-image:url("/static/illustrations/collector-cards.webp");background-repeat:no-repeat;background-size:300% 200%;box-shadow:0 6px 17px #263B4B1c,0 0 0 1px #263B4B12;overflow:hidden}
+.gg-collectible-football{background-position:0 0}
+.gg-collectible-baseball{background-position:50% 0}
+.gg-collectible-basketball{background-position:100% 0}
+.gg-collectible-hockey{background-position:0 100%}
+.gg-collectible-creature{background-position:50% 100%}
+.gg-collectible-soccer{background-position:100% 100%}
+.gg-home .gg-card-inspection{position:relative;width:min(100%,190px);margin:auto;padding:7px}
+.gg-home .gg-card-inspection .gg-collectible{width:100%;border-radius:5px;box-shadow:0 7px 18px #193D5026}
+.gg-card-guides{position:absolute;inset:0;border:2px solid transparent;border-radius:9px;background:
+ linear-gradient(#0A8875,#0A8875) left top/20px 3px,
+ linear-gradient(#0A8875,#0A8875) left top/3px 20px,
+ linear-gradient(#0A8875,#0A8875) right top/20px 3px,
+ linear-gradient(#0A8875,#0A8875) right top/3px 20px,
+ linear-gradient(#0A8875,#0A8875) left bottom/20px 3px,
+ linear-gradient(#0A8875,#0A8875) left bottom/3px 20px,
+ linear-gradient(#0A8875,#0A8875) right bottom/20px 3px,
+ linear-gradient(#0A8875,#0A8875) right bottom/3px 20px;
+ background-repeat:no-repeat;pointer-events:none}
+.gg-card-guides::before,.gg-card-guides::after{content:"";position:absolute;opacity:.65;pointer-events:none}
+.gg-card-guides::before{left:50%;top:7px;bottom:7px;border-left:1px dashed #08796C}
+.gg-card-guides::after{top:50%;left:7px;right:7px;border-top:1px dashed #08796C}
+.gg-illustrated-heading{display:grid;grid-template-columns:110px minmax(0,720px) 110px;gap:30px;align-items:center;justify-content:center;margin:0 auto 38px}
+.gg-illustrated-heading .gg-section-heading{margin:0}
+.gg-home .gg-heading-card{width:104px;justify-self:center}
+.gg-tilt-left{transform:rotate(-9deg)}
+.gg-tilt-right{transform:rotate(9deg)}
+.gg-step-visual{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-height:88px;margin-bottom:15px}
+.gg-step-visual .gg-step{margin:2px 0 0}
+.gg-home .gg-step-visual .gg-collectible{width:66px;margin:2px 5px 0 0;transform:rotate(5deg)}
+.gg-home .gg-feature:nth-child(2) .gg-step-visual .gg-collectible{transform:rotate(-5deg)}
+.gg-home .gg-final-inner{gap:28px}
+.gg-final-art{position:relative;display:flex;align-items:center;justify-content:center;width:142px;flex:0 0 142px;min-height:104px}
+.gg-home .gg-final-art .gg-collectible{width:64px;position:absolute;top:2px;left:39px;box-shadow:0 6px 14px #253B4A24}
+.gg-final-art .gg-collectible:first-child{transform:translateX(-28px) rotate(-14deg)}
+.gg-final-art .gg-collectible:nth-child(2){transform:translateY(-3px);z-index:1}
+.gg-final-art .gg-collectible:last-child{transform:translateX(28px) rotate(14deg)}
+.gg-final-copy{flex:1;min-width:0}
+.gg-final-inner>.gg-btn{flex:none}
+@media(max-width:860px){.gg-illustrated-heading{grid-template-columns:82px minmax(0,1fr) 82px;gap:16px}.gg-home .gg-heading-card{width:78px}.gg-final-art{width:116px;flex-basis:116px}.gg-home .gg-final-art .gg-collectible{left:28px;width:58px}}
+@media(max-width:600px){.gg-illustrated-heading{display:flex;flex-wrap:wrap;gap:13px 26px;margin-bottom:26px}.gg-illustrated-heading .gg-section-heading{order:-1;flex:1 0 100%}.gg-home .gg-heading-card{width:72px}.gg-step-visual{min-height:66px;margin-bottom:10px}.gg-home .gg-step-visual .gg-collectible{width:51px}.gg-home .gg-final-inner{flex-wrap:wrap;gap:16px}.gg-final-art{width:100%;flex:0 0 100%;min-height:98px}.gg-home .gg-final-art .gg-collectible{left:calc(50% - 29px)}.gg-final-copy{flex:1 0 100%}.gg-final-inner>.gg-btn{flex:1 0 100%}}
+@media(max-width:500px){.gg-home .gg-final-inner{flex-direction:column;flex-wrap:nowrap}.gg-final-art,.gg-final-copy,.gg-final-inner>.gg-btn{flex:auto}.gg-home .gg-final-art{width:100%;min-height:96px}}
