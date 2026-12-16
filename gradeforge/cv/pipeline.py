@@ -25,6 +25,7 @@ from .quality import assess_quality
 from .register import register_ecc, register_orb
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
+from .optical import compare_registered
 
 
 def to_py(obj):
@@ -188,6 +189,12 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         row["usable"] = bool(res["ok"])
         if res["ok"]:
             record(row, "registered_region_comparison", res.get("cc"))
+            try:
+                valid = (mask > 0) & (res["valid"] > 0)
+                for key, value in compare_registered(rect, res["aligned"], valid).items():
+                    record(row, key, value)
+            except (cv2.error, ValueError, KeyError) as exc:
+                row["requests"].append("Registered optical comparison unavailable: " + type(exc).__name__)
         else:
             row["requests"].append("Retake: angled view did not align with primary.")
         reg_info.append({"role": role, "ok": res["ok"], "reason": res.get("reason", ""), "cc": round(res.get("cc", 0.0), 3),
@@ -284,6 +291,12 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
                 row["usable"] = row["status"] == "evaluated" and bool(np.any(native_mask))
                 row["footprint"] = m["footprint"]
                 record(row, "registered_region_comparison", m["inliers"])
+                # Warp only for matched-region comparison; native-resolution metrics remain separate.
+                aligned_macro = cv2.warpPerspective(mimg, m["to_canvas"], (w,h))
+                footprint_mask = cv2.warpPerspective(np.ones(mimg.shape[:2],np.uint8),
+                                                     m["to_canvas"],(w,h),flags=cv2.INTER_NEAREST)
+                for key, value in compare_registered(rect, aligned_macro, (mask>0)&(footprint_mask>0)).items():
+                    record(row, key, value)
             except (cv2.error, np.linalg.LinAlgError):
                 row = _view(mb, side, f"macro{i+1}", mimg, slot, name)
                 row["requests"].append("Retake: close-up transform could not be verified.")

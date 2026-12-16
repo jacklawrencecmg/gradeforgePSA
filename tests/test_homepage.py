@@ -37,7 +37,7 @@ def test_homepage_navigation_and_indexing():
     assert "Quantum machine learning" in response.text
     for check in CHECKS:
         assert response.text.count(f'data-check="{check}"') == 1
-    assert response.text.count('class="gg-tech-card"') == 9
+    assert response.text.count('class="gg-tech-card"') == 10
     assert "not all active in the production grading path" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
     assert client.get("/robots.txt").status_code == 200
@@ -66,7 +66,7 @@ def test_homepage_layout_and_access(chromium, static_url, width):
             page.keyboard.press("Escape")
             expect(page.locator("#gg-nav")).to_be_hidden()
         cards = page.locator("#technology .gg-tech-card")
-        expect(cards).to_have_count(9)
+        expect(cards).to_have_count(10)
         for card in cards.all():
             expect(card.locator(".gg-tech-body")).to_be_hidden()
             card.locator("summary").click()

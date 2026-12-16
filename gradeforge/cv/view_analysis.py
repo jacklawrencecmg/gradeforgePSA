@@ -11,6 +11,7 @@ import numpy as np
 
 from ..deep_photo_analysis import deep_photo_analysis
 from .prep import sha256
+from .optical import OPTICAL_CHECKS, optical_metrics
 
 PIXEL_CHECKS = (
     "width_px", "height_px", "megapixels", "aspect_ratio", "region_coverage",
@@ -35,7 +36,7 @@ GEOMETRY_CHECKS = (
     "surface_relief_dipole", "surface_gloss_variation", "surface_periodic_banding",
     "alteration_indicator", "registration", "registered_region_comparison",
 )
-CHECKS = PIXEL_CHECKS + GEOMETRY_CHECKS
+CHECKS = PIXEL_CHECKS + GEOMETRY_CHECKS + OPTICAL_CHECKS
 
 
 def new_view(data, side, role, slot=None, name=None):
@@ -124,6 +125,15 @@ def inspect_pixels(row, img, *, mask=None, ppm=None):
                 metrics[name]=on.mean()/max(float(off.mean()),1e-6)
     for key,value in metrics.items():
         record(row,key,value)
+    # Optical texture metrics require verified card pixels, not surrounding background.
+    if mask is not None:
+        try:
+            for key, value in optical_metrics(gray, valid).items():
+                record(row, key, value)
+        except (cv2.error, ValueError, FloatingPointError) as exc:
+            for key in OPTICAL_CHECKS[:-2]:
+                if row["checks"][key]["status"] != "evaluated":
+                    row["checks"][key] = {"status":"failed","reason":type(exc).__name__}
     if min(w,h)<600: row["requests"].append("Retake with higher resolution.")
     if lap.var()<20: row["requests"].append("Refocus; fine details look soft.")
     if clipped>.10: row["requests"].append("Reduce glare or exposure.")

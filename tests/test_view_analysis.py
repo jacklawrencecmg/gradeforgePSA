@@ -53,3 +53,44 @@ def test_valid_full_card_pipeline_returns_measurements():
     assert row["checks"]["card_width_px"]["value"] > 0
     assert row["status"] == "evaluated"
     json.dumps(result, allow_nan=False)
+
+def test_optical_diagnostics_respond_to_real_directional_texture():
+    from gradeforge.cv.optical import optical_metrics
+    y,x = np.mgrid[:160,:160]
+    vertical = (127 + 70*np.sin(2*np.pi*x/6)).astype(np.uint8)
+    horizontal = vertical.T.copy()
+    valid = np.ones(vertical.shape, bool)
+    a,b = optical_metrics(vertical,valid),optical_metrics(horizontal,valid)
+    assert a["gabor_orientation_0"] > a["gabor_orientation_90"]
+    assert b["gabor_orientation_90"] > b["gabor_orientation_0"]
+    assert abs(sum(a[f"frequency_{band}_fraction"] for band in ("low","mid","high"))-1)<1e-6
+    assert 0 <= a["texture_lbp_uniform_fraction"] <= 1
+    assert optical_metrics(vertical,np.zeros_like(valid)) == {}
+
+
+def test_registered_comparison_changes_with_pixels():
+    from gradeforge.cv.optical import compare_registered
+    rng = np.random.default_rng(17)
+    gray = rng.integers(30,220,(120,120),dtype=np.uint8)
+    image = cv2.cvtColor(gray,cv2.COLOR_GRAY2BGR)
+    changed = image.copy()
+    changed[30:90,30:90] = 120
+    valid = np.ones(gray.shape,bool)
+    same = compare_registered(image,image,valid)
+    different = compare_registered(image,changed,valid)
+    assert same["registered_ssim"] > .999
+    assert same["registered_gradient_agreement"] > .999
+    assert different["registered_ssim"] < same["registered_ssim"]
+    assert compare_registered(image,image,np.zeros_like(valid)) == {}
+
+
+def test_optical_checks_in_photo_ledger_only_with_verified_region():
+    image = np.tile(np.arange(120,dtype=np.uint8),(120,1))
+    image = cv2.cvtColor(image,cv2.COLOR_GRAY2BGR)
+    row = new_view(b"a","front","macro1")
+    inspect_pixels(row,image)
+    assert row["checks"]["gabor_orientation_0"]["status"] == "unable_to_assess"
+    row = new_view(b"b","front","macro1")
+    inspect_pixels(row,image,mask=np.ones(image.shape[:2],np.uint8)*255)
+    assert row["checks"]["gabor_orientation_0"]["status"] == "evaluated"
+    assert row["checks"]["registered_ssim"]["status"] == "unable_to_assess"
