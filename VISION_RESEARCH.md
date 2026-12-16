@@ -48,3 +48,25 @@ References:
 Before enabling any new model in scoring: measure defect recall, false-positive
 rates, calibration, held-out grade accuracy by card type and finish, latency,
 memory, and compare with the original engine. Do not promote without evidence.
+
+## Train a proprietary image CNN and evaluate it separately
+
+The new trainable network uses two pre-submission primary views per physical
+card. It predicts the binary PSA 10 vs non-10 outcome as an experimental
+baseline, not a full ten-grade defect model. The label is weak card-level
+supervision; the individual view's score is not an independent grade.
+Data gates require 300 train cards (40 each class), 100 validation cards
+(20 each class), and a separate test partition with 20 each class after photo
+filtering. The trainer uses only train and validation partitions, saves
+safetensors plus a fixed-input ONNX export and records the frozen dataset and
+weight hashes. Test evaluation uses the frozen checkpoint, is one-shot per
+output directory and writes an internal held-out report, not a production
+approval. The operator must still obtain a genuinely external independent test
+and compare against the existing rules/model baseline.
+
+    python -m gradeforge.vision_train train --data-dir /data --output /data/vision-candidates/cnn-v1
+    python -m gradeforge.vision_train evaluate --data-dir /data --output /data/vision-candidates/cnn-v1
+
+The current production model remains untouched. After validation, the trusted
+export may be copied into the optional runtime's card_cnn/ directory for
+advisory inference; do not promote it automatically.

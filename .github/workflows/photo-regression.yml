@@ -20,7 +20,7 @@ jobs:
           node-version: '22'
       - run: pip install -r requirements.txt pillow playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py -q
+      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py -q
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
