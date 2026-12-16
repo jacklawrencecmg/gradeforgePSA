@@ -151,3 +151,51 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-demo{background:linear-gradient(145deg,#fff 20%,#F8FAFE 61%,#F4FBFA);border-color:#DFE6F0;box-shadow:0 20px 50px #9BA8C72B}
 .gg-home .gg-card-inspection{background:linear-gradient(145deg,#E6DCFB,#D8F3F5 45%,#E1F6EE 68%,#F8E1F0);border-radius:9px;box-shadow:inset 0 0 0 1px #D5DCEA99}
 .gg-home .gg-final-inner{background:linear-gradient(115deg,#E4F7F2,#E5EFFB 48%,#F1E6FA 78%,#FCEAF3)}
+
+/* Original GemGradeIQ sample inspection cards. Values are illustrative, not grades. */
+.gg-home .gg-hero-sample{width:min(100%,384px);margin:auto}
+.gg-home .gg-sample{--sample-ink:#313A57;--sample-muted:#65708A;position:relative;display:flex;flex-direction:column;gap:10px;box-sizing:border-box;width:min(100%,282px);min-width:0;margin:0 auto;padding:13px;background:linear-gradient(155deg,#fff 5%,#F7FBFF 47%,#F9F5FC 100%);border:1px solid #fff;border-radius:19px;box-shadow:0 13px 32px #8597C02B,0 0 0 1px #CCD7EC80;color:var(--sample-ink)}
+.gg-home .gg-sample-hero{width:100%;padding:17px;gap:12px;border-radius:25px;box-shadow:0 24px 55px #879ACD32,0 0 0 1px #D2DAED99}
+.gg-sample-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.gg-sample-label{display:flex;min-width:0;flex-direction:column;gap:3px}
+.gg-sample-kind{font-size:11px;font-weight:750;color:#65708A;line-height:1.4}
+.gg-sample-title{font-size:14px;color:#28334D;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.gg-sample-tier{display:flex;flex:0 0 auto;align-items:center;gap:7px;padding:6px 8px;border-radius:11px;background:linear-gradient(130deg,#ECE5FC,#E4F6F7 60%,#FAE6F2);border:1px solid #F9FAFF}
+.gg-sample-tier strong{font-size:27px;font-weight:850;line-height:1;letter-spacing:-.06em;background:linear-gradient(120deg,#6268C7,#AD569C);color:#6268C7;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.gg-sample-tier span{width:48px;font-weight:750;font-size:9px;line-height:1.15;color:#53607F}
+.gg-sample-ratios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.gg-sample-ratios>div{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#fff;border:1px solid #E0E7F1;padding:7px 8px;border-radius:8px;min-width:0}
+.gg-sample-ratios span{font-size:11px;color:#62718A;font-weight:650}
+.gg-sample-ratios strong{font-weight:800;font-size:13px;color:#28334D;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gg-sample-artboard{display:grid;place-items:center;position:relative;min-width:0;padding:11px;border:1px solid #DEE3F0;border-radius:13px;background:radial-gradient(ellipse at 10% 25%,#EAE3FD 0,transparent 60%),radial-gradient(ellipse at 95% 20%,#DDF5FA 0,transparent 65%),radial-gradient(ellipse at 85% 88%,#FCE7F3 0,transparent 66%),linear-gradient(140deg,#E5F4FC,#E7F8F1 67%,#F1E6FA);box-shadow:inset 0 1px 2px #FFFFFFBC;overflow:hidden}
+.gg-home .gg-sample-artboard .gg-collectible{width:min(100%,152px);border-radius:8px;aspect-ratio:2/3;box-shadow:0 8px 20px #8F9FC03A,0 0 0 1px #FFFFFFDD;transform:none;margin:0}
+.gg-home .gg-sample-hero .gg-sample-artboard{padding:15px}
+.gg-home .gg-sample-hero .gg-sample-artboard .gg-collectible{width:min(100%,218px)}
+.gg-sample-hero .gg-sample-title{font-size:18px}
+.gg-sample-hero .gg-sample-kind{font-size:12px}
+.gg-sample-hero .gg-sample-tier{padding:8px 11px;gap:9px}
+.gg-sample-hero .gg-sample-tier strong{font-size:35px}
+.gg-sample-hero .gg-sample-tier span{font-size:10px;width:52px}
+.gg-sample-hero .gg-sample-ratios>div{padding:9px 11px}
+.gg-sample-hero .gg-sample-ratios span{font-size:12px}
+.gg-sample-hero .gg-sample-ratios strong{font-size:15px}
+.gg-sample-footer{display:grid;gap:6px;margin:0}
+.gg-sample-status{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:9px;font-size:11px;font-weight:700;line-height:1.36;text-align:left;min-width:0}
+.gg-sample-status>span:last-child{min-width:0;overflow-wrap:anywhere}
+.gg-sample-ok{background:#EAF9F3;color:#116C5C;border:1px solid #D5F0E7}
+.gg-sample-next{background:#EDF2FC;color:#4D608A;border:1px solid #E1E9F7}
+.gg-sample-mark{display:grid;place-items:center;width:17px;height:17px;flex:0 0 17px;background:#D4F1E7;color:#08796C;font-weight:900;border-radius:50%}
+.gg-sample-next .gg-sample-mark{background:#DCE7FC;color:#5876BE;font-size:23px;line-height:1}
+.gg-sample-hero .gg-sample-status{font-size:12px;padding:8px 10px}
+.gg-home .gg-sample-disclaimer{color:#586782;font-size:11px;line-height:1.55;text-align:center;margin:12px 0 0}
+.gg-home .gg-sample-disclaimer a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.gg-sample-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,282px);align-items:center;gap:36px;max-width:940px;margin:0 auto 40px}
+.gg-sample-heading .gg-section-heading{margin:0;text-align:left;max-width:650px}
+.gg-home .gg-process-step{display:flex;flex-direction:column;gap:17px;align-items:stretch}
+.gg-process-copy{flex:1}
+.gg-home .gg-process-step .gg-sample{margin-block-start:auto}
+.gg-home .gg-final-inner{display:grid;grid-template-columns:minmax(220px,282px) minmax(0,1fr) auto;gap:24px;align-items:center}
+.gg-home .gg-sample-final{justify-self:start}
+@media(max-width:860px){.gg-home .gg-hero-sample{margin:4px auto 0}.gg-sample-heading{grid-template-columns:minmax(0,1fr) minmax(218px,252px);gap:20px}.gg-home .gg-final-inner{grid-template-columns: minmax(210px,252px) minmax(0,1fr)}.gg-final-inner>.gg-btn{grid-column:2;justify-self:start}.gg-final-inner>.gg-sample{grid-row:1/span 2}}
+@media(max-width:620px){.gg-sample-heading{display:flex;flex-direction:column;gap:24px}.gg-sample-heading .gg-section-heading{text-align:center}.gg-home .gg-final-inner{display:flex;flex-direction:column;gap:18px;text-align:center;align-items:center}.gg-home .gg-final-inner>.gg-btn{align-self:stretch}.gg-home .gg-sample-final{width:min(100%,260px)}.gg-sample-hero .gg-sample-artboard .gg-collectible{width:min(100%,192px)}}
+@media(max-width:340px){.gg-home .gg-sample-hero{padding:12px}.gg-sample-title{font-size:13px}.gg-sample-hero .gg-sample-title{font-size:15px}.gg-sample-hero .gg-sample-tier{padding:6px 7px}.gg-sample-hero .gg-sample-tier strong{font-size:29px}.gg-sample-tier span{width:43px}.gg-sample-ratios>div{padding:6px}.gg-sample-ratios span{font-size:10px}.gg-sample-ratios strong{font-size:12px}}
