@@ -236,7 +236,8 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
 
     # Smart filtering: automatically eliminate dust, noise, and artifacts
     filter_result = aggressive_filter_findings(findings)
-    findings = filter_result["filtered"]
+    # Preserve original detector findings and classifications for review. The heuristic
+    # filter is advisory: it cannot establish that a candidate is dust or noise.
     quality_feedback = filter_result.get("quality_issues", [])
 
     assign_ids(findings, side)

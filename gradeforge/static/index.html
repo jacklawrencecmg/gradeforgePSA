@@ -410,6 +410,7 @@
             <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
             <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
             <button class="tab-button" data-tab="psa-data">PSA Data Analysis</button>
+            <button class="tab-button" data-tab="dataset">Dataset &amp; validation</button>
         </div>
 
         <!-- Tab Content: Single Card Analysis -->
@@ -1466,6 +1467,7 @@
                 </div>
             </div>
         </div>
+        <div class="tab-content" id="dataset"><div id="ds" class="ggiq-summary"><p>Open this tab to access the grading dataset.</p></div></div>
 </main>
 
     <script>
@@ -1921,5 +1923,23 @@
             return text.replace(/[&<>"']/g, m => map[m]);
         }
 </script>
+<script>
+const $ = (s, r=document) => r.querySelector(s);
+function el(tag, attrs={}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)) { if (k==='class') n.className=v; else if (k.startsWith('on')) n.addEventListener(k.slice(2), v); else n.setAttribute(k,v); }
+  for (const c of kids.flat()) if (c!=null) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return n;
+}
+const pretty = s => String(s ?? '').replaceAll('_',' ');
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { let detail = r.statusText; try { detail = (await r.json()).detail || detail; } catch {}
+    const e = new Error(typeof detail === 'object' ? (detail.message || detail.code || JSON.stringify(detail)) : detail); e.status = r.status; e.detail = detail; throw e; }
+  return r.json();
+}
+function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{},label),el('b',{},value ?? '—'),sub?el('small',{},sub):null); }
+</script>
+<script src="/static/dataset.js" defer></script>
 </body>
 </html>

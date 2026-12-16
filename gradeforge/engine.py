@@ -30,7 +30,7 @@ SURFACE_CAPS = {
 
 def _centering_ceilings(std: Standards, front_pct, back_pct, f_unc, b_unc):
     def ceil(fr, bk, leeway):
-        for g in (10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6):
+        for g in (10, 9, 8, 7, 6):
             g_whole = int(g)
             lf, lb = std.front_limit(g_whole), std.back_limit(g_whole)
             lf = lf + (std.leeway_pct if (leeway and g_whole >= std.leeway_min_grade) else 0)

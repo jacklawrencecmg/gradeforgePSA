@@ -230,7 +230,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
     std = std or load_standards(result.get("standards_version"))
     traits = {**(result.get("card_traits") or {}), **(traits or {})}
     finish = traits.get("finish") if traits.get("finish") in FINISHES else "unknown"
-    chrome = finish in CHROMELIKE
+    chrome = finish in CHROMELIKE or any(part in finish.split('_') for part in ('chrome', 'refractor', 'foil', 'holo', 'holographic'))
     sides = {"front": result.get("front"), "back": result.get("back")}
     chars: list[dict] = []
 
@@ -415,7 +415,7 @@ def _roi_reasons(comp: dict, ids: tuple) -> list:
 # ---------------------------------------------------------------------------------------------------------
 
 def _assemble(result, std, sides, chars, finish, model, reliability):
-    chrome = finish in CHROMELIKE
+    chrome = finish in CHROMELIKE or any(part in finish.split('_') for part in ('chrome', 'refractor', 'foil', 'holo', 'holographic'))
     f, b = sides["front"], sides["back"]
     f_ok, b_ok = bool(f and f.get("ok")), bool(b and b.get("ok"))
 
@@ -657,7 +657,7 @@ def _could_hide(roi_id: str, chrome: bool) -> list:
 
 def _inspection_plan(sides, chars, limits, finish, status) -> list:
     plan, seen = [], set()
-    chrome = finish in CHROMELIKE
+    chrome = finish in CHROMELIKE or any(part in finish.split('_') for part in ('chrome', 'refractor', 'foil', 'holo', 'holographic'))
 
     def add(pid, prio, kind, what, how, resolves, upload=None):
         if pid in seen:

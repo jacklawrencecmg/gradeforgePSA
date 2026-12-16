@@ -20,7 +20,7 @@ async function boot() {
   const box = $('#dsv');
   try { await ({overview, cards, annotate, models, integrity}[view])(box); } catch (e) { box.append(el('p', {style:'color:var(--bad)'}, e.message)); }
 }
-document.querySelector('#tabs button[data-tab=dataset]').addEventListener('click', boot);
+document.querySelector('button[data-tab=dataset]')?.addEventListener('click', () => boot().catch(e => { root.textContent = e.message; }));
 
 // ---------------------------------------------------------------- overview
 async function overview(box) {
