@@ -31,6 +31,10 @@ def test_homepage_navigation_and_indexing():
             assert client.get(link).status_code == 200, link
     assert "G-XXXXXXXXXX" not in response.text
     assert "99%" not in response.text
+    assert "48+ analytical features" in response.text
+    assert "Quantum-inspired analysis" in response.text
+    assert "Quantum machine learning" in response.text
+    assert "not all active in the production grading path" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200
