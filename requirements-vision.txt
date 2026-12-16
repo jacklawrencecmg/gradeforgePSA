@@ -1,0 +1,8 @@
+# Optional research runtime; install in a separate Python 3.12 GPU/CPU environment.
+# Install the appropriate PyTorch and ONNX Runtime build for the machine's CUDA version.
+torch>=2.6
+transformers>=5.0,<6
+safetensors>=0.5
+Pillow>=10
+onnx>=1.17
+onnxruntime>=1.20

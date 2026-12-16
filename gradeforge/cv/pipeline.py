@@ -26,6 +26,7 @@ from .register import register_ecc, register_orb
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
 from .optical import compare_registered
+from ..vision_runtime import inspect_models
 
 
 def to_py(obj):
@@ -90,6 +91,10 @@ def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None):
     row = new_view(data, side, role, slot, name)
     try:
         inspect_pixels(row, img, mask=mask, ppm=ppm)
+        if mask is not None and row["status"] == "evaluated":
+            vision = inspect_models(img, mask)
+            if vision is not None:
+                row["experimental_vision"] = vision
     except Exception as exc:
         row["requests"].append("Image inspection interrupted: " + type(exc).__name__)
         for check in row["checks"].values():

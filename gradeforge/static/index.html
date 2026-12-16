@@ -1734,6 +1734,17 @@
                             }));
                             html += '</svg><p>Gray: unavailable · pale: low response · warm: stronger response</p><p>'+esc(local.note)+'</p><p>Localized candidates: '+esc(local.candidate_count)+'</p></div>';
                         }
+                        if (photo.experimental_vision?.models) {
+                            html += '<details><summary>Experimental visual model results</summary><p>'+esc(photo.experimental_vision.note)+'</p>';
+                            for (const [name,m] of Object.entries(photo.experimental_vision.models)) {
+                                html += '<p><strong>'+esc(name)+'</strong>: '+esc(m.status)+(m.reason?' — '+esc(m.reason):'')+(m.device?' · '+esc(m.device):'')+'</p>';
+                                if (m.dimensions) html += '<p>Embedding dimensions: '+esc(m.dimensions)+'</p>';
+                                if (m.candidates) html += '<p>Prompted regions: '+esc(m.candidates.length)+'</p>';
+                                if (m.max_response != null) html += '<p>Maximum anomaly response: '+esc(m.max_response)+'</p>';
+                                if (m.score != null) html += '<p>Experimental model score: '+esc(m.score)+'</p>';
+                            }
+                            html += '</details>';
+                        }
                         if (photo.independent_condition) html += '<p>Independent full-view condition candidates: '+esc(photo.independent_condition.candidate_count)+'</p><p>'+esc(photo.independent_condition.note)+'</p>';
                         html += '<ul>'+Object.entries(photo.checks || {}).map(([k,v])=>'<li>'+esc(k.replaceAll('_',' '))+': '+esc(v.status==='evaluated'?JSON.stringify(v.value):v.status+' — '+v.reason)+'</li>').join('')+'</ul></details>';
                     }
