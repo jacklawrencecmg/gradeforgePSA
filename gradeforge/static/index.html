@@ -379,7 +379,7 @@
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-intelligence">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-readiness">
 </head>
 <body>
     <header>
@@ -430,6 +430,24 @@
                         <li>For close-up photographs, move the camera close enough to capture fine details while maintaining focus.</li>
                     </ul>
                 </div>
+
+                <section class="photo-readiness" id="photo-readiness" aria-labelledby="photo-readiness-title" data-state="incomplete">
+                    <div class="ggiq-ready-heading">
+                        <div class="ggiq-ready-title">
+                            <span class="ggiq-ready-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="16" rx="3"/><path d="M9 5V3h6v2M8 13l2.5 2.5L16 10"/></svg></span>
+                            <div><h3 id="photo-readiness-title">Photo Readiness</h3><p>Prepare your photos for a complete card analysis.</p></div>
+                        </div>
+                        <div class="ggiq-ready-total"><strong id="ggiq-ready-count">0 / —</strong><span>Required photos checked</span></div>
+                    </div>
+                    <progress id="ggiq-ready-progress" class="ggiq-ready-progress" value="0" max="1" aria-label="Required photo readiness"></progress>
+                    <div class="ggiq-ready-stats">
+                        <div><strong id="ggiq-ready-accepted">0</strong><span>Photos accepted</span></div>
+                        <div><strong id="ggiq-ready-warnings">0</strong><span>Warnings</span></div>
+                        <div><strong id="ggiq-ready-rejected">0</strong><span>Rejected</span></div>
+                        <div><strong id="ggiq-ready-checking">0</strong><span>Checking</span></div>
+                    </div>
+                    <p id="ggiq-ready-message" role="status" aria-live="polite">Select your required photos to begin.</p>
+                </section>
 
                 <!-- FRONT PHOTOS SECTION -->
                 <div class="photo-section">
@@ -1552,10 +1570,8 @@
             return {warnings,score};
         }
 
-        const readiness=document.createElement('section');
-        readiness.className='photo-readiness';
-        readiness.setAttribute('role','status');
-        analysisForm.prepend(readiness);
+        const readiness=document.getElementById('photo-readiness');
+        const readinessFields=Object.fromEntries(['count','progress','accepted','warnings','rejected','checking','message'].map(key=>[key,document.getElementById('ggiq-ready-'+key)]));
         function updateReadiness() {
             const required=photoInputs.filter(input=>input.required);
             const valid=input=>['ready','warning'].includes(uploadStates.get(input)?.status);
@@ -1563,7 +1579,17 @@
             const invalid=photoInputs.filter(input=>uploadStates.get(input)?.status==='error').length;
             const checking=photoInputs.filter(input=>uploadStates.get(input)?.status==='pending').length;
             const warnings=photoInputs.filter(input=>uploadStates.get(input)?.status==='warning').length;
-            readiness.textContent='Photo readiness: '+ready+' / '+required.length+' required photos checked · '+warnings+' warnings · '+invalid+' rejected · '+checking+' checking';
+            const accepted=photoInputs.filter(input=>uploadStates.get(input)?.status==='ready').length;
+            const complete=ready===required.length && invalid===0 && checking===0;
+            readinessFields.count.textContent=ready+' / '+required.length;
+            readinessFields.progress.max=required.length||1;
+            readinessFields.progress.value=ready;
+            readinessFields.accepted.textContent=accepted;
+            readinessFields.warnings.textContent=warnings;
+            readinessFields.rejected.textContent=invalid;
+            readinessFields.checking.textContent=checking;
+            readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
+            readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
             const go=document.getElementById('go');
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }

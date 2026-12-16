@@ -72,3 +72,30 @@
 @media(max-width:500px){.ggiq-intel-fields{grid-template-columns:minmax(0,1fr)}}
 
 #ci-surface-canvas{display:block;width:min(100%,600px);height:auto;background:#f5f8fa;border:1px solid #dce5e8} #ci-market-results{overflow-wrap:anywhere}
+
+/* Photo readiness: scoped to the comprehensive form, directly before Front Photos. */
+#form .photo-readiness{min-width:0;max-width:100%;margin:24px 0 28px;padding:22px;border:1px solid #A9DCD0;border-radius:16px;background:linear-gradient(120deg,#EFFBF6 0%,#F1FAFC 58%,#F4F0FB 100%);box-shadow:0 4px 16px rgba(16,88,80,.05);color:#0E121C}
+#form .ggiq-ready-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:15px}
+#form .ggiq-ready-title{display:flex;align-items:center;gap:12px;min-width:0}
+#form .ggiq-ready-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;background:#D9F3EA;border:1px solid #B9E6D9;border-radius:12px;color:#08796C}
+#form .ggiq-ready-icon svg{width:24px;height:24px}
+#form .ggiq-ready-title h3{color:#0E121C;font-size:20px;font-weight:750;line-height:1.25;margin:0 0 3px}
+#form .ggiq-ready-title p{font-size:13px;color:#526174;margin:0;line-height:1.45}
+#form .ggiq-ready-total{text-align:right;flex:none}
+#form .ggiq-ready-total strong{display:block;font-size:27px;line-height:1.15;font-weight:800;color:#08796C;font-variant-numeric:tabular-nums}
+#form .ggiq-ready-total span{display:block;font-size:11px;font-weight:600;color:#526174}
+#form .ggiq-ready-progress{display:block;appearance:none;-webkit-appearance:none;width:100%;height:10px;border:0;border-radius:20px;background:#DCEBE8;overflow:hidden;accent-color:#0D9488;margin:0 0 16px}
+#form .ggiq-ready-progress::-webkit-progress-bar{background:#DCEBE8;border-radius:20px}
+#form .ggiq-ready-progress::-webkit-progress-value{background:linear-gradient(90deg,#10B981,#06B6D4,#8B65D3);border-radius:20px}
+#form .ggiq-ready-progress::-moz-progress-bar{background:linear-gradient(90deg,#10B981,#06B6D4,#8B65D3);border-radius:20px}
+#form .ggiq-ready-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#form .ggiq-ready-stats>div{min-width:0;padding:10px 8px;text-align:center;background:rgba(255,255,255,.88);border:1px solid #D8E7E5;border-radius:10px}
+#form .ggiq-ready-stats strong{display:block;font-size:22px;line-height:1.25;font-weight:750;font-variant-numeric:tabular-nums;color:#08796C}
+#form .ggiq-ready-stats span{display:block;font-size:12px;line-height:1.4;color:#526174;overflow-wrap:anywhere;margin-top:4px}
+#form #ggiq-ready-warnings{color:#98600C}
+#form #ggiq-ready-rejected{color:#B42336}
+#form #ggiq-ready-checking{color:#4565AC}
+#form #ggiq-ready-message{font-size:13px;font-weight:600;color:#405D5B;line-height:1.5;margin:13px 0 0;overflow-wrap:anywhere}
+#form .photo-readiness[data-state="rejected"] #ggiq-ready-message{color:#A52234}
+#form .photo-readiness[data-state="complete"]{border-color:#76CDB5}
+@media(max-width:600px){#form .photo-readiness{padding:15px;margin:18px 0 22px}#form .ggiq-ready-heading{align-items:flex-start;gap:10px;flex-wrap:wrap}#form .ggiq-ready-title h3{font-size:18px}#form .ggiq-ready-title p{font-size:12px}#form .ggiq-ready-total{text-align:left;display:flex;align-items:baseline;gap:8px;width:100%}#form .ggiq-ready-total strong{font-size:23px}#form .ggiq-ready-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}

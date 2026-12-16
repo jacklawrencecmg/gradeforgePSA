@@ -114,6 +114,12 @@ def test_photo_lifecycle(chromium, static_url, width):
     try:
         page.goto(static_url, wait_until="domcontentloaded")
         expect(page.locator("#form .upload-frame")).to_have_count(23)
+        expect(page.locator("#photo-readiness")).to_be_visible()
+        expect(page.locator("#ggiq-ready-count")).to_have_text("0 / 13")
+        expect(page.locator("#ggiq-ready-progress")).to_have_attribute("max", "13")
+        assert page.evaluate("document.querySelector('.general-instructions').nextElementSibling.id === 'photo-readiness'")
+        assert page.evaluate("document.getElementById('photo-readiness').nextElementSibling.classList.contains('photo-section')")
+
         for area in page.locator("#form .upload-frame").all():
             expect(area).to_be_visible()
             size = area.bounding_box()
@@ -129,6 +135,9 @@ def test_photo_lifecycle(chromium, static_url, width):
         expect(first.locator(".upload-frame img")).to_be_visible()
         expect(second.locator(".upload-frame img")).to_be_visible()
         expect(first.locator(".photo-status")).not_to_have_attribute("data-state", "pending")
+        expect(second.locator(".photo-status")).not_to_have_attribute("data-state", "pending")
+        expect(page.locator("#ggiq-ready-count")).to_have_text("2 / 13")
+        expect(page.locator("#ggiq-ready-progress")).to_have_attribute("value", "2")
         expect(first.locator(".photo-quality-gauge")).to_be_visible()
         button = first.get_by_role("button", name="Remove Front Full photo")
         expect(button).to_be_visible()
@@ -139,6 +148,7 @@ def test_photo_lifecycle(chromium, static_url, width):
         expect(first.locator(".upload-frame img")).to_be_hidden()
         expect(second.locator(".upload-frame img")).to_be_visible()
         assert front.evaluate("(el) => el.files.length") == 0
+        expect(page.locator("#ggiq-ready-count")).to_have_text("1 / 13")
         front.set_input_files(photo)
         expect(first.locator(".upload-frame img")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -172,6 +182,8 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
             expect(status).not_to_have_attribute("data-state", "pending")
         page.locator("#card_description").select_option(index=1)
         page.locator("#card_condition").select_option(index=1)
+        expect(page.locator("#ggiq-ready-count")).to_have_text("13 / 13")
+        expect(page.locator("#photo-readiness")).to_have_attribute("data-state", "complete")
         page.locator("#go").click()
         expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
         expect(page.get_by_text("Analysis Confidence Score", exact=True)).to_be_visible()
