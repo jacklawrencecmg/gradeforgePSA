@@ -38,7 +38,10 @@ def test_homepage_navigation_and_indexing():
     for check in CHECKS:
         assert response.text.count(f'data-check="{check}"') == 1
     assert response.text.count('class="gg-tech-card"') == 10
-    assert "not all active in the production grading path" in response.text
+    assert "How our technology helps predict your PSA grade" in response.text
+    assert "official grade is determined by PSA" in response.text
+    assert "PSA Grade Predictor" in response.text
+    assert "experimental methods being developed" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200
