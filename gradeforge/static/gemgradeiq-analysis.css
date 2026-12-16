@@ -58,3 +58,15 @@
 #ggiq-batch-file{max-width:100%;min-height:44px}
 .ggiq-batch-scroll{max-width:100%;overflow-x:auto;margin-top:12px}
 #ggiq-batch-status{overflow-wrap:anywhere}
+
+.ggiq-intel{margin-bottom:20px;min-width:0}
+.ggiq-intel-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.ggiq-intel-fields label{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:14px}
+.ggiq-intel-fields input,.ggiq-intel input[type=file]{max-width:100%;min-width:0;min-height:44px}
+.ggiq-intel-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.ggiq-intel pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4f8fa;padding:12px;border-radius:8px;font-size:13px}
+#ci-camera-wrap{position:relative;max-width:480px;margin:12px auto}
+#ci-camera-wrap video{display:block;width:100%;height:auto;background:#101827}
+.ci-card-guide{position:absolute;top:10%;bottom:10%;left:30%;right:30%;border:2px dashed #5fffd5;border-radius:8px;pointer-events:none}
+.ci-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #dce5e8;padding:12px 0}
+@media(max-width:500px){.ggiq-intel-fields{grid-template-columns:minmax(0,1fr)}}

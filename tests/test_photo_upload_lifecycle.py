@@ -197,3 +197,22 @@ def test_bulk_upload_interface_uses_backend(chromium, static_url):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     finally:
         page.close()
+
+def test_card_intelligence_scenarios_and_history(chromium, static_url):
+    from playwright.sync_api import expect
+    page=chromium.new_page(viewport={"width":390,"height":844})
+    try:
+        page.goto(static_url,wait_until="domcontentloaded")
+        page.locator('[data-tab="card-intelligence"]').click()
+        for key,value in {"raw":"100","gem":"250","other":"100","cost":"30","fee":"10","prob":"50"}.items():
+            page.locator("#ci-"+key).fill(value)
+        page.locator("#ci-calculate").click()
+        expect(page.locator("#ci-economics")).to_contain_text("$37.50")
+        page.evaluate("window.GGIQHistory.remember('abc123')")
+        page.locator("#ci-history-refresh").click()
+        expect(page.locator("#ci-history")).to_contain_text("abc123")
+        page.locator("#ci-history-clear").click()
+        expect(page.locator("#ci-history-status")).to_contain_text("No analysis")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        page.close()

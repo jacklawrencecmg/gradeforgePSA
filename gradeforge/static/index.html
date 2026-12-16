@@ -379,7 +379,7 @@
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-collection">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-intelligence">
 </head>
 <body>
     <header>
@@ -410,12 +410,14 @@
             <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
             <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
             <button class="tab-button" data-tab="psa-data">PSA Data Analysis</button>
+            <button class="tab-button" data-tab="card-intelligence">Card Intelligence</button>
             <button class="tab-button" data-tab="dataset">Dataset &amp; validation</button>
         </div>
 
         <!-- Tab Content: Single Card Analysis -->
         <div class="tab-content active" id="single-card">
             <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
+                <input type="hidden" id="ci-analysis-label" name="label" value="">
                 <!-- General Photography Guidelines -->
                 <div class="general-instructions">
                     <h3>General Photography Guidelines</h3>
@@ -1471,6 +1473,16 @@
                 </div>
             </div>
         </div>
+<div class="tab-content" id="card-intelligence">
+  <div class="page-intro"><span class="eyebrow">COLLECTOR WORKSPACE</span><h2>Card Intelligence</h2><p>Identify your card, compare a reference, estimate submission economics and revisit analyses saved on this browser.</p></div>
+  <section class="form-section ggiq-intel"><h3>Card identification</h3><p>Use the front or back full-card photograph already selected in the analysis form. OCR runs on the service and may misread foil or stylized text; verify all fields.</p><div class="ggiq-intel-actions"><button type="button" id="ci-ocr-front" class="btn btn-primary">Read front</button><button type="button" id="ci-ocr-back" class="btn btn-secondary">Read back</button></div><pre id="ci-ocr-result" aria-live="polite">Select a full-card photo in Single Card Analysis first.</pre>
+  <div class="ggiq-intel-fields"><label>Player / card name<input id="ci-name" type="text" maxlength="120"></label><label>Year / set<input id="ci-set" type="text" maxlength="120"></label><label>Card number<input id="ci-number" type="text" maxlength="40"></label><label>Parallel / finish<input id="ci-finish" type="text" maxlength="80"></label></div><button id="ci-save-label" type="button" class="btn btn-secondary">Use this card label for analysis</button><p id="ci-label-status" role="status"></p></section>
+  <section class="form-section ggiq-intel"><h3>Reference card comparison</h3><p>Choose an independently identified matching card design, side and finish. Compare to your selected front photograph. This measures visual agreement, not authenticity or grade.</p><label for="ci-reference">Reference image</label><input id="ci-reference" type="file" accept="image/*"><button id="ci-compare" type="button" class="btn btn-primary">Compare reference</button><pre id="ci-comparison" aria-live="polite"></pre></section>
+  <section class="form-section ggiq-intel"><h3>Market value &amp; submission economics</h3><p>Find sold comparables, then enter representative raw and graded sale prices. No live market feed is configured in this workspace. All prices and probability inputs are your assumptions, not GemGradeIQ market predictions.</p><div class="ggiq-intel-actions"><button type="button" class="btn btn-secondary" id="ci-sold-raw">Find raw sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-9">Find PSA 9 sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-10">Find PSA 10 sold listings</button></div>
+  <div class="ggiq-intel-fields"><label>Raw sale price ($)<input id="ci-raw" type="number" min="0" step=".01"></label><label>PSA 10 sale price ($)<input id="ci-gem" type="number" min="0" step=".01"></label><label>Non-10 average sale price ($)<input id="ci-other" type="number" min="0" step=".01"></label><label>All grading &amp; shipping costs ($)<input id="ci-cost" type="number" min="0" step=".01"></label><label>Selling fee (%)<input id="ci-fee" type="number" min="0" max="100" step=".1" value="0"></label><label>Assumed PSA 10 probability (%) (optional)<input id="ci-prob" type="number" min="0" max="100" step=".1"></label></div><button id="ci-calculate" class="btn btn-primary" type="button">Calculate scenarios</button><pre id="ci-economics" aria-live="polite"></pre></section>
+  <section class="form-section ggiq-intel"><h3>Live camera framing guide</h3><p>Use the outline to center your card and hold the camera parallel. The preview and brightness/focus estimates stay on your device. No frame is sent to the server by this guide.</p><div class="ggiq-intel-actions"><button id="ci-camera-start" type="button" class="btn btn-primary">Start camera</button><button id="ci-camera-stop" type="button" class="btn btn-secondary">Stop camera</button></div><div id="ci-camera-wrap" hidden><video id="ci-video" autoplay muted playsinline></video><div class="ci-card-guide" aria-hidden="true"></div></div><p id="ci-camera-status" role="status">Camera is off.</p></section>
+  <section class="form-section ggiq-intel"><h3>My grading history</h3><p>Recent analysis IDs saved in this browser, not a public collection feed. Reports may no longer be available if deleted or access changes. Clear the browser history list on shared devices.</p><div class="ggiq-intel-actions"><button id="ci-history-refresh" type="button" class="btn btn-secondary">Refresh</button><button id="ci-history-clear" type="button" class="btn btn-secondary">Clear local list</button></div><p id="ci-history-status" role="status"></p><div id="ci-history"></div></section>
+</div>
         <div class="tab-content" id="dataset"><div id="ds" class="ggiq-summary"><p>Open this tab to access the grading dataset.</p></div></div>
 </main>
 
@@ -1666,6 +1678,7 @@
                     throw new Error(message);
                 }
                 const data=await response.json();
+                window.GGIQHistory?.remember(data.id);
                 displayPSAData(data);
                 document.querySelectorAll('.tab-button').forEach(btn=>btn.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(tab=>tab.classList.remove('active'));
@@ -1983,5 +1996,6 @@ function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{}
 </script>
 <script src="/static/dataset.js" defer></script>
 <script src="/static/collection.js?v=1" defer></script>
+<script src="/static/card-intelligence.js?v=1" defer></script>
 </body>
 </html>

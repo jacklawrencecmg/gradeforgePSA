@@ -28,7 +28,7 @@
       const data=new FormData();data.append('archive',input.files[0]);
       const response=await api('/api/batch',{method:'POST',body:data});
       if(!Array.isArray(response.results))throw new Error('Unexpected batch response');
-      rows=response.results;render();status.textContent=rows.length+' card(s) analyzed. Limited photographic coverage may prevent a grade estimate.';
+      rows=response.results;rows.forEach(r=>window.GGIQHistory?.remember(r.id));render();status.textContent=rows.length+' card(s) analyzed. Limited photographic coverage may prevent a grade estimate.';
     }catch(err){status.textContent='Batch analysis failed: '+err.message;}
     finally{submit.disabled=false;input.disabled=false;}
   });

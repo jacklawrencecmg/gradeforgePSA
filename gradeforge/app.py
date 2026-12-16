@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from .photo_quality_validator import validate_photo
+from .card_intelligence import identify_card, compare_cards
 
 import io
+import cv2
 import re
 import time
 import uuid
@@ -342,6 +344,26 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             error_msg = str(e) or "Photo validation failed."
             print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
+
+    @app.post("/api/card/identify")
+    async def card_identify(photo: UploadFile = File(...)):
+        data = await _read(photo)
+        if not data:
+            raise HTTPException(400, "Photo required")
+        try:
+            return await run_in_threadpool(identify_card, data)
+        except (ValueError, cv2.error) as exc:
+            raise HTTPException(422, "Card could not be inspected. Retake a clear full-card photo.") from exc
+
+    @app.post("/api/card/compare")
+    async def card_compare(photo: UploadFile = File(...), reference: UploadFile = File(...)):
+        first, second = await _read(photo), await _read(reference)
+        if not first or not second:
+            raise HTTPException(400, "Both images are required")
+        try:
+            return await run_in_threadpool(compare_cards, first, second)
+        except (ValueError, cv2.error) as exc:
+            raise HTTPException(422, "Both full-card views must be clear and measurable.") from exc
 
     @app.get("/api/standards")
     def standards():
