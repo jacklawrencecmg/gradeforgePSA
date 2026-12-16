@@ -49,7 +49,7 @@ def test_homepage_navigation_and_indexing():
     assert response.text.count('class="gg-sample-footer"') == 6
     assert "Sample · Auston Matthews · Centering" in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-topps-now.webp", "auston-matthews-hockey.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp"):
+    for image in ("jahmyr-gibbs-topps-now.webp", "auston-matthews-hockey.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)

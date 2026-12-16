@@ -106,7 +106,6 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
    decorative only; all inspection information remains real HTML. */
 .gg-home .gg-collectible{display:block;flex:none;aspect-ratio:2/3;width:100px;max-width:100%;border-radius:6px;background-color:#E8F5F8;background-image:url("/static/illustrations/collector-cards-premium.webp");background-repeat:no-repeat;background-size:300% 200%;box-shadow:0 7px 18px #889DCC26,0 0 0 1px #AFB9D329;overflow:hidden}
 .gg-collectible-creature{background-position:0 0}
-.gg-collectible-mbappe{background-position:100% 100%}
 .gg-home .gg-card-inspection{position:relative;width:min(100%,190px);margin:auto;padding:7px}
 .gg-home .gg-card-inspection .gg-collectible{width:100%;border-radius:5px;box-shadow:0 8px 20px #A1A8D32E}
 .gg-card-guides{position:absolute;inset:0;border:2px solid transparent;border-radius:9px;background:
@@ -196,3 +195,5 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 /* Crop the supplied photograph non-destructively to the four card edges; retain the original signature. */
 .gg-home .gg-sample-artboard-cade{aspect-ratio:948/1324;border-radius:3px}
 .gg-home .gg-sample-artboard-cade img.gg-collectible-cunningham{position:absolute;left:-13.0802%;top:-10.3474%;width:126.5823%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(10.45% 8.85%,88.42% 8.68%,89.25% 91.08%,11.1% 91%)}
+
+.gg-home .gg-sample-artboard .gg-collectible-mbappe{aspect-ratio:auto;background-color:transparent}
