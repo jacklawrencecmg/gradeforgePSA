@@ -1,0 +1,66 @@
+"""Homepage link, access and responsive browser regression."""
+from html.parser import HTMLParser
+import pytest
+from fastapi.testclient import TestClient
+from gradeforge.app import app
+from .test_photo_upload_lifecycle import static_url, chromium
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.ids = set()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if "id" in attrs:
+            self.ids.add(attrs["id"])
+        if tag == "a" and "href" in attrs:
+            self.links.append(attrs["href"])
+
+def test_homepage_navigation_and_indexing():
+    client = TestClient(app)
+    response = client.get("/")
+    assert response.status_code == 200
+    parser = Links()
+    parser.feed(response.text)
+    for link in set(parser.links):
+        if link.startswith("#"):
+            assert link[1:] in parser.ids, link
+        elif link.startswith("/"):
+            assert client.get(link).status_code == 200, link
+    assert "G-XXXXXXXXXX" not in response.text
+    assert "99%" not in response.text
+    assert 'href="/static/gemgradeiq-home.css' in response.text
+    assert client.get("/robots.txt").status_code == 200
+    assert client.get("/sitemap.xml").status_code == 200
+    assert "https://gradeforgepsa.fly.dev/sitemap.xml" in client.get("/robots.txt").text
+    assert "https://gradeforgepsa.fly.dev/app" in client.get("/sitemap.xml").text
+
+@pytest.mark.parametrize("width", [375, 390, 768, 1024, 1440, 1920])
+def test_homepage_layout_and_access(chromium, static_url, width):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.route("**/api/me", lambda route: route.fulfill(json={"paywall": False}))
+        page.goto(static_url.replace("index.html", "landing.html"), wait_until="domcontentloaded")
+        expect(page.locator("h1")).to_be_visible()
+        expect(page.locator("#gg-price-title")).to_have_text("Free access currently available")
+        expect(page.locator("#gg-paid")).to_be_hidden()
+        if width <= 860:
+            menu = page.locator(".gg-menu")
+            expect(page.locator("#gg-nav")).to_be_hidden()
+            menu.click()
+            expect(menu).to_have_attribute("aria-expanded", "true")
+            expect(page.locator("#gg-nav")).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(page.locator("#gg-nav")).to_be_hidden()
+        question = page.locator("#faq details").first
+        question.locator("summary").click()
+        expect(question.locator("p")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert not errors, errors
+    finally:
+        page.close()

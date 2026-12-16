@@ -713,9 +713,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def privacy():
         return FileResponse(STATIC / "privacy.html")
 
-    return app
-
-
     @app.get("/robots.txt", response_class=PlainTextResponse)
     def robots_txt():
         """Serve robots.txt for search engine crawlers."""
@@ -725,6 +722,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def sitemap_xml():
         """Serve sitemap.xml for search engine crawlers."""
         return FileResponse(STATIC / "sitemap.xml", media_type="application/xml")
+
+    return app
 
 load_env_file()
 app = create_app()
