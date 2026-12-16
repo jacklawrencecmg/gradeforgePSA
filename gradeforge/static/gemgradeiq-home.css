@@ -106,10 +106,8 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
    decorative only; all inspection information remains real HTML. */
 .gg-home .gg-collectible{display:block;flex:none;aspect-ratio:2/3;width:100px;max-width:100%;border-radius:6px;background-color:#E8F5F8;background-image:url("/static/illustrations/collector-cards-premium.webp");background-repeat:no-repeat;background-size:300% 200%;box-shadow:0 7px 18px #889DCC26,0 0 0 1px #AFB9D329;overflow:hidden}
 .gg-collectible-creature{background-position:0 0}
-.gg-collectible-gibbs{background-position:50% 0}
 .gg-collectible-ohtani{background-position:100% 0}
 .gg-collectible-cunningham{background-position:0 100%}
-.gg-collectible-meadows{background-position:50% 100%}
 .gg-collectible-mbappe{background-position:100% 100%}
 .gg-home .gg-card-inspection{position:relative;width:min(100%,190px);margin:auto;padding:7px}
 .gg-home .gg-card-inspection .gg-collectible{width:100%;border-radius:5px;box-shadow:0 8px 20px #A1A8D32E}
@@ -178,13 +176,19 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-sample-hero .gg-sample-status{font-size:12px}
 .gg-home .gg-sample-disclaimer{color:#586782;font-size:11px;line-height:1.55;text-align:center;margin:12px 0 0}
 .gg-home .gg-sample-disclaimer a{font-weight:700;text-decoration:underline;text-underline-offset:2px}
-.gg-sample-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,270px);align-items:center;gap:36px;max-width:940px;margin:0 auto 40px}
+.gg-sample-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,360px);align-items:center;gap:36px;max-width:940px;margin:0 auto 40px}
 .gg-sample-heading .gg-section-heading{margin:0;text-align:left;max-width:650px}
 .gg-home .gg-process-step{display:flex;flex-direction:column;gap:17px;align-items:stretch}
 .gg-process-copy{flex:1}
 .gg-home .gg-process-step .gg-sample{margin-block-start:auto}
 .gg-home .gg-final-inner{display:grid;grid-template-columns:minmax(220px,270px) minmax(0,1fr) auto;gap:24px;align-items:center}
 .gg-home .gg-sample-final{justify-self:start}
-@media(max-width:860px){.gg-home .gg-hero-sample{margin:4px auto 0}.gg-sample-heading{grid-template-columns:minmax(0,1fr) minmax(218px,252px);gap:20px}.gg-home .gg-final-inner{grid-template-columns:minmax(210px,252px) minmax(0,1fr)}.gg-final-inner>.gg-btn{grid-column:2;justify-self:start}.gg-final-inner>.gg-sample{grid-row:1/span 2}}
+@media(max-width:860px){.gg-home .gg-hero-sample{margin:4px auto 0}.gg-sample-heading{grid-template-columns:minmax(0,1fr) minmax(218px,300px);gap:20px}.gg-home .gg-final-inner{grid-template-columns:minmax(210px,252px) minmax(0,1fr)}.gg-final-inner>.gg-btn{grid-column:2;justify-self:start}.gg-final-inner>.gg-sample{grid-row:1/span 2}}
 @media(max-width:620px){.gg-sample-heading{display:flex;flex-direction:column;gap:24px}.gg-sample-heading .gg-section-heading{text-align:center}.gg-home .gg-final-inner{display:flex;flex-direction:column;gap:18px;text-align:center;align-items:center}.gg-home .gg-final-inner>.gg-btn{align-self:stretch}.gg-home .gg-sample-final{width:min(100%,260px)}}
 @media(max-width:340px){.gg-home .gg-sample-hero{padding:11px}.gg-sample-hero .gg-sample-kind{font-size:10px}.gg-sample-hero .gg-sample-ratios{font-size:12px}.gg-sample-hero .gg-sample-tier strong{font-size:34px}.gg-sample-hero .gg-sample-tier span{font-size:9px}}
+
+/* Supplied landscape card stays undistorted; Matthews uses its own portrait artwork. */
+.gg-home .gg-sample-landscape{width:min(100%,360px)}
+.gg-home .gg-sample-artboard img.gg-collectible{display:block;height:auto;object-fit:contain;background-image:none;border-radius:0}
+.gg-home .gg-sample-artboard-landscape{border-radius:4px}
+.gg-home .gg-sample-artboard .gg-collectible-gibbs{aspect-ratio:7/5}

@@ -45,6 +45,16 @@ def test_homepage_navigation_and_indexing():
     assert "PSA Grade Predictor" in response.text
     assert "experimental methods being developed" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
+    assert response.text.count('class="gg-sample-header"') == 6
+    assert response.text.count('class="gg-sample-footer"') == 6
+    assert "Sample · Auston Matthews · Centering" in response.text
+    assert "Austin Meadows" not in response.text
+    for image in ("jahmyr-gibbs-topps-now.webp", "auston-matthews-hockey.webp"):
+        asset_path = f"/static/illustrations/{image}"
+        assert f'src="{asset_path}"' in response.text
+        asset = client.get(asset_path)
+        assert asset.status_code == 200
+        assert asset.headers["content-type"].startswith("image/webp")
     assert client.get("/robots.txt").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200
     assert "https://gradeforgepsa.fly.dev/sitemap.xml" in client.get("/robots.txt").text
