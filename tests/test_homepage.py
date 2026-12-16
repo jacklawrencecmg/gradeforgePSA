@@ -48,6 +48,11 @@ def test_homepage_navigation_and_indexing():
     assert response.text.count('class="gg-sample-header"') == 10
     assert response.text.count('class="gg-sample-footer"') == 10
     assert "Sample · Giant Dart · Centering" in response.text
+    assert response.text.count("Sample · Giant Dart · Centering") == 1
+    assert response.text.count('class="gg-feature gg-process-step"') == 4
+    assert response.text.index('id="how-it-works"') < response.text.index("Sample · Giant Dart · Centering") < response.text.index('id="technology"')
+    assert 'class="gg-btn gg-free-centering" href="/calculator"' in response.text
+    assert client.get("/calculator").status_code == 200
     assert "Sample · Cooper Flagg · Centering" in response.text
     assert "Sample · Paul Skenes · Centering" in response.text
     assert "Sample · Tom Brady · Centering" in response.text
@@ -85,6 +90,11 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         page.route("**/api/me", lambda route: route.fulfill(json={"paywall": False}))
         page.goto(static_url.replace("index.html", "landing.html"), wait_until="domcontentloaded")
         expect(page.locator("h1")).to_be_visible()
+        expect(page.locator(".gg-hero .gg-free-centering")).to_be_visible()
+        expect(page.locator(".gg-hero .gg-free-centering")).to_have_attribute("href", "/calculator")
+        expect(page.locator("#how-it-works .gg-process-step")).to_have_count(4)
+        expect(page.locator("#how-it-works .gg-process-step").last.locator("img")).to_have_attribute("src", "/static/illustrations/giant-dart-gpk.webp")
+        assert page.locator("#how-it-works .gg-process-grid").evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length") == (4 if width >= 1100 else 2 if width > 500 else 1)
         expect(page.locator(".gg-sample-hero img")).to_have_attribute("src", "/static/illustrations/cooper-flagg-maine-event.webp")
         expect(page.locator("#faq .gg-sample img")).to_have_attribute("src", "/static/illustrations/pikachu-card.webp")
         expect(page.locator("#gg-price-title")).to_have_text("Free access currently available")
