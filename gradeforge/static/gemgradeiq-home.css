@@ -197,3 +197,7 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-sample-artboard-cade img.gg-collectible-cunningham{position:absolute;left:-13.0802%;top:-10.3474%;width:126.5823%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(10.45% 8.85%,88.42% 8.68%,89.25% 91.08%,11.1% 91%)}
 
 .gg-home .gg-sample-artboard .gg-collectible-mbappe{aspect-ratio:auto;background-color:transparent}
+
+/* Crop only the narrow mat surrounding the supplied Schaefer card; preserve the autograph. */
+.gg-home .gg-sample-artboard-schaefer{aspect-ratio:762/1069;border-radius:2px}
+.gg-home .gg-sample-artboard-schaefer img.gg-collectible-schaefer{position:absolute;left:-2.7559%;top:-3.3676%;width:106.8241%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(3.2% 3.25%,95.8% 3.45%,95.55% 96.52%,2.7% 96.15%)}
