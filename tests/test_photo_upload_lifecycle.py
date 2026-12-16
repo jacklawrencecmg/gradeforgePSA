@@ -19,11 +19,18 @@ class Slots(HTMLParser):
     def __init__(self):
         super().__init__()
         self.inputs = []
+        self.single_form = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "input" and a.get("type") == "file":
+        if tag == "form":
+            self.single_form = a.get("id") == "form"
+        if self.single_form and tag == "input" and a.get("type") == "file":
             self.inputs.append(a)
+
+    def handle_endtag(self, tag):
+        if tag == "form":
+            self.single_form = False
 
 
 def test_all_slots_and_api_mappings():
