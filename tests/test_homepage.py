@@ -59,10 +59,12 @@ def test_homepage_navigation_and_indexing():
     assert response.text.count("Sample · Pikachu · Centering") == 1
     assert response.text.count("Sample · Jahmyr Gibbs · Centering") == 1
     assert "jahmyr-gibbs-topps-now.webp" not in response.text
+    assert response.text.count("Sample · Cade Cunningham · Centering") == 1
+    assert "cade-cunningham-obsidian.webp" not in response.text
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
+    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)

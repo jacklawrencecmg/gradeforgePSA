@@ -191,8 +191,7 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-sample-artboard .gg-collectible-ohtani{aspect-ratio:auto;background-color:transparent;clip-path:inset(3.8% 3% 1.6% 3% round 6% / 4.4%)}
 
 /* Crop the supplied photograph non-destructively to the four card edges; retain the original signature. */
-.gg-home .gg-sample-artboard-cade{aspect-ratio:948/1324;border-radius:3px}
-.gg-home .gg-sample-artboard-cade img.gg-collectible-cunningham{position:absolute;left:-13.0802%;top:-10.3474%;width:126.5823%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(10.45% 8.85%,88.42% 8.68%,89.25% 91.08%,11.1% 91%)}
+.gg-home .gg-sample-artboard .gg-collectible-cunningham{aspect-ratio:auto;background-color:transparent;clip-path:inset(2.1% 2.7% 2.1% 2.7%)}
 
 .gg-home .gg-sample-artboard .gg-collectible-mbappe{aspect-ratio:auto;background-color:transparent}
 
