@@ -209,3 +209,5 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 /* Crop the original Skenes photo to the physical card; retain the printed artwork and autograph. */
 .gg-home .gg-sample-artboard-skenes{aspect-ratio:776/1071;border-radius:2px}
 .gg-home .gg-sample-artboard-skenes img.gg-collectible-skenes{position:absolute;left:-2.3196%;top:-1.1204%;width:104.1237%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(2.35% 1.27%,97.895% 1.18%,96.78% 98.09%,3.84% 98.09%)}
+
+.gg-home .gg-sample-artboard .gg-collectible-flagg{aspect-ratio:auto;background-color:transparent;clip-path:inset(1.6% 1.8% 1.4% 1.9%)}

@@ -45,8 +45,9 @@ def test_homepage_navigation_and_indexing():
     assert "PSA Grade Predictor" in response.text
     assert "experimental methods being developed" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
-    assert response.text.count('class="gg-sample-header"') == 8
-    assert response.text.count('class="gg-sample-footer"') == 8
+    assert response.text.count('class="gg-sample-header"') == 9
+    assert response.text.count('class="gg-sample-footer"') == 9
+    assert "Sample · Cooper Flagg · Centering" in response.text
     assert "Sample · Paul Skenes · Centering" in response.text
     assert "Sample · Tom Brady · Centering" in response.text
     assert "Sample · Pikachu · Centering" in response.text
@@ -55,7 +56,7 @@ def test_homepage_navigation_and_indexing():
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-topps-now.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp"):
+    for image in ("jahmyr-gibbs-topps-now.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)
