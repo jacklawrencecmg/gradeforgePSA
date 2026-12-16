@@ -98,3 +98,22 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         assert not errors, errors
     finally:
         page.close()
+
+
+def test_sitewide_diamond_branding():
+    from xml.etree import ElementTree
+    from urllib.parse import urlsplit
+    client = TestClient(app)
+    sitemap = ElementTree.fromstring(client.get("/sitemap.xml").content)
+    paths = [urlsplit(loc.text).path for loc in sitemap.iter() if loc.tag.split("}")[-1] == "loc"]
+    assert "/" in paths and "/app" in paths and len(paths) >= 26
+    for path in paths:
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert 'src="/static/gem-logo-diamond.png"' in response.text, path
+        assert 'href="/static/gem-favicon-diamond.png"' in response.text, path
+        assert '/static/gem-logo.png' not in response.text, path
+    for asset in ("gem-logo-diamond.png", "gem-favicon-diamond.png", "gem-logo.png"):
+        response = client.get(f"/static/{asset}")
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("image/png")

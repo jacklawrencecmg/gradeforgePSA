@@ -378,13 +378,13 @@
     </style>
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
-<link rel="icon" type="image/png" href="/static/gem-logo.png">
+<link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-photo-counts">
 </head>
 <body>
     <header>
         <div class="header-left">
-            <a href="/" class="logo"><img src="/static/gem-logo.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
+            <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
             <nav class="nav-items">
                 <a href="/#features">Features</a>
                 <a href="/#technology">Technology</a>
@@ -1771,7 +1771,7 @@
             const ledger=result.photo_analysis || {};
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
-            html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
+            html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
             html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Features evaluated</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
