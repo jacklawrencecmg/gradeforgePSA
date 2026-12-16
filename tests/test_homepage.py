@@ -3,6 +3,7 @@ from html.parser import HTMLParser
 import pytest
 from fastapi.testclient import TestClient
 from gradeforge.app import app
+from gradeforge.cv.view_analysis import CHECKS
 from .test_photo_upload_lifecycle import static_url, chromium
 
 class Links(HTMLParser):
@@ -34,6 +35,9 @@ def test_homepage_navigation_and_indexing():
     assert "48+ analytical features" in response.text
     assert "Quantum-inspired analysis" in response.text
     assert "Quantum machine learning" in response.text
+    for check in CHECKS:
+        assert response.text.count(f'data-check="{check}"') == 1
+    assert response.text.count('class="gg-tech-card"') == 9
     assert "not all active in the production grading path" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
     assert client.get("/robots.txt").status_code == 200
@@ -61,6 +65,16 @@ def test_homepage_layout_and_access(chromium, static_url, width):
             expect(page.locator("#gg-nav")).to_be_visible()
             page.keyboard.press("Escape")
             expect(page.locator("#gg-nav")).to_be_hidden()
+        cards = page.locator("#technology .gg-tech-card")
+        expect(cards).to_have_count(9)
+        for card in cards.all():
+            expect(card.locator(".gg-tech-body")).to_be_hidden()
+            card.locator("summary").click()
+            expect(card.locator(".gg-tech-body")).to_be_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+            card.locator("summary").focus()
+            page.keyboard.press("Enter")
+            expect(card.locator(".gg-tech-body")).to_be_hidden()
         question = page.locator("#faq details").first
         question.locator("summary").click()
         expect(question.locator("p")).to_be_visible()
