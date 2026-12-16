@@ -3,6 +3,7 @@ artwork or reflections are damage. All coordinates refer to the inspected image.
 Only verified card regions are searched. Results do not change grade ceilings.
 """
 from __future__ import annotations
+import base64
 import cv2
 import numpy as np
 
@@ -57,11 +58,19 @@ def inspect_local(image, mask):
     coverage=cv2.resize(valid.astype(np.float32),(grid,grid),interpolation=cv2.INTER_AREA)
     cells=[[None if coverage[y,x]<.25 else round(float(heat[y,x]),4)
             for x in range(grid)] for y in range(grid)]
+    # Same coordinate space as the grid; omit pixels outside the verified card region.
+    preview_scale = min(1., 320 / max(h,w))
+    preview_size = (max(1,round(w*preview_scale)),max(1,round(h*preview_scale)))
+    preview = cv2.resize(image,preview_size,interpolation=cv2.INTER_AREA)
+    preview_mask = cv2.resize((mask>0).astype(np.uint8),preview_size,interpolation=cv2.INTER_NEAREST)>0
+    preview[~preview_mask] = 235
+    ok, encoded = cv2.imencode(".jpg",preview,[cv2.IMWRITE_JPEG_QUALITY,72])
+    preview_b64 = base64.b64encode(encoded.tobytes()).decode("ascii") if ok else None
     candidates.sort(key=lambda x:x["response"],reverse=True)
     return {"measurements":{"local_bright_candidate_count":counts["bright"],
                             "local_dark_candidate_count":counts["dark"],
                             "local_linear_candidate_count":counts["linear"],
                             "local_candidate_coverage":float(binary[valid].mean())},
             "candidates":candidates[:40],"candidate_count":len(candidates),
-            "heatmap":cells,"coordinate_space":"inspected_image_normalized",
+            "heatmap":cells,"preview_jpeg_base64":preview_b64,"preview_size":list(preview_size),"coordinate_space":"inspected_image_normalized",
             "note":"Independent optical candidate signals, not confirmed damage. Artwork, dust, lighting and compression can produce similar responses."}

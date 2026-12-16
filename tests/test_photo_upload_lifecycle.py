@@ -174,3 +174,19 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
         assert b'name="shot__back__edge_left"' in requests[0]
     finally:
         page.close()
+
+def test_bulk_upload_interface_uses_backend(chromium, static_url):
+    from playwright.sync_api import expect
+    page=chromium.new_page(viewport={"width":390,"height":844})
+    try:
+        page.route("**/api/batch",lambda route:route.fulfill(json={"count":1,"results":[{"id":"abc123","card":"card01","status":"ceilings_only","conservative":8,"optimistic":9,"psa10":"ruled_out"}]}))
+        page.goto(static_url,wait_until="domcontentloaded")
+        page.locator('[data-tab="bulk-uploads"]').click()
+        page.locator("#ggiq-batch-file").set_input_files({"name":"cards.zip","mimeType":"application/zip","buffer":b"test fixture"})
+        page.locator("#ggiq-batch-submit").click()
+        expect(page.locator("#ggiq-batch-rows")).to_contain_text("card01")
+        expect(page.locator("#ggiq-batch-rows")).to_contain_text("8–9")
+        expect(page.locator("#ggiq-batch-export")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+    finally:
+        page.close()

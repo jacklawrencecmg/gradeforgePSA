@@ -113,3 +113,18 @@ def test_independent_local_inspection_and_heatmap():
     assert row["checks"]["local_linear_candidate_count"]["status"] == "evaluated"
     assert row["local_inspection"]["coordinate_space"] == "inspected_image_normalized"
     assert row["checks"]["centering_horizontal"]["status"] == "unable_to_assess"
+
+def test_local_heatmap_preview_uses_same_image_coordinates():
+    import base64
+    from gradeforge.cv.local_inspection import inspect_local
+    img=np.full((160,100,3),120,np.uint8)
+    mask=np.ones((160,100),np.uint8)
+    mask[:20]=0
+    img[70:75,40:60]=220
+    out=inspect_local(img,mask)
+    assert out and len(out["heatmap"])==16
+    data=np.frombuffer(base64.b64decode(out["preview_jpeg_base64"]),dtype=np.uint8)
+    preview=cv2.imdecode(data,cv2.IMREAD_COLOR)
+    assert preview.shape[:2]==(160,100)
+    assert preview[5,50].mean()>220
+    assert preview[100,50].mean()<140

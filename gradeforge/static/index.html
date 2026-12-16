@@ -379,7 +379,7 @@
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-local">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-collection">
 </head>
 <body>
     <header>
@@ -1410,14 +1410,18 @@
                 <p>Upload multiple card photos at once for faster analysis of your collection.</p>
             </div>
             <div class="form-section">
-                <h3>Bulk Upload Coming Soon</h3>
-                <p>This feature is currently in development. You will be able to:</p>
-                <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8;">
-                    <li>Upload photos for multiple cards in a single batch</li>
-                    <li>Receive analysis results for all cards simultaneously</li>
-                    <li>Export results as a CSV or PDF report</li>
-                    <li>Track your analysis history and trends</li>
-                </ul>
+                <h3>Analyze a collection</h3>
+                <p>Upload a ZIP of full-card images named <code>card01_front.jpg</code> and <code>card01_back.jpg</code>. Up to 100 cards; ZIP file limit 30 MB. Bulk inspection uses fewer views than comprehensive analysis, so results may be limited.</p>
+                <form id="ggiq-batch-form">
+                    <label for="ggiq-batch-file">ZIP archive</label>
+                    <input id="ggiq-batch-file" type="file" name="archive" accept=".zip,application/zip" required>
+                    <button class="btn btn-primary" id="ggiq-batch-submit" type="submit">Analyze batch</button>
+                </form>
+                <p id="ggiq-batch-status" role="status" aria-live="polite"></p>
+                <div id="ggiq-batch-results" hidden>
+                    <button type="button" class="btn btn-secondary" id="ggiq-batch-export">Export results CSV</button>
+                    <div class="ggiq-batch-scroll"><table class="ggiq-category-table"><thead><tr><th>Card</th><th>Grade ceiling</th><th>PSA 10 assessment</th><th>Report</th></tr></thead><tbody id="ggiq-batch-rows"></tbody></table></div>
+                </div>
             </div>
         </div>
 
@@ -1709,6 +1713,13 @@
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
             html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
             html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Features evaluated</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            const probability=gem.reliability?.model_prediction?.p_psa10;
+            const validated=gem.reliability?.model?.validated===true;
+            if (supported && validated && typeof probability==='number' && Number.isFinite(probability) && probability>=0 && probability<=1) {
+                html += '<section class="confidence-panel"><h3>Estimated PSA 10 probability</h3><p><strong>'+esc((probability*100).toFixed(1))+'%</strong> — separately estimated by the validated outcome model, not the Confidence Score. Not a guarantee of the final PSA grade.</p></section>';
+            } else {
+                html += '<section class="confidence-panel"><h3>Estimated PSA grade probability</h3><p>Not available for this analysis. A verified outcome model and sufficient photographic evidence are required. The Confidence Score measures evidence strength, not grade odds.</p></section>';
+            }
             html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Confidence</th></tr></thead><tbody>';
             const categoryNames={centering:'Centering',corners:'Corners',edges:'Edges',surface:'Surface',structural_integrity:'Structural integrity',defect_detection:'Defect detection'};
             for (const key of [...Object.keys(categoryNames),...Object.keys(confidence.categories || {}).filter(k=>!Object.hasOwn(categoryNames,k))]) {
@@ -1726,13 +1737,20 @@
                         html += '<details class="feature-confidence"><summary>'+esc(photo.side+' '+(photo.slot || photo.name || photo.role))+' — '+(photo.usable?'Registered evidence':'Limited evidence')+'</summary><p>'+esc(photo.sha256)+'</p>';
                         const local = photo.local_inspection;
                         if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
-                            html += '<div class="ggiq-heatmap"><h4>Optical candidate heatmap</h4><svg role="img" aria-label="Relative optical candidate response; not confirmed damage" viewBox="0 0 160 160">';
+                            const preview = typeof local.preview_jpeg_base64 === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(local.preview_jpeg_base64) && local.preview_jpeg_base64.length < 250000 ? local.preview_jpeg_base64 : null;
+                            const pw = Math.max(1,Math.min(320,Number(local.preview_size?.[0]) || 160)), ph = Math.max(1,Math.min(320,Number(local.preview_size?.[1]) || 160));
+                            html += '<div class="ggiq-heatmap"><h4>Optical candidate heatmap</h4><div class="ggiq-overlay" style="aspect-ratio:'+pw+'/'+ph+'">'+(preview?'<img loading="lazy" alt="Inspected card region" src="data:image/jpeg;base64,'+preview+'">':'')+'<svg role="img" aria-label="Relative optical candidate response; not confirmed damage" preserveAspectRatio="none" viewBox="0 0 160 160">';
                             local.heatmap.forEach((line,y)=>Array.isArray(line)&&line.slice(0,16).forEach((value,x)=>{
                                 const v=Number(value), level=Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
                                 const fill=value==null?'#d1d5db':level===0?'#edf7f4':'hsl('+Math.round(42*(1-level))+' 85% '+Math.round(94-44*Math.sqrt(level))+'%)';
-                                html += '<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+fill+'"/>';
+                                html += '<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+fill+'" opacity="'+(preview?(value==null?.35:level===0?0:Math.min(.85,.25+level*.65)):1)+'"/>';
                             }));
-                            html += '</svg><p>Gray: unavailable · pale: low response · warm: stronger response</p><p>'+esc(local.note)+'</p><p>Localized candidates: '+esc(local.candidate_count)+'</p></div>';
+                            if (preview && Array.isArray(local.candidates)) for (const candidate of local.candidates.slice(0,40)) {
+                                const b=candidate.box_normalized;
+                                if (!Array.isArray(b) || b.length!==4 || !b.every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1)) continue;
+                                html += '<rect x="'+b[0]*160+'" y="'+b[1]*160+'" width="'+b[2]*160+'" height="'+b[3]*160+'" fill="none" stroke="#f59e0b" stroke-width="0.8"><title>'+esc(candidate.kind)+' optical candidate</title></rect>';
+                            }
+                            html += '</svg></div><p>Gray: unavailable · warm: stronger optical response · outlines: candidate regions, not verified defects.</p><p>'+esc(local.note)+'</p><p>Localized candidates: '+esc(local.candidate_count)+'</p></div>';
                         }
                         if (photo.experimental_vision?.models) {
                             html += '<details><summary>Experimental visual model results</summary><p>'+esc(photo.experimental_vision.note)+'</p>';
@@ -1964,5 +1982,6 @@ async function api(path, opts) {
 function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{},label),el('b',{},value ?? '—'),sub?el('small',{},sub):null); }
 </script>
 <script src="/static/dataset.js" defer></script>
+<script src="/static/collection.js?v=1" defer></script>
 </body>
 </html>
