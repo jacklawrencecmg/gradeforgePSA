@@ -99,3 +99,17 @@
 #form .photo-readiness[data-state="rejected"] #ggiq-ready-message{color:#A52234}
 #form .photo-readiness[data-state="complete"]{border-color:#76CDB5}
 @media(max-width:600px){#form .photo-readiness{padding:15px;margin:18px 0 22px}#form .ggiq-ready-heading{align-items:flex-start;gap:10px;flex-wrap:wrap}#form .ggiq-ready-title h3{font-size:18px}#form .ggiq-ready-title p{font-size:12px}#form .ggiq-ready-total{text-align:left;display:flex;align-items:baseline;gap:8px;width:100%}#form .ggiq-ready-total strong{font-size:23px}#form .ggiq-ready-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+
+/* Explicit slot requirements and separate upload/quality coverage counters. */
+#form .ggiq-ready-coverage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+#form .ggiq-ready-coverage>div{min-width:0;padding:12px 8px;background:rgba(255,255,255,.9);border:1px solid #D8E7E5;border-radius:11px;text-align:center}
+#form .ggiq-ready-coverage>div:nth-child(2){border-color:#9ED8C9;background:#E7F8F0}
+#form .ggiq-ready-coverage strong{display:block;font-size:24px;font-weight:800;color:#08796C;font-variant-numeric:tabular-nums;line-height:1.2}
+#form .ggiq-ready-coverage span{display:block;font-size:12px;color:#405D5B;line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
+#form .ggiq-ready-progress-label{font-size:12px;font-weight:650;color:#405D5B;margin:0 0 7px}
+#form .upload-hint.ggiq-photo-tag{display:inline-flex;align-items:center;justify-content:center;align-self:start;justify-self:start;width:fit-content;max-width:100%;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.4;letter-spacing:.015em;margin:3px 0}
+#form .upload-hint.ggiq-photo-required{background:#D9F3EA;border:1px solid #9BD6C6;color:#096557}
+#form .upload-hint.ggiq-photo-optional{background:#F0F2F8;border:1px solid #DCE2EE;color:#526174}
+#form .upload-hint.ggiq-photo-required::before{content:"*";font-weight:900;font-size:15px;line-height:1}
+#form .ggiq-upload-card[data-photo-requirement="required"]{border-color:#A9DCD0}
+@media(max-width:600px){#form .ggiq-ready-coverage{gap:6px}#form .ggiq-ready-coverage>div{padding:10px 4px}#form .ggiq-ready-coverage strong{font-size:19px}#form .ggiq-ready-coverage span{font-size:10px}}
