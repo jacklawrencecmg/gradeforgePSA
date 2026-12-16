@@ -53,11 +53,16 @@ def test_homepage_navigation_and_indexing():
     assert "Sample · Tom Brady · Centering" in response.text
     assert "Sample · Pikachu · Centering" in response.text
     assert "Mintwing" not in response.text
-    assert response.text.index("Sample · Pikachu · Centering") < response.text.index("Sample · Jahmyr Gibbs · Centering")
+    assert response.text.index("Sample · Cooper Flagg · Centering") < response.text.index("Sample · Jahmyr Gibbs · Centering")
+    assert response.text.index('id="faq"') < response.text.index("Sample · Pikachu · Centering")
+    assert response.text.count("Sample · Cooper Flagg · Centering") == 1
+    assert response.text.count("Sample · Pikachu · Centering") == 1
+    assert response.text.count("Sample · Jahmyr Gibbs · Centering") == 1
+    assert "jahmyr-gibbs-topps-now.webp" not in response.text
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-topps-now.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
+    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)
@@ -78,6 +83,8 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         page.route("**/api/me", lambda route: route.fulfill(json={"paywall": False}))
         page.goto(static_url.replace("index.html", "landing.html"), wait_until="domcontentloaded")
         expect(page.locator("h1")).to_be_visible()
+        expect(page.locator(".gg-sample-hero img")).to_have_attribute("src", "/static/illustrations/cooper-flagg-maine-event.webp")
+        expect(page.locator("#faq .gg-sample img")).to_have_attribute("src", "/static/illustrations/pikachu-card.webp")
         expect(page.locator("#gg-price-title")).to_have_text("Free access currently available")
         expect(page.locator("#gg-paid")).to_be_hidden()
         if width <= 860:

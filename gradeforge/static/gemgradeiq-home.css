@@ -186,7 +186,7 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-sample-landscape{width:min(100%,360px)}
 .gg-home .gg-sample-artboard img.gg-collectible{display:block;height:auto;object-fit:contain;background-image:none;border-radius:0}
 .gg-home .gg-sample-artboard-landscape{border-radius:4px}
-.gg-home .gg-sample-artboard .gg-collectible-gibbs{aspect-ratio:7/5}
+.gg-home .gg-sample-artboard .gg-collectible-gibbs{aspect-ratio:auto;background-color:transparent;clip-path:inset(2.1% 1.6% 2.1% 1.6%)}
 
 .gg-home .gg-sample-artboard .gg-collectible-ohtani{aspect-ratio:auto;background-color:transparent;clip-path:inset(3.8% 3% 1.6% 3% round 6% / 4.4%)}
 
