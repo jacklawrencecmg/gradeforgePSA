@@ -14,3 +14,17 @@ def test_reference_comparison_identical_synthetic_card():
     r=compare_cards(data,data)
     assert r["status"]=="evaluated"
     assert r["metrics"]["registered_ssim"]>.99
+
+def test_surface_solver_flat_and_inconsistent():
+    import numpy as np
+    from gradeforge.surface_research import solve_surface, LIGHTS
+    flat=np.broadcast_to((LIGHTS@np.array([0.,0.,.6]))[:,None,None],(4,64,48))
+    r=solve_surface(flat,np.ones((64,48),bool))
+    assert r["status"]=="evaluated"
+    assert max(abs(z) for row in r["height"] for z in row if z is not None)<1e-6
+    assert solve_surface(flat,np.zeros((64,48),bool))["status"]=="unavailable"
+
+def test_market_unconfigured_never_reports_prices(monkeypatch):
+    from gradeforge.market_browse import active_listings
+    monkeypatch.delenv("GRADEFORGE_EBAY_BROWSE",raising=False)
+    assert active_listings("card")["status"]=="unavailable"

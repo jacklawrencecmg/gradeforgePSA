@@ -70,3 +70,5 @@
 .ci-card-guide{position:absolute;top:10%;bottom:10%;left:30%;right:30%;border:2px dashed #5fffd5;border-radius:8px;pointer-events:none}
 .ci-history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #dce5e8;padding:12px 0}
 @media(max-width:500px){.ggiq-intel-fields{grid-template-columns:minmax(0,1fr)}}
+
+#ci-surface-canvas{display:block;width:min(100%,600px);height:auto;background:#f5f8fa;border:1px solid #dce5e8} #ci-market-results{overflow-wrap:anywhere}

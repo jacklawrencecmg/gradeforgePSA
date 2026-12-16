@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from .photo_quality_validator import validate_photo
 from .card_intelligence import identify_card, compare_cards
+from .market_browse import active_listings
+from .surface_research import reconstruct
 
 import io
 import cv2
@@ -364,6 +366,24 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             return await run_in_threadpool(compare_cards, first, second)
         except (ValueError, cv2.error) as exc:
             raise HTTPException(422, "Both full-card views must be clear and measurable.") from exc
+
+    @app.get("/api/card/asking-prices")
+    def card_asking_prices(q: str):
+        try:
+            return active_listings(q)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+
+    @app.post("/api/card/surface")
+    async def card_surface(right: UploadFile = File(...), left: UploadFile = File(...),
+                           bottom: UploadFile = File(...), top: UploadFile = File(...)):
+        photos = [await _read(p) for p in (right, left, bottom, top)]
+        if not all(photos):
+            raise HTTPException(400, "Four calibrated directional-light images are required")
+        try:
+            return await run_in_threadpool(reconstruct, photos)
+        except (ValueError, cv2.error) as exc:
+            raise HTTPException(422, "Surface reconstruction could not be completed") from exc
 
     @app.get("/api/standards")
     def standards():
