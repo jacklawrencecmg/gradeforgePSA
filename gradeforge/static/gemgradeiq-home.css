@@ -201,3 +201,7 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-sample-artboard-schaefer img.gg-collectible-schaefer{position:absolute;left:-2.7559%;top:-3.3676%;width:106.8241%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(3.2% 3.25%,95.8% 3.45%,95.55% 96.52%,2.7% 96.15%)}
 
 .gg-home .gg-sample-artboard .gg-collectible-pikachu{aspect-ratio:auto;background-color:transparent}
+
+/* Hide the supplied Brady card's holder edges; keep the original printed yellow artwork intact. */
+.gg-home .gg-sample-artboard-brady{aspect-ratio:595/833;border-radius:2px}
+.gg-home .gg-sample-artboard-brady img.gg-collectible-brady{position:absolute;left:-1.5126%;top:-0.8403%;width:103.0252%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(1.63% 0.945%,98.04% 0.826%,98.37% 98.58%,2.447% 98.94%)}
