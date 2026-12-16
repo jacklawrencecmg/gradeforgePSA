@@ -94,3 +94,22 @@ def test_optical_checks_in_photo_ledger_only_with_verified_region():
     inspect_pixels(row,image,mask=np.ones(image.shape[:2],np.uint8)*255)
     assert row["checks"]["gabor_orientation_0"]["status"] == "evaluated"
     assert row["checks"]["registered_ssim"]["status"] == "unable_to_assess"
+
+def test_independent_local_inspection_and_heatmap():
+    from gradeforge.cv.local_inspection import inspect_local
+    clean=np.full((160,160,3),120,np.uint8)
+    marked=clean.copy()
+    cv2.line(marked,(35,80),(125,80),(210,210,210),2)
+    mask=np.ones(clean.shape[:2],np.uint8)*255
+    a,b=inspect_local(clean,mask),inspect_local(marked,mask)
+    assert a["candidate_count"] == 0
+    assert b["measurements"]["local_linear_candidate_count"] >= 1
+    assert b["measurements"]["local_candidate_coverage"] > 0
+    assert len(b["heatmap"]) == 16
+    assert any(x and x>0 for row in b["heatmap"] for x in row)
+    assert inspect_local(marked,np.zeros_like(mask)) is None
+    row=new_view(b"sample","front","macro1","corner_tl")
+    inspect_pixels(row,marked,mask=mask)
+    assert row["checks"]["local_linear_candidate_count"]["status"] == "evaluated"
+    assert row["local_inspection"]["coordinate_space"] == "inspected_image_normalized"
+    assert row["checks"]["centering_horizontal"]["status"] == "unable_to_assess"

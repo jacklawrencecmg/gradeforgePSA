@@ -112,6 +112,56 @@ def _geometry(row, det, cen=None, quality=None):
             record(row, "centering_uncertainty", cen.get("uncertainty_pct"))
 
 
+def _independent_full_view(row, rect, mask, cen, quality, det, side, ppm):
+    """Run the classical condition detectors on this individual full view.
+    These findings are advisory; the existing multi-light assessment remains authoritative.
+    """
+    if not quality.get("sufficient_for", {}).get("corners") or quality.get("sharpness_var",0)<20:
+        return
+    try:
+        measurable=bool(cen.get("measurable"))
+        ctx=make_ctx(rect,mask,cen.get("border_lab",[128.,128.,128.]),ppm,
+                     det.card_width_px/CARD_W_MM,measurable)
+        corners,cf,excl=analyze_corners(ctx,side,[])
+        edges,ef=analyze_edges(ctx,side,[],excl)
+        # The individual detectors can only support negative results where they measured the region.
+        all_candidates=cf+ef
+        local_ring=surf.build_ring(mask,cen,ppm) if measurable else None
+        ring_ok=local_ring is not None and quality["sufficient_for"].get("ring_surface")
+        if ring_ok:
+            stack=build_stack(rect,mask,[],ppm)
+            resid=[surf._ring_resid(cv2.cvtColor(rect,cv2.COLOR_BGR2LAB).astype(np.float32),local_ring,ppm)]
+            sf,_=surf.detect_ring(ctx,local_ring,stack,side,resid)
+            all_candidates+=sf
+        def summarize(category,covered):
+            candidates=[f for f in all_candidates if f["category"]==category]
+            if candidates or covered:
+                record(row,category,len(candidates))
+        corner_complete=bool(corners) and all(x.get("radius_mm") is not None for x in corners)
+        corner_color=bool(corners) and all(x.get("whitening_fraction") is not None for x in corners)
+        edge_complete=bool(edges) and all(x.get("roughness_rms_mm") is not None for x in edges)
+        edge_color=bool(edges) and all(x.get("whitening_fraction") is not None for x in edges)
+        for cat in ("corner_rounding","corner_chip","corner_missing_stock"):
+            summarize(cat,corner_complete)
+        summarize("corner_fray",corner_complete and corner_color)
+        summarize("corner_whitening",corner_color)
+        summarize("corner_softness",sum(x.get("esf_width_px") is not None for x in corners)>=3)
+        for cat in ("edge_rough_cut","edge_notch"):
+            summarize(cat,edge_complete)
+        summarize("edge_whitening",edge_color)
+        # Do not mark negative layer-anomaly checks as measured without window-level coverage.
+        summarize("edge_layer_anomaly",False)
+        for cat in ("surface_linear_mark","surface_spot","surface_stain"):
+            summarize(cat,bool(ring_ok))
+        row["independent_condition"]={"scope":"Individual full-card view; surface checks limited to measurable border",
+            "candidates":[{"category":f["category"],"box":f["box"],"classification":f["classification"],
+                           "measurements":f["measurements"]} for f in all_candidates[:100]],
+            "candidate_count":len(all_candidates),"canvas":[int(rect.shape[1]),int(rect.shape[0])],
+            "note":"Single-view candidates, not added to the fused grade or counted twice."}
+    except (cv2.error, ValueError, KeyError, ArithmeticError) as exc:
+        row["requests"].append("Independent condition inspection unavailable: "+type(exc).__name__)
+
+
 def _remaining_views(side, lighting, macros, reason):
     rows = []
     for i, data in enumerate(lighting or []):
@@ -157,6 +207,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     primary["source_resolution"] = list(img.shape[:2][::-1])
     _geometry(primary, det, cen, quality)
     primary["usable"] = True
+    _independent_full_view(primary, rect, mask, cen, quality, det, side, ppm)
     views = [primary]
 
     # ---- additional lighting photos: rectify at the same canvas width, then register to the primary ----
@@ -183,6 +234,7 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         row = _view(lb, side, role, lrect, mask=lmask, ppm=ppm)
         views.append(row)
         _geometry(row, ldet, lcen, lquality)
+        _independent_full_view(row, lrect, lmask, lcen, lquality, ldet, side, ppm)
         row["source_resolution"] = list(limg.shape[:2][::-1])
         res = register_ecc(rect, lrect, mask)
         record(row, "registration", bool(res["ok"]))

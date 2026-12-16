@@ -379,7 +379,7 @@
 
     <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261215-1">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-local">
 </head>
 <body>
     <header>
@@ -1723,7 +1723,19 @@
                 if (ledger.photos) {
                     html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Unable to assess: '+esc(ledger.counts?.unable_to_assess)+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
                     for (const photo of ledger.photos) {
-                        html += '<details class="feature-confidence"><summary>'+esc(photo.side+' '+(photo.slot || photo.name || photo.role))+' — '+(photo.usable?'Registered evidence':'Limited evidence')+'</summary><p>'+esc(photo.sha256)+'</p><ul>'+Object.entries(photo.checks || {}).map(([k,v])=>'<li>'+esc(k.replaceAll('_',' '))+': '+esc(v.status==='evaluated'?JSON.stringify(v.value):v.status+' — '+v.reason)+'</li>').join('')+'</ul></details>';
+                        html += '<details class="feature-confidence"><summary>'+esc(photo.side+' '+(photo.slot || photo.name || photo.role))+' — '+(photo.usable?'Registered evidence':'Limited evidence')+'</summary><p>'+esc(photo.sha256)+'</p>';
+                        const local = photo.local_inspection;
+                        if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
+                            html += '<div class="ggiq-heatmap"><h4>Optical candidate heatmap</h4><svg role="img" aria-label="Relative optical candidate response; not confirmed damage" viewBox="0 0 160 160">';
+                            local.heatmap.forEach((line,y)=>Array.isArray(line)&&line.slice(0,16).forEach((value,x)=>{
+                                const v=Number(value), level=Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
+                                const fill=value==null?'#d1d5db':level===0?'#edf7f4':'hsl('+Math.round(42*(1-level))+' 85% '+Math.round(94-44*Math.sqrt(level))+'%)';
+                                html += '<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+fill+'"/>';
+                            }));
+                            html += '</svg><p>Gray: unavailable · pale: low response · warm: stronger response</p><p>'+esc(local.note)+'</p><p>Localized candidates: '+esc(local.candidate_count)+'</p></div>';
+                        }
+                        if (photo.independent_condition) html += '<p>Independent full-view condition candidates: '+esc(photo.independent_condition.candidate_count)+'</p><p>'+esc(photo.independent_condition.note)+'</p>';
+                        html += '<ul>'+Object.entries(photo.checks || {}).map(([k,v])=>'<li>'+esc(k.replaceAll('_',' '))+': '+esc(v.status==='evaluated'?JSON.stringify(v.value):v.status+' — '+v.reason)+'</li>').join('')+'</ul></details>';
                     }
                     html += '</details>';
                 }

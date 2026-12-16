@@ -49,3 +49,5 @@
   header .header-left { min-width:0; flex-wrap:wrap; }
   header .nav-items { flex-wrap:wrap; min-width:0; max-width:100%; }
 }
+
+.ggiq-heatmap{margin:12px 0;padding:12px;border:1px solid #dbe5e6;border-radius:10px;background:#fff}.ggiq-heatmap svg{display:block;width:min(100%,220px);height:auto;margin:8px auto;border:1px solid #dbe5e6}.ggiq-heatmap p{font-size:12px;overflow-wrap:anywhere}
