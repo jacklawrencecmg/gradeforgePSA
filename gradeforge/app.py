@@ -5,6 +5,7 @@ from .photo_quality_validator import validate_photo
 from .card_intelligence import identify_card, compare_cards
 from .market_browse import active_listings
 from .surface_research import reconstruct
+from .vision_runtime import readiness as vision_readiness
 
 import io
 import cv2
@@ -366,6 +367,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             return await run_in_threadpool(compare_cards, first, second)
         except (ValueError, cv2.error) as exc:
             raise HTTPException(422, "Both full-card views must be clear and measurable.") from exc
+
+    @app.get("/api/card/vision-readiness")
+    def card_vision_readiness():
+        return vision_readiness()
 
     @app.get("/api/card/asking-prices")
     def card_asking_prices(q: str):

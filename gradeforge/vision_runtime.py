@@ -171,3 +171,46 @@ def inspect_models(image,mask):
             except Exception as exc:
                 result[name]={"status":"failed","reason":type(exc).__name__}
     return {"status":"experimental","models":result,"note":"Local-only model outputs are not used for grade or confidence."}
+
+def readiness():
+    """Read-only readiness; weights on disk do not prove that inference works."""
+    import importlib.util
+    result={}
+    for name in MODELS:
+        path=_root()/name
+        required=("config.json",) if name in ("dinov3","sam3") else ("manifest.json","model.onnx")
+        missing=[filename for filename in required if not (path/filename).is_file()]
+        if name in ("dinov3","sam3") and not any(path.glob("*.safetensors")):
+            missing.append("safetensors weights")
+        result[name]={"status":"missing_artifacts" if missing else "artifacts_present_unverified",
+                      "missing":missing}
+    return {"enabled":enabled(),"device_preference":os.getenv("GRADEFORGE_VISION_DEVICE","auto"),
+            "runtime_packages":{k:importlib.util.find_spec(k) is not None for k in ("torch","transformers","onnxruntime")},
+            "models":result,"note":"Artifact readiness only. Run real inference on a controlled card before enabling; validation is separate."}
+
+
+def main():
+    import argparse
+    p=argparse.ArgumentParser(description="Local vision readiness and real inference smoke test")
+    p.add_argument("--image",type=Path)
+    args=p.parse_args()
+    if args.image is None:
+        print(json.dumps(readiness(),indent=2))
+        return
+    if not enabled():
+        raise SystemExit("Set GRADEFORGE_LOCAL_VISION=1 to opt in to local inference")
+    from .cv.detect import decode_image,detect_card,rectify
+    img=decode_image(args.image.read_bytes())
+    if img is None:
+        raise SystemExit("Could not decode photo")
+    det=detect_card(img)
+    if not det.ok:
+        raise SystemExit("Card not detected")
+    rect,mask=rectify(img,det,900)
+    r=inspect_models(rect,mask)
+    print(json.dumps(r,indent=2,allow_nan=False))
+    if not r or any(m["status"]!="evaluated" for m in r.get("models",{}).values()):
+        raise SystemExit(1)
+
+if __name__=="__main__":
+    main()
