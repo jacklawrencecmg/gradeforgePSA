@@ -205,3 +205,7 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 /* Hide the supplied Brady card's holder edges; keep the original printed yellow artwork intact. */
 .gg-home .gg-sample-artboard-brady{aspect-ratio:595/833;border-radius:2px}
 .gg-home .gg-sample-artboard-brady img.gg-collectible-brady{position:absolute;left:-1.5126%;top:-0.8403%;width:103.0252%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(1.63% 0.945%,98.04% 0.826%,98.37% 98.58%,2.447% 98.94%)}
+
+/* Crop the original Skenes photo to the physical card; retain the printed artwork and autograph. */
+.gg-home .gg-sample-artboard-skenes{aspect-ratio:776/1071;border-radius:2px}
+.gg-home .gg-sample-artboard-skenes img.gg-collectible-skenes{position:absolute;left:-2.3196%;top:-1.1204%;width:104.1237%;max-width:none;height:auto;aspect-ratio:auto;background-color:transparent;clip-path:polygon(2.35% 1.27%,97.895% 1.18%,96.78% 98.09%,3.84% 98.09%)}
