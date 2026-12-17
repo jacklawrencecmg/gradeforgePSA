@@ -9,7 +9,7 @@
   <meta property="og:title" content="2026 Trading Card Market Analysis Report">
   <meta property="og:description" content="Original research: Market trends, grading economics, ROI analysis by card type">
   <meta property="og:type" content="article">
-  <link rel="canonical" href="https://gradeforge.app/guide/2026-trading-card-market-analysis">
+  <link rel="canonical" href="https://gradeforgepsa.fly.dev/guide/2026-trading-card-market-analysis">
 
   <link rel="stylesheet" href="/static/design-tokens.css">
   <link rel="stylesheet" href="/static/components.css">
@@ -119,22 +119,6 @@
       color: white;
       margin-top: 0;
     }
-    .download-cta a {
-      display: inline-block;
-      background: rgba(255,255,255,0.2);
-      color: white;
-      padding: var(--space-3) var(--space-6);
-      border-radius: var(--radius-sm);
-      text-decoration: none;
-      font-weight: var(--font-weight-bold);
-      margin-top: var(--space-3);
-      border: 2px solid white;
-      transition: all var(--transition-normal);
-    }
-    .download-cta a:hover {
-      background: white;
-      color: var(--color-emerald);
-    }
     .related-guides {
       background: var(--color-panel-bg);
       border: 1px solid var(--color-border-standard);
@@ -197,31 +181,26 @@
       "name": "GemGradeIQ",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://gradeforge.app/logo.png"
+        "url": "https://gradeforgepsa.fly.dev/static/gem-logo-diamond.png"
       }
     }
   }
   </script>
 
 <link rel="icon" type="image/png" href="/static/gem-logo.png">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+  <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 </head>
-<body>
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-        <nav class="nav-items">
-          <a href="/guides">Guides</a>
-          <a href="/calculator">Centering Tool</a>
-        </nav>
-        <div class="nav-buttons">
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="gg-page gg-article">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-  <main>
+  <main id="main">
     <article class="guide-article">
       <div class="guide-header">
         <div class="guide-meta">
@@ -255,7 +234,7 @@
 
         <h3>1. Sports Cards</h3>
         <p>The sports card market remains the largest segment, driven by vintage card collecting and modern rookie card investment.</p>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Category</th>
@@ -284,12 +263,12 @@
               <td>+22%</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
         <p><strong>Key Finding:</strong> <a href="/guide/gem-mint-10">PSA 10 grades</a> for vintage cards continue commanding 250%+ premiums over raw cards. Modern rookie cards show 80-150% premiums when graded 9-10.</p>
 
         <h3>2. Pokémon Trading Card Game</h3>
         <p>Pokémon TCG experienced explosive growth through 2024-2025, then stabilized in 2026 with more rational valuations.</p>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Era</th>
@@ -318,7 +297,7 @@
               <td>+16%</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
         <p><strong>Key Finding:</strong> Market experienced price normalization after 2024 bubble. High-grade vintage cards remain stable; modern sealed products show steady growth.</p>
 
         <h3>3. Other TCGs (Magic, Yu-Gi-Oh, etc.)</h3>
@@ -330,7 +309,7 @@
         <div class="info-box">
           <strong>2026 Grading Market Structure:</strong> The professional grading market grew 31% in service volume as collectors increasingly use grading to establish authenticity and preserve value.
         </div>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Service</th>
@@ -365,7 +344,7 @@
               <td>Varies</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
         <p>PSA maintains dominance through established market liquidity, though CGC has gained significant share through aggressive pricing and expedited turnaround times.</p>
       </section>
 
@@ -373,7 +352,7 @@
         <h2>Grading Economics & ROI Analysis</h2>
 
         <h3>Average Grading Premiums by Grade</h3>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Grade</th>
@@ -403,11 +382,11 @@
               <td>Very High ROI</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h3>ROI by Card Type</h3>
         <p>Profitability varies dramatically by card type. <a href="/guide/raw-vs-graded-values">Raw vs. graded card values</a> show distinct patterns:</p>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Card Type</th>
@@ -442,7 +421,7 @@
               <td>42%</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <div class="info-box">
           <strong>Critical Finding:</strong> Cards with $200+ raw value show 65%+ success rates (grading 8+). Cards under $50 show only 25-30% ROI viability. See <a href="/guide/is-my-card-worth-grading">whether your card is worth grading</a> for detailed analysis.
@@ -495,7 +474,7 @@
         <h2>2027 Market Forecast</h2>
 
         <h3>Growth Projections</h3>
-        <table class="data-table">
+        <div class="table-scroll" role="region" aria-label="Scrollable table" tabindex="0"><table class="data-table">
           <thead>
             <tr>
               <th>Segment</th>
@@ -530,7 +509,7 @@
               <td>+27%</td>
             </tr>
           </tbody>
-        </table>
+        </table></div>
 
         <h3>Key 2027 Opportunities</h3>
         <ul>
@@ -556,7 +535,7 @@
         <ul>
           <li>Focus grading investments on cards with $200+ raw value</li>
           <li>Target PSA 9-10 for maximum ROI potential</li>
-          <li>Prioritize <a href="/guide/understanding-card-centering">perfect centering</a> evaluation before grading</li>
+          <li>Prioritize <a href="/guide/understanding-centering">perfect centering</a> evaluation before grading</li>
           <li>Use <a href="/profitability-calc">profitability calculator</a> for investment decisions</li>
         </ul>
 
@@ -591,9 +570,9 @@
       </section>
 
       <div class="download-cta">
-        <h3>Download Full Report</h3>
-        <p>Get the complete 2026 Trading Card Market Analysis Report with detailed charts, ROI tables, and 2027 forecasts.</p>
-        <a href="/api/download/2026-market-report-pdf">Download PDF Report</a>
+        <h3>Save this report</h3>
+        <p>Use the print dialog to print this article or save a PDF copy.</p>
+        <button class="print-report gg-btn gg-primary" type="button" onclick="window.print()">Print or save report as PDF</button>
       </div>
 
       <div class="related-guides">
@@ -609,31 +588,6 @@
     </article>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Learn</h4>
-          <a href="/guides">All Guides</a>
-          <a href="/guide/2026-trading-card-market-analysis">Market Analysis</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="#">Terms</a>
-          <a href="#">Privacy</a>
-          <a href="#">Disclaimer</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 </body>
 </html>

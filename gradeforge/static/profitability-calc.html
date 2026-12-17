@@ -431,13 +431,6 @@
       display: none !important;
     }
   
-body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-border);--color-border-control:#d4dce5;--color-heading:var(--gf-text-primary);--color-text:var(--gf-text-secondary);--color-muted:var(--gf-text-muted);--color-primary:#147c69;--color-panel:#f4f7fb;--color-bg:var(--gf-background);--color-mint-light:#e9f7f2;--color-coral:#b83e38;--color-footer-bg:#172132;--color-footer-text:#fff;--color-footer-link:#dce4ef;--font-body:var(--gf-font);--font-display:var(--gf-font);--font-mono:ui-monospace, monospace;--size-label:14px;--size-caption:13px;--size-body:16px;--radius:12px;--radius-card:20px;--radius-button:12px;--radius-pill:999px;--ls-mono:.06em;--lh-comfortable:1.65;--gradient-holo:var(--gf-brand-gradient);--transition-normal:150ms ease;--shadow-sm:0 4px 18px #17213208;--max-width:1200px;--container-padding:16px;--z-sticky:100;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;--space-20:80px;}
-.economics-page header {position:relative;background:var(--gf-header);display:block;padding:0 16px}
-.economics-page header .container {max-width:1200px;margin:auto;width:100%}
-.economics-page .header-content {height:auto;min-height:66px;flex-wrap:wrap;gap:12px;padding:12px 0}
-.economics-page .logo {font-size:22px;white-space:nowrap;gap:4px}
-.economics-page .nav-buttons {flex-wrap:wrap;gap:8px!important}
-.economics-page .nav-buttons .btn {min-width:0;min-height:44px;height:auto;padding:10px 14px;font-size:14px;border-radius:12px}
 .economics-page .calculator-container {display:block}
 .economics-page .calculator-container > .container {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
 .economics-page .calculator-container > .container > div,.economics-page .input-wrapper {min-width:0}
@@ -458,46 +451,21 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
 @media(max-width:600px){.economics-page .header-content {justify-content:center}.economics-page .nav-buttons {width:100%;justify-content:center}.economics-page .input-panel,.economics-page .results-panel {padding:16px}.economics-page .input-group {grid-template-columns:minmax(0,1fr)}.economics-page .calculator-hero {padding-top:12px;margin-bottom:24px}.economics-page .breakdown-table {font-size:12px}.economics-page .footer-content {grid-template-columns:minmax(0,1fr)}}
 
 </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
   <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body class="economics-page gg-card-page">
+<body class="economics-page gg-card-page gg-page gg-profitability-calc">
   <!-- Header -->
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-        <nav class="nav-items">
-          <span style="font-size: var(--size-caption); color: var(--color-muted);">Profitability Calculator</span>
-        </nav>
-
-        <div class="nav-buttons" style="gap: var(--space-3);">
-          <a href="/calculator" class="btn btn-secondary">Centering Tool</a>
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-
-        <button class="hamburger" aria-label="Menu" style="display: none;">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main>
+  <main id="main">
     <!-- Hero Section -->
     <section class="calculator-hero gg-intro-section">
       <div class="gg-card-intro">
@@ -534,7 +502,7 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
               <div class="input-group full">
                 <div class="input-wrapper">
                   <label for="company">Grading Company</label>
-                  <select id="company" onchange="updatePrices()">
+                  <select id="company">
                     <option value="psa">PSA</option>
                     <option value="cgc">CGC</option>
                     <option value="beckett">Beckett (BGS/BVG)</option>
@@ -552,7 +520,7 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
                     <option value="turbo">Turbo (5-10 days)</option>
                     <option value="same-day">Same Day/Next Day</option>
                   </select>
-                  <div class="input-hint">Faster services cost more</div>
+                  <div class="input-hint">Fees and turnaround times are illustrative.</div>
                 </div>
               </div>
             </div>
@@ -564,16 +532,16 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
               <div class="input-group">
                 <div class="input-wrapper">
                   <label for="quantity">Number of Cards</label>
-                  <input type="number" id="quantity" value="1" min="1" max="1000" onchange="recalculate()">
-                  <div class="input-hint">Bulk submissions often have per-card discounts</div>
+                  <input type="number" id="quantity" required value="1" min="1" max="1000">
+                  <div class="input-hint">Enter 1 to 1,000 cards with the same estimated values.</div>
                 </div>
                 <div class="input-wrapper">
                   <label for="grade">Expected Grade</label>
-                  <select id="grade" onchange="recalculate()">
-                    <option value="10">PSA 10 (Gem Mint)</option>
-                    <option value="9">PSA 9 (Mint)</option>
-                    <option value="8">PSA 8 (NM-MT)</option>
-                    <option value="7">PSA 7 (NM)</option>
+                  <select id="grade">
+                    <option value="10">10 (Gem Mint)</option>
+                    <option value="9">9 (Mint)</option>
+                    <option value="8">8 (NM-MT)</option>
+                    <option value="7">7 (NM)</option>
                   </select>
                 </div>
               </div>
@@ -586,13 +554,13 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="rawValue">Raw Card Value</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="rawValue" value="100" step="0.01" onchange="recalculate()"></div>
-                  <div class="input-hint">Current market price, ungraded</div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="rawValue" value="100" step="0.01" min="0" required></div>
+                  <div class="input-hint">Net proceeds from selling one card ungraded</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="gradedValue">Graded Card Value</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="gradedValue" value="250" step="0.01" onchange="recalculate()"></div>
-                  <div class="input-hint">Estimated price after grading</div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="gradedValue" value="250" step="0.01" min="0" required></div>
+                  <div class="input-hint">Enter a sale estimate for this grade. Changing grade loads an illustrative value.</div>
                 </div>
               </div>
             </div>
@@ -600,16 +568,17 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
             <!-- Additional Costs -->
             <div class="input-section">
               <h3>Additional Costs</h3>
+              <p>Enter costs per card except for membership, which applies once to the submission.</p>
 
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="shippingCost">Shipping (to grader)</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="shippingCost" value="5" step="0.01" onchange="recalculate()"></div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="shippingCost" value="5" step="0.01" min="0" required></div>
                   <div class="input-hint">Cost to send cards in</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="returnShipping">Return Shipping</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="returnShipping" value="8" step="0.01" onchange="recalculate()"></div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="returnShipping" value="8" step="0.01" min="0" required></div>
                   <div class="input-hint">Cost to receive graded cards</div>
                 </div>
               </div>
@@ -617,21 +586,21 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="insuranceCost">Insurance</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="insuranceCost" value="10" step="0.01" onchange="recalculate()"></div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="insuranceCost" value="10" step="0.01" min="0" required></div>
                   <div class="input-hint">Optional protection during shipping</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="platformFees">Selling Platform Fees</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="platformFees" value="37.50" step="0.01" onchange="recalculate()"></div>
-                  <div class="input-hint">eBay, TCGPlayer, etc. (12-15% typical)</div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="platformFees" value="37.50" step="0.01" min="0" required></div>
+                  <div class="input-hint">Fixed dollar amount per graded sale, held constant across scenarios</div>
                 </div>
               </div>
 
               <div class="input-group full">
                 <div class="input-wrapper currency-input">
                   <label for="membershipCost">Membership/Subscription Cost</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="membershipCost" value="0" step="0.01" onchange="recalculate()"></div>
-                  <div class="input-hint">Annual cost amortized across cards</div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="membershipCost" value="0" step="0.01" min="0" required></div>
+                  <div class="input-hint">Total membership cost allocated to this submission</div>
                 </div>
               </div>
             </div>
@@ -643,8 +612,8 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
               <div class="input-group full">
                 <div class="input-wrapper currency-input">
                   <label for="baseFee">Base Fee per Card</label>
-                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel); cursor: not-allowed;"></div>
-                  <div class="input-hint">Calculated based on company and service tier</div>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="baseFee" value="20" step="0.01" min="0" required></div>
+                  <div class="input-hint">Example for this service. Enter your quoted fee.</div>
                 </div>
               </div>
             </div>
@@ -654,11 +623,11 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
         <!-- Right: Results Panel -->
         <div>
           <div class="results-panel">
-            <!-- Total Investment -->
+            <!-- Grading Investment -->
             <div class="result-metric">
-              <div class="result-label">Total Investment</div>
+              <div class="result-label">Grading Investment</div>
               <div class="result-value" id="totalCost">$0</div>
-              <div class="result-subtext">All costs combined</div>
+              <div class="result-subtext">Grading, shipping, insurance and membership</div>
             </div>
 
             <!-- Per-Card Cost -->
@@ -684,15 +653,15 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
 
             <!-- Break-Even -->
             <div class="result-metric">
-              <div class="result-label">Break-Even Grade</div>
+              <div class="result-label">Break-Even Sale Price</div>
               <div class="result-value" id="breakEvenGrade">—</div>
-              <div class="result-subtext">Minimum grade to profit</div>
+              <div class="result-subtext">Per card, including selling fees</div>
             </div>
 
             <!-- Summary Box -->
             <div class="info-panel">
               <h3>Summary</h3>
-              <p id="summaryText">Enter your card details to see detailed profitability analysis.</p>
+              <p id="summaryText" role="status">Enter your card details to see detailed profitability analysis.</p>
             </div>
           </div>
         </div>
@@ -703,7 +672,7 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
     <section class="scenarios-section">
       <div class="container">
         <h2 style="margin-bottom: var(--space-6);">Scenario Comparison</h2>
-        <p class="text-secondary" style="margin-bottom: var(--space-6);">See how different expected grades affect your profit</p>
+        <p class="text-secondary" style="margin-bottom: var(--space-6);">Each scenario shows a sale price per card and profit for the whole submission. Other grades use example multiples of the raw value, not live market prices.</p>
 
         <div class="scenario-grid" id="scenarioGrid">
           <!-- Populated by JavaScript -->
@@ -905,40 +874,14 @@ Graded Value > Raw Value + All Costs
         <div class="cta-section">
           <h2>Ready to Submit Cards?</h2>
           <p>Use GemGradeIQ's AI analysis to get realistic grade predictions before spending on grading.</p>
-          <a href="/admin" class="btn btn-primary">Analyze My Card</a>
+          <a href="/app" class="btn btn-primary">Analyze My Card</a>
         </div>
       </div>
     </section>
   </main>
 
   <!-- Footer -->
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="#standards">Grading Standards</a>
-        </div>
-        <div class="footer-section">
-          <h4>Company</h4>
-          <a href="#">About</a>
-          <a href="#">Blog</a>
-          <a href="#">Contact</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="#">Terms</a>
-          <a href="#">Privacy</a>
-          <a href="#">Disclaimer</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Make informed grading decisions.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
   <script>
     /**
@@ -974,163 +917,99 @@ Graded Value > Raw Value + All Costs
       }
     };
 
-    // DOM Elements
-    const companySelect = document.getElementById('company');
-    const serviceSelect = document.getElementById('service');
-    const baseFeeInput = document.getElementById('baseFee');
+    const get = id => document.getElementById(id);
+    const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const examples = {10: 2.5, 9: 1.5, 8: 1, 7: 0.6};
+    const fields = [...document.querySelectorAll('#economics-tool input[type="number"]')];
+    const money = cents => currency.format(cents / 100);
+    const cents = id => Math.round(get(id).valueAsNumber * 100);
+    let customSale = false;
 
-    // Event Listeners
-    companySelect.addEventListener('change', updatePrices);
-    serviceSelect.addEventListener('change', updatePrices);
-
-    // Update pricing based on selections
     function updatePrices() {
-      const company = companySelect.value;
-      const service = serviceSelect.value;
-      const fee = companyPrices[company][service];
-      baseFeeInput.value = fee.toFixed(2);
+      get('baseFee').value = companyPrices[get('company').value][get('service').value].toFixed(2);
       recalculate();
     }
 
-    // Main calculation function
     function recalculate() {
-      // Get all input values
-      const quantity = parseInt(document.getElementById('quantity').value) || 1;
-      const baseFee = parseFloat(baseFeeInput.value) || 0;
-      const rawValue = parseFloat(document.getElementById('rawValue').value) || 0;
-      const gradedValue = parseFloat(document.getElementById('gradedValue').value) || 0;
-      const shippingCost = parseFloat(document.getElementById('shippingCost').value) || 0;
-      const returnShipping = parseFloat(document.getElementById('returnShipping').value) || 0;
-      const insuranceCost = parseFloat(document.getElementById('insuranceCost').value) || 0;
-      const platformFees = parseFloat(document.getElementById('platformFees').value) || 0;
-      const membershipCost = parseFloat(document.getElementById('membershipCost').value) || 0;
-      const expectedGrade = document.getElementById('grade').value;
-
-      // Calculate costs
-      const totalGradingFee = baseFee * quantity;
-      const totalShippingOut = shippingCost * quantity;
-      const totalReturnShip = returnShipping * quantity;
-      const totalInsurance = insuranceCost * quantity;
-      const totalMembership = membershipCost / quantity; // Per card
-      const totalPlatformFees = platformFees * quantity;
-
-      const totalCosts = totalGradingFee + totalShippingOut + totalReturnShip + totalInsurance + (totalMembership * quantity);
-
-      // Calculate revenues
-      const rawRevenue = rawValue * quantity;
-      const gradedRevenue = gradedValue * quantity;
-      const netGradedRevenue = gradedRevenue - totalPlatformFees;
-
-      // Calculate profit
-      const incrementalProfit = netGradedRevenue - rawRevenue - totalCosts;
-      const costPerCard = totalCosts / quantity;
-      const roi = totalCosts > 0 ? (incrementalProfit / totalCosts * 100) : 0;
-
-      // Update results display
-      document.getElementById('totalCost').textContent = formatCurrency(totalCosts);
-      document.getElementById('costPerCard').textContent = formatCurrency(costPerCard);
-      document.getElementById('incrementalProfit').textContent = formatCurrency(incrementalProfit);
-      document.getElementById('roiValue').textContent = roi.toFixed(1) + '%';
-
-      // Update profit metric styling
-      const profitMetric = document.getElementById('profitMetric');
-      if (incrementalProfit > 0) {
-        profitMetric.classList.remove('profit-negative');
-        profitMetric.classList.add('profit-positive');
-      } else {
-        profitMetric.classList.remove('profit-positive');
-        profitMetric.classList.add('profit-negative');
+      const quantity = get('quantity').valueAsNumber;
+      const grade = get('grade').value;
+      const raw = cents('rawValue');
+      const estimate = level => Math.round(raw * examples[level]);
+      if (!customSale && get('rawValue').validity.valid) {
+        get('gradedValue').value = (estimate(grade) / 100).toFixed(2);
+      }
+      const scenarios = get('scenarioGrid');
+      scenarios.replaceChildren();
+      const metric = get('profitMetric');
+      metric.classList.remove('profit-positive', 'profit-negative');
+      const invalid = fields.find(field => !field.validity.valid ||
+        !Number.isSafeInteger(Math.round(field.valueAsNumber * 100) * quantity * 10));
+      if (invalid) {
+        document.querySelectorAll('.result-value, .breakdown-value').forEach(node => node.textContent = '—');
+        get('summaryText').textContent = !get('quantity').validity.valid
+          ? 'Enter a whole number of cards from 1 to 1,000.'
+          : 'Enter a valid nonnegative amount in dollars and cents for ' + invalid.labels[0].textContent + '.';
+        return;
       }
 
-      // Break-even calculation
-      const breakEvenValue = rawValue + (totalCosts / quantity);
-      document.getElementById('breakEvenGrade').textContent = formatCurrency(breakEvenValue);
+      // All monetary arithmetic is in cents. Membership is paid once per submission.
+      const grading = cents('baseFee') * quantity;
+      const outbound = cents('shippingCost') * quantity;
+      const inbound = cents('returnShipping') * quantity;
+      const insurance = cents('insuranceCost') * quantity;
+      const membership = cents('membershipCost');
+      const investment = grading + outbound + inbound + insurance + membership;
+      const fees = cents('platformFees') * quantity;
+      const graded = cents('gradedValue');
+      const profitAt = price => (price - raw) * quantity - fees - investment;
+      const profit = profitAt(graded);
+      const amounts = {
+        totalCost: investment, costPerCard: investment / quantity, incrementalProfit: profit,
+        breakEvenGrade: raw + Math.ceil((fees + investment) / quantity),
+        breakdownGrading: grading, breakdownShippingOut: outbound, breakdownShippingReturn: inbound,
+        breakdownInsurance: insurance, breakdownMembership: membership, breakdownTotalGrading: investment,
+        breakdownRawRevenue: raw * quantity, breakdownGradedRevenue: graded * quantity,
+        breakdownPlatformFees: fees, breakdownNetGraded: graded * quantity - fees, breakdownTotalProfit: profit
+      };
+      for (const [id, amount] of Object.entries(amounts)) get(id).textContent = money(amount);
+      get('roiValue').textContent = investment ? (profit / investment * 100).toFixed(1) + '%' : '—';
+      if (profit) metric.classList.add(profit > 0 ? 'profit-positive' : 'profit-negative');
+      const company = get('company').selectedOptions[0].textContent;
+      const outcome = profit === 0 ? 'the submission breaks even.'
+        : 'the estimated ' + (profit > 0 ? 'profit' : 'loss') + ' is ' + money(Math.abs(profit)) +
+          ' in total (' + money(Math.abs(profit) / quantity) + ' per card).';
+      get('summaryText').textContent = 'At ' + company + ' ' + grade + ', ' + outcome;
 
-      // Summary text
-      let summaryText = '';
-      if (incrementalProfit > 0) {
-        summaryText = `Grading could net $${incrementalProfit.toFixed(2)} profit per card or ${roi.toFixed(1)}% ROI.`;
-      } else if (incrementalProfit === 0) {
-        summaryText = 'Grading would break even.';
-      } else {
-        summaryText = `Grading would result in a loss of $${Math.abs(incrementalProfit).toFixed(2)} per card.`;
-      }
-      document.getElementById('summaryText').textContent = summaryText;
-
-      // Update cost breakdown
-      updateCostBreakdown(
-        totalGradingFee, totalShippingOut, totalReturnShip, totalInsurance,
-        totalMembership * quantity, rawRevenue, gradedRevenue, totalPlatformFees,
-        netGradedRevenue, incrementalProfit
-      );
-
-      // Update scenarios
-      updateScenarios(quantity, baseFee, rawValue, shippingCost, returnShipping, insuranceCost, membershipCost, platformFees);
-    }
-
-    // Update cost breakdown table
-    function updateCostBreakdown(grading, shippingOut, shippingReturn, insurance, membership, rawRev, gradedRev, platformFees, netGraded, profit) {
-      document.getElementById('breakdownGrading').textContent = formatCurrency(grading);
-      document.getElementById('breakdownShippingOut').textContent = formatCurrency(shippingOut);
-      document.getElementById('breakdownShippingReturn').textContent = formatCurrency(shippingReturn);
-      document.getElementById('breakdownInsurance').textContent = formatCurrency(insurance);
-      document.getElementById('breakdownMembership').textContent = formatCurrency(membership);
-      document.getElementById('breakdownTotalGrading').textContent = formatCurrency(grading + shippingOut + shippingReturn + insurance + membership);
-
-      document.getElementById('breakdownRawRevenue').textContent = formatCurrency(rawRev);
-      document.getElementById('breakdownGradedRevenue').textContent = formatCurrency(gradedRev);
-      document.getElementById('breakdownPlatformFees').textContent = formatCurrency(platformFees);
-      document.getElementById('breakdownNetGraded').textContent = formatCurrency(netGraded);
-      document.getElementById('breakdownTotalProfit').textContent = formatCurrency(profit);
-    }
-
-    // Generate scenario cards
-    function updateScenarios(quantity, baseFee, rawValue, shippingOut, shippingReturn, insurance, membership, platformFees) {
-      const grades = [
-        { label: 'PSA 10', multiplier: 2.5 },
-        { label: 'PSA 9', multiplier: 1.5 },
-        { label: 'PSA 8', multiplier: 1.0 },
-        { label: 'PSA 7', multiplier: 0.6 }
-      ];
-
-      const container = document.getElementById('scenarioGrid');
-      container.innerHTML = '';
-
-      grades.forEach(grade => {
-        const gradedValue = rawValue * grade.multiplier;
-        const totalCosts = (baseFee * quantity) + (shippingOut * quantity) + (shippingReturn * quantity) + (insurance * quantity);
-        const netGradedRevenue = (gradedValue * quantity) - (platformFees * quantity);
-        const rawRevenue = rawValue * quantity;
-        const profit = netGradedRevenue - rawRevenue - totalCosts;
-
-        const card = document.createElement('div');
+      for (const option of get('grade').options) {
+        const selected = option.value === grade;
+        const price = selected ? graded : estimate(option.value);
+        const result = profitAt(price);
+        const card = document.createElement('article');
         card.className = 'scenario-card';
-        card.innerHTML = `
-          <div class="scenario-title">${grade.label}</div>
-          <div class="scenario-price">${formatCurrency(gradedValue)}</div>
-          <div class="scenario-details">
-            Estimated graded value<br>
-            Raw value: ${formatCurrency(rawValue)}
-          </div>
-          <div class="scenario-profit ${profit >= 0 ? 'positive' : 'negative'}">
-            ${profit >= 0 ? '+' : ''}${formatCurrency(profit)}
-          </div>
-        `;
-        container.appendChild(card);
+        for (const [name, text] of [
+          ['scenario-title', company + ' ' + option.value],
+          ['scenario-price', money(price)],
+          ['scenario-details', selected ? 'Selected sale price per card' : 'Example per card (' + examples[option.value] + '× raw)'],
+          ['scenario-profit ' + (result >= 0 ? 'positive' : 'negative'), money(result)]
+        ]) {
+          const row = document.createElement('div');
+          row.className = name;
+          row.textContent = text;
+          card.append(row);
+        }
+        scenarios.append(card);
+      }
+    }
+
+    for (const field of fields) {
+      field.addEventListener('input', () => {
+        if (field.id === 'gradedValue') customSale = true;
+        recalculate();
       });
     }
-
-    // Format as currency
-    function formatCurrency(value) {
-      return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2
-      }).format(value);
-    }
-
-    // Initialize calculator
+    get('grade').addEventListener('change', () => { customSale = false; recalculate(); });
+    get('company').addEventListener('change', updatePrices);
+    get('service').addEventListener('change', updatePrices);
     updatePrices();
   </script>
 </body>

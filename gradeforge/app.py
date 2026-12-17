@@ -18,6 +18,7 @@ import zipfile
 from pathlib import Path
 
 from fastapi import Request, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -724,6 +725,14 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                         headers={"Content-Disposition": f'attachment; filename="gradeforge_{aid}.pdf"'})
 
     dataset_api.register(app, store)
+
+    @app.exception_handler(404)
+    async def page_not_found(request: Request, exc):
+        # Offer recovery links on browser navigations while preserving JSON API errors.
+        if (request.method == "GET" and "text/html" in request.headers.get("accept", "")
+                and not request.url.path.startswith(("/api/", "/static/"))):
+            return FileResponse(STATIC / "404.html", status_code=404, headers={"Vary": "Accept"})
+        return await http_exception_handler(request, exc)
 
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 

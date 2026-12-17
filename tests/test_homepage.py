@@ -351,3 +351,243 @@ def test_supplied_cards_match_cooper_flagg(chromium, static_url, width):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     finally:
         page.close()
+
+
+def public_routes():
+    """All published HTML endpoints, including guides outside the main catalog."""
+    from gradeforge.app import STATIC
+    return ["/", "/app", "/admin", "/calculator", "/profitability-calc", "/guides",
+            "/about", "/contact", "/faq", "/pricing", "/privacy", "/terms"] + [
+        "/guide/" + path.stem for path in sorted((STATIC / "guides").glob("*.html"))
+    ]
+
+
+def test_every_internal_destination_and_recovery_page(client):
+    from urllib.parse import urljoin, urlsplit
+
+    documents = {}
+    for path in [*public_routes(), "/missing-page", "/guide/missing-guide"]:
+        response = client.get(path, headers={"Accept": "text/html"})
+        assert response.status_code == (404 if "missing" in path else 200), path
+        assert "/static/site.css" in response.text and "/static/site.js" in response.text, path
+        assert "G-XXXXXXXXXX" not in response.text
+        document = Links()
+        document.feed(response.text)
+        documents[path] = document
+        assert {"main", "gg-nav"} <= document.ids, path
+    for path, doc in documents.items():
+        for link in doc.links:
+            target = urlsplit(urljoin(path, link))
+            if target.scheme or target.netloc:
+                continue
+            assert link and link != "#" and target.path in documents, (path, link)
+            if target.fragment:
+                assert target.fragment in documents[target.path].ids, (path, link)
+    for path in ("/api/missing", "/static/no-such-style.css"):
+        error = client.get(path, headers={"Accept": "text/html"})
+        assert error.status_code == 404 and "detail" in error.json()
+    assert client.get("/guide/missing-guide").json()["detail"] == "Guide not found"
+
+
+@pytest.mark.parametrize("width", [320, 1440])
+def test_all_routes_share_brand_and_fit(chromium, app_url, width):
+    from playwright.sync_api import expect
+
+    page = chromium.new_page(viewport={"width": width, "height": 840})
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.route("https://**", lambda route: route.abort())
+    try:
+        for path in [*public_routes(), "/missing-page"]:
+            page.goto(app_url[:-4] + path, wait_until="domcontentloaded")
+            expect(page.locator("main h1").first).to_be_visible()
+            expect(page.locator(".gg-header .gg-brand")).to_have_accessible_name("GemGradeIQ home")
+            assert page.evaluate("""async () => {
+              const font = await document.fonts.load('700 16px "Plus Jakarta Sans"');
+              return font.length > 0 && font.every(f => f.status === 'loaded') &&
+                [...document.querySelectorAll('body,h1,h2,p,button,input,select,textarea,.gg-brand')]
+                  .filter(el => el.offsetWidth).every(el => getComputedStyle(el).fontFamily.startsWith('"Plus Jakarta Sans"'));
+            }"""), path
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+            assert page.locator(".gg-nav .gg-primary").evaluate(
+                "el => getComputedStyle(el).backgroundColor") == "rgb(14, 19, 31)", path
+            if width == 320:
+                menu = page.locator(".gg-menu")
+                menu.click()
+                expect(page.locator("#gg-nav")).to_be_visible()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+                page.keyboard.press("Escape")
+                expect(menu).to_be_focused()
+                expect(page.locator("#gg-nav")).to_be_hidden()
+            assert not errors, (path, errors)
+    finally:
+        page.close()
+
+
+def test_economics_grade_fees_batch_and_invalid_inputs(chromium, app_url):
+    from playwright.sync_api import expect
+
+    page = chromium.new_page(viewport={"width": 375, "height": 810})
+    try:
+        page.goto(app_url[:-4] + "/profitability-calc")
+        expect(page.locator("#totalCost")).to_have_text("$43.00")
+        expect(page.locator("#breakEvenGrade")).to_have_text("$180.50")
+        page.fill("#quantity", "2")
+        page.fill("#membershipCost", "10")
+        expect(page.locator("#totalCost")).to_have_text("$96.00")
+        expect(page.locator("#costPerCard")).to_have_text("$48.00")
+        expect(page.locator("#summaryText")).to_contain_text("$129.00 in total ($64.50 per card)")
+        expect(page.locator("#breakEvenGrade")).to_have_text("$185.50")
+        expect(page.locator(".scenario-profit").first).to_have_text("$129.00")
+        page.select_option("#grade", "9")
+        expect(page.locator("#gradedValue")).to_have_value("150.00")
+        expect(page.locator("#incrementalProfit")).to_have_text("-$71.00")
+        expect(page.locator(".scenario-profit").nth(1)).to_have_text("-$71.00")
+        page.fill("#gradedValue", "185.50")
+        expect(page.locator("#breakdownTotalProfit")).to_have_text("$0.00")
+        page.select_option("#company", "cgc")
+        page.select_option("#service", "express")
+        expect(page.locator("#baseFee")).to_have_value("48.00")
+        expect(page.locator(".scenario-title").first).to_have_text("CGC 10")
+        expect(page.locator("#gradedValue")).to_have_value("185.50")
+        for bad in ["", "0", "1.5", "1001"]:
+            page.fill("#quantity", bad)
+            expect(page.locator("#totalCost")).to_have_text("—")
+            expect(page.locator("#scenarioGrid")).to_be_empty()
+        page.fill("#quantity", "3")
+        page.fill("#gradedValue", "-1")
+        expect(page.locator("#breakdownTotalProfit")).to_have_text("—")
+        page.fill("#gradedValue", "250")
+        expect(page.locator("#breakEvenGrade")).to_have_text("$211.84")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    finally:
+        page.close()
+
+
+def test_access_faq_and_contact(chromium, app_url):
+    from playwright.sync_api import expect
+
+    page = chromium.new_page(viewport={"width": 390, "height": 840})
+    root = app_url[:-4]
+    try:
+        page.goto(root + "/pricing")
+        expect(page.locator("#gg-price-title")).to_have_text("Free access currently available")
+        expect(page.locator("#gg-paid")).to_be_hidden()
+        page.route("**/api/me", lambda route: route.fulfill(json={
+            "paywall": True, "billing_ready": True, "price": "$9/month", "per_grade": "$2"}))
+        for path in ("/", "/pricing"):
+            page.goto(root + path)
+            expect(page.locator("#gg-monthly")).to_have_text("$9/month")
+            expect(page.locator("#gg-per-grade")).to_have_text("$2")
+            expect(page.locator("#gg-paid")).to_be_visible()
+        page.route("**/api/me", lambda route: route.fulfill(status=503))
+        page.goto(root + "/pricing")
+        expect(page.locator("#gg-paid")).to_be_hidden()
+        expect(page.locator("#gg-price-status")).to_contain_text("could not be checked")
+        page.goto(root + "/faq")
+        items = page.locator("details.faq-item")
+        assert items.count() >= 15
+        for item in items.all():
+            item.locator("summary").focus()
+            page.keyboard.press("Enter")
+            expect(item.locator(".faq-answer")).to_be_visible()
+            page.keyboard.press("Space")
+            expect(item.locator(".faq-answer")).to_be_hidden()
+        page.goto(root + "/contact")
+        page.locator(".submit-btn").click()
+        expect(page.locator("#name")).to_be_focused()
+        page.fill("#name", "Sample User")
+        page.fill("#email", "test@example.com")
+        page.select_option("#subject", "bug")
+        page.fill("#message", "Draft & test")
+        # Headless Chromium has no email client. The UI must retain the draft.
+        page.locator(".submit-btn").click()
+        expect(page.locator("#draft-status")).to_contain_text("bugs@gradeforge.app")
+        expect(page.locator("#message")).to_have_value("Draft & test")
+    finally:
+        page.close()
+
+
+def test_tool_navigation_and_dataset_forms(chromium, app_url):
+    from playwright.sync_api import expect
+
+    page = chromium.new_page(viewport={"width": 320, "height": 820})
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        page.goto(app_url)
+        for tab in ("single-card", "bulk-uploads", "grading-standards", "psa-data", "card-intelligence", "dataset"):
+            button = page.locator(f'[data-tab="{tab}"]')
+            button.click()
+            expect(button).to_have_attribute("aria-pressed", "true")
+            expect(page.locator(".tab-content.active")).to_have_id(tab)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), tab
+        expect(page.locator(".grade-scale dt")).to_have_count(10)
+        expect(page.locator("#dsv")).to_contain_text("Collection funnel")
+        for view, content in (("models", "Model versions"), ("integrity", "Leakage audit"),
+                              ("annotate", "Link pre-grading photographs"), ("cards", "Register a physical card")):
+            page.locator("#ds").get_by_role("button", name=view, exact=True).click()
+            expect(page.locator("#dsv")).to_contain_text(content)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), view
+        page.get_by_label("Label", exact=True).fill("QA example")
+        page.get_by_role("checkbox", name="I took these photographs").check()
+        page.get_by_role("button", name="Register", exact=True).click()
+        expect(page.locator("#dsv")).to_contain_text("Link analysed photographs")
+        expect(page.locator("#dsv")).to_contain_text("QA example")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert not errors, errors
+    finally:
+        page.close()
+
+
+def test_annotation_box_belongs_to_selected_side(chromium, app_url):
+    from playwright.sync_api import expect
+    from .test_photo_upload_lifecycle import make_photo
+
+    page = chromium.new_page(viewport={"width": 390, "height": 840}, has_touch=True)
+    image = make_photo()["buffer"]
+    saved = []
+
+    def annotation(route):
+        if route.request.method == "POST":
+            saved.append(route.request.post_data_json)
+            route.fulfill(json={"warning": None})
+        else:
+            route.fulfill(json={"items": []})
+
+    page.route("**/api/dataset/cards", lambda r: r.fulfill(json={
+        "items": [{"card_uid": "test", "n_images": 1, "label": "Test"}]}))
+    page.route("**/api/dataset/cards/test", lambda r: r.fulfill(json={
+        "images": [{"analysis_id": "abc", "phase": "pre_grading"}]}))
+    page.route("**/api/dataset/annotations*", annotation)
+    page.route("**/api/history/abc/image/*", lambda r: r.fulfill(body=image, content_type="image/png"))
+    try:
+        page.goto(app_url)
+        page.locator('[data-tab="dataset"]').click()
+        page.locator("#ds").get_by_role("button", name="annotate", exact=True).click()
+        page.get_by_label("Annotator", exact=True).fill("Tester")
+        canvas = page.locator("#dsv canvas")
+
+        def mark():
+            expect(canvas).to_be_visible()
+            canvas.scroll_into_view_if_needed()
+            box = canvas.bounding_box()
+            page.mouse.move(box["x"] + 24, box["y"] + 24)
+            page.mouse.down()
+            page.mouse.move(box["x"] + 76, box["y"] + 90)
+            page.mouse.up()
+
+        mark()
+        page.get_by_label("Side", exact=True).select_option("back")
+        expect(canvas).to_be_visible()
+        save = page.get_by_role("button", name="Save annotation")
+        save.click()
+        expect(page.locator("#dsv [role=status]")).to_contain_text("drag a box")
+        assert not saved
+        mark()
+        save.click()
+        expect(page.locator("#dsv [role=status]")).to_contain_text("saved")
+        assert len(saved) == 1 and saved[0]["side"] == "back"
+        assert saved[0]["box"][2] > 0 and saved[0]["box"][3] > 0
+    finally:
+        page.close()

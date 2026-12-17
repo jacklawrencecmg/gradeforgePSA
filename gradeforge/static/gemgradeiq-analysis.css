@@ -113,3 +113,57 @@
 #form .upload-hint.ggiq-photo-required::before{content:"*";font-weight:900;font-size:15px;line-height:1}
 #form .ggiq-upload-card[data-photo-requirement="required"]{border-color:#A9DCD0}
 @media(max-width:600px){#form .ggiq-ready-coverage{gap:6px}#form .ggiq-ready-coverage>div{padding:10px 4px}#form .ggiq-ready-coverage strong{font-size:19px}#form .ggiq-ready-coverage span{font-size:10px}}
+
+/* Analysis workspace, including controls created after a tool opens. */
+.gg-analysis .eyebrow, .gg-analysis .tab-button:is(.active,:hover),
+.gg-analysis :is(.progress-percentage,.stat-value) { color:var(--gg-teal); }
+.gg-analysis .page-intro p { color:var(--gg-muted); }
+.gg-analysis .tab-button { min-height:44px; padding-block:8px; }
+.gg-analysis .tab-button.active { border-color:var(--gg-teal); }
+.gg-analysis .tab-navigation { row-gap:8px; }
+.gg-analysis :is(.ggiq-intel,.grade-scale,.form-section,#ds) { overflow-wrap:anywhere; }
+.gg-analysis .form-section { border:1px solid var(--gg-border); border-radius:16px; background:#fff; }
+.gg-analysis .form-section h3 { color:var(--gg-ink); }
+.gg-analysis .ggiq-report-brand strong { background-image:var(--gg-gradient); }
+.gg-analysis .btn-secondary { color:var(--gg-ink); border:1px solid #C9D6DF; background:#F5F7FB; }
+.gg-analysis .btn-secondary:hover { background:var(--gf-mint-background); }
+.gg-analysis .btn:disabled { cursor:not-allowed; opacity:.65; }
+.gg-analysis .form-section input[type=file]::file-selector-button {
+  min-height:44px; padding:8px 12px; border:1px solid #C9D6DF; border-radius:10px;
+  background:var(--gf-background); color:var(--gg-ink); cursor:pointer; font:inherit; font-weight:650;
+}
+.gg-analysis .grade-scale { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:14px; margin-block:20px; }
+.grade-scale div { border-left:3px solid var(--gf-mint-accent); padding-left:12px; }
+.grade-scale dt { font-weight:750; color:var(--gg-teal); }
+.grade-scale dd { margin-top:4px; font-size:14px; color:var(--gg-muted); }
+#ds { --ok:var(--gg-teal); --bad:#AC3839; --muted:var(--gg-muted); color:var(--gg-ink); font-size:15px; }
+#ds .panel { padding-block:16px; border-top:1px solid var(--gg-border); }
+#ds > .panel:first-child { border:0; padding-top:0; }
+#ds :is(.stats,.grid) { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr)); margin-block:16px; }
+#ds .stat { display:grid; gap:4px; font-size:16px; color:var(--gg-teal); }
+#ds .stat small { text-transform:capitalize; color:var(--gg-muted); }
+#ds .ds-field, .ggiq-intel-fields label { display:grid; gap:6px; align-content:end; font-weight:600; font-size:14px; }
+#ds :is(select,input:not([type=checkbox]),textarea), .ggiq-intel-fields input:not([type=file]) {
+  min-height:44px; width:100%; min-width:0; max-width:100%; border:1px solid #BBC9D6; border-radius:10px;
+  padding:10px 12px; background:white; font-size:16px; color:var(--gg-ink);
+}
+#ds input[type=checkbox] { width:18px; height:18px; flex:none; accent-color:var(--gg-teal); }
+#ds button {
+  max-width:100%; min-height:44px; margin:4px 0; padding:9px 14px; border-radius:10px; border:1px solid var(--gg-border);
+  color:var(--gg-ink); background:#F5F7FB; cursor:pointer; font-size:14px; font-weight:700;
+}
+#ds button:hover { background:var(--gf-mint-background); }
+#ds button:is(.on,.primary) { background:var(--gf-button-primary); color:white; }
+#ds :is(h3,h4,ul,table) { margin-block:14px; }
+#ds :is(ul,ol) { padding-left:20px; }
+#ds :is(.note,.muted) { color:var(--gg-muted); font-size:14px; }
+#ds table { display:block; overflow:auto; border-collapse:collapse; max-width:100%; }
+#ds :is(td,th) { font-size:14px; min-width:85px; padding:10px; text-align:left; border-bottom:1px solid var(--gg-border); overflow-wrap:normal; }
+#ds th { background:var(--gf-background); }
+.gg-analysis .analysis-progress-modal { overflow-wrap:anywhere; }
+.gg-analysis .progress-statistics { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.gg-analysis .stat-value { font-variant-numeric:tabular-nums; }
+@media(max-width:480px) {
+  .gg-analysis .stat-value { font-size:clamp(14px,4vw,18px); }
+  .gg-analysis .form-section { padding:16px; }
+}

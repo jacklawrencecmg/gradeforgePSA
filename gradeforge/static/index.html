@@ -7,7 +7,7 @@
     <meta name="description" content="GemGradeIQ - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
-    <link rel="stylesheet" href="/static/design-system.css?v=20261217-upload-tiles">
+    <link rel="stylesheet" href="/static/design-system.css?v=2">
     <style>
         /* Upload item with description layout */
         .upload-item {
@@ -97,27 +97,18 @@
         }
 
         .general-instructions {
-            background: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%);
-            border-radius: 12px;
-            padding: 24px;
-            margin-bottom: 48px;
-            border: 2px solid;
-            border-image: linear-gradient(135deg, #5883F5 0%, #A16CEF 40%, #D965B0 100%) 1;
-            background-origin: border-box;
-            background-clip: padding-box;
+            border: 1px solid var(--gg-border);
+            border-radius: 16px;
+            background: linear-gradient(120deg, #F1FCF8, #F4F2FD);
+            padding: clamp(16px, 3vw, 28px);
+            margin-bottom: 36px;
         }
-
         .general-instructions h3 {
-            font-size: 16px;
+            font-size: 18px;
             font-weight: 800;
-            color: #FFFFFF !important;
-            margin-bottom: 16px;
-            margin-top: 0;
-            background: none !important;
-            -webkit-background-clip: unset !important;
-            -webkit-text-fill-color: unset !important;
+            color: var(--gf-text-primary);
+            margin: 0 0 16px;
         }
-
         .general-instructions ul {
             list-style: none;
             padding: 0;
@@ -379,25 +370,19 @@
 
     <script src="/static/analysis_progress.js?v=20261217-routing"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-photo-counts">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=2">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body>
-    <header>
-        <div class="header-left">
-            <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-            <nav class="nav-items">
-                <a href="/#features">Features</a>
-                <a href="/#technology">Technology</a>
-                <a href="/#pricing">Pricing</a>
-                <a href="/#faq">FAQ</a>
-            </nav>
-        </div>
-        <div class="nav-buttons">
-            <a href="/" class="btn btn-secondary" style="min-width: auto;">Back Home</a>
-        </div>
-    </header>
+<body class="gg-analysis">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand logo" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/">Back Home</a></nav>
+</div></header>
 
-    <main>
+    <main id="main">
         <div class="page-intro">
             <span class="eyebrow">AI-Powered Card Grading</span>
             <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
@@ -405,7 +390,7 @@
         </div>
 
         <!-- Tab Navigation -->
-        <div class="tab-navigation">
+        <div class="tab-navigation" role="group" aria-label="Analysis tools">
             <button class="tab-button active" data-tab="single-card">Single Card Analysis</button>
             <button class="tab-button" data-tab="bulk-uploads">Bulk Uploads</button>
             <button class="tab-button" data-tab="grading-standards">PSA Grading Standards</button>
@@ -1460,24 +1445,19 @@
             </div>
             <div class="form-section">
                 <h3>PSA Grade Scale (1-10)</h3>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 20px;">
-                    <div style="border-left: 4px solid #0FA182; padding-left: 16px;">
-                        <strong style="color: #0FA182;">10 - Gem Mint</strong>
-                        <p style="font-size: 13px; margin-top: 8px;">Near perfect card with virtually no visible defects.</p>
-                    </div>
-                    <div style="border-left: 4px solid #5883F5; padding-left: 16px;">
-                        <strong style="color: #5883F5;">9 - Mint</strong>
-                        <p style="font-size: 13px; margin-top: 8px;">Virtually perfect with only minor imperfections under close inspection.</p>
-                    </div>
-                    <div style="border-left: 4px solid #A16CEF; padding-left: 16px;">
-                        <strong style="color: #A16CEF;">8 - NM-MT</strong>
-                        <p style="font-size: 13px; margin-top: 8px;">Near mint with slight wear visible on edges or corners.</p>
-                    </div>
-                    <div style="border-left: 4px solid #D965B0; padding-left: 16px;">
-                        <strong style="color: #D965B0;">7 - NM</strong>
-                        <p style="font-size: 13px; margin-top: 8px;">Near mint with minor wear but still looks great.</p>
-                    </div>
-                </div>
+                <dl class="grade-scale">
+                    <div><dt>10 · Gem Mint</dt><dd>Virtually flawless with sharp corners, original gloss and excellent centering.</dd></div>
+                    <div><dt>9 · Mint</dt><dd>Only a minor imperfection, such as a slight print flaw or a small amount of border wear.</dd></div>
+                    <div><dt>8 · Near Mint–Mint</dt><dd>Very slight corner wear or a small printing imperfection may be visible.</dd></div>
+                    <div><dt>7 · Near Mint</dt><dd>Minor surface or corner wear visible under close inspection.</dd></div>
+                    <div><dt>6 · Excellent–Mint</dt><dd>Light scratches or slight corner fraying, with most original gloss intact.</dd></div>
+                    <div><dt>5 · Excellent</dt><dd>Some corner rounding, surface wear or chipping along the edges.</dd></div>
+                    <div><dt>4 · Very Good–Excellent</dt><dd>Noticeably rounded corners or a light crease, with some loss of gloss.</dd></div>
+                    <div><dt>3 · Very Good</dt><dd>Clear wear, including rounded corners, scratches or a visible crease.</dd></div>
+                    <div><dt>2 · Good</dt><dd>Heavy corner and edge wear, with possible staining or multiple creases.</dd></div>
+                    <div><dt>1 · Poor</dt><dd>Severe damage such as tears, extensive creases or missing pieces.</dd></div>
+                </dl>
+                <p>These descriptions summarize whole grades. PSA makes the final determination after physical inspection.</p>
                 <h3 style="margin-top: 32px;">Key Grading Factors</h3>
                 <ul style="margin-left: 24px; color: #0E121C; font-size: 14px; line-height: 1.8; margin-top: 16px;">
                     <li><strong>Centering:</strong> How well the image is centered on the card</li>
@@ -1511,28 +1491,23 @@
 </div>
         <div class="tab-content" id="dataset"><div id="ds" class="ggiq-summary"><p>Open this tab to access the grading dataset.</p></div></div>
 </main>
+<footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
     <script>
-        // Tab navigation
-        document.querySelectorAll('.tab-button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tabName = btn.dataset.tab;
-
-                // Hide all tabs
-                document.querySelectorAll('.tab-content').forEach(tab => {
-                    tab.classList.remove('active');
-                });
-
-                // Remove active from all buttons
-                document.querySelectorAll('.tab-button').forEach(b => {
-                    b.classList.remove('active');
-                });
-
-                // Show selected tab
-                document.getElementById(tabName).classList.add('active');
-                btn.classList.add('active');
-            });
-        });
+        const tools = document.querySelectorAll('.tab-button');
+        function selectTool(name) {
+            for (const button of tools) {
+                const selected = button.dataset.tab === name;
+                button.setAttribute('aria-pressed', String(selected));
+                button.classList.toggle('active', selected);
+                document.getElementById(button.dataset.tab).classList.toggle('active', selected);
+            }
+        }
+        for (const button of tools) {
+            button.setAttribute('aria-controls', button.dataset.tab);
+            button.addEventListener('click', () => selectTool(button.dataset.tab));
+        }
+        selectTool('single-card');
 
         // One shared upload lifecycle for all 23 slots. Native file inputs remain the source of truth.
         const analysisForm = document.getElementById('form');
@@ -1733,10 +1708,7 @@
                     total_features: data.photo_analysis?.registered_checks,
                     features_evaluated: data.photo_analysis?.unique_checks_evaluated,
                 });
-                document.querySelectorAll('.tab-button').forEach(btn=>btn.classList.remove('active'));
-                document.querySelectorAll('.tab-content').forEach(tab=>tab.classList.remove('active'));
-                document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
-                document.getElementById('psa-data')?.classList.add('active');
+                document.querySelector('[data-tab="psa-data"]').click();
                 analysisProgressManager.onAnalysisComplete();
             } catch (error) {
                 submitError.textContent='Analysis could not finish: '+error.message+' Your photos are retained. Check the error and retry.';
@@ -2063,7 +2035,7 @@ async function api(path, opts) {
 }
 function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{},label),el('b',{},value ?? '—'),sub?el('small',{},sub):null); }
 </script>
-<script src="/static/dataset.js" defer></script>
+<script src="/static/dataset.js?v=2" defer></script>
 <script src="/static/collection.js?v=2" defer></script>
 <script src="/static/card-intelligence.js?v=3" defer></script>
 </body>

@@ -16,35 +16,6 @@
        GUIDES PAGE SPECIFIC STYLES
        ============================================================ */
 
-    /* Guide components use the shared GemGradeIQ palette and spacing. */
-    main {
-      --color-bg-white: var(--gf-surface);
-      --color-panel-bg: #f4f7fb;
-      --color-border-standard: var(--gf-border);
-      --color-mint-light: var(--gf-mint-background);
-      --color-emerald: #08796c;
-      --color-text-primary: var(--gf-text-primary);
-      --color-text-secondary: var(--gf-text-secondary);
-      --color-text-muted: var(--gf-text-muted);
-      --gradient-brand: var(--gf-brand-gradient);
-      --radius-card: 18px;
-      --radius-pill: 999px;
-      --space-1: 4px;
-      --space-2: 8px;
-      --space-3: 12px;
-      --space-4: 16px;
-      --space-5: 20px;
-      --space-6: 24px;
-      --space-8: 32px;
-      --space-12: 48px;
-      --font-weight-semibold: 600;
-      --font-weight-bold: 700;
-      --font-weight-black: 800;
-      --size-caption: 12px;
-      --size-label: 14px;
-      --size-h5: 18px;
-      --size-body-sm: 14px;
-    }
 
     .guides-hero {
       text-align: center;
@@ -300,47 +271,25 @@
         margin-top: var(--space-2);
       }
     }
+    .reading-list { margin: 40px 0; padding: 24px; border-radius: var(--radius-card); background: white; border: 1px solid var(--gg-border); }
+    .reading-list h2 { margin-bottom: 14px; }
+    .reading-list a { display: block; padding: 10px 0; font-weight: 650; }
   </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
   <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body class="gg-card-page">
+<body class="gg-card-page gg-page gg-guides">
   <!-- Header -->
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-        <nav class="nav-items">
-          <span style="font-size: var(--size-caption); color: var(--color-text-muted);">Educational Guides</span>
-        </nav>
-
-        <div class="nav-buttons" style="gap: var(--space-3);">
-          <a href="/calculator" class="btn btn-secondary">Centering Tool</a>
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-
-        <button class="hamburger" aria-label="Menu" style="display: none;">
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <main>
+  <main id="main">
     <!-- Hero Section -->
     <section class="guides-hero gg-intro-section">
       <div class="gg-card-intro">
@@ -369,20 +318,20 @@
       <div class="container">
         <div class="stats-section">
           <div class="stat-box">
-            <div class="stat-number">15+</div>
+            <div class="stat-number">15</div>
             <div class="stat-label">Guides</div>
           </div>
           <div class="stat-box">
-            <div class="stat-number">50K+</div>
-            <div class="stat-label">Words</div>
+            <div class="stat-number">3</div>
+            <div class="stat-label">Case studies</div>
           </div>
           <div class="stat-box">
             <div class="stat-number">100%</div>
             <div class="stat-label">Free</div>
           </div>
           <div class="stat-box">
-            <div class="stat-number">Expert</div>
-            <div class="stat-label">Content</div>
+            <div class="stat-number">4</div>
+            <div class="stat-label">Categories</div>
           </div>
         </div>
       </div>
@@ -539,46 +488,30 @@
       </div>
     </section>
 
+    <section class="reading-list">
+      <h2>Case studies and resources</h2>
+      <p>Explore grading examples and collector tools. Check current fees and comparable sales before making a submission decision.</p>
+      <a href="/guide/case-study-sports-card-roi">Sports card grading returns →</a>
+      <a href="/guide/case-study-pokemon-card-roi">Pokémon grading returns →</a>
+      <a href="/guide/case-study-tcg-success-stories">TCG grading examples →</a>
+      <a href="/guide/2026-trading-card-market-analysis">2026 trading card market report →</a>
+      <a href="/guide/best-resources-for-card-collectors">Resources for collectors →</a>
+    </section>
+
     <!-- CTA Section -->
     <section>
       <div class="container">
         <div class="cta-section">
           <h2>Ready to Analyze Your Cards?</h2>
           <p>Use GemGradeIQ's AI tools to get actionable grading recommendations.</p>
-          <a href="/admin" class="btn btn-primary">Analyze My Card</a>
+          <a href="/app" class="btn btn-primary">Analyze My Card</a>
         </div>
       </div>
     </section>
   </main>
 
   <!-- Footer -->
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Learn</h4>
-          <a href="/guides">All Guides</a>
-          <a href="#basics">Grading Basics</a>
-          <a href="#preparation">Preparation Guide</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="#">Terms</a>
-          <a href="#">Privacy</a>
-          <a href="#">Disclaimer</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
   <script>
     /**

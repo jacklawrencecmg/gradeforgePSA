@@ -9,7 +9,7 @@
   <meta property="og:title" content="Contact GemGradeIQ">
   <meta property="og:description" content="Get in touch with the GemGradeIQ team">
   <meta property="og:type" content="website">
-  <link rel="canonical" href="https://gradeforge.app/contact">
+  <link rel="canonical" href="https://gradeforgepsa.fly.dev/contact">
 
   <link rel="stylesheet" href="/static/design-tokens.css">
   <link rel="stylesheet" href="/static/components.css">
@@ -61,36 +61,19 @@
     .faq-btn:hover { background: var(--color-emerald); color: white; }
     @media (max-width: 768px) { main { padding: 30px 15px; } .contact-container { grid-template-columns: 1fr; gap: 30px; } }
   </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body>
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-        <nav class="nav-items">
-          <a href="/guides">Guides</a>
-          <a href="/calculator">Centering Tool</a>
-        </nav>
-        <div class="nav-buttons">
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="gg-page gg-contact">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-  <main>
+  <main id="main">
     <div class="hero-section">
       <h1>Get in Touch</h1>
       <p style="font-size: 1.1em; color: var(--color-text-secondary);">We'd love to hear from you</p>
@@ -131,8 +114,9 @@
       </div>
 
       <div class="contact-form">
-        <h2>Send a Message</h2>
-        <form onsubmit="handleSubmit(event)">
+        <h2>Write a Message</h2>
+        <p>Review and send the draft in your email app. If it doesn’t open, copy your message and email us directly.</p>
+        <form id="contact-form" method="post">
           <div class="form-group">
             <label for="name">Name</label>
             <input type="text" id="name" name="name" required>
@@ -160,7 +144,8 @@
             <textarea id="message" name="message" required></textarea>
           </div>
 
-          <button type="submit" class="submit-btn">Send Message</button>
+          <button type="submit" class="submit-btn">Open email draft</button>
+          <p id="draft-status" role="status"></p>
         </form>
       </div>
     </div>
@@ -172,50 +157,21 @@
     </div>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
-          <a href="/pricing">Pricing</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
   <script>
-    function handleSubmit(event) {
+    const form = document.getElementById('contact-form');
+    form.addEventListener('submit', event => {
       event.preventDefault();
-      const formData = new FormData(event.target);
-      const subject = document.getElementById('subject').value;
-      const email = document.getElementById('email').value;
-      const message = document.getElementById('message').value;
-
-      // Construct mailto link with form data
-      const mailtoLink = `mailto:${subject === 'bug' ? 'bugs' : subject === 'feature' ? 'features' : subject === 'billing' ? 'billing' : 'support'}@gradeforge.app?subject=${encodeURIComponent('Contact Form: ' + subject)}&body=${encodeURIComponent('From: ' + email + '\n\n' + message)}`;
-
-      // Open mailto
-      window.location.href = mailtoLink;
-
-      // Reset form
-      event.target.reset();
-    }
+      const fields = new FormData(form);
+      const subject = fields.get('subject');
+      const mailbox = {bug: 'bugs', feature: 'features', billing: 'billing'}[subject] || 'support';
+      const to = mailbox + '@gradeforge.app';
+      const title = form.elements.subject.selectedOptions[0].textContent;
+      const body = fields.get('name') + ' <' + fields.get('email') + '>\r\n\r\n' + fields.get('message');
+      document.getElementById('draft-status').textContent = 'Send your message to ' + to + ' in your email app.';
+      window.location.href = 'mailto:' + to + '?subject=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body);
+    });
   </script>
 </body>
 </html>

@@ -9,7 +9,7 @@
   <meta property="og:title" content="About GemGradeIQ">
   <meta property="og:description" content="Learn about GemGradeIQ and our mission to democratize card grading">
   <meta property="og:type" content="website">
-  <link rel="canonical" href="https://gradeforge.app/about">
+  <link rel="canonical" href="https://gradeforgepsa.fly.dev/about">
 
   <link rel="stylesheet" href="/static/design-tokens.css">
   <link rel="stylesheet" href="/static/components.css">
@@ -36,37 +36,20 @@
     .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(11, 138, 108, 0.3); }
     @media (max-width: 768px) { main { padding: 30px 15px; } .section h2 { font-size: 1.5em; } .value-cards { grid-template-columns: 1fr; } }
   </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
   <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body class="gg-card-page">
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-        <nav class="nav-items">
-          <a href="/guides">Guides</a>
-          <a href="/calculator">Centering Tool</a>
-        </nav>
-        <div class="nav-buttons">
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="gg-card-page gg-page gg-about">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-  <main>
+  <main id="main">
     <section class="hero-section gg-intro-section">
       <div class="gg-card-intro">
         <div class="gg-copy">
@@ -100,15 +83,15 @@
       <div class="value-cards">
         <div class="value-card">
           <h4>🎯 Accuracy</h4>
-          <p>We're committed to providing the most accurate condition assessments possible, using advanced machine learning trained on thousands of professionally graded cards.</p>
+          <p>We show which details the photos support and where a clearer view would improve the assessment.</p>
         </div>
         <div class="value-card">
           <h4>🔓 Transparency</h4>
-          <p>No black boxes. We show you exactly what our AI detects, why it matters, and how it affects grading. You make the final decision.</p>
+          <p>Review the measurements and flagged areas in your report before deciding whether to submit a card.</p>
         </div>
         <div class="value-card">
           <h4>💎 Accessibility</h4>
-          <p>Professional-quality analysis should be available to everyone, not just institutional investors. We keep our pricing fair and our tools free to use.</p>
+          <p>Anyone can use the <a href="/calculator">centering calculator</a> and <a href="/profitability-calc">Card Economics</a> tools for free.</p>
         </div>
         <div class="value-card">
           <h4>📚 Education</h4>
@@ -119,32 +102,32 @@
 
     <div id="our-technology" class="gg-target section">
       <h2>Our Technology</h2>
-      <p>GemGradeIQ uses a sophisticated blend of computer vision and machine learning technologies to analyze trading cards:</p>
+      <p>Each photograph contributes evidence about the condition of your card. The report explains what the images reveal and where more detail would help.</p>
       <div class="tech-list">
         <div class="tech-item">
-          <strong>Elite Analysis Engine</strong>
-          <p>11 specialized detection methods for precise condition assessment</p>
+          <strong>Photo quality</strong>
+          <p>Checks for problems such as blur, glare and an incomplete view of the card.</p>
         </div>
         <div class="tech-item">
-          <strong>Quantum Machine Learning</strong>
-          <p>15 advanced algorithms for grade prediction accuracy</p>
+          <strong>Card alignment</strong>
+          <p>Aligns matching views to compare the same area across photographs.</p>
         </div>
         <div class="tech-item">
-          <strong>Next-Generation Fusion</strong>
-          <p>10 techniques combining multiple analysis approaches</p>
+          <strong>Condition checks</strong>
+          <p>Examines each view independently and records visible evidence of wear.</p>
         </div>
         <div class="tech-item">
-          <strong>Real-Time Learning</strong>
-          <p>10 adaptive techniques that improve with real-world grading data</p>
+          <strong>Confidence</strong>
+          <p>Reflects the quality, coverage and agreement of the available evidence.</p>
         </div>
       </div>
-      <p style="margin-top: 30px;">Our AI analyzes centering, corners, edges, surface condition, and printing quality with the precision of a professional grader. Each assessment includes detailed explanations of findings and confidence levels.</p>
+      <p style="margin-top: 30px;">See <a href="/#technology">how the analysis works</a> and which factors can affect the estimate.</p>
     </div>
 
     <div class="section">
       <h2>What We Offer</h2>
       <h3>AI Card Grading Analysis</h3>
-      <p>Upload photos of your trading card and receive instant AI-powered condition assessment with detailed analysis of all grading factors.</p>
+      <p>Upload photos in <a href="/app">card analysis</a> to inspect centering, corners, edges, surface and print quality.</p>
 
       <h3>Centering Calculator</h3>
       <p>Measure card centering precisely using our advanced image analysis tool. Understand how centering affects your card's potential grade.</p>
@@ -156,47 +139,22 @@
       <p>Learn everything about card grading with our library of 15+ detailed guides covering basics, techniques, economics, and more.</p>
 
       <h3>Market Insights</h3>
-      <p>Access valuation data and market trends to understand your cards' true value in today's market.</p>
+      <p>Use Card Intelligence to compare possible sale prices and estimate the effect of grading fees.</p>
     </div>
 
     <div class="section">
       <h2>Our Commitment</h2>
-      <p>GemGradeIQ is committed to continuous improvement. Our AI models are regularly updated with real-world grading outcomes, ensuring accuracy improves over time. We're transparent about our limitations and work closely with the collecting community to understand and meet your needs.</p>
-      <p>We're not trying to replace professional graders—we're enhancing the ecosystem by providing accessible, transparent analysis that helps you make better decisions about your collection.</p>
+      <p>Verified grading outcomes help evaluate how well a model performs. Statistical grade probabilities appear only when supported by a validated model.</p>
+      <p>A photo-based estimate can help you decide whether to submit a card. Only a grading service can issue an official grade.</p>
     </div>
 
     <div class="cta-section">
       <h3>Ready to analyze your cards?</h3>
-      <p>Get instant AI-powered grading insights for your trading cards</p>
-      <a href="/admin" class="btn">Start Analyzing</a>
+      <p>See what your photos reveal about the condition of your card.</p>
+      <a href="/app" class="btn">Start Analyzing</a>
     </div>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
-          <a href="/pricing">Pricing</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 </body>
 </html>

@@ -190,4 +190,10 @@
     <priority>0.5</priority>
   </url>
 
+  <!-- Case studies and resources -->
+  <url><loc>https://gradeforgepsa.fly.dev/guide/case-study-sports-card-roi</loc></url>
+  <url><loc>https://gradeforgepsa.fly.dev/guide/case-study-pokemon-card-roi</loc></url>
+  <url><loc>https://gradeforgepsa.fly.dev/guide/case-study-tcg-success-stories</loc></url>
+  <url><loc>https://gradeforgepsa.fly.dev/guide/2026-trading-card-market-analysis</loc></url>
+  <url><loc>https://gradeforgepsa.fly.dev/guide/best-resources-for-card-collectors</loc></url>
 </urlset>

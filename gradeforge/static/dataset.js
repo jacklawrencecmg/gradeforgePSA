@@ -4,7 +4,11 @@ const root = $('#ds');
 const J = (method, path, body) => api(path, {method, headers:{'Content-Type':'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
 const say = (n, t, bad) => { n.textContent = t; n.style.color = bad ? 'var(--bad)' : 'var(--ok)'; };
 const rate = r => !r || r.rate == null ? 'n/a' : `${(r.rate*100).toFixed(0)}% (${r.k}/${r.n}, 95% CI ${r.ci95 ? (r.ci95[0]*100).toFixed(0) + '–' + (r.ci95[1]*100).toFixed(0) + '%' : 'n/a'})`;
-const field = (label, input) => el('div', {}, el('label', {}, label), input);
+let fieldId = 0;
+function field(label, input) {
+  input.id = 'ds-field-' + ++fieldId;
+  return el('div', {class:'ds-field'}, el('label', {for:input.id}, label), input);
+}
 const opts = (obj, blank) => [blank ? el('option', {value:''}, blank) : null, ...(Array.isArray(obj) ? obj.map(v => [v, v]) : Object.entries(obj)).map(([k, v]) => el('option', {value:k}, Array.isArray(obj) ? pretty(k) : `${pretty(k)}`))];
 const kv = (rows) => el('table', {}, rows.map(([k, v]) => el('tr', {}, el('td', {style:'color:var(--muted)'}, k), el('td', {}, v ?? 'n/a'))));
 const note = t => el('p', {class:'note'}, t);
@@ -92,7 +96,7 @@ async function cardPanel(uid) {
       note('GemGradeIQ does not contact PSA and never marks a grade verified by itself; a mismatch is recorded as a conflict and the card is excluded.'));
   }
   const why = el('input', {type:'text', placeholder:'reason, e.g. re-holdered before grading'});
-  p.append(el('div', {style:'margin-top:10px'}, why, ' ', el('button', {class:'ghost', type:'button', onclick: () => run(() => J('POST', `/api/dataset/cards/${uid}/exclude`, {reason:why.value}))}, 'Exclude this card')), out);
+  p.append(el('div', {style:'margin-top:10px'}, field('Reason for exclusion', why), ' ', el('button', {class:'ghost', type:'button', onclick: () => run(() => J('POST', `/api/dataset/cards/${uid}/exclude`, {reason:why.value}))}, 'Exclude this card')), out);
   return p;
 }
 
@@ -104,27 +108,79 @@ async function annotate(box) {
   if (cur && list.some(c => c.card_uid === cur)) cs.value = cur;
   const holder = el('div'); box.append(el('div', {class:'panel'}, field('Card', cs), holder,
     note('Annotate BEFORE you know the PSA grade. Annotations made after the result are saved but marked not blind and excluded from detector evaluation.')));
+  let cardRequest = 0;
   const draw = async () => {
-    const c = await api('/api/dataset/cards/' + cs.value), imgs = c.images.filter(i => i.phase === 'pre_grading');
+    const request = ++cardRequest;
     holder.replaceChildren();
+    const c = await api('/api/dataset/cards/' + cs.value);
+    if (request !== cardRequest) return;
+    const imgs = c.images.filter(i => i.phase === 'pre_grading');
     if (!imgs.length) { holder.append(el('p', {class:'muted'}, 'No pre-grading photographs linked.')); return; }
     const ia = el('select', {}, imgs.map(i => el('option', {value:i.analysis_id}, i.analysis_id))), side = el('select', {}, ['front', 'back'].map(s => el('option', {value:s}, s)));
     const kind = el('select', {}, vocab.annotation_kinds.map(k => el('option', {value:k}, pretty(k)))), sev = el('select', {}, ['minor', 'moderate', 'severe'].map(s => el('option', {value:s}, s)));
-    const who = el('input', {type:'text', placeholder:'annotator name', value:localStorage.getItem('gf_annotator') || ''}), msg = el('span');
-    const img = el('img', {style:'width:100%;display:block;user-select:none', draggable:'false'}), cv = el('canvas', {style:'position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair'});
+    const who = el('input', {type:'text', placeholder:'annotator name'}), msg = el('span', {role:'status'});
+    try { who.value = localStorage.getItem('gf_annotator') || ''; } catch {}
+    const img = el('img', {alt:'Photograph for defect annotation', style:'width:100%;display:block;user-select:none', draggable:'false'}), cv = el('canvas', {style:'position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair;touch-action:none'});
     const wrap = el('div', {style:'position:relative;max-width:520px;margin:8px 0'}, img, cv);
     let anns = [], pend = null, start = null;
-    const paint = () => { cv.width = img.naturalWidth || 1; cv.height = img.naturalHeight || 1; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.lineWidth = Math.max(2, cv.width / 400); x.font = `${Math.max(12, cv.width / 60)}px sans-serif`;
+    const paint = () => { cv.width = img.naturalWidth || 1; cv.height = img.naturalHeight || 1; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height); x.lineWidth = Math.max(2, cv.width / 400); x.font = `${Math.max(12, cv.width / 60)}px "Plus Jakarta Sans", sans-serif`;
       anns.filter(a => a.side === side.value).forEach(a => { x.strokeStyle = a.blind ? '#4cc2ff' : '#e6a01e'; x.strokeRect(...a.box); x.fillStyle = x.strokeStyle; x.fillText(pretty(a.kind), a.box[0], a.box[1] - 4); });
       if (pend) { x.strokeStyle = '#3cb371'; x.strokeRect(...pend); } };
-    const load = async () => { anns = (await api(`/api/dataset/annotations?analysis_id=${ia.value}`)).items; img.src = `/api/history/${ia.value}/image/${side.value}`; };
-    img.onload = () => { paint(); renderList(); };
-    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
-    cv.onmousedown = e => { start = pos(e); pend = null; }; cv.onmousemove = e => { if (!start) return; const p = pos(e); pend = [Math.min(start[0], p[0]), Math.min(start[1], p[1]), Math.abs(p[0] - start[0]), Math.abs(p[1] - start[1])]; paint(); };
-    cv.onmouseup = () => { start = null; };
+    let photoRequest = 0;
+    let ready = false;
+    const load = async () => {
+      const request = ++photoRequest;
+      // Never carry a selection or a pending image over to another side.
+      start = pend = null;
+      ready = false;
+      wrap.hidden = true;
+      lst.replaceChildren();
+      try {
+        const id = ia.value;
+        const photo = '/api/history/' + id + '/image/' + side.value;
+        const data = await api('/api/dataset/annotations?analysis_id=' + id);
+        if (request !== photoRequest) return;
+        img.src = photo;
+        await img.decode();
+        if (request !== photoRequest) return;
+        anns = data.items;
+        ready = true;
+        wrap.hidden = false;
+        paint();
+        renderList();
+      } catch (error) {
+        if (request === photoRequest) say(msg, ' Could not load this photograph. Check the selected side.', true);
+      }
+    };
+    function position(event) {
+      const rect = cv.getBoundingClientRect();
+      const clamp = value => Math.max(0, Math.min(1, value));
+      return [clamp((event.clientX - rect.left) / rect.width) * cv.width,
+              clamp((event.clientY - rect.top) / rect.height) * cv.height];
+    }
+    cv.onpointerdown = event => {
+      if (!ready || !event.isPrimary || event.button !== 0) return;
+      cv.setPointerCapture(event.pointerId);
+      start = position(event);
+      pend = null;
+      paint();
+    };
+    cv.onpointermove = event => {
+      if (!start || !event.isPrimary) return;
+      const [x, y] = position(event);
+      const [a, b] = start;
+      pend = x === a || y === b ? null : [Math.min(a, x), Math.min(b, y), Math.abs(a - x), Math.abs(b - y)];
+      paint();
+    };
+    cv.onpointerup = event => {
+      if (!event.isPrimary) return;
+      cv.onpointermove(event);
+      start = null;
+    };
+    cv.onpointercancel = () => { start = pend = null; paint(); };
     const lst = el('div');
-    const renderList = () => { lst.replaceChildren(el('ul', {}, anns.filter(a => a.side === side.value).map(a => el('li', {}, `${pretty(a.kind)} (${a.severity}) by ${a.annotator}${a.blind ? '' : ' — NOT blind'} `, el('button', {class:'ghost', type:'button', onclick: async () => { await api('/api/dataset/annotations/' + a.id, {method:'DELETE'}); await load(); }}, 'withdraw'))))); };
-    ia.onchange = side.onchange = load;
+    const renderList = () => { lst.replaceChildren(el('ul', {}, anns.filter(a => a.side === side.value).map(a => el('li', {}, `${pretty(a.kind)} (${a.severity}) by ${a.annotator}${a.blind ? '' : ' — NOT blind'} `, el('button', {class:'ghost', type:'button', onclick: async () => { try { await api('/api/dataset/annotations/' + a.id, {method:'DELETE'}); await load(); } catch (e) { say(msg, e.message, true); } }}, 'withdraw'))))); };
+    ia.onchange = side.onchange = () => { msg.textContent = ''; load(); };
     holder.append(el('div', {class:'grid g2'}, field('Photograph', ia), field('Side', side)), wrap,
       el('div', {class:'grid g2'}, field('Defect kind', kind), field('Severity', sev), field('Annotator', who)),
       el('button', {class:'primary', type:'button', onclick: async () => {
@@ -132,11 +188,12 @@ async function annotate(box) {
         try { localStorage.setItem('gf_annotator', who.value); } catch {}
         try { const r = await J('POST', '/api/dataset/annotations', {card_uid:cs.value, analysis_id:ia.value, side:side.value, kind:kind.value, box:pend, severity:sev.value, annotator:who.value});
           pend = null; say(msg, r.warning || ' saved (blind)', !!r.warning); await load(); } catch (e) { say(msg, ' ' + e.message, true); } }}, 'Save annotation'), ' ',
-      el('button', {class:'ghost', type:'button', onclick: async () => { await J('POST', '/api/dataset/annotations/complete', {analysis_id:ia.value, side:side.value, annotator:who.value}); say(msg, ' marked: this side is completely annotated'); }}, 'This side is completely annotated'), msg, lst,
+      el('button', {class:'ghost', type:'button', onclick: async () => { if (!ready) return say(msg, ' Load a photograph first.', true);
+        try { await J('POST', '/api/dataset/annotations/complete', {analysis_id:ia.value, side:side.value, annotator:who.value}); say(msg, ' marked: this side is completely annotated'); } catch (e) { say(msg, e.message, true); } }}, 'This side is completely annotated'), msg, lst,
       note('Marking a side complete lets GemGradeIQ count detector findings you did not mark as false alarms. Only do it if you really checked the whole side.'));
     await load();
   };
-  cs.onchange = draw; await draw();
+  cs.onchange = () => draw().catch(e => say(holder, e.message, true)); await draw();
 }
 
 // ---------------------------------------------------------------- models
@@ -158,7 +215,7 @@ function groupBlock(g) {
 }
 async function models(box) {
   const m = await api('/api/dataset/models'), out = el('div'), res = el('div');
-  const tp = el('input', {type:'number', step:'0.05', min:'0.5', max:'0.99', placeholder:'e.g. 0.85 (optional)', style:'width:200px'});
+  const tp = el('input', {type:'number', step:'0.01', min:'0.5', max:'0.99', placeholder:'e.g. 0.85 (optional)', style:'width:200px'});
   box.append(el('div', {class:'panel'}, el('h3', {style:'margin-top:0'}, 'Retrain'),
     el('p', {}, m.readiness.ready_to_train ? 'Enough eligible cards to train a candidate.' : 'Not enough eligible cards yet: ' + Object.entries(m.readiness.requirements).filter(([k]) => !m.readiness.satisfied[k]).map(([k, v]) => `${k} needs ${v}`).join('; ')),
     field('Target PSA 10 precision for the decision threshold (chosen on validation data)', tp),

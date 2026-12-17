@@ -148,36 +148,20 @@
       .btn { padding: 10px 20px; font-size: 0.95em; }
     }
   </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-logo.png">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
+  <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 </head>
-<body>
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-        <nav class="nav-items">
-          <a href="/guides">Guides</a>
-          <a href="/calculator">Centering Tool</a>
-        </nav>
-        <div class="nav-buttons">
-          <a href="/" class="btn btn-primary" style="padding: 8px 20px; font-size: 0.95em;">Home</a>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="gg-page gg-404">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-  <main>
+  <main id="main">
     <div class="error-illustration">🔍</div>
     <h1 class="error-code">404</h1>
     <h2 class="error-title">Page Not Found</h2>
@@ -191,7 +175,7 @@
     <div class="suggestions">
       <h3>Quick Links</h3>
       <ul>
-        <li><a href="/admin">Start Analyzing Cards</a></li>
+        <li><a href="/app">Start Analyzing Cards</a></li>
         <li><a href="/calculator">Centering Calculator</a></li>
         <li><a href="/profitability-calc">Profitability Calculator</a></li>
         <li><a href="/guides">Educational Guides</a></li>
@@ -203,31 +187,6 @@
     </div>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
-          <a href="/pricing">Pricing</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 </body>
 </html>

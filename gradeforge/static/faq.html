@@ -9,7 +9,7 @@
   <meta property="og:title" content="FAQ - GemGradeIQ">
   <meta property="og:description" content="Answers to common questions about GemGradeIQ">
   <meta property="og:type" content="website">
-  <link rel="canonical" href="https://gradeforge.app/faq">
+  <link rel="canonical" href="https://gradeforgepsa.fly.dev/faq">
 
   <link rel="stylesheet" href="/static/design-tokens.css">
   <link rel="stylesheet" href="/static/components.css">
@@ -26,44 +26,27 @@
     .faq-question:hover { background: rgba(11, 138, 108, 0.03); color: var(--color-emerald); }
     .faq-question strong { font-weight: 600; font-size: 1.05em; }
     .faq-toggle { color: var(--color-emerald); font-weight: bold; font-size: 1.5em; transition: transform 0.3s ease; }
-    .faq-item.open .faq-toggle { transform: rotate(45deg); }
-    .faq-answer { padding: 0 20px; max-height: 0; overflow: hidden; transition: all 0.3s ease; }
-    .faq-item.open .faq-answer { max-height: 500px; padding: 20px; border-top: 1px solid var(--color-border-standard); }
+    .faq-item[open] .faq-toggle { transform: rotate(45deg); }
+    .faq-answer { padding: 0 20px;  }
+    .faq-item[open] .faq-answer { padding: 20px; border-top: 1px solid var(--color-border-standard); }
     .faq-answer p { line-height: 1.8; color: var(--color-text-secondary); margin-bottom: 10px; }
     .faq-answer ul { margin-left: 20px; margin-bottom: 10px; }
     .faq-answer li { margin-bottom: 8px; color: var(--color-text-secondary); }
     @media (max-width: 768px) { main { padding: 30px 15px; } .faq-question strong { font-size: 1em; } }
   </style>
-
-  <!-- Google Analytics 4 -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
-    gtag('js', new Date());
-    gtag('config', 'G-XXXXXXXXXX', {
-      'page_path': window.location.pathname
-    });
-  </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
+  <link rel="stylesheet" href="/static/site.css">
+  <script src="/static/site.js" defer></script>
 </head>
-<body>
-  <header>
-    <div class="container">
-      <div class="header-content">
-        <a href="/" class="logo"><img src="/static/gem-logo-diamond.png" alt="" width="36" height="36" style="object-fit:contain;vertical-align:middle;margin-right:8px">GemGradeIQ</a>
-        <nav class="nav-items">
-          <a href="/guides">Guides</a>
-          <a href="/calculator">Centering Tool</a>
-        </nav>
-        <div class="nav-buttons">
-          <a href="/" class="btn btn-primary">Home</a>
-        </div>
-      </div>
-    </div>
-  </header>
+<body class="gg-page gg-faq">
+<a class="gg-skip" href="#main">Skip to content</a>
+<header class="gg-header"><div class="gg-wrap gg-header-row">
+<a class="gg-brand" href="/" aria-label="GemGradeIQ home"><img src="/static/gem-logo-diamond.png" alt="" width="38" height="38"><span>GemGradeIQ</span></a>
+<button type="button" class="gg-menu" aria-expanded="false" aria-controls="gg-nav" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<nav id="gg-nav" class="gg-nav" aria-label="Main navigation"><a href="/guides">Grading guides</a><a href="/calculator">Centering</a><a href="/pricing">Pricing</a><a href="/faq">FAQ</a><a href="/profitability-calc">Card Economics</a><a class="gg-btn gg-primary" href="/app">Analyze card</a></nav>
+</div></header>
 
-  <main>
+  <main id="main">
     <div class="hero-section">
       <h1>Frequently Asked Questions</h1>
       <p style="font-size: 1.1em; color: var(--color-text-secondary);">Find answers to common questions about GemGradeIQ</p>
@@ -73,55 +56,55 @@
       <div class="faq-category">
         <h2>Getting Started</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What is GemGradeIQ?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>GemGradeIQ is an AI-powered trading card grading platform that provides instant condition assessments of your cards. Upload photos and receive detailed analysis of centering, corners, edges, surface condition, and more.</p>
+            <p>GemGradeIQ analyzes photos of trading cards for visible signs of wear and estimates the grade the evidence supports.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>How do I get started?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Simply visit the analysis page, upload clear photos of your card's front and back, and GemGradeIQ's AI will analyze the condition instantly. No special equipment or prior knowledge needed.</p>
+            <p>Open <a href="/app">card analysis</a> and start with a clear photo of the entire front. Add the back and close-ups for better coverage. Review any retake requests before submitting.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Do I need to create an account?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>You can use GemGradeIQ without an account for a limited number of free analyses. Creating an account allows you to save your analysis history and access additional features.</p>
+            <p>Check <a href="/pricing">current access</a> for availability. You can use the <a href="/calculator">centering calculator</a> without an account.</p>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="faq-category">
         <h2>How It Works</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>How accurate is GemGradeIQ's AI?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>GemGradeIQ's AI achieves 70-85% agreement with professional graders, depending on card type and condition complexity. The AI provides a predicted grade range and confidence levels for transparency. For definitive grades, professional grading companies remain the standard.</p>
+            <p>The estimate depends on what the photos show. Glare, blur and missing views can hide defects. The confidence score describes the quality and coverage of the evidence. Only a grading service can issue an official grade.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What does GemGradeIQ analyze?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
             <p>GemGradeIQ analyzes the four major grading factors:</p>
             <ul>
@@ -131,180 +114,149 @@
               <li><strong>Surface:</strong> Scratches, creases, stains, print defects</li>
             </ul>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What photo quality do I need?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
             <p>Best results require: at least 1200px width, straight-on photography, plain contrasting background, and diffuse lighting. For surface defect detection, provide multiple photos with lighting from different angles. See the photo guide in the analysis section for detailed instructions.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Can GemGradeIQ detect counterfeits?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>GemGradeIQ flags suspicious characteristics that may indicate counterfeits, but authentication requires expert human review. For high-value cards, always use professional grading companies for definitive authentication.</p>
+            <p>A photograph alone cannot establish authenticity. Have a qualified professional examine the card in person.</p>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="faq-category">
         <h2>Grading & Analysis</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Is GemGradeIQ's assessment the same as professional grading?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
             <p>No. GemGradeIQ provides AI-powered predictions to help inform your decisions. Professional grading companies (PSA, CGC, Beckett) provide official, authenticated grades that determine market value. GemGradeIQ is best used for pre-screening and educational purposes.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What card types does GemGradeIQ support?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
             <p>GemGradeIQ analyzes trading cards of all types: sports cards (baseball, football, basketball, hockey), Pokémon, Magic, Yu-Gi-Oh, and other TCGs. Analysis quality varies by card type and familiarity.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What's the difference between AI grade and professional grade?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
             <p>AI grades are predictions based on computer vision and machine learning. Professional grades are official assessments by experienced graders at companies like PSA and CGC. Professional grades are what market values are based on and are the industry standard for trading and authentication.</p>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="faq-category">
         <h2>Pricing & Plans</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Is GemGradeIQ free?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>You get a limited number of free analyses (usually 1-3 per month). Premium subscriptions unlock unlimited analyses and additional features. See our pricing page for current options.</p>
+            <p>The <a href="/pricing">access and pricing page</a> checks current availability. The centering and profitability calculators are free to use.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What's included in a subscription?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Subscriptions include unlimited card analyses, full analysis history, enhanced features, and priority support. Check our pricing page for specific plan details.</p>
+            <p>See <a href="/pricing">current pricing</a> for available options. Confirm the terms and features of any paid plan before subscribing.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Can I cancel anytime?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Yes. You can cancel your subscription anytime without penalty. Your account history is retained even after cancellation.</p>
+            <p>If you have a subscription, use your billing portal or <a href="/contact">contact support</a> for help managing it.</p>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="faq-category">
         <h2>Tools & Features</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What is the Centering Calculator?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>The Centering Calculator is a free tool that measures card centering by analyzing your photos. Upload a straight-on card photo and get precise centering ratios that help you understand how centering affects grading potential.</p>
+            <p>The free <a href="/calculator">centering calculator</a> measures border ratios. Upload a straight-on front photo, then mark two opposite corners of the card and two opposite corners of its printed border.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>How does the Profitability Calculator work?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Enter your card's raw value, expected grade, and costs (grading, shipping, etc.). The calculator shows you projected graded value, ROI, and break-even analysis. Use it to decide whether professional grading makes financial sense for your card.</p>
+            <p>The <a href="/profitability-calc">profitability calculator</a> compares a raw sale with an estimated graded sale after grading, shipping, insurance and selling costs.</p>
           </div>
-        </div>
+        </details>
       </div>
 
       <div class="faq-category">
         <h2>Privacy & Security</h2>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>What happens to my photos?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Your photos are analyzed by our AI and stored securely if you create an account. We never sell or share your data. See our privacy policy for complete details.</p>
+            <p>Photos submitted for analysis can be saved with the results. Avoid including personal information in the frame and review our <a href="/privacy">privacy policy</a> for details.</p>
           </div>
-        </div>
+        </details>
 
-        <div class="faq-item">
-          <div class="faq-question">
+        <details class="faq-item">
+          <summary class="faq-question">
             <strong>Is my data secure?</strong>
-            <span class="faq-toggle">+</span>
-          </div>
+            <span class="faq-toggle" aria-hidden="true">+</span>
+          </summary>
           <div class="faq-answer">
-            <p>Yes. We use industry-standard encryption and security practices to protect your data. Your account information and analysis history are encrypted and secure.</p>
+            <p>Keep your login and report links private. For questions about stored data, <a href="/contact">contact support</a>.</p>
           </div>
-        </div>
+        </details>
       </div>
     </div>
   </main>
 
-  <footer>
-    <div class="container">
-      <div class="footer-content">
-        <div class="footer-section">
-          <h4>Tools</h4>
-          <a href="/calculator">Centering Calculator</a>
-          <a href="/profitability-calc">Profitability Calculator</a>
-          <a href="/guides">Grading Guides</a>
-        </div>
-        <div class="footer-section">
-          <h4>Company</h4>
-          <a href="/about">About</a>
-          <a href="/faq">FAQ</a>
-          <a href="/pricing">Pricing</a>
-        </div>
-        <div class="footer-section">
-          <h4>Legal</h4>
-          <a href="/terms">Terms</a>
-          <a href="/privacy">Privacy</a>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <p>&copy; 2026 GemGradeIQ. All rights reserved. | Educate. Analyze. Grade.</p>
-      </div>
-    </div>
-  </footer>
+  <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
-  <script>
-    document.querySelectorAll('.faq-item').forEach(item => {
-      item.querySelector('.faq-question').addEventListener('click', () => {
-        item.classList.toggle('open');
-      });
-    });
-  </script>
+
 </body>
 </html>

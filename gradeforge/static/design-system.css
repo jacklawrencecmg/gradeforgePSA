@@ -3,7 +3,6 @@
  * Clean, simple design based on reference SVG
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 * {
   margin: 0;
@@ -16,7 +15,7 @@ html {
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: var(--gf-font);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.6;
@@ -36,10 +35,10 @@ header {
   z-index: 100;
 }
 
-.logo {
+.logo:not(.gg-brand) {
   font-size: 20px;
   font-weight: 800;
-  background: linear-gradient(90deg, #0FA182 0%, #299AD0 25%, #5883F5 50%, #A16CEF 75%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -78,7 +77,9 @@ h1 {
 
 /* Heading with gradient on second line */
 h1 .gradient-text {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+  width: fit-content;
+  max-width: 100%;
+  background: var(--gf-brand-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -577,7 +578,7 @@ h1 .gradient-text {
 
 /* Section titles with gradient text */
 .section-title {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -633,7 +634,7 @@ h1 .gradient-text {
   transform: translateX(-50%);
   width: 30px;
   height: 2px;
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
   border-radius: 1px;
 }
 
@@ -647,7 +648,7 @@ h1 .gradient-text {
 
 /* General instructions bullet points with gradient */
 .general-instructions li:before {
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -689,7 +690,7 @@ h1 .gradient-text {
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg, #0FA182 0%, #5883F5 25%, #A16CEF 50%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
 }
 
 /* Tab Content */
@@ -845,7 +846,7 @@ h1 .gradient-text {
     color: #0F172A;
     text-align: center;
     margin: 0 0 8px 0;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: var(--gf-font);
 }
 
 .progress-subtitle {
@@ -853,7 +854,7 @@ h1 .gradient-text {
     color: #64748B;
     text-align: center;
     margin: 0 0 32px 0;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: var(--gf-font);
 }
 
 /* Circular Progress */
@@ -900,7 +901,7 @@ h1 .gradient-text {
     font-weight: bold;
     color: #0D9488;
     line-height: 1;
-    font-family: 'Monaco', 'Courier New', monospace;
+    font-family: var(--gf-font);
     margin-bottom: 4px;
 }
 
@@ -929,7 +930,7 @@ h1 .gradient-text {
     font-size: 24px;
     font-weight: 600;
     color: #0D9488;
-    font-family: 'Monaco', 'Courier New', monospace;
+    font-family: var(--gf-font);
     margin-bottom: 8px;
     white-space: nowrap;
 }
@@ -959,7 +960,7 @@ h1 .gradient-text {
     align-items: center;
     padding: 12px 0;
     border-bottom: 1px solid #E7E9EF;
-    font-family: system-ui, -apple-system, sans-serif;
+    font-family: var(--gf-font);
 }
 
 .stage-item:last-child {
@@ -1108,7 +1109,7 @@ h1 .gradient-text {
 .error-reference {
     font-size: 12px;
     color: #94A3B8;
-    font-family: 'Monaco', monospace;
+    font-family: var(--gf-font);
     margin-bottom: 16px !important;
 }
 
@@ -1446,7 +1447,7 @@ h1 .gradient-text {
 .logo-text {
   font-size: 20px;
   font-weight: 800;
-  background: linear-gradient(90deg, #0FA182 0%, #299AD0 25%, #5883F5 50%, #A16CEF 75%, #D965B0 100%);
+  background: var(--gf-brand-gradient);
   background-clip: text;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
