@@ -233,3 +233,67 @@ body.gg-home{--gg-ink:#0E121C;--gg-muted:#505C70;--gg-teal:#08796C;--gg-border:#
 .gg-home .gg-how-link:hover{color:var(--gg-teal)}
 @media(max-width:1099px){.gg-home .gg-process-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gg-home .gg-process-grid .gg-process-step{padding:22px}}
 @media(max-width:500px){.gg-home .gg-process-grid{grid-template-columns:minmax(0,1fr)}.gg-home .gg-how-link{justify-self:center}}
+
+/* All ten examples share the Cooper Flagg hero dimensions and native image proportions. */
+.gg-home{--gg-card-width:350px;--gg-card-ratio:675/922}
+.gg-home .gg-hero-sample{width:min(100%,var(--gg-card-width))}
+.gg-home .gg-sample,
+.gg-home .gg-sample-hero,
+.gg-home .gg-sample-landscape,
+.gg-home .gg-sample-final,
+.gg-home .gg-process-grid .gg-sample{
+  display:grid;grid-template-rows:60px auto 44px;gap:12px;width:min(100%,var(--gg-card-width));
+  max-width:var(--gg-card-width);padding:14px;border-radius:23px;
+  box-shadow:0 21px 45px #879ACD29;margin-inline:auto;align-self:center;
+}
+.gg-home .gg-sample .gg-sample-header{gap:10px;min-height:0}
+.gg-home .gg-sample .gg-sample-kind{font-size:11px}
+.gg-home .gg-sample .gg-sample-ratios{font-size:13px;column-gap:10px}
+.gg-home .gg-sample .gg-sample-tier strong{font-size:40px}
+.gg-home .gg-sample .gg-sample-tier span{font-size:10px}
+.gg-home .gg-sample .gg-sample-status{font-size:12px}
+.gg-home .gg-sample .gg-sample-footer{justify-content:center}
+.gg-sample-image-slot{width:100%;aspect-ratio:var(--gg-card-ratio);display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#E9F2F9,#F5F6FC)}
+.gg-home .gg-sample-image-slot .gg-sample-artboard{width:var(--gg-image-fit,100%);max-width:100%;flex:none}
+.gg-home .gg-sample-image-slot .gg-sample-artboard-landscape{background:transparent}
+.gg-home .gg-sample-heading{grid-template-columns:minmax(0,1fr) var(--gg-card-width);gap:36px}
+.gg-home #how-it-works>.gg-wrap{width:min(1600px,calc(100% - 48px))}
+.gg-home .gg-process-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.gg-home .gg-process-grid .gg-process-step{padding:12px;gap:18px;align-items:center}
+.gg-home .gg-process-copy{width:min(100%,var(--gg-card-width));padding:8px 0}
+.gg-home .gg-process-grid .gg-sample{margin-block-start:auto}
+.gg-home .gg-final-inner{grid-template-columns:var(--gg-card-width) minmax(0,1fr) auto}
+@media(min-width:1600px){
+  .gg-home .gg-process-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+}
+@media(max-width:1100px) and (min-width:851px){
+  .gg-home .gg-final-inner{grid-template-columns:var(--gg-card-width) minmax(0,1fr)}
+  .gg-home .gg-final-inner>.gg-sample{grid-row:1/span 2}
+  .gg-home .gg-final-inner>.gg-btn{grid-column:2;justify-self:start}
+}
+@media(max-width:860px){
+  .gg-home #how-it-works>.gg-wrap{width:calc(100% - 32px)}
+  .gg-home .gg-process-grid{gap:16px}
+}
+@media(max-width:850px){
+  .gg-home .gg-final-inner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;padding:28px 0;border:0}
+  .gg-home .gg-final-inner>.gg-sample{grid-row:auto;align-self:center}
+  .gg-home .gg-final-inner>.gg-btn{align-self:center;width:min(calc(100% - 40px),var(--gg-card-width));flex:none}
+  .gg-home .gg-final-copy{padding:0 20px;flex:none}
+}
+@media(max-width:799px){
+  .gg-home .gg-process-grid{grid-template-columns:minmax(0,1fr);gap:36px}
+  .gg-home .gg-process-grid .gg-process-step{padding:0;border:0;background:none;box-shadow:none}
+  .gg-home .gg-process-copy{text-align:center;padding:0 8px}
+}
+@media(max-width:760px){
+  .gg-home .gg-sample-heading{display:flex;flex-direction:column;align-items:center;gap:24px}
+  .gg-home .gg-sample-heading .gg-section-heading{text-align:center}
+}
+@media(max-width:340px){
+  .gg-home .gg-sample,.gg-home .gg-process-grid .gg-sample{grid-template-rows:70px auto 56px;padding:11px;gap:10px}
+  .gg-home .gg-sample .gg-sample-kind{font-size:10px}
+  .gg-home .gg-sample .gg-sample-ratios{font-size:12px}
+  .gg-home .gg-sample .gg-sample-tier strong{font-size:34px}
+  .gg-home .gg-sample .gg-sample-tier span{font-size:9px}
+}
