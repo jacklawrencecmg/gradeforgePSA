@@ -152,3 +152,67 @@ def test_sitewide_diamond_branding():
         response = client.get(f"/static/{asset}")
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("image/png")
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_free_centering_front_only_lifecycle(chromium, static_url, width):
+    from playwright.sync_api import expect
+    from .test_photo_upload_lifecycle import make_photo
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    try:
+        def reply(side):
+            page.unroute("**/api/centering/check-front")
+            page.route("**/api/centering/check-front", lambda route: route.fulfill(
+                json={"side": side, "reason": f"Test {side}"}))
+        reply("back")
+        page.goto(static_url.replace("index.html", "calculator.html"), wait_until="domcontentloaded")
+        expect(page.locator("button[data-side='back']")).to_have_count(0)
+        expect(page.locator("#captureBtn")).to_be_visible()
+        expect(page.locator("#cameraInput")).to_have_attribute("capture", "environment")
+        expect(page.locator("#removeBtn")).to_be_hidden()
+        expect(page.locator("#canvas")).to_be_hidden()
+        photo = make_photo()
+        page.locator("#fileInput").set_input_files(photo)
+        expect(page.locator("#sideStatus")).to_have_attribute("data-state", "back")
+        expect(page.locator("#canvas")).to_be_visible()
+        expect(page.locator("#canvas")).to_have_attribute("data-measurable", "false")
+        expect(page.locator("#removeBtn")).to_be_visible()
+        expect(page.locator("#clearBtn")).to_be_hidden()
+        for _ in range(4):
+            page.locator("#canvas").click()
+        expect(page.locator("#horizontalRatio")).to_have_text("—")
+        expect(page.locator("#gradeDisplay")).to_be_hidden()
+        page.locator("#removeBtn").click()
+        expect(page.locator("#canvas")).to_be_hidden()
+        expect(page.locator("#removeBtn")).to_be_hidden()
+        expect(page.locator("#sideStatus")).to_have_attribute("data-state", "empty")
+        assert page.locator("#fileInput").evaluate("(el) => el.files.length") == 0
+        reply("unknown")
+        page.locator("#cameraInput").set_input_files(photo)
+        expect(page.locator("#sideStatus")).to_have_attribute("data-state", "unknown")
+        expect(page.locator("#canvas")).to_have_attribute("data-measurable", "false")
+        page.locator("#removeBtn").click()
+        reply("front")
+        page.locator("#cameraInput").set_input_files(photo)
+        expect(page.locator("#sideStatus")).to_have_attribute("data-state", "front")
+        expect(page.locator("#canvas")).to_have_attribute("data-measurable", "true")
+        canvas = page.locator("#canvas")
+        box = canvas.bounding_box()
+        for x, y in ((.1,.1),(.9,.9),(.2,.2),(.8,.8)):
+            canvas.click(position={"x": box["width"]*x, "y": box["height"]*y})
+        for ratio_id in ("horizontalRatio", "verticalRatio"):
+            value = page.locator("#" + ratio_id).inner_text()
+            a, b = map(int, value.split("/"))
+            assert a + b == 100 and abs(a - 50) <= 5, value
+        expect(page.locator("#gradeNumber")).to_have_text("10")
+        page.locator("#removeBtn").click()
+        expect(page.locator("#horizontalRatio")).to_have_text("—")
+        expect(page.locator("#gradeDisplay")).to_be_hidden()
+        expect(page.locator("#canvas")).to_be_hidden()
+        assert page.locator("#cameraInput").evaluate("(el) => el.files.length") == 0
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert not errors, errors
+    finally:
+        page.close()

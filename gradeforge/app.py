@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .photo_quality_validator import validate_photo
 from .card_intelligence import identify_card, compare_cards
+from .centering_side import inspect_centering_front
 from .market_browse import active_listings
 from .surface_research import reconstruct
 from .vision_runtime import readiness as vision_readiness
@@ -347,6 +348,17 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             error_msg = str(e) or "Photo validation failed."
             print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
+
+    @app.post("/api/centering/check-front")
+    async def check_centering_front(photo: UploadFile = File(...)):
+        """Verify the front-side cues without creating a stored analysis."""
+        data = await _read(photo)
+        if not data:
+            raise HTTPException(400, "A front photo is required.")
+        try:
+            return await run_in_threadpool(inspect_centering_front, data)
+        except (ValueError, cv2.error):
+            return {"side": "unknown", "reason": "The complete card could not be located. Retake a clear front photo."}
 
     @app.post("/api/card/identify")
     async def card_identify(photo: UploadFile = File(...)):

@@ -411,6 +411,19 @@
         padding: var(--space-2) var(--space-3);
       }
     }
+    [hidden]{display:none!important}
+    .front-only-label{display:inline-block;margin-bottom:var(--space-4);color:var(--color-primary);font-weight:700}
+    .upload-controls .upload-area{width:100%;cursor:pointer;color:var(--color-text);font:inherit;text-align:center}
+    .upload-controls .upload-area span{display:block}
+    .upload-controls .upload-buttons .btn{min-width:0;flex:1 1 125px}
+    .side-status{padding:12px 14px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-panel);font-weight:600}
+    .side-status[data-state="front"]{border-color:#B4DECE;background:#E8F8F0;color:#12694F}
+    .side-status[data-state="back"],.side-status[data-state="unknown"],.side-status[data-state="error"]{background:#FFF0F0;border-color:#EDC0C0;color:#9B2626}
+    .upload-buttons .remove-photo{border-color:#E7B9BD;color:#9B2626;background:white}
+    #canvas[data-measurable="false"]{cursor:default}
+    #canvas[data-measurable="true"]{touch-action:manipulation}
+    .calculator-container>.container{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8)}
+    @media(max-width:900px){.calculator-container>.container{grid-template-columns:minmax(0,1fr);gap:var(--space-6)}}
   </style>
 
   <!-- Google Analytics 4 -->
@@ -459,7 +472,7 @@
         </div>
 
         <h1>Card Centering Calculator</h1>
-        <p class="text-secondary">Measure card centering ratios and determine which grading standards your card meets. No account required.</p>
+        <p class="text-secondary">Measure centering from a clear photo of the card front. No back photo or account required.</p>
       </div>
     </section>
 
@@ -468,34 +481,33 @@
       <div class="container">
         <!-- Left: Upload and Canvas -->
         <div>
-          <div class="segment-control">
-            <button class="active" data-side="front">Front</button>
-            <button data-side="back">Back</button>
-          </div>
-
+          <div class="front-only-label">Front of card only · Required</div>
           <div class="upload-controls">
-            <!-- Upload Area -->
-            <div class="upload-area" id="uploadArea">
-              <div class="upload-icon">📸</div>
-              <div class="upload-title">Upload Card Photo</div>
-              <div class="upload-hint">Drag and drop or click to select</div>
-              <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            <button class="upload-area" id="uploadArea" type="button" aria-describedby="photoHelp">
+              <span class="upload-icon" aria-hidden="true">📸</span>
+              <span class="upload-title">Upload front photo</span>
+              <span class="upload-hint">Choose a photo or drag and drop</span>
+            </button>
+            <input type="file" id="fileInput" accept="image/*" hidden aria-label="Choose front photo">
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden aria-label="Capture front photo">
+            <div class="upload-buttons">
+              <button class="btn btn-primary" type="button" id="captureBtn">Take front photo</button>
+              <button class="btn btn-secondary" type="button" id="chooseBtn">Choose photo</button>
+              <button class="btn btn-secondary remove-photo" type="button" id="removeBtn" hidden>Remove photo</button>
             </div>
-
-            <!-- Canvas -->
+            <p id="photoHelp" class="text-secondary">Use a clear, upright front photo. Card backs and unverified photos cannot be measured.</p>
+            <p class="side-status" id="sideStatus" role="status" aria-live="polite" data-state="empty">No photo selected.</p>
             <div class="image-container">
-              <canvas id="canvas" width="600" height="600"></canvas>
-              <div class="empty-state hidden">
+              <canvas id="canvas" width="600" height="600" hidden aria-label="Front card photo preview and centering guides"></canvas>
+              <div class="empty-state" id="emptyState">
                 <div class="empty-state-icon">🖼️</div>
-                <p>Upload an image to begin measuring</p>
+                <p>Upload or take a front photo to begin</p>
               </div>
             </div>
-
-            <!-- Image Controls -->
+            <p id="guideStatus" role="status" aria-live="polite" class="text-secondary"></p>
             <div class="image-controls">
-              <button class="btn btn-secondary" id="resetBtn" style="display: none;">Reset</button>
-              <button class="btn btn-secondary" id="rotateBtn" style="display: none;">↻ Rotate</button>
-              <button class="btn btn-secondary" id="clearBtn" style="display: none;">Clear Guides</button>
+              <button class="btn btn-secondary" type="button" id="rotateBtn" hidden>↻ Rotate</button>
+              <button class="btn btn-secondary" type="button" id="clearBtn" hidden>Clear guides</button>
             </div>
           </div>
         </div>
@@ -543,9 +555,9 @@
 
             <!-- Grade Eligibility -->
             <div class="measurement-display" id="gradeDisplay" style="display: none;">
-              <div style="font-size: var(--size-label); color: var(--color-muted); text-transform: uppercase; letter-spacing: var(--ls-mono); margin-bottom: var(--space-2);">Potential Grade</div>
+              <div style="font-size: var(--size-label); color: var(--color-muted); text-transform: uppercase; letter-spacing: var(--ls-mono); margin-bottom: var(--space-2);">PSA centering compatibility · front only</div>
               <div class="grade-number" id="gradeNumber">10</div>
-              <div style="color: var(--color-text); font-size: var(--size-caption);">Based on centering measurements</div>
+              <div style="color: var(--color-text); font-size: var(--size-caption);">Based on measured front borders only; not a card grade</div>
             </div>
 
             <!-- Standards Comparison -->
@@ -569,9 +581,9 @@
             <!-- Instructions -->
             <div class="info-panel">
               <h3>How to Use</h3>
-              <p><strong>1. Upload:</strong> Select or drag a clear photo of your card (front or back)</p>
-              <p><strong>2. Mark Boundaries:</strong> Click to place outer and inner boundary guides</p>
-              <p><strong>3. Adjust:</strong> Drag guides to match your card's exact edges</p>
+              <p><strong>1. Upload:</strong> Take or select a clear front photo and wait for the side check.</p>
+              <p><strong>2. Outer boundary:</strong> Tap the top-left and bottom-right outer card corners.</p>
+              <p><strong>3. Inner boundary:</strong> Tap the top-left and bottom-right corners of the printed border. Clear guides to retry.</p>
               <p><strong>4. Review:</strong> See your centering ratios and grading compatibility</p>
             </div>
           </div>
@@ -612,7 +624,7 @@ Total = 100% ✓
             <div style="margin-bottom: var(--space-3);"><strong>• Outer Boundaries:</strong> Mark the absolute outer edges of the card (including any printing)</div>
             <div style="margin-bottom: var(--space-3);"><strong>• Inner Boundaries:</strong> Mark where the printed area begins (the actual card design area)</div>
             <div style="margin-bottom: var(--space-3);"><strong>• Even Lighting:</strong> Use flat, even lighting to see card edges clearly</div>
-            <div><strong>• Multiple Angles:</strong> Check centering from front and back for complete assessment</div>
+            <div><strong>• Front only:</strong> This free tool measures the front. Use full card analysis for additional views.</div>
           </div>
         </div>
 
@@ -729,300 +741,192 @@ Total = 100% ✓
   </footer>
 
   <script>
-    /**
-     * Card Centering Calculator
-     * Measures card centering ratios and determines grading compatibility
-     */
-
-    const canvas = document.getElementById('canvas');
-    const ctx = canvas.getContext('2d');
-    const uploadArea = document.getElementById('uploadArea');
-    const fileInput = document.getElementById('fileInput');
-
-    // State
-    let currentImage = null;
-    let currentSide = 'front';
-    let measurements = { front: null, back: null };
-    let isDrawing = false;
-    let currentGuide = null;
-
-    // Guide points (outer and inner boundaries)
-    let guides = {
-      front: { outer: null, inner: null },
-      back: { outer: null, inner: null }
-    };
-
-    // Grading standards reference data
-    const gradingStandards = [
-      { company: 'PSA', grade: 10, front: '55/45', back: '75/25', gemMint: true },
-      { company: 'PSA', grade: 9, front: '60/40', back: '90/10', gemMint: false },
-      { company: 'PSA', grade: 8, front: '65/35', back: '90/10', gemMint: false },
-      { company: 'PSA', grade: 7, front: '70/30', back: '90/10', gemMint: false },
-      { company: 'CGC', grade: 10, front: '55/45', back: '75/25', gemMint: true },
-      { company: 'CGC', grade: 9, front: '60/40', back: '90/10', gemMint: false },
-      { company: 'Beckett', grade: 10, front: '55/45', back: '75/25', gemMint: true },
-      { company: 'Beckett', grade: 9, front: '60/40', back: '90/10', gemMint: false }
-    ];
-
-    // Event Listeners
-    uploadArea.addEventListener('click', () => fileInput.click());
-    uploadArea.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      uploadArea.classList.add('drag-over');
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('canvas'), ctx = canvas.getContext('2d');
+  const fileInput = $('fileInput'), cameraInput = $('cameraInput');
+  const uploadArea = $('uploadArea'), sideStatus = $('sideStatus');
+  let image = null, side = 'empty', generation = 0, activeRequest = null;
+  let guides = {outer: null, inner: null}, firstPoint = null, measurements = null;
+  const standards = [
+    {company:'PSA', grade:10, front:'55/45'}, {company:'PSA', grade:9, front:'60/40'},
+    {company:'PSA', grade:8, front:'65/35'}, {company:'PSA', grade:7, front:'70/30'},
+    {company:'CGC', grade:10, front:'55/45'}, {company:'CGC', grade:9, front:'60/40'},
+    {company:'Beckett', grade:10, front:'55/45'}, {company:'Beckett', grade:9, front:'60/40'}
+  ];
+  function measurable() { return !!image && side === 'front'; }
+  function setStatus(state, message) {
+    side = state;
+    sideStatus.dataset.state = state;
+    sideStatus.textContent = message;
+    canvas.dataset.measurable = String(measurable());
+    $('rotateBtn').hidden = !measurable();
+    $('clearBtn').hidden = !measurable();
+  }
+  function resetGuides() {
+    guides = {outer:null,inner:null};
+    firstPoint = null; measurements = null;
+    updateResults();
+    $('guideStatus').textContent = measurable() ? 'Tap the top-left, then bottom-right outer card corners.' : '';
+  }
+  function clearPhoto() {
+    generation++;
+    if (activeRequest) activeRequest.abort();
+    activeRequest = null;
+    image = null;
+    fileInput.value = ''; cameraInput.value = '';
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    canvas.hidden = true; $('emptyState').hidden = false;
+    $('removeBtn').hidden = true;
+    setStatus('empty','No photo selected.');
+    resetGuides();
+  }
+  function decode(file) {
+    return new Promise((resolve,reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Unreadable image')); };
+      img.src = url;
     });
-    uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
-    uploadArea.addEventListener('drop', (e) => {
-      e.preventDefault();
-      uploadArea.classList.remove('drag-over');
-      if (e.dataTransfer.files.length > 0) {
-        loadImage(e.dataTransfer.files[0]);
-      }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files.length > 0) {
-        loadImage(e.target.files[0]);
-      }
-    });
-
-    document.querySelectorAll('.segment-control button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.segment-control button').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentSide = btn.dataset.side;
-        redrawCanvas();
-      });
-    });
-
-    document.getElementById('resetBtn')?.addEventListener('click', () => {
-      guides[currentSide] = { outer: null, inner: null };
-      measurements[currentSide] = null;
-      redrawCanvas();
-      updateResults();
-    });
-
-    document.getElementById('rotateBtn')?.addEventListener('click', () => {
-      if (currentImage) {
-        const tempCanvas = document.createElement('canvas');
-        tempCanvas.width = currentImage.height;
-        tempCanvas.height = currentImage.width;
-        const tempCtx = tempCanvas.getContext('2d');
-        tempCtx.translate(tempCanvas.width / 2, tempCanvas.height / 2);
-        tempCtx.rotate(Math.PI / 2);
-        tempCtx.drawImage(currentImage, -currentImage.width / 2, -currentImage.height / 2);
-        currentImage.src = tempCanvas.toDataURL();
-        redrawCanvas();
-      }
-    });
-
-    document.getElementById('clearBtn')?.addEventListener('click', () => {
-      guides[currentSide] = { outer: null, inner: null };
-      redrawCanvas();
-    });
-
-    // Load image
-    function loadImage(file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          currentImage = img;
-          resizeCanvas();
-          redrawCanvas();
-          document.getElementById('resetBtn').style.display = 'inline-block';
-          document.getElementById('rotateBtn').style.display = 'inline-block';
-          document.getElementById('clearBtn').style.display = 'inline-block';
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+  }
+  async function loadPhoto(file) {
+    if (!file) return;
+    clearPhoto();
+    const ticket = generation;
+    $('removeBtn').hidden = false;
+    setStatus('checking','Checking that this is the front of the card…');
+    try {
+      if (file.size > 30 * 1024 * 1024) throw new Error('Photo exceeds 30 MB');
+      const decoded = await decode(file);
+      if (ticket !== generation) return;
+      image = decoded; canvas.hidden = false; $('emptyState').hidden = true;
+      resizeCanvas(); redraw();
+      const request = new AbortController(); activeRequest = request;
+      const data = new FormData(); data.append('photo',file);
+      const response = await fetch('/api/centering/check-front',{method:'POST',body:data,signal:request.signal});
+      if (!response.ok) throw new Error('Side verification unavailable');
+      const result = await response.json();
+      if (ticket !== generation) return;
+      activeRequest = null;
+      const state = ['front','back','unknown'].includes(result.side) ? result.side : 'unknown';
+      setStatus(state, result.reason || 'The front could not be verified. Retake a front photo.');
+      resetGuides(); redraw();
+    } catch (error) {
+      if (ticket !== generation) return;
+      activeRequest = null;
+      setStatus('error','Photo or side verification failed. Remove it and try a clear front photo.');
+      resetGuides();
     }
-
-    // Resize canvas to fit image
-    function resizeCanvas() {
-      const container = document.querySelector('.image-container');
-      const maxWidth = container.offsetWidth - 20;
-      const maxHeight = 600;
-
-      let width = currentImage.width;
-      let height = currentImage.height;
-
-      if (width > maxWidth) {
-        height *= maxWidth / width;
-        width = maxWidth;
-      }
-      if (height > maxHeight) {
-        width *= maxHeight / height;
-        height = maxHeight;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
+  }
+  const choose = () => { fileInput.value = ''; fileInput.click(); };
+  const capture = () => { cameraInput.value = ''; cameraInput.click(); };
+  uploadArea.addEventListener('click',choose);
+  $('chooseBtn').addEventListener('click',choose);
+  $('captureBtn').addEventListener('click',capture);
+  $('removeBtn').addEventListener('click',clearPhoto);
+  [fileInput,cameraInput].forEach(input => input.addEventListener('change',() => loadPhoto(input.files[0])));
+  uploadArea.addEventListener('dragover',e => {e.preventDefault();uploadArea.classList.add('drag-over');});
+  uploadArea.addEventListener('dragleave',() => uploadArea.classList.remove('drag-over'));
+  uploadArea.addEventListener('drop',e => {e.preventDefault();uploadArea.classList.remove('drag-over');loadPhoto(e.dataTransfer.files[0]);});
+  $('clearBtn').addEventListener('click',() => {resetGuides();redraw();});
+  $('rotateBtn').addEventListener('click',() => {
+    if (!measurable()) return;
+    const temp = document.createElement('canvas');
+    temp.width = image.height;temp.height = image.width;
+    const tc = temp.getContext('2d');
+    tc.translate(temp.width/2,temp.height/2);tc.rotate(Math.PI/2);
+    tc.drawImage(image,-image.width/2,-image.height/2);
+    image = temp;resetGuides();resizeCanvas();redraw();
+  });
+  function resizeCanvas() {
+    if (!image) return;
+    const container = document.querySelector('.image-container');
+    const style = getComputedStyle(container);
+    const available = Math.max(1,container.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
+    const scale = Math.min(available/image.width,600/image.height,1);
+    canvas.width = Math.max(1,Math.round(image.width*scale));
+    canvas.height = Math.max(1,Math.round(image.height*scale));
+  }
+  function drawRect(r,color) {
+    ctx.strokeStyle=color;ctx.lineWidth=2;
+    ctx.strokeRect(r.x*canvas.width,r.y*canvas.height,r.w*canvas.width,r.h*canvas.height);
+  }
+  function redraw() {
+    if (!image) return;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(image,0,0,canvas.width,canvas.height);
+    if (!measurable()) return;
+    if (guides.outer) drawRect(guides.outer,'#FFCC00');
+    if (guides.inner) drawRect(guides.inner,'#06A26D');
+    if (firstPoint) {
+      ctx.fillStyle=guides.outer?'#06A26D':'#FFCC00';
+      ctx.beginPath();ctx.arc(firstPoint.x*canvas.width,firstPoint.y*canvas.height,4,0,Math.PI*2);ctx.fill();
     }
-
-    // Redraw canvas
-    function redrawCanvas() {
-      if (!currentImage) return;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
-
-      drawGuides();
-    }
-
-    // Draw measurement guides
-    function drawGuides() {
-      const g = guides[currentSide];
-
-      if (g.outer) {
-        drawRectangle(g.outer, '#FFD700', 2); // Yellow outer
-      }
-      if (g.inner) {
-        drawRectangle(g.inner, '#00AA00', 2); // Green inner
-      }
-    }
-
-    // Draw rectangle guide
-    function drawRectangle(rect, color, width) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
-
-      // Draw corner points
-      ctx.fillStyle = color;
-      const size = 6;
-      ctx.fillRect(rect.x - size/2, rect.y - size/2, size, size);
-      ctx.fillRect(rect.x + rect.w - size/2, rect.y - size/2, size, size);
-      ctx.fillRect(rect.x - size/2, rect.y + rect.h - size/2, size, size);
-      ctx.fillRect(rect.x + rect.w - size/2, rect.y + rect.h - size/2, size, size);
-    }
-
-    // Canvas click handler
-    canvas.addEventListener('click', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-
-      const g = guides[currentSide];
-
-      // If no outer boundary, draw outer
-      if (!g.outer) {
-        g.outer = { x: Math.max(0, x - 50), y: Math.max(0, y - 50), w: 100, h: 100 };
-      }
-      // If outer exists but no inner, draw inner
-      else if (!g.inner) {
-        g.inner = { x: g.outer.x + 20, y: g.outer.y + 20, w: 60, h: 60 };
-      }
-      // Otherwise reset
-      else {
-        g.outer = null;
-        g.inner = null;
-      }
-
-      calculateMeasurements();
-      redrawCanvas();
-      updateResults();
-    });
-
-    // Calculate measurements
-    function calculateMeasurements() {
-      const g = guides[currentSide];
-      if (!g.outer || !g.inner) return;
-
-      const leftBorder = g.inner.x - g.outer.x;
-      const rightBorder = g.outer.w - g.inner.w - leftBorder;
-      const topBorder = g.inner.y - g.outer.y;
-      const bottomBorder = g.outer.h - g.inner.h - topBorder;
-
-      const totalHorizontal = leftBorder + rightBorder;
-      const totalVertical = topBorder + bottomBorder;
-
-      const leftPct = Math.round((leftBorder / totalHorizontal) * 100);
-      const rightPct = 100 - leftPct;
-      const topPct = Math.round((topBorder / totalVertical) * 100);
-      const bottomPct = 100 - topPct;
-
-      measurements[currentSide] = {
-        leftPct, rightPct, topPct, bottomPct,
-        horizontal: `${leftPct}/${rightPct}`,
-        vertical: `${topPct}/${bottomPct}`
-      };
-    }
-
-    // Update results display
-    function updateResults() {
-      const m = measurements[currentSide];
-
-      if (!m) {
-        document.getElementById('horizontalRatio').textContent = '—';
-        document.getElementById('verticalRatio').textContent = '—';
-        document.getElementById('leftBorder').textContent = '—';
-        document.getElementById('rightBorder').textContent = '—';
-        document.getElementById('topBorder').textContent = '—';
-        document.getElementById('bottomBorder').textContent = '—';
-        document.getElementById('gradeDisplay').style.display = 'none';
-        document.getElementById('standardsDisplay').style.display = 'none';
-        return;
-      }
-
-      document.getElementById('horizontalRatio').textContent = m.horizontal;
-      document.getElementById('verticalRatio').textContent = m.vertical;
-      document.getElementById('leftBorder').textContent = `${m.leftPct}%`;
-      document.getElementById('rightBorder').textContent = `${m.rightPct}%`;
-      document.getElementById('topBorder').textContent = `${m.topPct}%`;
-      document.getElementById('bottomBorder').textContent = `${m.bottomPct}%`;
-
-      // Determine grade
-      let grade = 10;
-      if (m.leftPct < 55 || m.rightPct < 55) grade = 9;
-      if (m.leftPct < 60 || m.rightPct < 60) grade = 8;
-      if (m.leftPct < 70 || m.rightPct < 70) grade = 7;
-
-      document.getElementById('gradeNumber').textContent = grade;
-      document.getElementById('gradeDisplay').style.display = 'block';
-
-      // Show standards
-      displayStandards(m);
-    }
-
-    // Display grading standards compatibility
-    function displayStandards(m) {
-      const tbody = document.getElementById('standardsBody');
-      tbody.innerHTML = '';
-
-      gradingStandards.forEach(std => {
-        const tr = document.createElement('tr');
-        const [frontMin] = std.front.split('/').map(Number);
-        const [backMin] = std.back.split('/').map(Number);
-
-        // Check if measurements meet standard
-        let meetsStandard = true;
-        if (currentSide === 'front') {
-          meetsStandard = m.leftPct >= frontMin && m.rightPct >= frontMin;
-        } else {
-          meetsStandard = m.leftPct >= backMin && m.rightPct >= backMin;
+  }
+  function box(a,b) {return {x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)};}
+  canvas.addEventListener('click',e => {
+    if (!measurable() || guides.inner) return;
+    const bounds=canvas.getBoundingClientRect();
+    const point={x:Math.min(1,Math.max(0,(e.clientX-bounds.left)/bounds.width)),y:Math.min(1,Math.max(0,(e.clientY-bounds.top)/bounds.height))};
+    if (!firstPoint) {
+      firstPoint=point;
+      $('guideStatus').textContent='Now tap the opposite corner.';
+    } else {
+      const r=box(firstPoint,point);firstPoint=null;
+      if (r.w<.02 || r.h<.02) {$('guideStatus').textContent='Choose two distinct corners farther apart.';redraw();return;}
+      if (!guides.outer) {
+        guides.outer=r;$('guideStatus').textContent='Tap the top-left, then bottom-right corners of the inner printed border.';
+      } else {
+        const o=guides.outer;
+        if (r.x<=o.x || r.y<=o.y || r.x+r.w>=o.x+o.w || r.y+r.h>=o.y+o.h) {
+          $('guideStatus').textContent='The inner border must be inside the outer card. Try again.';redraw();return;
         }
-
-        const statusClass = meetsStandard ? 'status-within' : 'status-outside';
-        const statusText = meetsStandard ? '✓' : '✗';
-
-        tr.innerHTML = `
-          <td class="grade-cell">${std.company}</td>
-          <td>${std.grade}</td>
-          <td class="ratio-cell">${currentSide === 'front' ? std.front : std.back}</td>
-          <td><span class="status-badge ${statusClass}">${statusText}</span></td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      document.getElementById('standardsDisplay').style.display = 'block';
+        guides.inner=r;calculate();$('guideStatus').textContent='Front measured. Clear guides if you need to adjust.';
+      }
     }
-
-    // Initialize
-    if (currentImage) {
-      resizeCanvas();
-      redrawCanvas();
+    redraw();updateResults();
+  });
+  function calculate() {
+    measurements = null;
+    if (!measurable() || !guides.outer || !guides.inner) return;
+    const o=guides.outer,i=guides.inner;
+    const left=i.x-o.x,right=o.x+o.w-i.x-i.w,top=i.y-o.y,bottom=o.y+o.h-i.y-i.h;
+    if (Math.min(left,right,top,bottom)<=0) return;
+    const l=100*left/(left+right),t=100*top/(top+bottom);
+    measurements={left:l,right:100-l,top:t,bottom:100-t};
+  }
+  function meets(m, requirement) {
+    const limit=Number(requirement.split('/')[0]);
+    return Math.max(m.left,m.right,m.top,m.bottom)<=limit+1e-6;
+  }
+  function updateResults() {
+    const m=measurable()?measurements:null;
+    if (!m) {
+      ['horizontalRatio','verticalRatio','leftBorder','rightBorder','topBorder','bottomBorder'].forEach(id=>$(id).textContent='—');
+      $('gradeDisplay').style.display='none';$('standardsDisplay').style.display='none';
+      $('standardsBody').textContent='';$('gradeNumber').textContent='—';return;
     }
+    const l=Math.round(m.left),t=Math.round(m.top);
+    $('horizontalRatio').textContent=l+'/'+(100-l);$('verticalRatio').textContent=t+'/'+(100-t);
+    $('leftBorder').textContent=l+'%';$('rightBorder').textContent=(100-l)+'%';
+    $('topBorder').textContent=t+'%';$('bottomBorder').textContent=(100-t)+'%';
+    const best=standards.find(s=>s.company==='PSA' && meets(m,s.front));
+    $('gradeNumber').textContent=best?String(best.grade):'Below 7';
+    $('gradeDisplay').style.display='block';
+    const tbody=$('standardsBody');tbody.textContent='';
+    standards.forEach(s=>{
+      const tr=document.createElement('tr'),passed=meets(m,s.front);
+      [s.company,String(s.grade),s.front,passed?'✓':'✗'].forEach((value,j)=>{
+        const td=document.createElement('td');td.textContent=value;
+        if(j===3)td.className=passed?'status-within':'status-outside';
+        tr.appendChild(td);
+      });tbody.appendChild(tr);
+    });
+    $('standardsDisplay').style.display='block';
+  }
+  window.addEventListener('resize',()=>{if(image){resizeCanvas();redraw();}});
+  clearPhoto();
+})();
   </script>
 </body>
 </html>
