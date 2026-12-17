@@ -371,6 +371,9 @@ def test_every_internal_destination_and_recovery_page(client):
         assert response.status_code == (404 if "missing" in path else 200), path
         assert "/static/site.css" in response.text and "/static/site.js" in response.text, path
         assert "G-XXXXXXXXXX" not in response.text
+        assert response.text.count('rel="icon"') == 1, path
+        assert 'href="/static/gem-favicon-diamond.png"' in response.text, path
+        assert 'src="/static/gem-logo-diamond.png"' in response.text, path
         document = Links()
         document.feed(response.text)
         documents[path] = document
