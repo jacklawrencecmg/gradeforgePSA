@@ -53,6 +53,8 @@ def test_homepage_navigation_and_indexing():
     assert response.text.index('id="how-it-works"') < response.text.index("Sample · Giant Dart · Centering") < response.text.index('id="technology"')
     assert 'class="gg-btn gg-free-centering" href="/calculator"' in response.text
     assert client.get("/calculator").status_code == 200
+    assert '<a href="/profitability-calc">Card Economics</a>' in response.text
+    assert client.get("/profitability-calc").status_code == 200
     assert "Sample · Cooper Flagg · Centering" in response.text
     assert "Sample · Paul Skenes · Centering" in response.text
     assert "Sample · Tom Brady · Centering" in response.text
@@ -108,6 +110,10 @@ def test_homepage_layout_and_access(chromium, static_url, width):
             menu.click()
             expect(menu).to_have_attribute("aria-expanded", "true")
             expect(page.locator("#gg-nav")).to_be_visible()
+            economics = page.locator("#gg-nav").get_by_role("link", name="Card Economics", exact=True)
+            expect(economics).to_be_visible()
+            expect(economics).to_have_attribute("href", "/profitability-calc")
+            assert economics.evaluate("(el) => getComputedStyle(el.parentElement).flexDirection") == "column"
             page.keyboard.press("Escape")
             expect(page.locator("#gg-nav")).to_be_hidden()
         cards = page.locator("#technology .gg-tech-card")
