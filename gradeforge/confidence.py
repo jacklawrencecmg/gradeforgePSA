@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-VERSION = "evidence-confidence-1.0"
+VERSION = "evidence-confidence-1.1"
 WEIGHTS = {
     "image_quality": 25, "photo_completeness": 15, "feature_completion": 20,
     "measurement_reliability": 15, "cross_image_consistency": 15,
@@ -77,44 +77,96 @@ def _measurement(side):
     return unit(1 - number(c.get("uncertainty_pct"), 5) / 5) * (1. if c.get("reliable") else .5)
 
 
-def _consistency(side):
-    reg = side.get("registration") or {}
-    lights = reg.get("lighting") or []
-    macros = reg.get("macros") or []
-    # Failed registrations and inconsistent lighting count against the score.
-    aligned = [
-        unit(r.get("cc")) * unit(1 - number(r.get("residual_shift_px"), 5) / 5)
-        if r.get("ok") else 0. for r in lights
-    ]
-    aligned += [float(bool(m.get("registered") and m.get("slot_valid", True))) for m in macros]
-    return mean(aligned) if side.get("ok") else 0.
+def _measured(view, key, default=None):
+    item = view.get("checks", {}).get(key, {})
+    if item.get("status") != "evaluated":
+        return default
+    return number(item.get("value"), default)
 
 
-def _required_photo_evidence(sides):
-    rows = []
+def _photo_quality(view):
+    width, height = view.get("source_resolution") or view.get("resolution") or (0, 0)
+    return mean((
+        unit(min(width, height) / 1200),
+        unit(_measured(view, "laplacian_variance", 0.) / 40),
+        unit(1 - _measured(view, "highlight_fraction", 1.) / .2),
+        unit(1 - _measured(view, "shadow_fraction", 1.) / .5),
+    ))
+
+
+def _agreement(meta, view, primary, diversity):
+    """Only measured correspondences can corroborate the primary photograph."""
+    fit = unit(meta.get("cc", meta.get("inlier_ratio")))
+    residual = unit(1 - number(meta.get("residual_shift_px"), 5.) / 5.)
+    if not view:  # Older saved reports have registration metadata but no pixel ledger.
+        return fit * residual
+    optical = mean(unit(_measured(view, key)) for key in ("registered_ssim", "registered_gradient_agreement"))
+    repeatability = []
+    for axis in ("centering_horizontal", "centering_vertical"):
+        a, b = _measured(primary, axis), _measured(view, axis)
+        if a is not None and b is not None:
+            tolerance = sum(_measured(v, "centering_uncertainty", 0.) for v in (primary, view))
+            repeatability.append(unit(1 - max(0., abs(a - b) - tolerance) / 5.))
+    # Aligned but near-identical lighting supplies no additional relief evidence.
+    native_scale = unit(meta.get("scale", 1.))
+    return fit * residual * optical * (mean(repeatability) if repeatability else 1.) * diversity * native_scale
+
+
+def _photo_evidence(sides, views):
+    """Resolve identity, eligibility and agreement once for all confidence factors."""
+    by_role = {(v["side"], v["role"]): v for v in views}
+    evidence = {}
     seen = set()
-    def add(label, evidence):
-        digest = evidence.get("sha256") or evidence.get("source_sha256")
-        used = bool(evidence.get("usable"))
-        duplicate = bool(digest and digest in seen)
+
+    def add(name, role, meta, eligible, diversity=1.):
+        view = by_role.get((name, role), {})
+        digest = view.get("sha256") or meta.get("sha256") or meta.get("source_sha256")
+        duplicate = bool(view.get("duplicate_of") or (digest and digest in seen))
         if digest:
             seen.add(digest)
-        rows.append({"photo": label, "usable": used and not duplicate,
-                     "reason": "Duplicate photograph" if duplicate else evidence.get("reason") or
-                     ("Usable evidence" if used else "Missing or unusable photograph")})
-    for name, s in sides.items():
+        used = bool(eligible and not duplicate and (not views or (
+            view.get("usable") and view.get("status") == "evaluated" and view.get("region_verified"))))
+        reason = "Duplicate photograph" if duplicate else meta.get("reason") or (
+            "Usable evidence" if used else "Missing or unusable photograph")
+        photo = {"side": name, "role": role, "slot": meta.get("slot"), "usable": used, "reason": reason}
+        if role != "primary":
+            agreement = _agreement(meta, view, by_role.get((name, "primary"), {}), diversity) if used else 0.
+            photo["agreement"] = pct(agreement)
+        evidence[name, role] = photo
+        return used
+
+    for name, side in sides.items():
+        det = side.get("detection") or {}
+        if not add(name, "primary", {**det, "reason": side.get("reason")}, side.get("ok")):
+            # Do not credit a duplicate/missing primary through ROI or feature scores.
+            sides[name] = {**side, "ok": False}
+    for name, side in sides.items():
+        reg = side.get("registration") or {}
+        diverse = (reg.get("lighting_stack") or {}).get("diversity_ok")
+        for i, light in enumerate(reg.get("lighting") or []):
+            add(name, f"light{i+1}", light, side.get("ok") and light.get("ok"), .5 if diverse is False else 1.)
+        for i, macro in enumerate(reg.get("macros") or []):
+            add(name, f"macro{i+1}", macro,
+                side.get("ok") and macro.get("registered") and macro.get("slot_valid", True))
+    return evidence
+
+
+def _required_photo_evidence(evidence):
+    rows = []
+
+    def add(label, photo):
+        rows.append({"photo": label, "usable": bool(photo.get("usable")),
+                     "reason": photo.get("reason", "Missing photograph")})
+
+    for name in SIDES:
         title = name.capitalize()
-        det = s.get("detection") or {}
-        add(title + " Full", {**det, "usable": s.get("ok"), "reason": s.get("reason")})
-        macros = (s.get("registration") or {}).get("macros") or []
-        closeup = next((m for m in macros if not m.get("slot")), {})
-        add(title + " Close-up", {**closeup, "usable": closeup.get("registered")})
-        for slot in REQUIRED_CORNERS:
-            m = next((x for x in macros if x.get("slot") == slot), {})
-            add(title + " " + slot.replace("_", " ").upper(),
-                {**m, "usable": m.get("registered") and m.get("slot_valid", True)})
-    angled = next(iter((sides["front"].get("registration") or {}).get("lighting") or []), {})
-    add("Angled Photo 1", {**angled, "usable": angled.get("ok")})
+        add(title + " Full", evidence[name, "primary"])
+        macros = [p for (side, role), p in evidence.items() if side == name and role.startswith("macro")]
+        for slot in (None, *REQUIRED_CORNERS):
+            label = slot.replace("_", " ").upper() if slot else "Close-up"
+            match = next((m for m in macros if m["slot"] == slot), {})
+            add(title + " " + label, match)
+    add("Angled Photo 1", evidence.get(("front", "light1"), {}))
     return rows
 
 
@@ -128,6 +180,9 @@ def _feature(c, sides, finding_index):
     findings = [finding_index[f] for f in c.get("findings", []) if f in finding_index]
     roi = c.get("roi_state")
     reliability = _measurement(side) if group == "centering" else quality
+    if c.get("side") in SIDES and not side.get("ok"):
+        available = False
+        reasons.append("No distinct usable primary image for this side.")
     if roi == "partial":
         reliability *= .5
         reasons.append("Only partial region coverage.")
@@ -162,12 +217,16 @@ def _feature(c, sides, finding_index):
 
 def calculate_confidence(result):
     sides = {name: result.get(name) or {} for name in SIDES}
+    views = (result.get("photo_analysis") or {}).get("photos", [])
+    evidence = _photo_evidence(sides, views)
     gem = result.get("gem") or {}
     findings = [f for s in sides.values() for f in s.get("findings", []) if f.get("status") != "rejected"]
     indexed = {f.get("id"): f for f in findings if f.get("id")}
     features = [_feature(c, sides, indexed) for c in gem.get("characteristics", [])]
     completed = [f for f in features if f["execution_status"] == "evaluated"]
-    required = _required_photo_evidence(sides)
+    required = _required_photo_evidence(evidence)
+    consistency = mean(mean(p["agreement"] / 100 for p in evidence.values()
+                            if p["side"] == side and "agreement" in p) for side in SIDES)
     # Region inspectability measures the ability to detect defects, independent of actual defect count.
     defect = mean(
         mean({"yes": 1., "partial": .5, "no": 0.}.get(r.get("inspectable"), 0.)
@@ -179,32 +238,24 @@ def calculate_confidence(result):
         "photo_completeness": mean(r["usable"] for r in required),
         "feature_completion": len(completed) / max(1, len(features)),
         "measurement_reliability": mean(_measurement(s) for s in sides.values()),
-        "cross_image_consistency": mean(_consistency(s) for s in sides.values()),
+        "cross_image_consistency": consistency,
         "defect_detection_reliability": defect,
     }
-    # Every submitted view affects reliability; unregistered and duplicate views
-    # cannot increase confidence just because they were uploaded.
-    views = (result.get("photo_analysis") or {}).get("photos", [])
     if views:
-        seen = set()
         quality_scores = []
+        measured = failed = 0
         for view in views:
-            checks = view.get("checks", {})
-            def measured(key, default=0.0):
-                return number(checks.get(key, {}).get("value"), default)
-            duplicate = view.get("sha256") in seen
-            seen.add(view.get("sha256"))
-            if duplicate or not view.get("usable"):
+            if not evidence.get((view["side"], view["role"]), {}).get("usable"):
                 quality_scores.append(0.)
                 continue
-            width, height = view.get("source_resolution") or view.get("resolution") or (0, 0)
-            quality_scores.append(mean((
-                unit(min(width, height) / 1200),
-                unit(measured("laplacian_variance") / 40),
-                unit(1 - measured("highlight_fraction", 1.) / .2),
-                unit(1 - measured("shadow_fraction", 1.) / .5),
-            )))
+            quality_scores.append(_photo_quality(view))
+            for item in view.get("checks", {}).values():
+                measured += item["status"] == "evaluated"
+                failed += item["status"] == "failed"
         factors["image_quality"] = min(factors["image_quality"], mean(quality_scores))
+        # An inapplicable check is not a failure. A detector that failed is
+        # never credited as a negative finding.
+        factors["feature_completion"] *= measured / max(1, measured + failed)
     breakdown = [{"id": k, "label": LABELS[k], "weight": w, "score": pct(factors[k]),
                   "contribution": round(w * factors[k], 3), "deduction": round(w * (1 - factors[k]), 3)}
                  for k, w in WEIGHTS.items()]
@@ -245,10 +296,13 @@ def calculate_confidence(result):
     return {
         "version": VERSION, "score": score, "classification": classify(score), "calibrated": False,
         "meaning": "Weighted internal evidence reliability; not the probability of receiving a PSA grade.",
-        "projection_supported": score >= 60 and all(s.get("ok") for s in sides.values())
+        "projection_supported": score >= 60 and bool(completed) and all(s.get("ok") for s in sides.values())
+                                and all(_measurement(s) > 0 and (s.get("quality") or {}).get("sufficient_for", {}).get("centering")
+                                        for s in sides.values())
                                 and all((s.get("centering") or {}).get("measurable") for s in sides.values()),
         "breakdown": breakdown, "categories": categories, "features": features,
         "features_evaluated": len(completed), "features_total": len(features),
+        "photo_evidence": list(evidence.values()),
         "required_photos": required, "required_photos_usable": sum(r["usable"] for r in required),
         "recommendations": list(dict.fromkeys(recommendations)),
     }

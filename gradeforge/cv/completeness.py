@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from .geom import covers
+
 CORNERS = ("tl", "tr", "br", "bl")
 EDGES = ("top", "right", "bottom", "left")
 
@@ -25,10 +27,7 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
     macro_ok = [m for m in macros if m.get("registered") and m.get("slot_valid", True)]
 
     def macro_cover(box):
-        x, y, w, h = box
-        cx, cy = x + w / 2, y + h / 2
-        return any(m.get("footprint") and m["footprint"][0] <= cx <= m["footprint"][2] and m["footprint"][1] <= cy <= m["footprint"][3]
-                   for m in macro_ok)
+        return any(covers(m, box) for m in macro_ok)
 
     for kind, ids, ok_key in (("corner", CORNERS, "corners"), ("edge", EDGES, "edges")):
         items = wear["corners"] if kind == "corner" else wear["edges"]

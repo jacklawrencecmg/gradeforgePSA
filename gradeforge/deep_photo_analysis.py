@@ -109,8 +109,12 @@ def analyze_surface_texture(img: np.ndarray, mask: np.ndarray) -> dict:
     magnitude_masked = magnitude * (mask.astype(np.float32) / 255.0)
 
     # Statistics
-    mean_texture = np.mean(magnitude_masked[magnitude_masked > 0])
-    std_texture = np.std(magnitude_masked[magnitude_masked > 0])
+    gradients = magnitude_masked[magnitude_masked > 0]
+    if not mask.any():
+        return {"texture_quality": "unknown", "anomalies": []}
+    # Uniform illuminated pixels have a measured gradient of zero.
+    mean_texture = np.mean(gradients) if gradients.size else 0.
+    std_texture = np.std(gradients) if gradients.size else 0.
 
     # Find anomalous regions (high local gradient variance)
     anomalies = []

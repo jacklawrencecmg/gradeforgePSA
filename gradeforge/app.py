@@ -309,7 +309,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         """Create a new analysis progress tracker."""
         progress_tracker = get_progress_tracker()
         analysis_id = progress_tracker.create_progress(total_photos=max(1, min(100, total_photos)))
-        return {"analysis_id": analysis_id}
+        return {"analysis_id": analysis_id, "total_features": progress_tracker.get_progress(analysis_id).total_features}
 
     @app.get("/api/analyze/{analysis_id}/progress")
     async def analyze_progress(analysis_id: str):

@@ -163,3 +163,35 @@ def roughen_edge(mask, side="top", x0=200, x1=800, amp=6.0, seed=3, corr=5.0):
         elif side == "left":
             mask[x0 + i, 0:d] = 0
     return mask
+
+
+def textured_side(seed):
+    """Independent, repeatable whole-card, raking-light, corner and edge captures."""
+    card, mask = make_card(seed=seed)
+    art = card[65:-65, 65:-65]
+    rng = np.random.default_rng(seed)
+    texture = cv2.resize(rng.integers(40, 210, (220, 140, 3), np.uint8),
+                         art.shape[1::-1], interpolation=cv2.INTER_CUBIC)
+    art[:] = cv2.addWeighted(art, .35, texture, .65, 0)
+    return card, mask
+
+
+def comprehensive_photos():
+    """Return all 23 UI fields as independent JPEGs with known geometry."""
+    photos = {}
+    for side, seed in (("front", 3), ("back", 8)):
+        card, mask = textured_side(seed)
+        photos[side + "_full"] = encode(photograph(card, mask, scale=1., seed=seed))
+        photos[side + "_closeup"] = encode(photograph(card, mask, scale=1.25, angle=0, seed=seed + 10))
+        for region, part in (("corner_tl", card[:420, :400]), ("corner_tr", card[:420, -400:]),
+                             ("corner_bl", card[-420:, :400]), ("corner_br", card[-420:, -400:]),
+                             ("edge_top", card[:360]), ("edge_bottom", card[-360:]),
+                             ("edge_left", card[:, :350]), ("edge_right", card[:, -350:])):
+            photos[side + "_" + region] = encode(cv2.resize(part, None, fx=1.5, fy=1.5))
+        if side == "front":
+            photos["detail"] = encode(cv2.resize(card[150:550, 200:800], None, fx=1.5, fy=1.5))
+            for i, direction in enumerate((-1, 1)):
+                photo = photograph(lit(card, ramp=(.14 * direction, 0)), mask, scale=1.,
+                                   angle=3 + direction, seed=seed + direction)
+                photos[f"angled_{i+1}"] = encode(photo if not i else cv2.flip(photo, -1))
+    return photos

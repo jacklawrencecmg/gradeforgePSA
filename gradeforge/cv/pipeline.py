@@ -11,7 +11,7 @@ import numpy as np
 
 from ..findings import assign_ids, new_finding
 from ..shots import check_slot
-from ..smart_filtering import analyze_all_findings_with_best_technology, aggressive_filter_findings
+from ..smart_filtering import aggressive_filter_findings
 from .centering import measure_centering
 from .completeness import assess_completeness
 from .context import make_ctx
@@ -22,7 +22,7 @@ from .evidence import write_evidence
 from .lighting import build_stack
 from .prep import sha256
 from .quality import assess_quality
-from .register import register_ecc, register_orb
+from .register import register_ecc, register_orb, orb_features
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
 from .optical import compare_registered
@@ -96,6 +96,7 @@ def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None):
             if vision is not None:
                 row["experimental_vision"] = vision
     except Exception as exc:
+        row["status"] = "failed"
         row["requests"].append("Image inspection interrupted: " + type(exc).__name__)
         for check in row["checks"].values():
             if check["status"] == "unable_to_assess":
@@ -133,139 +134,292 @@ def _independent_full_view(row, rect, mask, cen, quality, det, side, ppm):
         all_candidates=cf+ef
         local_ring=surf.build_ring(mask,cen,ppm) if measurable else None
         ring_ok=local_ring is not None and quality["sufficient_for"].get("ring_surface")
-        if ring_ok:
+        if ring_ok and local_ring.any():
             stack=build_stack(rect,mask,[],ppm)
             resid=[surf._ring_resid(cv2.cvtColor(rect,cv2.COLOR_BGR2LAB).astype(np.float32),local_ring,ppm)]
             sf,_=surf.detect_ring(ctx,local_ring,stack,side,resid)
             all_candidates+=sf
-        def summarize(category,covered):
-            candidates=[f for f in all_candidates if f["category"]==category]
-            if candidates or covered:
-                record(row,category,len(candidates))
-        corner_complete=bool(corners) and all(x.get("radius_mm") is not None for x in corners)
-        corner_color=bool(corners) and all(x.get("whitening_fraction") is not None for x in corners)
-        edge_complete=bool(edges) and all(x.get("roughness_rms_mm") is not None for x in edges)
-        edge_color=bool(edges) and all(x.get("whitening_fraction") is not None for x in edges)
-        for cat in ("corner_rounding","corner_chip","corner_missing_stock"):
-            summarize(cat,corner_complete)
-        summarize("corner_fray",corner_complete and corner_color)
-        summarize("corner_whitening",corner_color)
-        summarize("corner_softness",sum(x.get("esf_width_px") is not None for x in corners)>=3)
-        for cat in ("edge_rough_cut","edge_notch"):
-            summarize(cat,edge_complete)
-        summarize("edge_whitening",edge_color)
-        # Do not mark negative layer-anomaly checks as measured without window-level coverage.
-        summarize("edge_layer_anomaly",False)
-        for cat in ("surface_linear_mark","surface_spot","surface_stain"):
-            summarize(cat,bool(ring_ok))
-        row["independent_condition"]={"scope":"Individual full-card view; surface checks limited to measurable border",
-            "candidates":[{"category":f["category"],"box":f["box"],"classification":f["classification"],
-                           "measurements":f["measurements"]} for f in all_candidates[:100]],
-            "candidate_count":len(all_candidates),"canvas":[int(rect.shape[1]),int(rect.shape[0])],
-            "note":"Single-view candidates, not added to the fused grade or counted twice."}
-    except (cv2.error, ValueError, KeyError, ArithmeticError) as exc:
+        _record_condition(row, rect, corners, edges, all_candidates, ring_ok)
+    except PHOTO_ERRORS as exc:
         row["requests"].append("Independent condition inspection unavailable: "+type(exc).__name__)
 
 
-def _remaining_views(side, lighting, macros, reason):
-    rows = []
-    for i, data in enumerate(lighting or []):
-        row = _view(data, side, f"light{i+1}", _safe_decode(data))
-        row["requests"].append(reason)
-        rows.append(row)
-    for i, item in enumerate(macros or []):
-        name, data, *extra = item if isinstance(item, tuple) else (f"macro{i+1}", item)
-        row = _view(data, side, f"macro{i+1}", _safe_decode(data), extra[0] if extra else None, name)
-        row["requests"].append(reason)
-        rows.append(row)
-    return rows
+def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
+    def summarize(category,covered):
+        candidates=[f for f in all_candidates if f["category"]==category]
+        if candidates or covered:
+            record(row,category,len(candidates))
+    corner_complete=bool(corners) and all(x.get("radius_mm") is not None for x in corners)
+    corner_color=bool(corners) and all(x.get("whitening_fraction") is not None for x in corners)
+    edge_complete=bool(edges) and all(x.get("roughness_rms_mm") is not None for x in edges)
+    edge_color=bool(edges) and all(x.get("whitening_fraction") is not None for x in edges)
+    for cat in ("corner_rounding","corner_chip","corner_missing_stock"):
+        summarize(cat,corner_complete)
+    summarize("corner_fray",corner_complete and corner_color)
+    summarize("corner_whitening",corner_color)
+    summarize("corner_softness",sum(x.get("esf_width_px") is not None for x in corners)>=3)
+    for cat in ("edge_rough_cut","edge_notch"):
+        summarize(cat,edge_complete)
+    summarize("edge_whitening",edge_color)
+    # Do not mark negative layer-anomaly checks as measured without window-level coverage.
+    summarize("edge_layer_anomaly",False)
+    for cat in ("surface_linear_mark","surface_spot","surface_stain"):
+        summarize(cat,bool(ring_ok))
+    row["independent_condition"]={"scope":"Individual full-card view; surface checks limited to measurable border",
+        "candidates":[{"category":f["category"],"box":f["box"],"classification":f["classification"],
+                       "measurements":f["measurements"]} for f in all_candidates[:100]],
+        "candidate_count":len(all_candidates),"canvas":[int(rect.shape[1]),int(rect.shape[0])],
+        "note":"Single-view candidates, not added to the fused grade or counted twice."}
 
 
-def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, macros: list | None = None):
-    """Returns (result_dict, artifacts). artifacts = {rect, evidence{name:bytes}, originals{role:bytes}}."""
+# A bad capture must not prevent inspection of the other photos.
+PHOTO_ERRORS = (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError, KeyError, TypeError, RuntimeError)
+
+
+def _full_view(data, side, role, img, det, cw, name=None):
+    """Inspect this capture on its own, before any registration to another image."""
+    rect, mask, transform = rectify(img, det, cw, with_transform=True)
+    ppm = cw / CARD_W_MM
+    cen = measure_centering(rect)
+    ring = surf.build_ring(mask, cen, ppm) if cen.get("measurable") else None
+    if ring is not None and not ring.any():
+        ring = None
+    glare = surf.glare_report(rect, mask, ring, ppm)
+    quality = assess_quality(det, rect, mask, cen, glare)
+    if ring is None:
+        quality["sufficient_for"]["ring_surface"] = False
+    row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm)
+    row["source_resolution"] = list(img.shape[:2][::-1])
+    _geometry(row, det, cen, quality)
+    if role != "primary":
+        _independent_full_view(row, rect, mask, cen, quality, det, side, ppm)
+    return row, rect, mask, transform, cen, ring, glare, quality
+
+
+def _comparison(row, rect, aligned, valid):
+    try:
+        for key, value in compare_registered(rect, aligned, valid).items():
+            record(row, key, value)
+    except PHOTO_ERRORS as exc:
+        row["requests"].append("Registered optical comparison unavailable: " + type(exc).__name__)
+        for key in ("registered_ssim", "registered_gradient_agreement"):
+            row["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
+
+
+def _match_full(row, rect, mask, moving, moving_mask, duplicate):
+    if duplicate:
+        return {"ok": False, "reason": "Duplicate photograph. Supply a different exposure."}
+    try:
+        match = register_ecc(rect, moving, mask, moving_mask)
+        if match["ok"]:
+            valid = (mask > 0) & (match["valid"] > 0)
+            record(row, "registered_region_comparison", match["cc"])
+            _comparison(row, rect, match["aligned"], valid)
+        return match
+    except PHOTO_ERRORS as exc:
+        return {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
+
+
+def _finish_view(row, used, reason):
+    row["usable"] = bool(used and row["status"] == "evaluated")
+    record(row, "registration", row["usable"])
+    if not row["usable"]:
+        row["requests"].append(reason or "Retake this view with more of the card visible.")
+
+
+def _inspect_light(data, side, role, rect, mask, duplicate):
     img = _safe_decode(data)
-    base = {"side": side, "ok": False}
-    if img is None:
-        base["reason"] = "The file could not be decoded as an image."
-        base["view_analysis"] = [_view(data, side, "primary", img)] + _remaining_views(side, lighting, macros, "Primary photo unavailable; cannot register this view.")
-        return base, None
-    det = detect_card(img)
-    if not det.ok:
-        base["reason"] = det.reason
-        row = _view(data, side, "primary", img)
-        _geometry(row, det)
-        base["view_analysis"] = [row] + _remaining_views(side, lighting, macros, "Primary card not located; cannot register this view.")
-        return base, None
+    row = None
+    info = {"role": role, "ok": False, "sha256": sha256(data)}
+    try:
+        det = detect_card(img) if img is not None else None
+        if det and det.ok:
+            cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
+            row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw)
+            if rect is None:
+                info["reason"] = "Primary card unavailable. This exposure was inspected independently."
+            else:
+                match = _match_full(row, rect, mask, moving, moving_mask, duplicate)
+                info.update({key: match[key] for key in ("reason", "cc", "residual_shift_px",
+                                                         "rotation_deg", "interior_correlation") if key in match})
+                if match["ok"] and row["status"] == "evaluated":
+                    evidence = {"role": role, "img": img, "to_canvas": match["to_template"] @ transform,
+                                "scale": max(1., det.card_width_px / cw)}
+                    match["role"] = role
+                    info["ok"] = True
+                    _finish_view(row, True, None)
+                    return row, info, match, evidence
+        else:
+            row = _view(data, side, role, img)
+            _geometry(row, det)
+            info["reason"] = "Entire card not found in angled view."
+    except PHOTO_ERRORS as exc:
+        info["reason"] = "Angled photo unavailable: " + type(exc).__name__
+    row = row or _view(data, side, role, img)
+    _finish_view(row, False, info.get("reason"))
+    return row, info, None, None
+
+
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
+    role = f"macro{index + 1}"
+    name, data, *rest = item if isinstance(item, tuple) else (role, item)
+    slot = rest[0] if rest else None
+    meta = {"index": index, "name": name, "slot": slot, "sha256": sha256(data), "registered": False}
+    img = _safe_decode(data)
+    row = None
+    try:
+        if img is None:
+            meta["reason"] = "Could not decode."
+        elif duplicate:
+            meta["reason"] = "Duplicate photograph. Take a new close-up."
+        else:
+            # The two generic close-up slots explicitly request an entire card.
+            # A genuine partial crop instead takes the multi-scale ORB path.
+            det = detect_card(img) if not slot else None
+            if det and det.ok and det.rectangularity >= .93 and not det.warnings:
+                cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
+                row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name)
+                if rect is not None:
+                    match = _match_full(row, rect, mask, moving, moving_mask, False)
+                    if match["ok"]:
+                        scale = det.card_width_px / cw
+                        meta.update(method="ecc", registered=True, slot_valid=True,
+                                    to_canvas=match["to_template"] @ transform, scale=scale,
+                                    footprint=[0, 0, cw, rect.shape[0]], macro_px_per_mm=round(det.card_width_px / CARD_W_MM, 1),
+                                    cc=match["cc"], residual_shift_px=match["residual_shift_px"])
+                    else:
+                        meta["reason"] = match.get("reason")
+            if rect is None:
+                meta["reason"] = "The primary image is missing or unreadable. Cannot verify this region."
+            elif row is None:
+                match = register_orb(rect, img, features=get_features())
+                meta.update(method="orb", inliers=match.get("inliers", 0))
+                if not match["ok"]:
+                    meta["reason"] = match.get("reason")
+                else:
+                    h, w = mask.shape
+                    H = match["to_template"]
+                    native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
+                    if cv2.countNonZero(native) < max(400, .10 * native.size):
+                        raise ValueError("Insufficient card overlap")
+                    ppm = match["scale"] * w / CARD_W_MM
+                    row = _view(data, side, role, img, slot, name, native, ppm)
+                    row["footprint"] = match["footprint"]
+                    record(row, "registered_region_comparison", match["inliers"])
+                    aligned = cv2.warpPerspective(img, H, (w, h))
+                    support = cv2.warpPerspective(native, H, (w, h), flags=cv2.INTER_NEAREST)
+                    _comparison(row, rect, aligned, (mask > 0) & (support > 0))
+                    check = check_slot(slot, match["footprint"], w, h, match["polygon"]) if slot else {"ok": True}
+                    meta.update({key: match[key] for key in ("footprint", "polygon", "scale", "overlap",
+                                                              "inlier_ratio", "residual_shift_px")})
+                    meta.update(registered=True, slot_valid=check["ok"], to_canvas=H,
+                                macro_px_per_mm=round(ppm, 1))
+                    if not check["ok"]:
+                        meta["reason"] = check["note"]
+    except PHOTO_ERRORS as exc:
+        meta.update(registered=False, reason="Close-up registration failed: " + type(exc).__name__)
+    row = row or _view(data, side, role, img, slot, name)
+    if row["status"] != "evaluated":
+        meta["registered"] = False
+    _finish_view(row, meta["registered"] and meta["slot_valid"], meta.get("reason"))
+    return row, meta, data
+
+
+def _supplemental(side, lighting, macros, rect, mask, duplicates, report):
+    """Process one side in input order and reuse the template only for that side."""
+    rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
+    features = None
+
+    def get_features():
+        nonlocal features
+        if features is None:
+            features = orb_features(rect)
+        return features
+
+    for i, data in enumerate(lighting or []):
+        role = f"light{i + 1}"
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates)
+        registration.append(info)
+        if match:
+            lights.append(match)
+            evidence.append(source)
+        originals[role] = data
+        rows.append(row)
+        report(row)
+    for i, item in enumerate(macros or []):
+        role = f"macro{i + 1}"
+        row, meta, data = _inspect_macro(item, i, side, rect, mask, get_features, role in duplicates)
+        closeups.append(meta)
+        originals[role] = data
+        rows.append(row)
+        report(row)
+    return rows, lights, evidence, registration, closeups, originals
+
+
+def duplicate_roles(inputs):
+    """Reserve each original once, preferring full views over detail uploads."""
+    seen = {}
+    duplicates = {side: {} for side in inputs}
+    photos = [(side, "primary", data) for side, (data, _, _) in inputs.items() if data]
+    for side, (_, lighting, macros) in inputs.items():
+        photos.extend((side, f"light{i+1}", data) for i, data in enumerate(lighting or []))
+        photos.extend((side, f"macro{i+1}", item[1] if isinstance(item, tuple) else item)
+                      for i, item in enumerate(macros or []))
+    for side, role, data in photos:
+        digest = sha256(data)
+        if digest in seen:
+            duplicates[side][role] = seen[digest]
+        else:
+            seen[digest] = f"{side} {role}"
+    return duplicates
+
+
+def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
+                 *, duplicates=None, on_photo=None):
+    """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
+    if duplicates is None:
+        duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
+
+    def report(row):
+        if row["role"] in duplicates:
+            row["duplicate_of"] = duplicates[row["role"]]
+            row["usable"] = False
+            row["requests"].append("Duplicate photograph of " + row["duplicate_of"] + ".")
+        if on_photo:
+            on_photo(row)
+
+    img = _safe_decode(data) if data else None
+    det = detect_card(img) if img is not None and "primary" not in duplicates else None
+    if not det or not det.ok or "primary" in duplicates:
+        reason = det.reason if det else ("The file could not be decoded as an image." if data else "Primary photo missing.")
+        if "primary" in duplicates:
+            reason = f"Duplicate of {duplicates['primary']}. Supply a distinct {side} photograph."
+        views = []
+        if data:
+            primary = _view(data, side, "primary", img)
+            if "primary" not in duplicates:
+                _geometry(primary, det)
+            views.append(primary)
+            report(primary)
+        extra, _, _, reg_info, macro_out, _ = _supplemental(side, lighting, macros, None, None, duplicates, report)
+        return to_py({"side": side, "ok": False, "reason": reason, "view_analysis": views + extra,
+                      "registration": {"lighting": reg_info, "macros": macro_out}}), None
 
     cw = choose_canvas_width(det)
-    rect, mask, M = rectify(img, det, cw, with_transform=True)
+    primary, rect, mask, M, cen, ring, glare, quality = _full_view(data, side, "primary", img, det, cw)
     h, w = rect.shape[:2]
     ppm = cw / CARD_W_MM
     src_ppm = det.card_width_px / CARD_W_MM
     src_scale = max(1.0, det.card_width_px / cw)
-
-    cen = measure_centering(rect)
-    ring = surf.build_ring(mask, cen, ppm) if cen.get("measurable") else None
-    glare = surf.glare_report(rect, mask, ring, ppm)
-    quality = assess_quality(det, rect, mask, cen, glare)
-    primary = _view(data, side, "primary", rect, mask=mask, ppm=ppm)
-    primary["source_resolution"] = list(img.shape[:2][::-1])
-    _geometry(primary, det, cen, quality)
-    primary["usable"] = True
-    _independent_full_view(primary, rect, mask, cen, quality, det, side, ppm)
-    views = [primary]
-
-    # ---- additional lighting photos: rectify at the same canvas width, then register to the primary ----
-    reg_info, light_dicts, evidence_lights = [], [], []
-    originals = {"primary": data}
-    sources = [{"role": "primary", "sha256": sha256(data)}]
-    for i, lb in enumerate(lighting or []):
-        role = f"light{i + 1}"
-        originals[role] = lb
-        limg = _safe_decode(lb)
-        ldet = detect_card(limg) if limg is not None else None
-        if ldet is None or not ldet.ok:
-            row = _view(lb, side, role, limg)
-            views.append(row)
-            _geometry(row, ldet)
-            record(row, "registration", False)
-            row["requests"].append("Retake: entire card not found in angled view.")
-            reg_info.append({"role": role, "ok": False, "reason": "Card not found in this photo.", "sha256": sha256(lb)})
-            continue
-        lrect, lmask, Ml = rectify(limg, ldet, cw, with_transform=True)
-        lcen = measure_centering(lrect)
-        lring = surf.build_ring(lmask, lcen, ppm) if lcen.get("measurable") else None
-        lquality = assess_quality(ldet, lrect, lmask, lcen, surf.glare_report(lrect, lmask, lring, ppm))
-        row = _view(lb, side, role, lrect, mask=lmask, ppm=ppm)
-        views.append(row)
-        _geometry(row, ldet, lcen, lquality)
-        _independent_full_view(row, lrect, lmask, lcen, lquality, ldet, side, ppm)
-        row["source_resolution"] = list(limg.shape[:2][::-1])
-        try:
-            res = register_ecc(rect, lrect, mask)
-        except (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
-            res = {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
-        record(row, "registration", bool(res["ok"]))
-        row["usable"] = bool(res["ok"])
-        if res["ok"]:
-            record(row, "registered_region_comparison", res.get("cc"))
-            try:
-                valid = (mask > 0) & (res["valid"] > 0)
-                for key, value in compare_registered(rect, res["aligned"], valid).items():
-                    record(row, key, value)
-            except (cv2.error, ValueError, KeyError) as exc:
-                row["requests"].append("Registered optical comparison unavailable: " + type(exc).__name__)
-        else:
-            row["requests"].append("Retake: angled view did not align with primary.")
-        reg_info.append({"role": role, "ok": res["ok"], "reason": res.get("reason", ""), "cc": round(res.get("cc", 0.0), 3),
-                         "residual_shift_px": round(res.get("residual_shift_px", 0.0), 2), "sha256": sha256(lb)})
-        originals[role] = lb
-        sources.append({"role": role, "sha256": sha256(lb)})
-        if res["ok"]:
-            res["role"] = role
-            light_dicts.append(res)
-            evidence_lights.append({"role": role, "img": limg, "to_canvas": res["to_template"] @ Ml,
-                                    "scale": max(1.0, ldet.card_width_px / cw)})
+    primary["usable"] = primary["status"] == "evaluated"
+    report(primary)
+    extra, light_dicts, evidence_lights, reg_info, macro_out, originals = _supplemental(
+        side, lighting, macros, rect, mask, duplicates, report)
+    views = [primary] + extra
+    originals["primary"] = data
+    sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]
+    if light_dicts:
+        _independent_full_view(primary, rect, mask, cen, quality, det, side, ppm)
     aligned = [d["aligned"] for d in light_dicts]
 
     cen_ok = bool(cen.get("measurable"))
@@ -299,6 +453,9 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
     gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
     afind = _alteration_indicators(det, side, w, h)
 
+    if not aligned and quality["sufficient_for"]["corners"] and quality["sharpness_var"] >= 20:
+        # With no other lights, the primary detectors already ran independently.
+        _record_condition(primary, rect, corners, edges, cfind + efind + sfind, ring_assessed)
     findings = cfind + efind + sfind + gfind + afind
 
     # Smart filtering: automatically eliminate dust, noise, and artifacts
@@ -309,71 +466,9 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
 
     assign_ids(findings, side)
 
-    # ---- macro photos: registered by ORB so findings can show a closer look ----
-    macro_out = []
-    for i, item in enumerate(macros or []):
-        slot = None
-        if isinstance(item, tuple):
-            name, mb, *rest = item
-            slot = rest[0] if rest else None
-        else:
-            name, mb = f"macro{i + 1}", item
-        m = {"index": i, "name": name, "slot": slot, "sha256": sha256(mb), "registered": False}
-        mimg = _safe_decode(mb)
-        if mimg is None:
-            m["reason"] = "Could not decode."
-        else:
-            try:
-                r = register_orb(rect, mimg)
-            except (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
-                r = {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
-            m["inliers"] = r.get("inliers", 0)
-            if r.get("ok"):
-                H = r["to_template"]
-                mh, mw = mimg.shape[:2]
-                pts = cv2.perspectiveTransform(np.float32([[[0, 0], [mw, 0], [mw, mh], [0, mh]]]), H.astype(np.float32))[0]
-                x0, y0 = pts.min(axis=0); x1, y1 = pts.max(axis=0)
-                scale = 1.0 / float(np.sqrt(abs(np.linalg.det(H[:2, :2])) + 1e-12))
-                if (x1 - x0) * (y1 - y0) <= 1.5 * w * h and scale >= 1.0:
-                    footprint = [float(x0), float(y0), float(x1), float(y1)]
-                    chk = check_slot(slot, footprint, w, h) if slot else {"ok": True, "note": ""}
-                    m.update(registered=True, footprint=footprint, slot_valid=chk["ok"],
-                             to_canvas=H, scale=scale, img=mimg, macro_px_per_mm=round(scale * ppm, 1))
-                    if not chk["ok"]:
-                        m["reason"] = chk["note"]
-                else:
-                    m["reason"] = "Registration was geometrically implausible; not used."
-            else:
-                m["reason"] = r.get("reason", "")
-        if m.get("registered") and m.get("slot_valid", True):
-            # Analyze native close-up pixels within the registered card silhouette.
-            try:
-                inv = np.linalg.inv(m["to_canvas"])
-                native_mask = cv2.warpPerspective(mask, inv, (mimg.shape[1], mimg.shape[0]), flags=cv2.INTER_NEAREST)
-                row = _view(mb, side, f"macro{i+1}", mimg, slot, name, native_mask, m["macro_px_per_mm"])
-                row["usable"] = row["status"] == "evaluated" and bool(np.any(native_mask))
-                row["footprint"] = m["footprint"]
-                record(row, "registered_region_comparison", m["inliers"])
-                # Warp only for matched-region comparison; native-resolution metrics remain separate.
-                aligned_macro = cv2.warpPerspective(mimg, m["to_canvas"], (w,h))
-                footprint_mask = cv2.warpPerspective(np.ones(mimg.shape[:2],np.uint8),
-                                                     m["to_canvas"],(w,h),flags=cv2.INTER_NEAREST)
-                for key, value in compare_registered(rect, aligned_macro, (mask>0)&(footprint_mask>0)).items():
-                    record(row, key, value)
-            except (cv2.error, np.linalg.LinAlgError):
-                row = _view(mb, side, f"macro{i+1}", mimg, slot, name)
-                row["requests"].append("Retake: close-up transform could not be verified.")
-        else:
-            row = _view(mb, side, f"macro{i+1}", mimg, slot, name)
-            row["requests"].append(m.get("reason") or "Retake: close-up could not be matched to the card.")
-        record(row, "registration", row["usable"])
-        views.append(row)
-        macro_out.append(m)
-        originals[f"macro{i + 1}"] = mb
-        sources.append({"role": f"macro{i + 1}", "sha256": m["sha256"]})
-
     evidence_files = write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
-                                    [m for m in macro_out if m.get("registered") and m.get("slot_valid", True)], sources)
+                                    [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
+                                     if m.get("registered") and m.get("slot_valid")], sources)
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info)
     res_floor = 2.0 / src_ppm

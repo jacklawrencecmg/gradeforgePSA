@@ -372,11 +372,12 @@ class QuantumMachineLearning:
         # Quantum ensemble voting
         ensemble = self.quantum_ensemble_voting([p / 10.0 for p in all_predictions])
 
-        final_grade = np.mean([p for p in all_predictions if 5 <= p <= 10])
+        eligible = [p for p in all_predictions if 5 <= p <= 10]
+        final_grade = float(np.mean(eligible)) if eligible else None
         quantum_confidence = ensemble["quantum_consensus"]
 
         return {
-            "quantum_ml_grade": float(np.clip(final_grade, 5, 10)),
+            "quantum_ml_grade": final_grade,
             "quantum_ml_confidence": float(quantum_confidence),
             "quantum_neural_network": qnn,
             "quantum_svm": qsvm,

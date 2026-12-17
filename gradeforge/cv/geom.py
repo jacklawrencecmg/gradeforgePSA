@@ -48,3 +48,15 @@ def box_of_mask(mask: np.ndarray):
     if xs.size == 0:
         return None
     return [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+
+
+def covers(macro: dict, box) -> bool:
+    """Test the box center against the projected photo, including rotated crops."""
+    x, y, w, h = box
+    center = float(x + w / 2), float(y + h / 2)
+    if macro.get("polygon"):
+        return cv2.pointPolygonTest(np.float32(macro["polygon"]), center, False) >= 0
+    if not macro.get("footprint"):
+        return False
+    x0, y0, x1, y1 = macro["footprint"]
+    return x0 <= center[0] <= x1 and y0 <= center[1] <= y1

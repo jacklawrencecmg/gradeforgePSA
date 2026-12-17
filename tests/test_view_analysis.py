@@ -138,11 +138,95 @@ def test_registration_exception_does_not_drop_later_photos(monkeypatch):
         raise cv2.error("synthetic registration failure")
     monkeypatch.setattr(pipeline, "register_orb", fail)
     monkeypatch.setattr(pipeline, "register_ecc", fail)
-    result, _ = analyze_card(data, None, [data], None,
-                             [("corner.png", data, "corner_tl"), ("detail.png", data, "surface")], None)
+    light = synth.encode(synth.photograph(card, mask, seed=12))
+    result, _ = analyze_card(data, None, [light], None,
+                             [("corner.png", synth.encode(card[:420, :400]), "corner_tl"),
+                              ("detail.png", synth.encode(card[300:900, 200:800]), "surface")], None)
+    assert "Registration failed" in result["front"]["registration"]["lighting"][0]["reason"]
+    assert all("registration failed" in m["reason"] for m in result["front"]["registration"]["macros"])
     ledger = result["photo_analysis"]
     assert ledger["photo_count"] == 4
     assert ledger["photos_with_measurements"] == 4
     assert ledger["photos_used"] == 1
     assert all(not row["usable"] for row in ledger["photos"] if row["role"] != "primary")
     json.dumps(result, allow_nan=False)
+
+
+def test_missing_primary_preserves_supplemental_inventory_and_measurements(client):
+    card, mask = synth.textured_side(3)
+    light = synth.encode(synth.photograph(card, mask))
+    files = [("front", ("broken.jpg", b"broken", "image/jpeg")),
+             ("back_light", ("light.jpg", light, "image/jpeg")),
+             ("shot__back__corner_tr", ("corner.jpg", synth.encode(card[:420, -400:]), "image/jpeg"))]
+    response = client.post("/api/analyze", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["photos"]["totals"] == {"uploaded": 3, "used": 0, "not_used": 3}
+    assert data["processing"]["photos_received"] == 3
+    assert data["processing"]["photos_processed"] == 2
+    exposure, detail = data["back"]["view_analysis"]
+    assert "independent_condition" in exposure and not exposure["usable"]
+    assert detail["checks"]["edge_density"]["status"] == "evaluated"
+    assert "gabor_orientation_0" in detail["frame_texture"]["measurements"]
+    assert detail["checks"]["gabor_orientation_0"]["status"] == "unable_to_assess"
+    assert detail["checks"]["registration"]["value"] == 0
+    assert not data["analysis_confidence"]["projection_supported"]
+
+
+def test_duplicate_exposure_does_not_confirm_damage_and_wrong_corner_is_not_credited():
+    card, mask = synth.textured_side(3)
+    data = synth.encode(synth.photograph(card, mask, scale=1.))
+    crop = synth.encode(cv2.resize(card[:420, :400], None, fx=1.5, fy=1.5))
+    result, _ = analyze_card(data, None, [data], None, [("wrong.jpg", crop, "corner_br")])
+    front = result["front"]
+    assert front["registration"]["lighting_stack"]["images"] == 1
+    assert front["completeness"]["macros_registered"] == 0
+    assert result["analysis_confidence"]["required_photos_usable"] == 1
+    _, light, close = result["photo_analysis"]["photos"]
+    assert light["duplicate_of"] == "front primary"
+    assert "local_inspection" in close and not close["usable"]
+    assert close["checks"]["registered_ssim"]["status"] == "evaluated"
+    assert not front["registration"]["macros"][0]["slot_valid"]
+
+
+def test_projected_geometry_rejects_reflections_off_card_and_projective_poles():
+    from gradeforge.cv.register import macro_geometry
+    from gradeforge.shots import check_slot
+
+    for transform in (
+        [[-1, 0, 400], [0, 1, 0], [0, 0, 1]],
+        [[1, 0, 1100], [0, 1, 1500], [0, 0, 1]],
+        [[1, 0, 0], [0, 1, 0], [-.01, 0, 1]],
+        [[1, 0, 0], [0, .01, 0], [0, 0, 1]],
+        [[1, 0, np.nan], [0, 1, 0], [0, 0, 1]],
+    ):
+        assert macro_geometry(transform, (400, 400), (1400, 1000)) is None
+    diamond = [[180, 0], [360, 180], [180, 360], [0, 180]]
+    assert not check_slot("corner_tl", [0, 0, 360, 360], 1000, 1400, diamond)["ok"]
+
+
+def test_matching_border_cannot_register_different_artwork():
+    from gradeforge.cv.register import register_ecc
+
+    first, mask = synth.make_card(seed=1)
+    other, _ = synth.make_card(seed=8)
+    assert not register_ecc(first, other, mask)["ok"]
+
+
+def test_native_macro_evidence_uses_projected_polygon_and_preserves_original_pixels():
+    import hashlib
+    from gradeforge.cv.evidence import write_evidence
+
+    rect = np.zeros((400, 400, 3), np.uint8)
+    photo = np.full_like(rect, 152)
+    data = synth.encode(photo)
+    matches = {"registered": True, "slot_valid": True, "index": 0, "original": data,
+               "scale": 1., "to_canvas": np.eye(3), "footprint": [0, 0, 400, 400],
+               "polygon": [[200, 0], [400, 200], [200, 400], [0, 200]]}
+    findings = [{"id": str(i), "box": [x, x, 10, 10], "evidence": {}} for i, x in enumerate((30, 190))]
+    files = write_evidence(findings, "front", rect, rect, np.eye(3), 1., [], None, [matches], [])
+    assert "macro_0" not in findings[0]["evidence"]["files"]
+    record = findings[1]["evidence"]["files"]["macro_0"]
+    image = files[record["file"]]
+    assert hashlib.sha256(image).hexdigest() == record["sha256"]
+    assert cv2.imdecode(np.frombuffer(image, np.uint8), cv2.IMREAD_COLOR).mean() == 152

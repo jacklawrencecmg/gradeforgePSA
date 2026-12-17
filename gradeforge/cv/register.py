@@ -1,9 +1,4 @@
-"""Image registration across photographs of the same card.
-
-Lighting variants are already rectified to the same canvas from their own card outlines; ECC then removes the
-remaining few-pixel misalignment. Macro photographs (different scale and field of view) use ORB feature
-matching with RANSAC and are only accepted when enough consistent matches exist.
-"""
+"""Align rectified full views with ECC, and partial views with ORB + RANSAC."""
 from __future__ import annotations
 
 import cv2
@@ -22,56 +17,114 @@ def _grad(gray: np.ndarray) -> np.ndarray:
     return cv2.normalize(mag, None, 0, 1, cv2.NORM_MINMAX)
 
 
-def register_ecc(template: np.ndarray, moving: np.ndarray, mask: np.ndarray) -> dict:
-    """Align `moving` (BGR canvas) to `template` (BGR canvas). Returns a dict with ok, cc, residual_shift_px,
-    warp3 (maps template-canvas coords to moving-canvas coords), aligned (moving resampled onto the template)."""
+def register_ecc(template: np.ndarray, moving: np.ndarray, mask: np.ndarray, moving_mask=None) -> dict:
+    """Align already rectified photos, retaining the transform from ORIGINAL moving canvas coordinates."""
     h, w = template.shape[:2]
-    s = min(1.0, 900.0 / w)
-    size = (int(w * s), int(h * s))
-    gt = _grad(cv2.resize(cv2.cvtColor(template, cv2.COLOR_BGR2GRAY), size, interpolation=cv2.INTER_AREA).astype(np.float32))
-    gm = _grad(cv2.resize(cv2.cvtColor(moving, cv2.COLOR_BGR2GRAY), size, interpolation=cv2.INTER_AREA).astype(np.float32))
+    if moving.shape != template.shape or min(h, w) < 32:
+        return {"ok": False, "reason": "Incompatible rectified canvases."}
+    s = min(1., 900. / w)
+    size = (round(w * s), round(h * s))
+
+    def gradient(image):
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        return _grad(cv2.resize(gray, size, interpolation=cv2.INTER_AREA).astype(np.float32))
+
+    gt, gm = gradient(template), gradient(moving)
+    # The outline fixes the long axis but leaves a 180 degree ambiguity.
+    # Compare interior artwork, so matching borders alone cannot verify a card.
+    x, y = size[0] // 8, size[1] // 8
+    def agreement(g):
+        return float(cv2.matchTemplate(gt[y:-y, x:-x], g[y:-y, x:-x], cv2.TM_CCORR_NORMED)[0, 0])
+
+    flip = agreement(cv2.flip(gm, -1)) > agreement(gm) + .05
+    if flip:
+        gm = cv2.flip(gm, -1)
     msk = cv2.resize(mask, size, interpolation=cv2.INTER_NEAREST)
     msk = cv2.erode((msk > 0).astype(np.uint8), np.ones((9, 9), np.uint8))
     warp = np.eye(2, 3, dtype=np.float32)
-    crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-6)
+    crit = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 60, 1e-6)
     try:
         cc, warp = cv2.findTransformECC(gt, gm, warp, cv2.MOTION_AFFINE, crit, msk, 5)
-    except cv2.error as exc:
-        return {"ok": False, "reason": f"ECC did not converge ({str(exc).splitlines()[0][:80]})", "cc": 0.0}
-    full = warp.astype(np.float64).copy()
-    full[:, 2] /= s
-    aligned = cv2.warpAffine(moving, full, (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
+    except cv2.error:
+        return {"ok": False, "reason": "Angled photo did not converge to a consistent alignment."}
+    if not np.isfinite(cc) or not np.isfinite(warp).all() or cc < ECC_MIN_CC:
+        return {"ok": False, "reason": "Insufficient alignment correlation."}
+    # Outline rectification should have removed essentially all scale and rotation.
+    if np.linalg.norm(warp[:, :2] - np.eye(2)) > .15 or np.linalg.norm(warp[:, 2]) > .1 * min(size):
+        return {"ok": False, "reason": "Excessive distortion after card rectification."}
+    scale = np.diag([size[0] / w, size[1] / h, 1.])
+    warp3 = np.linalg.inv(scale) @ np.vstack([warp, [0, 0, 1]]) @ scale
+    if flip:
+        warp3 = np.array([[-1, 0, w-1], [0, -1, h-1], [0, 0, 1]]) @ warp3
+    aligned = cv2.warpAffine(moving, warp3[:2], (w, h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP,
                              borderMode=cv2.BORDER_REPLICATE)
-    valid = cv2.warpAffine(np.full((h, w), 255, np.uint8), full, (w, h),
-                           flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    ga = _grad(cv2.resize(cv2.cvtColor(aligned, cv2.COLOR_BGR2GRAY), size, interpolation=cv2.INTER_AREA).astype(np.float32))
-    (dx, dy), response = cv2.phaseCorrelate(gt.astype(np.float64), ga.astype(np.float64))
+    valid = cv2.warpAffine(moving_mask if moving_mask is not None else np.full((h, w), 255, np.uint8),
+                           warp3[:2], (w, h), flags=cv2.INTER_NEAREST | cv2.WARP_INVERSE_MAP)
+    ga = gradient(aligned)
+    (dx, dy), _ = cv2.phaseCorrelate(gt.astype(np.float64), ga.astype(np.float64))
     residual = float(np.hypot(dx, dy) / s)
-    warp3 = np.vstack([full, [0, 0, 1]])
-    ok = bool(cc >= ECC_MIN_CC and residual <= ECC_MAX_RESIDUAL_PX)
-    reason = "" if ok else (f"registration quality too low (cc={cc:.2f}, residual {residual:.1f} px)")
-    return {"ok": ok, "reason": reason, "cc": float(cc), "residual_shift_px": residual,
-            "warp3": warp3, "aligned": aligned, "valid": valid,
+    # Mean-subtracted gradient correlation distinguishes different artwork with
+    # the same border. A featureless interior cannot establish a positive match.
+    interior = float(cv2.matchTemplate(gt[y:-y, x:-x], ga[y:-y, x:-x], cv2.TM_CCOEFF_NORMED)[0, 0])
+    if not np.isfinite(residual) or residual > ECC_MAX_RESIDUAL_PX:
+        return {"ok": False, "reason": "Residual alignment error exceeds two pixels."}
+    if not np.isfinite(interior) or interior < .20 or gt[y:-y, x:-x].std() < 1e-5:
+        return {"ok": False, "reason": "Interior artwork could not be matched to the primary."}
+    return {"ok": True, "cc": float(cc), "residual_shift_px": residual, "rotation_deg": 180 if flip else 0,
+            "interior_correlation": interior, "warp3": warp3, "aligned": aligned, "valid": valid,
             "to_template": np.linalg.inv(warp3)}
 
 
-def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1.0, 0.5, 0.33, 0.25)) -> dict:
-    """Homography mapping `moving` pixels to `template` pixels via ORB + RANSAC; tries several moving-image scales."""
-    orb = cv2.ORB_create(nfeatures=5000, fastThreshold=10)
-    clahe = cv2.createCLAHE(2.0, (8, 8))
-    gt = clahe.apply(cv2.cvtColor(template, cv2.COLOR_BGR2GRAY))
-    kt, dt = orb.detectAndCompute(gt, None)
-    best = {"ok": False, "inliers": 0, "reason": "no consistent feature matches (needs textured artwork in view)"}
-    if dt is None or len(kt) < 30:
+def orb_features(image):
+    """Reusable only within a side of this request. Never cache user images globally."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    enhanced = cv2.createCLAHE(2.0, (8, 8)).apply(gray)
+    return cv2.ORB_create(nfeatures=5000, fastThreshold=10).detectAndCompute(enhanced, None)
+
+
+def macro_geometry(transform, source_shape, canvas_shape):
+    """Validate the entire projection, including portions outside the matched features."""
+    mh, mw = source_shape[:2]
+    h, w = canvas_shape[:2]
+    corners = np.float32([[0, 0], [mw, 0], [mw, mh], [0, mh]])
+    H = np.asarray(transform, dtype=np.float64)
+    if H.shape != (3, 3) or not np.isfinite(H).all():
+        return None
+    depth = corners @ H[2, :2] + H[2, 2]
+    if depth.min() <= 1e-8 or depth.max() > 2 * depth.min():
+        return None
+    pts = cv2.perspectiveTransform(corners[None], H)[0]
+    if not np.isfinite(pts).all() or not cv2.isContourConvex(pts):
+        return None
+    area = cv2.contourArea(pts, oriented=True)
+    if not 64 <= area <= 1.5 * w * h:
+        return None
+    # Reject reflections, near-collinear projections and extreme anisotropy.
+    lengths = np.linalg.norm(pts - np.roll(pts, 1, axis=0), axis=1) / [mh, mw, mh, mw]
+    if lengths.min() * 2 < lengths.max() or area < .5 * lengths[0] * lengths[1] * mh * mw:
+        return None
+    canvas = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    overlap, _ = cv2.intersectConvexConvex(pts, canvas)
+    if overlap < .15 * area:
+        return None
+    footprint = [*pts.min(axis=0).tolist(), *pts.max(axis=0).tolist()]
+    return {"footprint": footprint, "polygon": pts.tolist(), "scale": float(np.sqrt(mw * mh / area)),
+            "overlap": round(overlap / area, 4)}
+
+
+def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1., .5, .33, .25), *, features=None) -> dict:
+    """Homography from native close-up pixels to the primary canvas."""
+    kt, dt = features if features is not None else orb_features(template)
+    best = {"ok": False, "inliers": 0, "reason": "No consistent feature matches. Include textured artwork."}
+    if dt is None or len(kt) < ORB_MIN_INLIERS:
         return best
     bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
     for s in scales:
         if min(moving.shape[:2]) * s < 32:
             continue
-        m = cv2.resize(moving, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1.0 else moving
-        gm = clahe.apply(cv2.cvtColor(m, cv2.COLOR_BGR2GRAY))
-        km, dm = orb.detectAndCompute(gm, None)
-        if dm is None or len(km) < 30:
+        m = cv2.resize(moving, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1. else moving
+        km, dm = orb_features(m)
+        if dm is None or len(km) < ORB_MIN_INLIERS:
             continue
         matches = sorted(bf.match(dm, dt), key=lambda x: x.distance)[:400]
         if len(matches) < ORB_MIN_INLIERS:
@@ -82,18 +135,25 @@ def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1.0, 0.5, 0.3
         if hom is None or inl is None or not np.isfinite(hom).all():
             continue
         n = int(inl.sum())
-        # Reject degenerate matches concentrated on a line or tiny repeated motif.
+        ratio = n / len(matches)
+        if n < ORB_MIN_INLIERS or ratio < .12 or n <= best["inliers"]:
+            continue
         selected = inl.ravel().astype(bool)
-        if n >= ORB_MIN_INLIERS:
-            src_hull = cv2.convexHull(src[selected])
-            dst_hull = cv2.convexHull(dst[selected])
-            if cv2.contourArea(src_hull) < 64 or cv2.contourArea(dst_hull) < 64:
-                continue
-            if n / len(matches) < 0.12:
-                continue
-        if n > best["inliers"]:
-            scale_m = np.diag([s, s, 1.0])
-            best = {"ok": n >= ORB_MIN_INLIERS, "inliers": n, "scale_tried": s,
-                    "to_template": hom @ scale_m,
-                    "reason": "" if n >= ORB_MIN_INLIERS else f"only {n} consistent matches"}
+        if (cv2.contourArea(cv2.convexHull(src[selected])) < max(64, m.shape[0] * m.shape[1] * .01)
+                or cv2.contourArea(cv2.convexHull(dst[selected])) < 64):
+            continue
+        sx, sy = m.shape[1] / moving.shape[1], m.shape[0] / moving.shape[0]
+        H = hom @ np.diag([sx, sy, 1.])
+        geometry = macro_geometry(H, moving.shape, template.shape)
+        if geometry is None:
+            continue
+        errors = cv2.perspectiveTransform(src[selected], hom) - dst[selected]
+        residual = float(np.median(np.linalg.norm(errors, axis=2)))
+        if not np.isfinite(residual) or residual > 3.:
+            continue
+        best = {"ok": True, "inliers": n, "inlier_ratio": round(ratio, 4), "scale_tried": s,
+                "residual_shift_px": round(residual, 3), "to_template": H, **geometry}
+        # A broad, strong consensus needs no additional pyramid searches.
+        if n >= 100 and ratio >= .5 and residual <= 1.5:
+            break
     return best

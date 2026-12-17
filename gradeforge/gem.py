@@ -341,6 +341,11 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
             except (ValueError, TypeError):
                 return default
         
+        # Never substitute a fabricated grade for an experimental method
+        # without a finite prediction. This block does not set grade ceilings.
+        grades = [safe_float(output.get(key), None) for output, key in (
+            (nextgen_result, "next_gen_grade"), (quantum_result, "quantum_grade"),
+            (quantum_ml_result, "quantum_ml_grade"))]
         result["advanced_ai_fusion"] = {
             "enabled": True,
             "methodology": "48+ algorithm quantum-AI fusion (NextGen + Quantum + QuantumML)",
@@ -353,12 +358,12 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 "genetic_algorithm": nextgen_result.get("genetic_algorithm", {}),
                 "fuzzy_logic": nextgen_result.get("fuzzy_logic", {}),
                 "wavelet_analysis": nextgen_result.get("wavelet_analysis", {}),
-                "next_gen_grade": safe_float(nextgen_result.get("next_gen_grade"), 7.0),
+                "next_gen_grade": grades[0],
                 "next_gen_confidence": safe_float(nextgen_result.get("next_gen_confidence"), 0.5),
             },
             # Quantum-Inspired Analysis (8+ algorithms)
             "quantum_analysis": {
-                "quantum_grade": safe_float(quantum_result.get("quantum_grade"), 7.0),
+                "quantum_grade": grades[1],
                 "quantum_confidence": safe_float(quantum_result.get("quantum_confidence"), 0.5),
                 "superposition": safe_float(quantum_result.get("superposition"), 0.5),
                 "entanglement_strength": safe_float(quantum_result.get("entanglement_strength"), 0.5),
@@ -371,7 +376,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
             },
             # Quantum Machine Learning (15 methods)
             "quantum_machine_learning": {
-                "quantum_ml_grade": safe_float(quantum_ml_result.get("quantum_ml_grade"), 7.0),
+                "quantum_ml_grade": grades[2],
                 "quantum_ml_confidence": safe_float(quantum_ml_result.get("quantum_ml_confidence"), 0.5),
                 "quantum_neural_network": quantum_ml_result.get("quantum_neural_network", {}),
                 "quantum_svm": quantum_ml_result.get("quantum_svm", {}),
@@ -384,12 +389,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 "variational_quantum": quantum_ml_result.get("variational_quantum", {}),
                 "ensemble_consensus": quantum_ml_result.get("ensemble_consensus", {}),
             },
-            # Consensus predictions from all engines
-            "consensus_grade": safe_float(np.mean([
-                safe_float(nextgen_result.get("next_gen_grade"), 7.0),
-                safe_float(quantum_result.get("quantum_grade"), 7.0),
-                safe_float(quantum_ml_result.get("quantum_ml_grade"), 7.0)
-            ]), 7.0),
+            "consensus_grade": float(np.mean(grades)) if None not in grades else None,
             "consensus_confidence": safe_float(np.mean([
                 safe_float(nextgen_result.get("next_gen_confidence"), 0.5),
                 safe_float(quantum_result.get("quantum_confidence"), 0.5),
@@ -684,7 +684,7 @@ def _inspection_plan(sides, chars, limits, finish, status) -> list:
                 "Keep the camera and card fixed. Using a single light source, take one photo with the lamp low (about 15-30 degrees above the surface) from the left and "
                 "another from the right, then upload both as extra lighting angles for the same side. Avoid any blown-out highlights on the card.",
                 [f"{name}_linear_marks", f"{name}_dents", f"{name}_finish"], [f"{name.capitalize()} \u2192 {shots.HEADERS['angle']}"])
-        have = {m.get("slot") for m in s["registration"].get("macros", []) if m.get("registered") and m.get("slot")}
+        have = {m.get("slot") for m in s["registration"].get("macros", []) if m.get("registered") and m.get("slot_valid", True) and m.get("slot")}
         trouble = ("not_assessable", "limited", "unresolved", "minor_concern", "blocks_10", "severe")
         need_c = [k for k in CORNERS if next(x for x in chars if x["id"] == f"{name}_corner_{k}")["status"] in trouble and f"corner_{k}" not in have]
         if need_c:

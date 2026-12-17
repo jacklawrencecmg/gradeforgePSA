@@ -6,7 +6,9 @@ import uuid
 from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Optional
+
+from .cv.view_analysis import CHECKS
 
 
 @dataclass
@@ -34,7 +36,7 @@ class AnalysisProgress:
     start_time: Optional[float] = None
     total_photos: int = 0
     photos_processed: int = 0
-    total_features: int = 48  # Total features to evaluate
+    total_features: int = len(CHECKS)
     features_evaluated: int = 0
     stages: list[StageProgress] = field(default_factory=list)
     overall_progress: float = 0.0  # 0-100
@@ -190,7 +192,10 @@ class ProgressTracker:
         # Calculate based on completed stages
         if prog.stages:
             completed = sum(1 for s in prog.stages if s.status == "completed")
-            prog.overall_progress = (completed / len(prog.stages)) * 100.0
+            # Inspections dominate elapsed time. Count measured captures as they
+        # finish, leaving the last portion for grading and persistence.
+        fraction = prog.photos_processed / max(1, prog.total_photos)
+        prog.overall_progress = min(99., 75. * fraction + 25. * completed / len(prog.stages))
 
     def cleanup_old(self):
         """Remove progress data older than threshold."""

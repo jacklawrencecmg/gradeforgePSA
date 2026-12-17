@@ -126,6 +126,18 @@ def inspect_pixels(row, img, *, mask=None, ppm=None):
                 metrics[name]=on.mean()/max(float(off.mean()),1e-6)
     for key,value in metrics.items():
         record(row,key,value)
+    # Keep whole-frame diagnostics separate from verified card-region checks.
+    # Unmatched views may contain a desk, sleeve, or another card.
+    if mask is None:
+        try:
+            texture = optical_metrics(gray, valid)
+            if texture:
+                row["frame_texture"] = {
+                    "measurements": texture,
+                    "note": "Whole photo including any background. Card location unverified. Excluded from grading.",
+                }
+        except (cv2.error, ValueError, FloatingPointError) as exc:
+            row["requests"].append("Whole-frame texture unavailable: " + type(exc).__name__)
     # Optical texture metrics require verified card pixels, not surrounding background.
     if mask is not None:
         try:
@@ -171,6 +183,7 @@ def summarize_views(rows):
     for row in rows:
         for item in row["checks"].values():
             counts[item["status"]]+=1
-    return {"registered_checks":len(CHECKS),"photo_count":len(rows),"photos_with_measurements":sum(r["status"]=="evaluated" for r in rows),
+    measured = {key for row in rows for key, item in row["checks"].items() if item["status"] == "evaluated"}
+    return {"unique_checks_evaluated":len(measured), "registered_checks":len(CHECKS),"photo_count":len(rows),"photos_with_measurements":sum(r["status"]=="evaluated" for r in rows),
             "photos_used":sum(bool(r["usable"]) for r in rows),"checks_total":len(rows)*len(CHECKS),"counts":counts,"photos":rows,
             "note":"Measured image diagnostics and region-specific detector outcomes; not independent validated grading models."}

@@ -117,6 +117,8 @@ def refine_quad(contour_pts: np.ndarray, quad: np.ndarray):
 
 def detect_card(img: np.ndarray) -> Detection:
     h, w = img.shape[:2]
+    if min(h, w) < 16 or min(h, w) * WORK_MAX < max(h, w) * 16:
+        return Detection(False, "The image is too narrow to locate a whole card.")
     ws = min(1.0, WORK_MAX / max(h, w))
     work = cv2.resize(img, (int(round(w * ws)), int(round(h * ws))), interpolation=cv2.INTER_AREA) if ws < 1 else img
     wh, ww = work.shape[:2]
@@ -159,7 +161,9 @@ def detect_card(img: np.ndarray) -> Detection:
     qwidth = (top + bot) / 2.0
     qheight = (left + right) / 2.0
     quad_area = cv2.contourArea(quad.astype(np.float32))
-    rect_ratio = float(area / quad_area) if quad_area > 0 else 0.0
+    if quad_area < 1 or not cv2.isContourConvex(quad) or min(top, bot, left, right) < 1:
+        return Detection(False, "The outline does not define four distinct card corners.")
+    rect_ratio = float(area / quad_area)
     warnings = []
     if not refined:
         warnings.append("Card corners could not be located precisely (damaged or unusual outline, or a low-contrast "

@@ -76,7 +76,7 @@ def test_between_nominal_and_leeway_is_unlikely_not_excluded():
 
 
 def test_excellent_centering_does_not_imply_psa10():
-    res, _ = analyze_card(photo_bytes(), photo_bytes())
+    res, _ = analyze_card(photo_bytes(), photo_bytes(seed=2))
     a = res["assessment"]
     assert a["psa10_eligibility"]["status"] != "eligible"
     assert a["conservative_ceiling"] < 10
@@ -94,6 +94,16 @@ def test_defect_on_back_corner_caps_grade():
 
 
 def test_checklist_marks_unassessed_items_explicitly():
-    res, _ = analyze_card(photo_bytes(), photo_bytes())
+    res, _ = analyze_card(photo_bytes(), photo_bytes(seed=2))
     ids = {c["id"] for c in res["assessment"]["checklist"] if c["status"] == "unknown_not_assessed"}
     assert {"front_artwork_print_and_stain", "back_artwork_print_and_stain", "front_artwork_relief", "back_artwork_relief", "authenticity"} <= ids
+
+
+def test_reusing_front_as_back_is_not_two_sided_evidence():
+    data = photo_bytes()
+    result, _ = analyze_card(data, data)
+    assert result["assessment"]["prediction_status"] == "insufficient_evidence"
+    assert result["assessment"]["optimistic_ceiling"] is None
+    assert result["photo_analysis"]["photos_used"] == 1
+    assert result["back"]["view_analysis"][0]["duplicate_of"] == "front primary"
+    assert not result["analysis_confidence"]["projection_supported"]

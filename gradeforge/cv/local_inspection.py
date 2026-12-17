@@ -24,7 +24,8 @@ def inspect_local(image, mask):
     # Never mistake a crop boundary or mask boundary for a card defect.
     valid = cv2.erode(valid,np.ones((17,17),np.uint8),borderType=cv2.BORDER_CONSTANT,borderValue=0)>0
     valid &= (gray>8)&(gray<247)
-    if valid.sum()<400:
+    valid_count = cv2.countNonZero(valid.astype(np.uint8))
+    if valid_count < 400:
         return None
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(9,9))
     responses = {"bright":cv2.morphologyEx(gray,cv2.MORPH_TOPHAT,kernel),
@@ -44,7 +45,7 @@ def inspect_local(image, mask):
         n,labels,stats,_=cv2.connectedComponentsWithStats(active.astype(np.uint8),connectivity=8)
         for k in range(1,n):
             x,y,bw,bh,area=map(int,stats[k])
-            if area<5 or area>valid.sum()*.15:
+            if area<5 or area>valid_count*.15:
                 continue
             counts[kind]+=1
             linear=max(bw,bh)/max(1,min(bw,bh))>=4 and max(bw,bh)>=12

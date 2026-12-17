@@ -6,6 +6,9 @@ place (e.g. uploaded under "top-left corner" but it shows the bottom edge) the a
 """
 from __future__ import annotations
 
+import cv2
+import numpy as np
+
 CORNER_NAMES = {"tl": "top-left", "tr": "top-right", "br": "bottom-right", "bl": "bottom-left"}
 EDGE_NAMES = {"top": "top edge", "right": "right edge", "bottom": "bottom edge", "left": "left edge"}
 CORNER_SLOTS = [f"corner_{k}" for k in CORNER_NAMES]
@@ -61,7 +64,7 @@ def upload_path(side: str, slot: str) -> str:
     return f"{side.capitalize()} → {slot_header(slot)} → {slot_label(slot)}"
 
 
-def check_slot(slot: str, footprint: list[float], w: int, h: int) -> dict:
+def check_slot(slot: str, footprint: list[float], w: int, h: int, polygon=None) -> dict:
     """Does a registered close-up really show the area it was uploaded under? footprint = [x0,y0,x1,y1] on the rectified canvas."""
     if slot == "surface" or not footprint:
         return {"ok": True, "note": ""}
@@ -75,9 +78,14 @@ def check_slot(slot: str, footprint: list[float], w: int, h: int) -> dict:
         want_x = cx < 0.42 * w if k in ("tl", "bl") else cx > 0.58 * w
         want_y = cy < 0.42 * h if k in ("tl", "tr") else cy > 0.58 * h
         ok = want_x and want_y
+        target = (.04 if k[1] == "l" else .96, .04 if k[0] == "t" else .96)
     else:
         k = slot[5:]
         ok = {"top": cy < 0.3 * h, "bottom": cy > 0.7 * h, "left": cx < 0.3 * w, "right": cx > 0.7 * w}[k]
+        target = {"top": (.5, .02), "bottom": (.5, .98), "left": (.02, .5), "right": (.98, .5)}[k]
+    # A crop center in the correct quadrant alone cannot verify corner/edge coverage.
+    if ok and polygon is not None:
+        ok = cv2.pointPolygonTest(np.float32(polygon), (target[0] * w, target[1] * h), False) >= 0
     return {"ok": bool(ok), "note": "" if ok else f"This photo appears to show a different part of the card than the {slot_label(slot).lower()}. "
                                                    "Check which photo you chose, or retake it so that spot is in the middle of the frame."}
 
@@ -88,7 +96,7 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
     uploads = uploads or {}
     out = {"sides": {}, "totals": {"uploaded": 0, "used": 0, "not_used": 0}}
     for side in ("front", "back"):
-        s = result.get(side)
+        s = result.get(side) or {}
         up = uploads.get(side, {})
         cats = []
 
@@ -100,24 +108,20 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
         if up.get("primary") is None and not (s and s.get("ok")):
             add("overall", "missing", [], [f"{side.capitalize()} → Whole card"])
         else:
-            ok = bool(s and s.get("ok"))
+            primary = next((v for v in s.get("view_analysis", []) if v["role"] == "primary"), {})
+            ok = bool(s.get("ok") and primary.get("usable", True))
             item = {"name": up.get("primary") or "uploaded photo", "used": ok,
                     "note": ("Card found and measured." if ok else (s or {}).get("reason", "The card could not be found in this photo."))}
+            if not ok and primary.get("requests"):
+                item["note"] = " ".join(primary["requests"])
             if ok:
                 q = s["quality"]
                 if not all(q["sufficient_for"].values()):
                     item["note"] += " Resolution or exposure is low for: " + ", ".join(k for k, v in q["sufficient_for"].items() if not v) + "."
             add("overall", "provided" if ok else "problem", [item])
 
-        if not (s and s.get("ok")):
-            for cid in ("angle", "corner", "edge", "surface"):
-                add(cid, "missing", [])
-            out["sides"][side] = cats
-            continue
-
-        # angled-light photos
-        reg = s["registration"]["lighting"]
-        stack = s["registration"]["lighting_stack"]
+        reg = s.get("registration", {}).get("lighting", [])
+        stack = s.get("registration", {}).get("lighting_stack", {"images": 0, "diversity_ok": False})
         names = up.get("lights", [])
         items = [{"name": names[i] if i < len(names) else r["role"], "used": bool(r["ok"]),
                   "note": "Lined up with the main photo." if r["ok"] else "Not used: " + (r.get("reason") or "could not be lined up with the main photo.")}
@@ -130,8 +134,8 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
             {"count_used": sum(i["used"] for i in items)})
 
         # close-ups: map by slot
-        macros = s["registration"].get("macros", [])
-        w, h = s["detection"]["canvas"]
+        macros = s.get("registration", {}).get("macros", [])
+        w, h = s.get("detection", {}).get("canvas", [0, 0])
         by_slot: dict[str, list] = {}
         for m in macros:
             by_slot.setdefault(m.get("slot") or "surface", []).append(m)
@@ -141,7 +145,7 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
                 return {"name": m.get("name"), "used": False, "slot": slot,
                         "note": "Not used: " + (m.get("reason") or "could not be matched to the card") +
                                 ". Retake with a little more of the card (including some artwork) in the frame."}
-            chk = check_slot(slot, m["footprint"], w, h)
+            chk = check_slot(slot, m["footprint"], w, h, m.get("polygon"))
             return {"name": m.get("name"), "used": bool(chk["ok"]), "slot": slot,
                     "note": "Matched to the card and shown next to findings in that area." if chk["ok"] else "Not counted: " + chk["note"]}
 
@@ -161,7 +165,7 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
             n_have = sum(1 for i in items if i["name"])
             status = "missing" if n_have == 0 else ("problem" if any_problem else "partial" if missing else "provided")
             add(cid, status, items, missing)
-        sur = [macro_item(m, "surface") | {"label": "Surface close-up"} for m in by_slot.get("surface", [])]
+        sur = [macro_item(m, "surface") | {"label": "Surface close-up" if m.get("slot") else "Whole-card close-up"} for m in by_slot.get("surface", [])]
         add("surface", "provided" if sur and all(i["used"] for i in sur) else "problem" if sur else "optional", sur, [])
         out["sides"][side] = cats
 

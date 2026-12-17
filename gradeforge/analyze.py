@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
-from .cv.pipeline import analyze_side, to_py
-from .cv.view_analysis import summarize_views
+from threading import Lock
+from .cv.pipeline import analyze_side, duplicate_roles, to_py
+from .cv.view_analysis import CHECKS, summarize_views
 from .plain import plain_summary
 from .engine import assess_card
 from .gem import analyze_gem
@@ -63,22 +64,33 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         tracker.start_stage(progress_id, "Photo Validation")
     if tracker:
         tracker.complete_stage(progress_id, "Photo Validation", f"Received {total_photos} photos for validation")
-        # Photos are counted after the processing pipeline returns.
+        # The two side workers report measured photos as they finish.
 
     # Image Optimization - ALL photos processed
     if tracker:
         tracker.start_stage(progress_id, "Image Optimization")
 
     cv_started = perf_counter()
-    # Existing bounded front/back processing; close-ups are registered to their primary photo.
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        front_future = executor.submit(analyze_side, front_bytes, "front", front_lighting, front_macros) if front_bytes else None
-        back_future = executor.submit(analyze_side, back_bytes, "back", back_lighting, back_macros) if back_bytes else None
+    inputs = {"front": (front_bytes, front_lighting, front_macros), "back": (back_bytes, back_lighting, back_macros)}
+    duplicates = duplicate_roles(inputs)
+    progress_lock = Lock()
+    measured_checks = set()
+    if tracker:
+        progress.total_features = len(CHECKS)
 
-        if front_future:
-            sides["front"], arts["front"] = front_future.result()
-        if back_future:
-            sides["back"], arts["back"] = back_future.result()
+    def on_photo(row):
+        if tracker and row["status"] == "evaluated":
+            with progress_lock:
+                measured_checks.update(k for k, item in row["checks"].items() if item["status"] == "evaluated")
+                tracker.update_metrics(progress_id, photos_processed=progress.photos_processed + 1,
+                                       features_evaluated=len(measured_checks))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        jobs = {side: executor.submit(analyze_side, data, side, lights, macros,
+                                      duplicates=duplicates[side], on_photo=on_photo)
+                for side, (data, lights, macros) in inputs.items() if data or lights or macros}
+        for side, job in jobs.items():
+            sides[side], arts[side] = job.result()
 
     cv_seconds = perf_counter() - cv_started
     if tracker:
@@ -132,7 +144,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if tracker:
         tracker.complete_stage(progress_id, "Projected PSA Grade Calculation", "Evidence-based grade assessment returned")
 
-    # Confidence Score Calculation - Higher with more photos analyzed
+    # Score distinct usable evidence, independent of grade or upload count.
     if tracker:
         tracker.start_stage(progress_id, "Confidence Score Calculation")
     confidence_started = perf_counter()
@@ -140,8 +152,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     confidence_seconds = perf_counter() - confidence_started
     if tracker:
         tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")
-        progress.total_features = result["analysis_confidence"]["features_total"]
-        tracker.update_metrics(progress_id, features_evaluated=result["analysis_confidence"]["features_evaluated"])
+        tracker.update_metrics(progress_id, features_evaluated=result["photo_analysis"]["unique_checks_evaluated"])
 
     # Generating Comprehensive Report - Final synthesis across all photos
     if tracker:

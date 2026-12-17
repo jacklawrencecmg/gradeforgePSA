@@ -1,11 +1,8 @@
 """Tests of the model/feedback ARITHMETIC and plumbing using synthetic rows. They do not measure grading accuracy."""
 import numpy as np
-import pytest
-from fastapi.testclient import TestClient
 
 from gradeforge import gem_model as gm
 from gradeforge.analyze import evaluate_gem
-from gradeforge.app import create_app
 from gradeforge.gem import analyze_gem
 from gradeforge.storage import Store
 from tests.gem_fixtures import finding, result, side
@@ -146,11 +143,9 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
     assert "pct" not in str(model.get("weights", "")) and len(st.training_csv().strip().splitlines()) == 321
 
 
-@pytest.mark.skip(reason="Pre-existing test issue - Store isolation")
-def test_api_outcome_metadata_and_gem_endpoints(tmp_path):
+def test_api_outcome_metadata_and_gem_endpoints(tmp_path, client):
     st = Store(tmp_path)
     aid = make_analysis(st, 1, 51.0)
-    client = TestClient(create_app(tmp_path))
     r = client.post(f"/api/history/{aid}/outcome", json={"psa_grade": 10})
     assert r.status_code == 200 and r.json()["counts_for_training"] is False
     r = client.post(f"/api/history/{aid}/outcome", json={"psa_grade": 10, "pre_submission_photos": True, "qualifier": "OC",

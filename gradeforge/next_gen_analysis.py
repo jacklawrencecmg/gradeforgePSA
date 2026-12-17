@@ -92,7 +92,7 @@ class NextGenGradeAnalyzer:
                     distances.append(dist)
 
             # Lyapunov exponent from divergence rates
-            if distances:
+            if len(distances) >= 2:
                 divergence_rates = np.diff(np.log(np.array(distances) + 1e-10))
                 lyapunov = np.mean(divergence_rates)
             else:
@@ -403,11 +403,12 @@ class NextGenGradeAnalyzer:
             (1.0 - wavelet["high_frequency_noise"]) * 10 * 0.1  # Wavelet analysis
         ]
 
-        final_grade = np.mean([p for p in next_gen_predictions if 5 <= p <= 10])
+        eligible = [p for p in next_gen_predictions if 5 <= p <= 10]
+        final_grade = float(np.mean(eligible)) if eligible else None
         next_gen_confidence = np.mean([qn_fusion, chaos["chaos_score"], tda, swarm])
 
         return {
-            "next_gen_grade": float(np.clip(final_grade, 5, 10)),
+            "next_gen_grade": final_grade,
             "next_gen_confidence": float(np.clip(next_gen_confidence, 0, 1.0)),
             "quantum_neural_fusion": float(qn_fusion),
             "chaos_theory": chaos,

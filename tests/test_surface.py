@@ -91,3 +91,18 @@ def test_glare_findings():
     ctx, stack, imgs, _ = scene([dict(), dict()])
     g = surface.glare_findings(ctx, stack, [im0, base], "front")
     assert g and g[0]["classification"] == "artifact_glare"
+
+
+def test_flatfield_envelope_tracks_full_resolution_near_borders():
+    import cv2
+    from gradeforge.cv.prep import flatfield, luminance
+    from tests import synth
+
+    card, mask = synth.textured_side(8)
+    lum = luminance(synth.lit(card, ramp=(.24, -.15)))
+    valid = (mask > 0).astype(np.float32)
+    sigma = .12 * mask.shape[1]
+    expected = (cv2.GaussianBlur(lum * valid, (0, 0), sigma) /
+                (cv2.GaussianBlur(valid, (0, 0), sigma) + 1e-6))
+    _, actual = flatfield(lum, mask, sigma)
+    assert np.max(np.abs(expected - actual)[mask > 0]) < .5

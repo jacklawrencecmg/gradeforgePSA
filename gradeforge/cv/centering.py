@@ -27,15 +27,13 @@ def _scan(view: np.ndarray, inset: int, band: int, thr: float, run: int, max_sea
     dist = cv2.blur(dist, (3, 1))
     above = dist > thr
     start = inset + band
-    kernel = np.ones(run, int)
+    # A left-anchored erosion is a vectorized all-true run test.
     pos = np.full(n, np.nan)
-    for i in range(n):
-        seg = above[i, start:].astype(int)
-        if seg.size < run:
-            continue
-        hits = np.convolve(seg, kernel, "valid") == run
-        if hits.any():
-            pos[i] = start + int(np.argmax(hits))
+    if above.shape[1] - start >= run:
+        hits = cv2.erode(above[:, start:].astype(np.uint8), np.ones((1, run), np.uint8),
+                         anchor=(0, 0), borderType=cv2.BORDER_CONSTANT, borderValue=0)
+        found = hits.any(axis=1)
+        pos[found] = start + hits[found].argmax(axis=1)
     return pos, ref
 
 

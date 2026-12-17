@@ -58,22 +58,23 @@ def build_stack(primary: np.ndarray, mask: np.ndarray, lights: list[dict], ppm: 
                           "residual_shift_px": round(float(info.get("residual_shift_px", 0.0)), 2)})
     stack.count = len(stack.lum)
     stack.max_residual_px = max([r.get("residual_shift_px", 0.0) for r in stack.reg if r.get("ok")] or [0.0])
-    stack.cover = np.sum(np.stack(stack.valid), axis=0).astype(np.uint8)
+    stack.cover = np.add.reduce(stack.valid, dtype=np.uint8)
     if stack.count >= 2:
-        arr = np.stack(stack.lum).astype(np.float32)
-        vmask = np.stack(stack.valid) > 0
-        arr_nan = np.where(vmask, arr, np.nan)
-        import warnings
-        with np.errstate(all="ignore"), warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            med = np.nanmedian(arr_nan, axis=0)
-            mx = np.nanmax(arr_nan, axis=0)
-            mn = np.nanmin(arr_nan, axis=0)
+        # At most five exposures. Sort valid samples first, then index the
+        # two middle order statistics. Avoid a full masked nanmedian stack.
+        ordered = np.stack(stack.lum)
+        for k, valid in enumerate(stack.valid):
+            ordered[k][valid == 0] = np.inf
+        ordered.sort(axis=0)
         enough = stack.cover >= 2
-        stack.spec = np.where(enough, mx - mn, 0).astype(np.float32)
-        for k in range(stack.count):
-            d = np.where(vmask[k] & enough, arr[k] - med, 0).astype(np.float32)
-            stack.dev.append(d)
+        last = np.maximum(stack.cover, 1) - 1
+        def pick(index):
+            return np.take_along_axis(ordered, index[None], axis=0)[0]
+        ordered[:, ~enough] = 0
+        med = (pick(last // 2) + pick(stack.cover // 2)) * .5
+        stack.spec = pick(last) - ordered[0]
+        for lum, valid in zip(stack.lum, stack.valid):
+            stack.dev.append(np.where((valid > 0) & enough, lum - med, 0))
         hf = stack.spec - cv2.GaussianBlur(stack.spec, (0, 0), 1.5)
         region = enough & (inner > 0)
         stack.noise_sigma = robust_sigma(hf[region]) if region.any() else 1.0

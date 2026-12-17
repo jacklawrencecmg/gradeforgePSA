@@ -88,3 +88,52 @@ def test_condition_independent_and_empty():
     assert classify(95) == "Exceptional Confidence"
     assert classify(60) == "Low Confidence"
     assert classify(59.9) == "Insufficient Confidence"
+
+
+def measured_sample():
+    data = sample()
+    views = []
+    for name in ("front", "back"):
+        reg = data[name]["registration"]
+        for macro in reg["macros"]:
+            macro.update(inlier_ratio=.9, residual_shift_px=.2)
+        roles = [("primary", name), ("light1", name+"angle")]
+        roles += [(f"macro{i+1}", m["sha256"]) for i, m in enumerate(reg["macros"])]
+        for role, digest in roles:
+            values = {"laplacian_variance": 55, "highlight_fraction": 0., "shadow_fraction": .01,
+                      "registered_ssim": .95, "registered_gradient_agreement": .95,
+                      "centering_horizontal": 51., "centering_uncertainty": .5}
+            views.append({"side": name, "role": role, "sha256": digest, "status": "evaluated",
+                          "region_verified": True, "usable": True, "resolution": [1600, 2000],
+                          "checks": {k: {"status": "evaluated", "value": v} for k, v in values.items()}})
+    data["photo_analysis"] = {"photos": views}
+    return data
+
+
+def test_measured_agreement_and_failure_deductions():
+    baseline = calculate_confidence(measured_sample())
+    for change in (
+        lambda v: v["checks"]["registered_gradient_agreement"].update(value=-1),
+        lambda v: v["checks"]["registered_ssim"].update(value=.2),
+        lambda v: v["checks"]["centering_horizontal"].update(value=60.),
+        lambda v: v["checks"]["registered_ssim"].update(status="failed"),
+        lambda v: v.update(usable=False),
+        lambda v: v.update(region_verified=False),
+        lambda v: v.update(sha256="front"),
+    ):
+        data = measured_sample()
+        change(data["photo_analysis"]["photos"][1])
+        result = calculate_confidence(data)
+        assert result["score"] < baseline["score"]
+        assert result["features_evaluated"] == baseline["features_evaluated"]
+        assert result["calibrated"] is False
+
+
+def test_duplicate_primary_and_missing_evidence_never_support_projection():
+    for change in ({"sha256": "front"}, {"usable": False}, {"status": "failed"}):
+        data = measured_sample()
+        next(v for v in data["photo_analysis"]["photos"] if v["side"] == "back").update(change)
+        c = calculate_confidence(data)
+        assert c["required_photos_usable"] == 7
+        assert c["features_evaluated"] == 4
+        assert not c["projection_supported"]

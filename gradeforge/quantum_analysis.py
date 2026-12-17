@@ -282,11 +282,12 @@ class QuantumGradeAnalyzer:
             9.0 * (entanglement + interference + fft_analysis["spectrum_power"]) / 3 * 0.3  # Combined quantum features
         ]
 
-        final_grade = np.mean([p for p in quantum_predictions if 5 <= p <= 10])
+        eligible = [p for p in quantum_predictions if 5 <= p <= 10]
+        final_grade = float(np.mean(eligible)) if eligible else None
         quantum_confidence = np.mean([entanglement, interference, tunneling, variational])
 
         return {
-            "quantum_grade": float(np.clip(final_grade, 5, 10)),
+            "quantum_grade": final_grade,
             "quantum_confidence": float(quantum_confidence),
             "superposition": float(superposition_grade),
             "entanglement_strength": float(entanglement),
