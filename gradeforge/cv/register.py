@@ -66,6 +66,8 @@ def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1.0, 0.5, 0.3
         return best
     bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
     for s in scales:
+        if min(moving.shape[:2]) * s < 32:
+            continue
         m = cv2.resize(moving, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1.0 else moving
         gm = clahe.apply(cv2.cvtColor(m, cv2.COLOR_BGR2GRAY))
         km, dm = orb.detectAndCompute(gm, None)
@@ -77,9 +79,18 @@ def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1.0, 0.5, 0.3
         src = np.float32([km[x.queryIdx].pt for x in matches]).reshape(-1, 1, 2)
         dst = np.float32([kt[x.trainIdx].pt for x in matches]).reshape(-1, 1, 2)
         hom, inl = cv2.findHomography(src, dst, cv2.RANSAC, 4.0)
-        if hom is None:
+        if hom is None or inl is None or not np.isfinite(hom).all():
             continue
         n = int(inl.sum())
+        # Reject degenerate matches concentrated on a line or tiny repeated motif.
+        selected = inl.ravel().astype(bool)
+        if n >= ORB_MIN_INLIERS:
+            src_hull = cv2.convexHull(src[selected])
+            dst_hull = cv2.convexHull(dst[selected])
+            if cv2.contourArea(src_hull) < 64 or cv2.contourArea(dst_hull) < 64:
+                continue
+            if n / len(matches) < 0.12:
+                continue
         if n > best["inliers"]:
             scale_m = np.diag([s, s, 1.0])
             best = {"ok": n >= ORB_MIN_INLIERS, "inliers": n, "scale_tried": s,
