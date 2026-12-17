@@ -414,8 +414,13 @@ def test_all_routes_share_brand_and_fit(chromium, app_url, width):
                   .filter(el => el.offsetWidth).every(el => getComputedStyle(el).fontFamily.startsWith('"Plus Jakarta Sans"'));
             }"""), path
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+            assert page.evaluate("getComputedStyle(document.body).backgroundColor") == "rgb(255, 255, 255)", path
             assert page.locator(".gg-nav .gg-primary").evaluate(
-                "el => getComputedStyle(el).backgroundColor") == "rgb(14, 19, 31)", path
+                "el => [getComputedStyle(el).backgroundImage, getComputedStyle(el).color]"
+            ) == [
+                "linear-gradient(135deg, rgb(102, 235, 203) 0%, rgb(118, 199, 255) 48%, rgb(193, 154, 255) 100%)",
+                "rgb(24, 34, 54)",
+            ], path
             if width == 320:
                 menu = page.locator(".gg-menu")
                 menu.click()
