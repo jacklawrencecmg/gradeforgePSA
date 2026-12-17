@@ -430,7 +430,34 @@
     .hidden {
       display: none !important;
     }
-  </style>
+  
+body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-border);--color-border-control:#d4dce5;--color-heading:var(--gf-text-primary);--color-text:var(--gf-text-secondary);--color-muted:var(--gf-text-muted);--color-primary:#147c69;--color-panel:#f4f7fb;--color-bg:var(--gf-background);--color-mint-light:#e9f7f2;--color-coral:#b83e38;--color-footer-bg:#172132;--color-footer-text:#fff;--color-footer-link:#dce4ef;--font-body:var(--gf-font);--font-display:var(--gf-font);--font-mono:ui-monospace, monospace;--size-label:14px;--size-caption:13px;--size-body:16px;--radius:12px;--radius-card:20px;--radius-button:12px;--radius-pill:999px;--ls-mono:.06em;--lh-comfortable:1.65;--gradient-holo:var(--gf-brand-gradient);--transition-normal:150ms ease;--shadow-sm:0 4px 18px #17213208;--max-width:1200px;--container-padding:16px;--z-sticky:100;--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;--space-20:80px;}
+.economics-page header {position:relative;background:var(--gf-header);display:block;padding:0 16px}
+.economics-page header .container {max-width:1200px;margin:auto;width:100%}
+.economics-page .header-content {height:auto;min-height:66px;flex-wrap:wrap;gap:12px;padding:12px 0}
+.economics-page .logo {font-size:22px;white-space:nowrap;gap:4px}
+.economics-page .nav-buttons {flex-wrap:wrap;gap:8px!important}
+.economics-page .nav-buttons .btn {min-width:0;min-height:44px;height:auto;padding:10px 14px;font-size:14px;border-radius:12px}
+.economics-page .calculator-container {display:block}
+.economics-page .calculator-container > .container {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.economics-page .calculator-container > .container > div,.economics-page .input-wrapper {min-width:0}
+.economics-page .input-wrapper input,.economics-page .input-wrapper select {width:100%;min-width:0;min-height:48px;padding:12px 14px;font-size:16px;line-height:1.4;color:var(--gf-text-primary);background:#fff;border:1px solid #d4dce5;border-radius:12px;box-sizing:border-box}
+.economics-page .input-wrapper select {padding-right:30px}
+.economics-page .currency-input::before {content:none}
+.economics-page .money-field {display:flex;align-items:center;position:relative;min-width:0}
+.economics-page .money-field > span {position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--gf-text-muted);pointer-events:none;font-size:16px}
+.economics-page .money-field input {padding-left:34px}
+.economics-page .input-hint {line-height:1.5;margin-top:0}
+.economics-page .input-section h3 {font-size:13px}
+.economics-page .badge-emerald {display:inline-flex;padding:8px 14px;border-radius:999px;background:var(--gf-mint-background);color:var(--gf-mint-text);font-size:12px;font-weight:700}
+.economics-page .calculator-hero h1 {font-size:clamp(26px,4vw,42px)}
+.economics-page .result-value,.economics-page .breakdown-value {overflow-wrap:anywhere}
+.economics-page .tips-grid,.economics-page .scenario-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.economics-page .results-panel {position:static}
+@media(max-width:900px){.economics-page .calculator-container > .container {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.economics-page .header-content {justify-content:center}.economics-page .nav-buttons {width:100%;justify-content:center}.economics-page .input-panel,.economics-page .results-panel {padding:16px}.economics-page .input-group {grid-template-columns:minmax(0,1fr)}.economics-page .calculator-hero {padding-top:12px;margin-bottom:24px}.economics-page .breakdown-table {font-size:12px}.economics-page .footer-content {grid-template-columns:minmax(0,1fr)}}
+
+</style>
 
   <!-- Google Analytics 4 -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
@@ -444,7 +471,7 @@
   </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 </head>
-<body>
+<body class="economics-page">
   <!-- Header -->
   <header>
     <div class="container">
@@ -547,12 +574,12 @@
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="rawValue">Raw Card Value</label>
-                  <input type="number" id="rawValue" value="100" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="rawValue" value="100" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Current market price, ungraded</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="gradedValue">Graded Card Value</label>
-                  <input type="number" id="gradedValue" value="250" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="gradedValue" value="250" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Estimated price after grading</div>
                 </div>
               </div>
@@ -565,12 +592,12 @@
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="shippingCost">Shipping (to grader)</label>
-                  <input type="number" id="shippingCost" value="5" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="shippingCost" value="5" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Cost to send cards in</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="returnShipping">Return Shipping</label>
-                  <input type="number" id="returnShipping" value="8" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="returnShipping" value="8" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Cost to receive graded cards</div>
                 </div>
               </div>
@@ -578,20 +605,20 @@
               <div class="input-group">
                 <div class="input-wrapper currency-input">
                   <label for="insuranceCost">Insurance</label>
-                  <input type="number" id="insuranceCost" value="10" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="insuranceCost" value="10" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Optional protection during shipping</div>
                 </div>
                 <div class="input-wrapper currency-input">
                   <label for="platformFees">Selling Platform Fees</label>
-                  <input type="number" id="platformFees" value="37.50" step="0.01" onchange="recalculate()">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="platformFees" value="37.50" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">eBay, TCGPlayer, etc. (12-15% typical)</div>
                 </div>
               </div>
 
               <div class="input-group full">
                 <div class="input-wrapper currency-input">
-                  <label for="membershiplName">Membership/Subscription Cost</label>
-                  <input type="number" id="membershipCost" value="0" step="0.01" onchange="recalculate()">
+                  <label for="membershipCost">Membership/Subscription Cost</label>
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="membershipCost" value="0" step="0.01" onchange="recalculate()"></div>
                   <div class="input-hint">Annual cost amortized across cards</div>
                 </div>
               </div>
@@ -604,7 +631,7 @@
               <div class="input-group full">
                 <div class="input-wrapper currency-input">
                   <label for="baseFee">Base Fee per Card</label>
-                  <input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel); cursor: not-allowed;">
+                  <div class="money-field"><span aria-hidden="true">$</span><input type="number" id="baseFee" value="20" step="0.01" readonly style="background: var(--color-panel); cursor: not-allowed;"></div>
                   <div class="input-hint">Calculated based on company and service tier</div>
                 </div>
               </div>
