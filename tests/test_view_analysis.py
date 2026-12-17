@@ -128,3 +128,21 @@ def test_local_heatmap_preview_uses_same_image_coordinates():
     assert preview.shape[:2]==(160,100)
     assert preview[5,50].mean()>220
     assert preview[100,50].mean()<140
+
+
+def test_registration_exception_does_not_drop_later_photos(monkeypatch):
+    from gradeforge.cv import pipeline
+    card, mask = synth.make_card()
+    data = synth.encode(synth.photograph(card, mask))
+    def fail(*args, **kwargs):
+        raise cv2.error("synthetic registration failure")
+    monkeypatch.setattr(pipeline, "register_orb", fail)
+    monkeypatch.setattr(pipeline, "register_ecc", fail)
+    result, _ = analyze_card(data, None, [data], None,
+                             [("corner.png", data, "corner_tl"), ("detail.png", data, "surface")], None)
+    ledger = result["photo_analysis"]
+    assert ledger["photo_count"] == 4
+    assert ledger["photos_with_measurements"] == 4
+    assert ledger["photos_used"] == 1
+    assert all(not row["usable"] for row in ledger["photos"] if row["role"] != "primary")
+    json.dumps(result, allow_nan=False)
