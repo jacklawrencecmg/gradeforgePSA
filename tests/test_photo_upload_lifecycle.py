@@ -336,3 +336,45 @@ def test_progress_routing_is_optional_and_expired_trackers_are_reclaimed(client,
     assert "analysis_instance" not in new
     assert client.get(f"/api/analyze/{old}/progress").status_code == 404
     assert client.get(f"/api/analyze/{new['analysis_id']}/progress").status_code == 200
+
+
+def test_validate_whole_card_and_reject_ambiguous_frames(client):
+    import cv2
+    import numpy as np
+    from . import synth
+
+    card, mask = synth.textured_side(3)
+    photo = synth.photograph(cv2.convertScaleAbs(card, alpha=1.18), mask, scale=1.25, blur=.25)
+
+    def submit(img, kind):
+        response = client.post("/api/photo/validate", data={"photo_type": kind},
+                               files={"photo": ("photo.jpg", synth.encode(img), "image/jpeg")})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    good = submit(photo, "front_full")
+    assert good["valid"] and good["can_analyze"] and good["status"] == "approved"
+    assert good["metrics"]["card_width_px"] == pytest.approx(1250, abs=10)
+    assert good["scores"]["visibility"] == 95
+    ambiguous = submit(np.hstack([photo, photo]), "back_full")
+    assert not ambiguous["valid"] and "Multiple cards" in ambiguous["issues"][0]
+    assert ambiguous["corrections"]
+
+
+def test_validate_closeup_uses_frame_optics_without_inventing_geometry(client):
+    from . import synth
+
+    card, _ = synth.textured_side(3)
+    for i, data in enumerate((synth.encode(card[:600, :600]), synth.encode(card[:50, :50]), b"invalid")):
+        response = client.post("/api/photo/validate", data={"photo_type": "corner"},
+                               files={"photo": ("corner.jpg", data, "image/jpeg")})
+        assert response.status_code == 200, response.text
+        result = response.json()
+        if i == 0:
+            assert result["metrics"]["sharpness_var"] > 0
+            assert result["metrics"]["scope"] == "frame"
+            assert result["metrics"]["card_width_px"] is None
+            assert result["scores"]["angle"] is None and result["scores"]["visibility"] is None
+            assert result["scores"]["resolution"] >= 70
+        else:
+            assert result["status"] == "rejected" and result["corrections"]

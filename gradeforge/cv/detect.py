@@ -134,6 +134,19 @@ def detect_card(img: np.ndarray) -> Detection:
     if frac > 0.97:
         return Detection(False, "The card fills the whole frame, so its edges cannot be separated from the background. "
                                 "Leave a visible margin of contrasting background around the card.")
+    # Never silently pick one of several separate, similarly sized cards.
+    # Ignore small clutter, shadows and non-rectangular background objects.
+    if len(cnts) > 1:
+        candidates = 0
+        for other in cnts:
+            size = cv2.contourArea(other)
+            if size < max(.06 * wh * ww, .45 * area):
+                continue
+            a, b = sorted(cv2.minAreaRect(other)[1])
+            if b and .60 <= a / b <= .82 and size >= .87 * a * b:
+                candidates += 1
+        if candidates > 1:
+            return Detection(False, "Multiple cards appear in the frame. Photograph one card at a time.")
     hull = cv2.convexHull(cnt)
     peri = cv2.arcLength(hull, True)
     cpts = cnt.reshape(-1, 2).astype(np.float32)

@@ -6,7 +6,7 @@ Validates individual photos before analysis with:
 - Distance and framing validation
 - Lighting assessment
 - Perspective angle checking
-- Card detection (single card, correct side)
+- Whole-card framing or close-up optical quality
 - Photo-type-specific rules
 - Quality scoring (0-100%)
 - Personalized correction instructions
@@ -15,10 +15,7 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-from .cv.detect import decode_image, detect_card
-from .cv.quality import assess_quality
-from .cv.centering import measure_centering
-from .cv.surface import glare_report, build_ring
+from .cv.detect import WORK_MAX, decode_image, detect_card
 
 
 PHOTO_TYPE_SPECS = {
@@ -94,7 +91,7 @@ class PhotoQualityValidator:
 
     def validate_photo(self, photo_bytes: bytes, photo_type: str) -> dict:
         """
-        Validate a single photo with comprehensive quality assessment.
+        Validate a single photo. Whole-card geometry scores are null for close-ups.
 
         Returns:
         {
@@ -113,11 +110,10 @@ class PhotoQualityValidator:
             "issues": [str],
             "corrections": [str],
             "metrics": {
-                "card_width_px": int,
+                "card_width_px": int | None,
                 "sharpness_var": float,
-                "perspective_skew": float,
+                "scope": "card" | "frame",
                 "exposure_level": float,
-                "blur_variance": float,
             },
             "can_analyze": bool,
         }
@@ -142,92 +138,83 @@ class PhotoQualityValidator:
         }
 
         # Decode and basic validation
-        img = decode_image(photo_bytes)
+        try:
+            img = decode_image(photo_bytes) if photo_bytes else None
+        except cv2.error:
+            img = None
         if img is None:
             result["issues"].append("File could not be decoded as an image.")
             result["corrections"].append("Ensure the file is a valid JPEG, PNG, or supported image format.")
             return result
 
-        # Card detection
-        det = detect_card(img)
-        if not det.ok:
-            result["issues"].append(f"Card not detected: {det.reason}")
-            result["corrections"].append("Ensure the card is fully visible in the frame with good lighting and contrast.")
-            return result
-
-        # Check for multiple cards
-        if det.cards_detected and det.cards_detected > 1:
-            result["issues"].append(f"Multiple cards detected ({det.cards_detected}). Only one card per photo.")
-            result["corrections"].append("Remove other cards from the frame and retake.")
-            return result
-
-        # Get spec for this photo type
         spec = PHOTO_TYPE_SPECS.get(photo_type, PHOTO_TYPE_SPECS["close_up"])
+        whole = photo_type in ("front_full", "back_full", "lighting")
+        det = detect_card(img) if whole else None
+        if whole and not det.ok:
+            result["issues"].append(det.reason)
+            result["corrections"].append("Photograph one entire card with a visible margin on a contrasting background.")
+            return result
 
-        # Collect metrics
-        result["metrics"]["card_width_px"] = round(det.card_width_px)
-
-        # --- Sharpness Score (25% weight) ---
-        sharpness_score, sharpness_issues = self._assess_sharpness(img, det)
-        result["scores"]["sharpness"] = sharpness_score
-        result["issues"].extend(sharpness_issues)
-
-        # --- Framing Score (20% weight) ---
-        framing_score, framing_issues = self._assess_framing(det, img.shape, spec)
-        result["scores"]["framing"] = framing_score
-        result["issues"].extend(framing_issues)
-
-        # --- Lighting Score (20% weight) ---
-        lighting_score, lighting_issues = self._assess_lighting(img, det)
-        result["scores"]["lighting"] = lighting_score
-        result["issues"].extend(lighting_issues)
-
-        # --- Visibility Score (15% weight) ---
-        visibility_score, visibility_issues = self._assess_visibility(det)
-        result["scores"]["visibility"] = visibility_score
-        result["issues"].extend(visibility_issues)
-
-        # --- Resolution Score (10% weight) ---
-        resolution_score = self._assess_resolution(det, spec)
-        result["scores"]["resolution"] = resolution_score
-
-        # --- Angle Score (10% weight) ---
-        angle_score, angle_issues = self._assess_angle(det, spec)
-        result["scores"]["angle"] = angle_score
-        result["issues"].extend(angle_issues)
-
-        # Weighted quality score
-        result["quality_score"] = round(
-            sharpness_score * 0.25
-            + framing_score * 0.20
-            + lighting_score * 0.20
-            + visibility_score * 0.15
-            + resolution_score * 0.10
-            + angle_score * 0.10
-        )
+        # Measure optics once, within the card silhouette when available. An
+        # intentional close-up does not have four visible corners. Its location
+        # and native scale can only be verified against the primary later.
+        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+        scale = min(1., WORK_MAX / max(gray.shape))
+        mask = None
+        if whole:
+            mask = cv2.erode(det.mask_work, np.ones((9, 9), np.uint8))
+            gray = cv2.resize(gray, mask.shape[::-1], interpolation=cv2.INTER_AREA)
+        elif scale < 1:
+            gray = cv2.resize(gray, (max(1, round(gray.shape[1] * scale)),
+                                     max(1, round(gray.shape[0] * scale))), interpolation=cv2.INTER_AREA)
+        mean, contrast = cv2.meanStdDev(gray, mask=mask)
+        _, lap_std = cv2.meanStdDev(cv2.Laplacian(gray, cv2.CV_32F), mask=mask)
+        sharpness = float(lap_std[0, 0]) ** 2
+        exposure = float(mean[0, 0])
+        width = det.card_width_px if whole else min(img.shape[:2])
+        result["metrics"] = {"scope": "card" if whole else "frame",
+                             "card_width_px": round(width) if whole else None,
+                             "sharpness_var": round(sharpness, 2),
+                             "exposure_level": round(exposure, 2)}
+        checks = {
+            "sharpness": self._assess_sharpness(sharpness),
+            "lighting": self._assess_lighting(exposure, float(contrast[0, 0])),
+            "resolution": (self._assess_resolution(width, spec), []),
+        }
+        if whole:
+            checks["framing"] = self._assess_framing(det, img.shape, spec)
+            checks["visibility"] = self._assess_visibility(det, img.shape)
+            checks["angle"] = self._assess_angle(det, spec)
+        else:
+            result["scores"].update(framing=None, visibility=None, angle=None)
+        weights = {"sharpness": 25, "framing": 20, "lighting": 20, "visibility": 15, "resolution": 10, "angle": 10}
+        for key, (score, issues) in checks.items():
+            result["scores"][key] = score
+            result["issues"].extend(issues)
+        if result["scores"]["resolution"] < 70:
+            result["issues"].append(f"Limited resolution. Aim for at least {spec['good_card_width_px']} px.")
+        quality = sum(weights[key] * checks[key][0] for key in checks) / sum(weights[key] for key in checks)
+        # A good average cannot compensate for a missing corner or unusable optics.
+        if any(score < 50 for score, _ in checks.values()):
+            quality = min(64, quality)
+        elif any(score < 70 for score, _ in checks.values()):
+            quality = min(84, quality)
+        result["quality_score"] = round(quality)
 
         # Determine status and corrections
         if result["quality_score"] >= 85:
             result["status"] = "approved"
             result["valid"] = True
             result["can_analyze"] = True
-        elif result["quality_score"] >= 65:
-            result["status"] = "needs_improvement"
-            result["valid"] = False
-            result["corrections"] = self._generate_corrections(result["issues"], result["scores"])
         else:
-            result["status"] = "rejected"
-            result["valid"] = False
+            result["status"] = "needs_improvement" if result["quality_score"] >= 65 else "rejected"
             result["corrections"] = self._generate_corrections(result["issues"], result["scores"])
 
         return result
 
-    def _assess_sharpness(self, img: np.ndarray, det) -> tuple[int, list]:
+    def _assess_sharpness(self, sharpness_var: float) -> tuple[int, list]:
         """Detect blur and focus (Laplacian variance)."""
         issues = []
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-        lap = cv2.Laplacian(gray, cv2.CV_64F)
-        sharpness_var = float(lap.var())
 
         if sharpness_var < 15.0:
             issues.append("Image is significantly blurred or out of focus.")
@@ -278,14 +265,9 @@ class PhotoQualityValidator:
 
         return 90, issues
 
-    def _assess_lighting(self, img: np.ndarray, det) -> tuple[int, list]:
+    def _assess_lighting(self, mean_intensity: float, contrast: float) -> tuple[int, list]:
         """Check exposure, glare, shadows, contrast."""
         issues = []
-        h, w = img.shape[:2]
-        gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-
-        # Overall exposure
-        mean_intensity = gray.mean()
         if mean_intensity < 50:
             issues.append("Photo is too dark; details are obscured.")
             return 30, issues
@@ -300,7 +282,6 @@ class PhotoQualityValidator:
             return 65, issues
 
         # Contrast
-        contrast = gray.std()
         if contrast < 20:
             issues.append("Low contrast; card details are hard to distinguish.")
             return 50, issues
@@ -309,27 +290,27 @@ class PhotoQualityValidator:
 
         return 90, issues
 
-    def _assess_visibility(self, det) -> tuple[int, list]:
-        """Check card is fully visible and correct side."""
+    def _assess_visibility(self, det, img_shape) -> tuple[int, list]:
+        """Check corners against the original photograph dimensions."""
         issues = []
 
         # Check if any corners are outside image
-        if any(det.quad < 0) or any(det.quad[:, 0] >= det.width_px) or any(det.quad[:, 1] >= det.height_px):
+        h, w = img_shape[:2]
+        if np.any(det.quad < 0) or np.any(det.quad >= (w, h)):
             issues.append("Card corners are outside the frame.")
             return 40, issues
 
         return 95, issues
 
-    def _assess_resolution(self, det, spec: dict) -> int:
+    def _assess_resolution(self, card_width: float, spec: dict) -> int:
         """Check card width in pixels meets requirements."""
-        card_width = det.card_width_px
         min_px = spec["min_card_width_px"]
         good_px = spec["good_card_width_px"]
 
         if card_width < min_px:
             return 0
         elif card_width < min_px * 1.3:
-            return 40
+            return 60
         elif card_width < good_px:
             return 70
         else:
@@ -366,12 +347,12 @@ class PhotoQualityValidator:
         """Generate personalized correction instructions based on issues."""
         corrections = []
 
-        if scores["sharpness"] < 60:
+        if scores["sharpness"] < 70:
             corrections.append("Use a tripod or stable surface to avoid camera shake.")
             corrections.append("Ensure the card is in focus before taking the photo.")
             corrections.append("Clean the camera lens and avoid motion blur.")
 
-        if scores["framing"] < 70:
+        if scores["framing"] is not None and min(scores["framing"], scores["visibility"]) < 70:
             corrections.append("Position the card more centrally in the frame.")
             corrections.append("Leave some margin around the card edges (avoid cropping).")
             corrections.append("Fill 20-80% of the frame with the card.")
@@ -386,14 +367,14 @@ class PhotoQualityValidator:
             corrections.append("Use even, diffuse lighting to avoid glare and shadows.")
             corrections.append("Consider using a second photo with lighting at a different angle.")
 
-        if scores["angle"] < 70:
+        if scores["angle"] is not None and scores["angle"] < 70:
             corrections.append("Shoot the card perpendicular to the camera.")
             corrections.append("Keep the camera parallel to the card surface.")
             corrections.append("Avoid tilting or angling the card relative to the camera.")
 
         if scores["resolution"] < 70:
             corrections.append("Move closer to the card to increase its size in the frame.")
-            corrections.append("Use a higher resolution camera or zoom in.")
+            corrections.append("Use the original high-resolution photo without digital zoom.")
 
         return list(dict.fromkeys(corrections))  # Remove duplicates while preserving order
 
