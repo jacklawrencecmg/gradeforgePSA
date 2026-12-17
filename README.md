@@ -1,4 +1,4 @@
-# GemGradeIQ v0.6.1 — Sports card pre-assessment
+# GemGradeIQ v0.6.2 — Sports card pre-assessment
 
 GemGradeIQ estimates grade ceilings from photographs. The photographic checks and confidence score are uncalibrated. PSA determines the official grade.
 

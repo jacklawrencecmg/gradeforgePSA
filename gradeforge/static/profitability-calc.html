@@ -470,8 +470,9 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
     });
   </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
+  <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
 </head>
-<body class="economics-page">
+<body class="economics-page gg-card-page">
   <!-- Header -->
   <header>
     <div class="container">
@@ -498,19 +499,30 @@ body.economics-page {--color-surface:var(--gf-surface);--color-border:var(--gf-b
 
   <main>
     <!-- Hero Section -->
-    <section class="calculator-hero">
-      <div class="container">
-        <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content; margin-left: auto; margin-right: auto;">
-          FREE TOOL
+    <section class="calculator-hero gg-intro-section">
+      <div class="gg-card-intro">
+        <div class="gg-copy">
+          <span class="gg-kicker">CARD ECONOMICS</span>
+          <h1>Grading Profitability Calculator</h1>
+          <p>Determine if professional grading is worth the cost. Compare raw vs. graded sale values and calculate your ROI.</p>
+          <a class="gg-jump" href="#economics-tool">Calculate profitability</a>
         </div>
-
-        <h1>Grading Profitability Calculator</h1>
-        <p class="text-secondary">Determine if professional grading is worth the cost. Compare raw vs. graded sale values and calculate your ROI.</p>
+        <figure class="gg-sample" aria-label="Patrick Mahomes card with illustrative centering ratios">
+          <div class="gg-sample-header">
+            <div class="gg-sample-label"><span class="gg-sample-kind">Sample · Patrick Mahomes · Centering</span><span class="gg-sample-ratios"><span>Front <strong>53/47</strong></span><span>Back <strong>69/31</strong></span></span></div>
+            <div class="gg-sample-tier"><strong>10</strong><span>Centering only</span></div>
+          </div>
+          <div class="gg-sample-image-slot"><img class="gg-sample-photo gg-collectible-mahomes" src="/static/illustrations/patrick-mahomes-green-kaboom.webp" alt="Patrick Mahomes throwing a football on a green holographic Kaboom card" width="1075" height="1463" loading="eager" decoding="async"></div>
+          <figcaption class="gg-sample-footer">
+            <div class="gg-sample-status gg-sample-ok"><span class="gg-sample-mark" aria-hidden="true"></span><span>Example centering in PSA 10 range</span></div>
+            <div class="gg-sample-status gg-sample-next"><span class="gg-sample-mark" aria-hidden="true"></span><span>Illustrative ratios · No grade assigned</span></div>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
     <!-- Calculator Interface -->
-    <section class="calculator-container">
+    <section id="economics-tool" class="gg-target calculator-container">
       <div class="container">
         <!-- Left: Input Panel -->
         <div>

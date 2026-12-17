@@ -45,8 +45,8 @@ def test_homepage_navigation_and_indexing():
     assert "PSA Grade Predictor" in response.text
     assert "experimental methods being developed" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
-    assert response.text.count('class="gg-sample-header"') == 10
-    assert response.text.count('class="gg-sample-footer"') == 10
+    assert response.text.count('class="gg-sample-header"') == 11
+    assert response.text.count('class="gg-sample-footer"') == 11
     assert "Sample · Giant Dart · Centering" in response.text
     assert response.text.count("Sample · Giant Dart · Centering") == 1
     assert response.text.count('class="gg-feature gg-process-step"') == 4
@@ -59,7 +59,10 @@ def test_homepage_navigation_and_indexing():
     assert "Sample · Paul Skenes · Centering" in response.text
     assert response.text.count("Sample · Paul Skenes · Centering") == 1
     assert "paul-skenes-tier-one.webp" not in response.text
-    assert "Sample · Tom Brady · Centering" in response.text
+    assert response.text.count("Sample · Tom Brady · Centering") == 1
+    assert "tom-brady-downtown.webp" not in response.text
+    assert response.text.index("Sample · Tarik Skubal · Centering") < response.text.index("THE PROCESS")
+    assert response.text.index('id="technology"') < response.text.index("Sample · Tom Brady · Centering") < response.text.index('id="pricing"')
     assert "Sample · Pikachu · Centering" in response.text
     assert "Mintwing" not in response.text
     assert response.text.index("Sample · Cooper Flagg · Centering") < response.text.index("Sample · Jahmyr Gibbs · Centering")
@@ -75,7 +78,7 @@ def test_homepage_navigation_and_indexing():
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps-clean.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one-clean.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
+    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps-clean.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-yellow-downtown.webp", "tarik-skubal-orange-refractor.webp", "paul-skenes-tier-one-clean.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)
@@ -103,7 +106,7 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         expect(page.locator("#how-it-works .gg-process-step").last.locator("img")).to_have_attribute("src", "/static/illustrations/giant-dart-gpk.webp")
         assert page.locator("#how-it-works .gg-process-grid").evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length") == (2 if 800 <= width <= 860 else 1)
         expect(page.locator(".gg-sample-hero img")).to_have_attribute("src", "/static/illustrations/cooper-flagg-maine-event.webp")
-        expect(page.locator(".gg-sample-image-slot")).to_have_count(10)
+        expect(page.locator(".gg-sample-image-slot")).to_have_count(11)
         # Exercise all lazy-loaded card files at every supported layout, including
         # the landscape sample. HTTP 200 alone does not establish image integrity.
         dimensions = page.locator(".gg-sample-image-slot img").evaluate_all("""async images =>
@@ -112,13 +115,13 @@ def test_homepage_layout_and_access(chromium, static_url, width):
                 await img.decode();
                 return [img.naturalWidth, img.naturalHeight, +img.getAttribute('width'), +img.getAttribute('height')];
             }))""")
-        assert len(dimensions) == 10
+        assert len(dimensions) == 11
         assert all((w, h) == (aw, ah) and w > 0 and h > 0 for w, h, aw, ah in dimensions)
         sizes = page.locator(".gg-sample").evaluate_all("(figures) => figures.map(f => ({w:f.getBoundingClientRect().width,h:f.getBoundingClientRect().height}))")
         assert all(abs(s["w"]-sizes[0]["w"]) <= 1 and abs(s["h"]-sizes[0]["h"]) <= 2 for s in sizes), (width, sizes)
         assert abs(sizes[0]["w"] - min(350, width-32)) <= 1, (width, sizes[0])
         if width >= 861:
-            # Left/right positions alternate across every successive sample.
+            # The existing samples retain their desktop positions after adding the foil tip.
             sequence = [
                 (".gg-hero-sample", ".gg-intro"),
                 ("#features .gg-sample", "#features .gg-sample-heading .gg-section-heading"),
@@ -251,5 +254,83 @@ def test_free_centering_front_only_lifecycle(chromium, static_url, width):
         assert page.locator("#cameraInput").evaluate("(el) => el.files.length") == 0
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         assert not errors, errors
+    finally:
+        page.close()
+
+
+# Fingerprints of the alpha planes from the six original PNGs, in row-major order.
+SOURCE_ALPHA = {
+    "jamarr-chase-downtown": "f9dfe9f069cf341a015dc299712f674b0873e338555ae0171799721baaf76ff8",
+    "patrick-mahomes-green-kaboom": "8a46a110b91e20a950a9142fa91de25817dc55ea64e7cb9b2b006ff826b9cacf",
+    "tarik-skubal-orange-refractor": "13d06aece0634d981c4d7949a6b9029c44cea0096c9d728c6afb860e2bfd98ca",
+    "tom-brady-yellow-downtown": "425969b40a3ed3f6a14792115835aab31e3751a94d959f36799caddc3b58c51d",
+    "victor-wembanyama-alter-egos": "e8a9f80f44c5acc0f00ef0f2b41d1b4aa7e3700ed60ddfd1c63c32a51cbf9e40",
+    "mickey-mantle-baseball-scoops": "128fae97f91bfb306585f4b1732caeefaa5e1d4c31ba3ea8917ceabe4c4ace36",
+}
+
+CARD_EXAMPLES = {
+    "landing": [("Tarik Skubal", "tarik-skubal-orange-refractor"),
+                ("Tom Brady", "tom-brady-yellow-downtown")],
+    "calculator": [("Ja’Marr Chase", "jamarr-chase-downtown")],
+    "profitability-calc": [("Patrick Mahomes", "patrick-mahomes-green-kaboom")],
+    "guides": [("Mickey Mantle", "mickey-mantle-baseball-scoops")],
+    "about": [("Victor Wembanyama", "victor-wembanyama-alter-egos")],
+}
+
+
+def test_supplied_card_files_and_routes(client):
+    import hashlib
+    import cv2
+    import numpy as np
+
+    for view, samples in CARD_EXAMPLES.items():
+        html = client.get("/" if view == "landing" else "/" + view).text
+        assert "/static/gemgradeiq-samples.css" in html
+        for player, filename in samples:
+            path = f"/static/illustrations/{filename}.webp"
+            assert html.count(f'src="{path}"') == 1
+            assert f"Sample · {player} · Centering" in html
+            response = client.get(path)
+            assert response.headers["content-type"] == "image/webp"
+            pixels = cv2.imdecode(np.frombuffer(response.content, np.uint8), cv2.IMREAD_UNCHANGED)
+            assert pixels.shape[2] == 4
+            assert hashlib.sha256(pixels[:, :, 3].tobytes()).hexdigest() == SOURCE_ALPHA[filename]
+            assert (pixels.shape[1] > pixels.shape[0]) == (view == "calculator")
+
+
+@pytest.mark.parametrize("width", [320, 375, 390, 768, 1024, 1440, 1920])
+def test_supplied_cards_match_cooper_flagg(chromium, static_url, width):
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    page.route("https://**", lambda route: route.abort())
+    page.route("**/api/me", lambda route: route.fulfill(json={"paywall": False}))
+    frame_style = """f => {
+        const style = getComputedStyle(f);
+        return [f.offsetWidth, f.offsetHeight, style.boxShadow, style.padding, style.borderRadius,
+                f.querySelector('.gg-sample-image-slot').offsetHeight];
+    }"""
+    try:
+        for view, samples in CARD_EXAMPLES.items():
+            page.goto(static_url.replace("index.html", view + ".html"), wait_until="domcontentloaded")
+            if view == "landing":
+                hero = page.locator(".gg-sample-hero").evaluate(frame_style)
+                assert hero[0] == min(350, width - 32)
+                assert page.locator(".gg-foil-example").bounding_box()["y"] < page.locator("#how-it-works").bounding_box()["y"]
+            else:
+                target = page.locator(".gg-jump").get_attribute("href")
+                assert page.locator(target).is_visible()
+            for player, name in samples:
+                img = page.locator(f'.gg-sample img[src$="/{name}.webp"]')
+                assert player in img.get_attribute("alt")
+                assert img.evaluate("""async img => {
+                    img.loading = 'eager';
+                    await img.decode();
+                    const style = getComputedStyle(img);
+                    return img.naturalWidth === +img.getAttribute('width')
+                        && img.naturalHeight === +img.getAttribute('height')
+                        && style.objectFit === 'contain' && style.clipPath === 'none'
+                        && style.filter === 'none' && img.offsetWidth > 0 && img.offsetHeight > 0;
+                }""")
+                assert img.locator("xpath=ancestor::figure").evaluate(frame_style) == hero
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     finally:
         page.close()

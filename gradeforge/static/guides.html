@@ -278,8 +278,9 @@
     });
   </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
+  <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
 </head>
-<body>
+<body class="gg-card-page">
   <!-- Header -->
   <header>
     <div class="container">
@@ -306,14 +307,25 @@
 
   <main>
     <!-- Hero Section -->
-    <section class="guides-hero">
-      <div class="container">
-        <div class="badge badge-emerald" style="margin-bottom: var(--space-4); width: fit-content; margin-left: auto; margin-right: auto;">
-          EDUCATION
+    <section class="guides-hero gg-intro-section">
+      <div class="gg-card-intro">
+        <div class="gg-copy">
+          <span class="gg-kicker">GRADING GUIDES</span>
+          <h1>Grading Guides & Resources</h1>
+          <p>Learn everything about trading card grading, centering, condition assessment, and collecting strategy.</p>
+          <a class="gg-jump" href="#guide-library">Browse guides</a>
         </div>
-
-        <h1>Grading Guides & Resources</h1>
-        <p class="text-secondary">Learn everything about trading card grading, centering, condition assessment, and collecting strategy.</p>
+        <figure class="gg-sample" aria-label="Mickey Mantle card with illustrative centering ratios">
+          <div class="gg-sample-header">
+            <div class="gg-sample-label"><span class="gg-sample-kind">Sample · Mickey Mantle · Centering</span><span class="gg-sample-ratios"><span>Front <strong>53/47</strong></span><span>Back <strong>69/31</strong></span></span></div>
+            <div class="gg-sample-tier"><strong>10</strong><span>Centering only</span></div>
+          </div>
+          <div class="gg-sample-image-slot"><img class="gg-sample-photo gg-collectible-mantle" src="/static/illustrations/mickey-mantle-baseball-scoops.webp" alt="Vintage Baseball Scoops card featuring Mickey Mantle and the headline Mickey Mantle Hits Longest Homer" width="1064" height="1478" loading="eager" decoding="async"></div>
+          <figcaption class="gg-sample-footer">
+            <div class="gg-sample-status gg-sample-ok"><span class="gg-sample-mark" aria-hidden="true"></span><span>Example centering in PSA 10 range</span></div>
+            <div class="gg-sample-status gg-sample-next"><span class="gg-sample-mark" aria-hidden="true"></span><span>Illustrative ratios · No grade assigned</span></div>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -344,7 +356,7 @@
     <!-- Category Filters & Grid View -->
     <section>
       <div class="container">
-        <div class="category-filters">
+        <div id="guide-library" class="gg-target category-filters">
           <button class="category-filter active" onclick="filterGuides('all')">All Guides</button>
           <button class="category-filter" onclick="filterGuides('basics')">Basics</button>
           <button class="category-filter" onclick="filterGuides('grading')">Grading</button>

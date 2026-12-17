@@ -48,8 +48,9 @@
     });
   </script>
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
+  <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
 </head>
-<body>
+<body class="gg-card-page">
   <header>
     <div class="container">
       <div class="header-content">
@@ -66,10 +67,27 @@
   </header>
 
   <main>
-    <div class="hero-section">
-      <h1>About GemGradeIQ</h1>
-      <p style="font-size: 1.2em; color: var(--color-text-secondary);">Democratizing trading card grading through AI-powered analysis</p>
-    </div>
+    <section class="hero-section gg-intro-section">
+      <div class="gg-card-intro">
+        <div class="gg-copy">
+          <span class="gg-kicker">ABOUT US</span>
+          <h1>About GemGradeIQ</h1>
+          <p>Democratizing trading card grading through AI-powered analysis</p>
+          <a class="gg-jump" href="#our-technology">Explore our technology</a>
+        </div>
+        <figure class="gg-sample" aria-label="Victor Wembanyama card with illustrative centering ratios">
+          <div class="gg-sample-header">
+            <div class="gg-sample-label"><span class="gg-sample-kind">Sample · Victor Wembanyama · Centering</span><span class="gg-sample-ratios"><span>Front <strong>53/47</strong></span><span>Back <strong>69/31</strong></span></span></div>
+            <div class="gg-sample-tier"><strong>10</strong><span>Centering only</span></div>
+          </div>
+          <div class="gg-sample-image-slot"><img class="gg-sample-photo gg-collectible-wembanyama" src="/static/illustrations/victor-wembanyama-alter-egos.webp" alt="Victor Wembanyama on a purple Topps Chrome Alter Egos card above the San Antonio skyline" width="1076" height="1461" loading="eager" decoding="async"></div>
+          <figcaption class="gg-sample-footer">
+            <div class="gg-sample-status gg-sample-ok"><span class="gg-sample-mark" aria-hidden="true"></span><span>Example centering in PSA 10 range</span></div>
+            <div class="gg-sample-status gg-sample-next"><span class="gg-sample-mark" aria-hidden="true"></span><span>Illustrative ratios · No grade assigned</span></div>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
 
     <div class="section">
       <h2>Our Mission</h2>
@@ -99,7 +117,7 @@
       </div>
     </div>
 
-    <div class="section">
+    <div id="our-technology" class="gg-target section">
       <h2>Our Technology</h2>
       <p>GemGradeIQ uses a sophisticated blend of computer vision and machine learning technologies to analyze trading cards:</p>
       <div class="tech-list">

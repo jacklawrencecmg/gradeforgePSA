@@ -1,0 +1,81 @@
+/* Shared Cooper Flagg frame. Keep examples separate from live calculator results. */
+:root{--gg-card-width:350px;--gg-card-ratio:675/922}
+figure.gg-sample{
+  position:relative;display:grid;grid-template-rows:60px auto 44px;gap:12px;
+  box-sizing:border-box;min-width:0;width:min(100%,var(--gg-card-width));max-width:var(--gg-card-width);
+  margin:0 auto;align-self:center;padding:14px;border-radius:23px;
+  border:1px solid #E7EAF3;background:linear-gradient(150deg,#fff 5%,#F8FAFE 70%,#F8F6FC);
+  box-shadow:0 21px 45px #879ACD29;color:#303B54;text-align:left;
+}
+.gg-sample-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:2px 3px 3px}
+.gg-sample-label{display:flex;min-width:0;flex-direction:column;gap:5px}
+.gg-sample-kind{font-size:11px;font-weight:750;color:#65738A;line-height:1.35;text-transform:uppercase;letter-spacing:.045em}
+.gg-sample-ratios{display:flex;align-items:center;gap:2px 10px;flex-wrap:wrap;color:#39445C;font-size:13px;font-weight:650;line-height:1.4}
+.gg-sample-ratios strong{font-weight:800;color:#182237;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gg-sample-tier{display:flex;flex:0 0 auto;flex-direction:column;align-items:center;gap:2px;text-align:center;line-height:1}
+.gg-sample-tier strong{font-size:40px;font-weight:850;letter-spacing:-.055em;background:linear-gradient(115deg,#7478CF,#B95DA9);color:#6D65CF;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.gg-sample-tier span{font-size:10px;font-weight:700;color:#68758C;white-space:nowrap;line-height:1.2}
+.gg-sample-footer{display:flex;flex-direction:column;justify-content:center;gap:5px;margin:0;padding:1px 3px 2px}
+.gg-sample-status{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:650;color:#485671;line-height:1.3;min-width:0}
+.gg-sample-status>span:last-child{min-width:0;overflow-wrap:anywhere}
+.gg-sample-mark{width:8px;height:8px;flex:0 0 8px;background:#18B29A;border-radius:50%}
+.gg-sample-next .gg-sample-mark{background:#6A83D3}
+.gg-sample-image-slot{width:100%;aspect-ratio:var(--gg-card-ratio);display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#E9F2F9,#F5F6FC)}
+/* Original alpha and edges, including landscape cards. Leave room for the slot radius. */
+.gg-sample-image-slot > img.gg-sample-photo{
+  display:block;width:100%;height:100%;min-width:0;min-height:0;padding:4px;
+  box-sizing:border-box;object-fit:contain;background:transparent;border:0;border-radius:0;
+}
+@media(max-width:340px){
+  figure.gg-sample{grid-template-rows:70px auto 56px;padding:11px;gap:10px}
+  .gg-sample-kind{font-size:10px}
+  .gg-sample-ratios{font-size:12px}
+  .gg-sample-tier strong{font-size:34px}
+  .gg-sample-tier span{font-size:9px}
+}
+
+/* Keep the introductory text and the jump to the tool before the sample on narrow screens. */
+.gg-card-intro{
+  display:grid;grid-template-columns:minmax(0,1fr) var(--gg-card-width);align-items:center;
+  gap:clamp(32px,6vw,80px);width:100%;max-width:980px;margin:0 auto;text-align:left;
+}
+.gg-card-intro .gg-copy{min-width:0}
+.gg-card-intro .gg-copy h1{
+  margin:14px 0 18px;font-size:clamp(32px,4.3vw,54px);letter-spacing:-.04em;
+  line-height:1.09;color:#111725;-webkit-text-fill-color:currentColor;
+}
+.gg-card-intro .gg-copy p{font-size:17px;line-height:1.65;color:#505c70;margin:0 0 22px}
+.gg-card-intro .gg-kicker{
+  font-size:12px;letter-spacing:.1em;font-weight:750;color:#08796c;
+  background:#e0f4ed;border-radius:24px;padding:7px 13px;display:inline-block;
+}
+.gg-card-intro .gg-jump{
+  display:inline-flex;align-items:center;min-height:46px;padding:11px 20px;background:#0e131f;
+  border-radius:12px;color:white;font-size:15px;line-height:1.5;font-weight:700;text-decoration:none;
+}
+.gg-card-intro .gg-jump:hover{background:#26374a}
+.gg-jump:focus-visible{outline:3px solid #358eb3;outline-offset:4px}
+.gg-card-page .gg-intro-section{margin:0 auto 48px;padding:24px 0}
+.gg-card-page .gg-target{scroll-margin-top:100px}
+.gg-card-page header>.container{width:100%}
+.gg-card-page .header-content{gap:14px;height:auto;min-height:66px;flex-wrap:wrap;padding:10px 0}
+.gg-card-page .nav-buttons{flex-wrap:wrap;gap:10px}
+.gg-card-page .nav-buttons a{min-width:0}
+.gg-card-page .logo{gap:0}
+@media(max-width:760px){
+  .gg-card-intro{grid-template-columns:minmax(0,1fr);gap:28px;text-align:center}
+  .gg-card-intro .gg-copy p{font-size:16px}
+  .gg-card-page main{padding-inline:16px}
+  .gg-card-page .gg-intro-section{padding:0;margin-bottom:32px}
+  .gg-card-page .header-content{justify-content:center}
+  .gg-card-page .nav-buttons{justify-content:center}
+  .gg-card-page .gg-target{scroll-margin-top:146px}
+}
+.gg-card-page header{z-index:10;background:#f7f8fc}
+.gg-card-page .nav-buttons .btn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+  padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.3;text-decoration:none;
+}
+.gg-card-page .nav-buttons .btn-primary{background:#0e131f;color:#fff}
+.gg-card-page .nav-buttons .btn-secondary{background:white;color:#172132;border:1px solid #d4dce5}
+.gg-card-page .nav-items{gap:16px}
