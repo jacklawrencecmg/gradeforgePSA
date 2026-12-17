@@ -15,27 +15,28 @@ def luminance(rect: np.ndarray) -> np.ndarray:
     return cv2.cvtColor(rect, cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32)
 
 
+def smooth_envelope(values: np.ndarray, sigma: float) -> np.ndarray:
+    """Wide Gaussian for slowly varying illumination or gloss, returned on the original grid."""
+    # Keep at least 12 samples per sigma, and apply the gain at full resolution.
+    h, w = values.shape
+    factor = max(1, int(sigma / 12))
+    size = (max(1, w // factor), max(1, h // factor))
+
+    if factor == 1:
+        return cv2.GaussianBlur(values, (0, 0), sigma)
+    small = cv2.resize(values, size, interpolation=cv2.INTER_AREA)
+    # These pixels represent blocks. Reflect across the block boundary
+    # rather than skipping a whole block on the other side of each edge.
+    blurred = cv2.GaussianBlur(small, (0, 0), sigma * size[0] / w, sigmaY=sigma * size[1] / h,
+                               borderType=cv2.BORDER_REFLECT)
+    return cv2.resize(blurred, (w, h), interpolation=cv2.INTER_LINEAR)
+
+
 def flatfield(lum: np.ndarray, mask: np.ndarray, sigma: float):
     """Mask-aware illumination flattening. Returns (flattened luminance, smooth background).
     Large sigma keeps local features and removes lighting falloff."""
     m = (mask > 0).astype(np.float32)
-    # Only the slowly varying illumination envelope needs a wide blur.
-    # Keep at least 12 samples per sigma, and apply the gain at full resolution.
-    h, w = m.shape
-    factor = max(1, int(sigma / 12))
-    size = (max(1, w // factor), max(1, h // factor))
-
-    def smooth(values):
-        if factor == 1:
-            return cv2.GaussianBlur(values, (0, 0), sigma)
-        small = cv2.resize(values, size, interpolation=cv2.INTER_AREA)
-        # These pixels represent blocks. Reflect across the block boundary
-        # rather than skipping a whole block on the other side of each edge.
-        blurred = cv2.GaussianBlur(small, (0, 0), sigma * size[0] / w, sigmaY=sigma * size[1] / h,
-                                   borderType=cv2.BORDER_REFLECT)
-        return cv2.resize(blurred, (w, h), interpolation=cv2.INTER_LINEAR)
-
-    bg = smooth(lum * m) / (smooth(m) + 1e-6)
+    bg = smooth_envelope(lum * m, sigma) / (smooth_envelope(m, sigma) + 1e-6)
     ref = float(bg[m > 0].mean()) if (m > 0).any() else 1.0
     gain = ref / np.maximum(bg, 8.0)
     return lum * gain, bg

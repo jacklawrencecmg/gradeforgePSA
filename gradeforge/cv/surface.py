@@ -19,7 +19,7 @@ from .artifacts import classify_candidate
 from .context import Ctx
 from .geom import inside_distance, resolvability
 from .lighting import LightingStack
-from .prep import robust_sigma
+from .prep import robust_sigma, smooth_envelope
 from .ridge import line_candidates, ridge_z
 
 DIFFERENTIAL_CHECKS = ("surface_relief_line", "surface_relief_dipole",
@@ -206,7 +206,8 @@ def _fit_poly2(img: np.ndarray, region: np.ndarray, step: int = 8):
         keep = np.abs(r) < 3 * mad
         if keep.sum() > 20:
             coef, *_ = np.linalg.lstsq(a[keep], v[keep], rcond=None)
-    ys, xs = np.mgrid[0:h, 0:w]
+    # Broadcast the grid instead of allocating two full coordinate images per light.
+    ys, xs = np.ogrid[:h, :w]
     xn, yn = xs / w - 0.5, ys / h - 0.5
     return (coef[0] + coef[1] * xn + coef[2] * yn + coef[3] * xn * yn + coef[4] * xn ** 2 + coef[5] * yn ** 2).astype(np.float32)
 
@@ -223,16 +224,17 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
         return []
     findings = []
     reg_sens = _reg_sensitive(stack, ppm)
-    dev0 = stack.dev[0]
     noise = max(stack.noise_sigma, 0.3)
     claimed = cv2.dilate(ring_taken, np.ones((7, 7), np.uint8))
 
     def per_image_dev(ys, xs):
         out = []
         for k in range(stack.count):
-            v = float(np.median(stack.dev[k][ys, xs]))
-            out.append({"role": stack.roles[k], "valid": float(stack.valid[k][ys, xs].mean()) >= 0.7,
-                        "present": abs(v) >= 3 * noise, "signed": round(v, 2)})
+            usable = stack.valid[k][ys, xs] > 0
+            valid = float(usable.mean()) >= 0.7
+            v = float(np.median(stack.dev[k][ys, xs][usable])) if valid else 0.0
+            out.append({"role": stack.roles[k], "valid": valid,
+                        "present": valid and abs(v) >= 3 * noise, "signed": round(v, 2)})
         return out
 
     def add(cat, pts, box, meas, sev, summary, width_px, reasons_extra=None):
@@ -241,6 +243,8 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
             return False
         sens = float(reg_sens[ys, xs].mean())
         per = per_image_dev(ys, xs)
+        if cat == "surface_gloss_variation" and not any(v["present"] for v in per):
+            return False
         cls, reasons = classify_candidate(per, True, False, sens, stack.max_residual_px, differential=True)
         reasons = reasons + (reasons_extra or [])
         cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
@@ -297,22 +301,39 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
             f"Line {c['length_mm']:.1f} mm long that changes with lighting angle (scratch or crease candidate).", c["width_px"])
     if evaluated is not None and cv2.countNonZero(region_ne) >= 1000:
         evaluated.update(("surface_relief_line", "surface_relief_dipole"))
-    # ---- gloss inconsistency ----
-    gl = cv2.GaussianBlur(dev0, (0, 0), max(2.0, 2.0 * ppm))
+    # With three or more lights, the primary can be the median at every pixel.
+    # Inspect each deviation and use the shared claimed mask to merge repeated patches.
+    # With two images the deviations have identical magnitude and opposite signs.
+    near = cv2.dilate(claimed, np.ones((int(3 * ppm) | 1,) * 2, np.uint8))
+    for k in range(stack.count if stack.count > 2 else 1):
+        valid = region & stack.valid[k]
+        if cv2.countNonZero(valid) >= 1000:
+            _gloss(stack.dev[k], valid, near, ppm, add, evaluated)
+    findings += _banding(ctx, stack, side, region, noise, evaluated=evaluated)
+    return findings
+
+
+def _gloss(dev, region, near, ppm, add, evaluated):
+    gl = smooth_envelope(dev, max(2.0, 2.0 * ppm))
     try:
         surf = _fit_poly2(gl, region)
         if evaluated is not None:
             evaluated.add("surface_gloss_variation")
     except np.linalg.LinAlgError:
-        surf = np.zeros_like(gl)
+        return
     gr = gl - surf
     sgl = robust_sigma(gr[region > 0])
-    near = cv2.dilate(claimed, np.ones((int(3 * ppm) | 1,) * 2, np.uint8))
     gm = ((np.abs(gr) > 6 * sgl) & (region > 0) & (near == 0)).astype(np.uint8)
     n, labels, stats, _ = cv2.connectedComponentsWithStats(gm, connectivity=8)
     for i in range(1, n):
         x, y, bw, bh, area = stats[i]
         if area < 6.0 * ppm ** 2:
+            continue
+        # Reflected boundaries can turn regular bands into bright strips along
+        # a full canvas edge. They are not localized evidence of a gloss patch.
+        h, w = region.shape
+        if ((bw > .8 * w and (y == 0 or y + bh == h)) or
+                (bh > .8 * h and (x == 0 or x + bw == w))):
             continue
         ys, xs = np.nonzero(labels[y:y + bh, x:x + bw] == i)
         pts = np.stack([xs + x, ys + y], axis=1).astype(np.float32)
@@ -323,50 +344,68 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
              "strength": float(np.abs(gr[y:y + bh, x:x + bw]).max() / max(sgl, 1e-3))},
             "minor", f"Broad patch ({area / ppm ** 2:.0f} mm²) whose lighting response differs from the rest of the card.",
             float(np.sqrt(area)), ["Illumination falloff was removed with a quadratic fit; strong local lighting differences can still leak through."])
-    # ---- periodic banding ----
-    findings += _banding(ctx, stack, side, dev0, region, noise, evaluated=evaluated)
-    return findings
 
 
-def _banding(ctx, stack, side, dev0, region, noise, *, evaluated=None):
+def _banding(ctx, stack, side, region, noise, *, evaluated=None):
+    """Keep one dominant frequency per orientation with measured support from each exposure."""
     out = []
     ppm = ctx.ppm
-    for axis, name in ((0, "horizontal bands"), (1, "vertical bands")):
-        wts = region.sum(axis=axis).astype(np.float64)
-        prof = (dev0 * region).sum(axis=axis) / np.maximum(wts, 1)
+    for axis, name in ((0, "vertical bands"), (1, "horizontal bands")):
+        # Project every view onto the same span so frequency and phase are comparable.
+        wts = region.sum(axis=axis)
         good = wts > 0.5 * wts.max()
         if good.sum() < 200:
             continue
-        idx = np.nonzero(good)[0]
-        p = prof[idx[0]:idx[-1] + 1]
+        idx = np.flatnonzero(good)
+        span = slice(idx[0], idx[-1] + 1)
         win = max(5, int(5.0 * ppm)) | 1
-        p = p - np.convolve(p, np.ones(win) / win, mode="same")
-        p = p[win:-win] if len(p) > 3 * win else p
-        n = len(p)
+        trim = slice(win, -win) if idx[-1] - idx[0] + 1 > 3 * win else slice(None)
+        n = len(wts[span][trim])
         if n < 200:
             continue
-        spec = np.abs(np.fft.rfft(p * np.hanning(n)))
-        freqs = np.fft.rfftfreq(n)             # cycles per pixel
-        period_mm = np.where(freqs > 0, 1.0 / np.maximum(freqs, 1e-9) / ppm, np.inf)
+        freqs = np.fft.rfftfreq(n)
+        period_mm = 1.0 / np.maximum(freqs, 1e-9) / ppm
         band = (period_mm >= 1.5) & (period_mm <= 25.0)
         if not band.any():
             continue
+        spectra = {}
+        for role, dev, valid in zip(stack.roles, stack.dev, stack.valid):
+            use = region & valid
+            weights = use.sum(axis=axis)
+            if (weights[good] >= .7 * wts[good]).sum() < max(200, .7 * good.sum()):
+                continue
+            profile = (dev * use).sum(axis=axis) / np.maximum(weights, 1)
+            p = profile[span]
+            p = (p - np.convolve(p, np.ones(win) / win, mode="same"))[trim]
+            spectrum = np.fft.rfft(p * np.hanning(n))
+            amplitude = np.abs(spectrum) * (4.0 / n)
+            ratio = amplitude / (np.median(amplitude[band]) + 1e-9)
+            detected = band & (ratio >= 15) & (amplitude >= max(.8, 8 * noise / np.sqrt(weights.max())))
+            spectra[role] = (spectrum, amplitude, ratio, detected)
+        if len(spectra) < 2:
+            continue
         if evaluated is not None:
             evaluated.add("surface_periodic_banding")
-        k = int(np.argmax(np.where(band, spec, 0)))
-        floor = float(np.median(spec[band]) + 1e-9)
-        ratio = float(spec[k] / floor)
-        amp = float(2 * spec[k] / (n * 0.5))
-        if ratio >= 15.0 and amp >= max(0.8, 8 * noise / np.sqrt(max(region.sum(axis=axis).max(), 1))):
-            w, h = ctx.w, ctx.h
-            per = [{"role": r, "valid": True, "present": True, "signed": 0.0} for r in stack.roles]
-            f = _make(side, ctx, stack, "surface_periodic_banding", "artwork", [0, 0, w, h],
-                      {"period_mm": round(float(period_mm[k]), 2), "amplitude_L": round(amp, 2), "orientation": name,
-                       "spectral_peak_ratio": round(ratio, 1), "strength": ratio},
-                      "minor", "physical_probable_relief", [f"Regular {name} with {period_mm[k]:.1f} mm spacing appear in the lighting difference."],
-                      "surface.periodic_banding",
-                      f"Regular {name} every {period_mm[k]:.1f} mm in the lighting response (possible roller marks).", per, 4.0)
-            out.append(f)
+        peaks = [(amp[k], role, k) for role, (_, amp, _, hit) in spectra.items() for k in np.flatnonzero(hit)]
+        if not peaks:
+            continue
+        amp, strongest, k = max(peaks)
+        spectrum, _, ratios, _ = spectra[strongest]
+        ratio = float(ratios[k])
+        phase = np.conj(spectrum[k]) / abs(spectrum[k])
+        per = []
+        for role in stack.roles:
+            valid = role in spectra
+            signed = float((spectra[role][0][k] * phase).real * (4.0 / n)) if valid else 0.0
+            per.append({"role": role, "valid": valid, "present": valid and bool(spectra[role][3][k]),
+                        "signed": round(signed, 2)})
+        out.append(_make(side, ctx, stack, "surface_periodic_banding", "artwork", [0, 0, ctx.w, ctx.h],
+                         {"period_mm": round(float(period_mm[k]), 2), "amplitude_L": round(float(amp), 2),
+                          "orientation": name, "spectral_peak_ratio": round(ratio, 1), "strength": ratio},
+                         "minor", "physical_probable_relief",
+                         [f"Regular {name} with {period_mm[k]:.1f} mm spacing appear in the lighting difference."],
+                         "surface.periodic_banding",
+                         f"Regular {name} every {period_mm[k]:.1f} mm in the lighting response (possible roller marks).", per, 4.0))
     return out
 
 

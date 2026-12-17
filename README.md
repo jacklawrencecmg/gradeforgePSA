@@ -1,4 +1,4 @@
-# GemGradeIQ v0.6.5 — Sports card pre-assessment
+# GemGradeIQ v0.6.6 — Sports card pre-assessment
 
 GemGradeIQ estimates grade ceilings from photographs. The photographic checks and confidence score are uncalibrated. PSA determines the official grade.
 
@@ -15,6 +15,8 @@ The web form accepts 23 photos. The 13 required views are the full card, a close
 ## Verifying analysis coverage
 
 The inspection registers 90 distinct photo checks. These include 46 pixel and texture measurements, 28 geometry and condition checks, 12 optical comparisons and four local candidate measurements. A zero count requires actual detector coverage. Comparisons across different lighting conditions are recorded once on the reference photo with the contributing views listed. Compression diagnostics use the original pixel grid.
+
+Gloss and periodic banding checks compare the registered lighting exposures even when the primary photo shows no change. Each band orientation reports the strongest measured period and the supporting views.
 
 The report also tracks 25 experimental methods in three groups of seven, eight and ten. They use classical numerical simulations. Their outputs are uncalibrated and have no effect on the grade or evidence confidence. With no findings there are no experimental results. A trained outcome model requires an independent validation gate.
 

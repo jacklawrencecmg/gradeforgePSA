@@ -106,3 +106,44 @@ def test_flatfield_envelope_tracks_full_resolution_near_borders():
                 (cv2.GaussianBlur(valid, (0, 0), sigma) + 1e-6))
     _, actual = flatfield(lum, mask, sigma)
     assert np.max(np.abs(expected - actual)[mask > 0]) < .5
+
+
+def test_gloss_patch_visible_only_in_an_alternate_light():
+    ctx, stack, _, mask = scene([{}, dict(gloss=(500, 600, 90, 90, 42)), {}])
+    findings = surface.detect_differential(ctx, stack, "front", np.zeros_like(mask))
+    patches = [f for f in findings if f["category"] == "surface_gloss_variation"]
+    assert len(patches) == 1
+    x, y, w, h = patches[0]["box"]
+    assert x < 500 < x + w and y < 600 < y + h
+    assert [v["role"] for v in patches[0]["support"]["per_image"] if v["present"]] == ["light1"]
+
+
+def test_periodic_banding_uses_each_light_and_reports_the_correct_axis():
+    ctx, _, images, mask = scene([{}, {}, {}])
+    # Opposing lights cancel in the median. The primary has no bands.
+    wave = np.sin(2 * np.pi * np.arange(mask.shape[0]) / 53)[:, None, None] * 24
+    for k, direction in [(1, 1), (2, -1)]:
+        images[k] = np.clip(images[k] + direction * wave, 0, 255).astype(np.uint8)
+    for primary, first, second in [(0, 1, 2), (1, 0, 2), (2, 0, 1)]:
+        lights = [dict(role=f"light{i}", ok=True, aligned=images[i],
+                       valid=np.full(mask.shape, 255, np.uint8)) for i in (first, second)]
+        stack = build_stack(images[primary], mask, lights, PPM)
+        findings = surface.detect_differential(ctx, stack, "front", np.zeros_like(mask))
+        assert not any(f["category"] == "surface_gloss_variation" for f in findings)
+        bands = [f for f in findings if f["category"] == "surface_periodic_banding"]
+        assert len(bands) == 1
+        measurements = bands[0]["measurements"]
+        assert measurements["orientation"] == "horizontal bands"
+        assert abs(measurements["period_mm"] - 53 / PPM) < .1
+        support = bands[0]["support"]["per_image"]
+        assert [v["present"] for v in support] == [i != 0 for i in (primary, first, second)]
+        assert min(v["signed"] for v in support) < 0 < max(v["signed"] for v in support)
+
+
+def test_banding_needs_two_usable_profiles():
+    ctx, stack, _, mask = scene([{}, {}, {}])
+    stack.valid[1][:] = 0
+    stack.valid[2][:] = 0
+    evaluated = set()
+    assert not surface._banding(ctx, stack, "front", mask > 0, 1, evaluated=evaluated)
+    assert "surface_periodic_banding" not in evaluated
