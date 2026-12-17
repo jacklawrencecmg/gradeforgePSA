@@ -513,6 +513,7 @@
             <div class="image-controls">
               <button class="btn btn-secondary" type="button" id="rotateBtn" hidden>↻ Rotate</button>
               <button class="btn btn-secondary" type="button" id="clearBtn" hidden>Clear guides</button>
+              <button class="btn btn-primary" type="button" id="calculateBtn" disabled>Calculate Centering</button>
             </div>
           </div>
         </div>
@@ -589,7 +590,7 @@
               <p><strong>1. Upload:</strong> Take or select a clear front photo and wait for the side check.</p>
               <p><strong>2. Outer boundary:</strong> Tap the top-left and bottom-right outer card corners.</p>
               <p><strong>3. Inner boundary:</strong> Tap the top-left and bottom-right corners of the printed border. Clear guides to retry.</p>
-              <p><strong>4. Review:</strong> See your centering ratios and grading compatibility</p>
+              <p><strong>4. Review:</strong> Select Calculate Centering to see your ratios and grading compatibility</p>
             </div>
           </div>
         </div>
@@ -886,7 +887,7 @@ Total = 100% ✓
         if (r.x<=o.x || r.y<=o.y || r.x+r.w>=o.x+o.w || r.y+r.h>=o.y+o.h) {
           $('guideStatus').textContent='The inner border must be inside the outer card. Try again.';redraw();return;
         }
-        guides.inner=r;calculate();$('guideStatus').textContent='Front measured. Clear guides if you need to adjust.';
+        guides.inner=r;$('guideStatus').textContent='Guides ready. Select Calculate Centering.';
       }
     }
     redraw();updateResults();
@@ -904,7 +905,9 @@ Total = 100% ✓
     const limit=Number(requirement.split('/')[0]);
     return Math.max(m.left,m.right,m.top,m.bottom)<=limit+1e-6;
   }
+  $('calculateBtn').addEventListener('click',()=>{if(!measurable() || !guides.outer || !guides.inner)return;calculate();updateResults();$('guideStatus').textContent=measurements?'Front measured. Clear guides if you need to adjust.':'Unable to measure these guides.';});
   function updateResults() {
+    $('calculateBtn').disabled=!(measurable() && guides.outer && guides.inner);
     const m=measurable()?measurements:null;
     if (!m) {
       ['horizontalRatio','verticalRatio','leftBorder','rightBorder','topBorder','bottomBorder'].forEach(id=>$(id).textContent='—');
