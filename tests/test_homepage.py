@@ -57,6 +57,8 @@ def test_homepage_navigation_and_indexing():
     assert client.get("/profitability-calc").status_code == 200
     assert "Sample · Cooper Flagg · Centering" in response.text
     assert "Sample · Paul Skenes · Centering" in response.text
+    assert response.text.count("Sample · Paul Skenes · Centering") == 1
+    assert "paul-skenes-tier-one.webp" not in response.text
     assert "Sample · Tom Brady · Centering" in response.text
     assert "Sample · Pikachu · Centering" in response.text
     assert "Mintwing" not in response.text
@@ -73,7 +75,7 @@ def test_homepage_navigation_and_indexing():
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps-clean.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
+    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps-clean.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one-clean.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)
