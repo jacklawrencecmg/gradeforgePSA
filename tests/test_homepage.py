@@ -66,10 +66,12 @@ def test_homepage_navigation_and_indexing():
     assert "jahmyr-gibbs-topps-now.webp" not in response.text
     assert response.text.count("Sample · Cade Cunningham · Centering") == 1
     assert "cade-cunningham-obsidian.webp" not in response.text
+    assert response.text.count("Sample · Shohei Ohtani · Centering") == 1
+    assert "shohei-ohtani-topps.webp" not in response.text
     assert "Sample · Matthew Schaefer · Centering" in response.text
     assert "Auston Matthews" not in response.text
     assert "Austin Meadows" not in response.text
-    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
+    for image in ("jahmyr-gibbs-kaboom.webp", "matthew-schaefer-rookie-auto.webp", "shohei-ohtani-topps-clean.webp", "cade-cunningham-obsidian-clean.webp", "kylian-mbappe-topps-finest.webp", "pikachu-card.webp", "tom-brady-downtown.webp", "paul-skenes-tier-one.webp", "cooper-flagg-maine-event.webp", "giant-dart-gpk.webp"):
         asset_path = f"/static/illustrations/{image}"
         assert f'src="{asset_path}"' in response.text
         asset = client.get(asset_path)
@@ -93,6 +95,7 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         expect(page.locator(".gg-hero .gg-free-centering")).to_be_visible()
         expect(page.locator(".gg-hero .gg-free-centering")).to_have_attribute("href", "/calculator")
         expect(page.locator("#how-it-works .gg-process-step")).to_have_count(4)
+        expect(page.locator("#how-it-works .gg-process-step").first.locator("img")).to_have_attribute("src", "/static/illustrations/shohei-ohtani-topps-clean.webp")
         expect(page.locator("#how-it-works .gg-process-step").last.locator("img")).to_have_attribute("src", "/static/illustrations/giant-dart-gpk.webp")
         assert page.locator("#how-it-works .gg-process-grid").evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length") == (4 if width >= 1100 else 2 if width > 500 else 1)
         expect(page.locator(".gg-sample-hero img")).to_have_attribute("src", "/static/illustrations/cooper-flagg-maine-event.webp")
