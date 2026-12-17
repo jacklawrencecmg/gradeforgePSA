@@ -59,7 +59,7 @@ figure.gg-sample{
 .gg-card-page .gg-target{scroll-margin-top:100px}
 .gg-card-page header>.container{width:100%}
 .gg-card-page .header-content{gap:14px;height:auto;min-height:66px;flex-wrap:wrap;padding:10px 0}
-.gg-card-page .nav-buttons{flex-wrap:wrap;gap:10px}
+.gg-card-page .nav-buttons{--space-3:10px;flex-wrap:wrap;gap:10px}
 .gg-card-page .nav-buttons a{min-width:0}
 .gg-card-page .logo{gap:0}
 @media(max-width:760px){

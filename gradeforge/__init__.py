@@ -1,3 +1,3 @@
 """GemGradeIQ: evidence-based PSA grade ceilings from card photographs."""
 
-__version__ = "0.6.2"
+__version__ = "0.6.3"

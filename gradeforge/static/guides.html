@@ -16,6 +16,36 @@
        GUIDES PAGE SPECIFIC STYLES
        ============================================================ */
 
+    /* Guide components use the shared GemGradeIQ palette and spacing. */
+    main {
+      --color-bg-white: var(--gf-surface);
+      --color-panel-bg: #f4f7fb;
+      --color-border-standard: var(--gf-border);
+      --color-mint-light: var(--gf-mint-background);
+      --color-emerald: #08796c;
+      --color-text-primary: var(--gf-text-primary);
+      --color-text-secondary: var(--gf-text-secondary);
+      --color-text-muted: var(--gf-text-muted);
+      --gradient-brand: var(--gf-brand-gradient);
+      --radius-card: 18px;
+      --radius-pill: 999px;
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-5: 20px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+      --font-weight-semibold: 600;
+      --font-weight-bold: 700;
+      --font-weight-black: 800;
+      --size-caption: 12px;
+      --size-label: 14px;
+      --size-h5: 18px;
+      --size-body-sm: 14px;
+    }
+
     .guides-hero {
       text-align: center;
       margin-bottom: var(--space-12);
@@ -36,6 +66,7 @@
     }
 
     .category-filter {
+      min-height: 44px;
       padding: var(--space-2) var(--space-4);
       border-radius: var(--radius-pill);
       background: var(--color-bg-white);
@@ -181,7 +212,7 @@
       padding: var(--space-6);
       margin-bottom: var(--space-12);
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
       gap: var(--space-6);
       text-align: center;
     }
@@ -251,6 +282,10 @@
       color: var(--color-text-muted);
       white-space: nowrap;
       margin-left: var(--space-4);
+    }
+
+    @media (max-width: 480px) {
+      .stats-section {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px}
     }
 
     @media (max-width: 768px) {
@@ -357,11 +392,11 @@
     <section>
       <div class="container">
         <div id="guide-library" class="gg-target category-filters">
-          <button class="category-filter active" onclick="filterGuides('all')">All Guides</button>
-          <button class="category-filter" onclick="filterGuides('basics')">Basics</button>
-          <button class="category-filter" onclick="filterGuides('grading')">Grading</button>
-          <button class="category-filter" onclick="filterGuides('preparation')">Preparation</button>
-          <button class="category-filter" onclick="filterGuides('economics')">Economics</button>
+          <button class="category-filter active" type="button" data-category="all" aria-controls="guidesGrid">All Guides</button>
+          <button class="category-filter" type="button" data-category="basics" aria-controls="guidesGrid">Basics</button>
+          <button class="category-filter" type="button" data-category="grading" aria-controls="guidesGrid">Grading</button>
+          <button class="category-filter" type="button" data-category="preparation" aria-controls="guidesGrid">Preparation</button>
+          <button class="category-filter" type="button" data-category="economics" aria-controls="guidesGrid">Economics</button>
         </div>
 
         <div class="guides-grid" id="guidesGrid">
@@ -673,12 +708,13 @@
       }
     ];
 
+    const filters = document.querySelectorAll('#guide-library .category-filter');
     function filterGuides(category) {
-      // Update active button
-      document.querySelectorAll('.category-filter').forEach(btn => {
-        btn.classList.remove('active');
+      filters.forEach(button => {
+        const selected = button.dataset.category === category;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
       });
-      event.target.classList.add('active');
 
       // Filter and display guides
       const filtered = category === 'all' ? guides : guides.filter(g => g.category === category);
@@ -698,7 +734,7 @@
         <a href="/guide/${guide.id}" class="guide-card">
           <div class="guide-thumbnail">${guide.icon}</div>
           <div class="guide-content">
-            <div class="guide-category">${category === 'all' ? guide.category : guide.category}</div>
+            <div class="guide-category">${guide.category}</div>
             <div class="guide-title">${guide.title}</div>
             <div class="guide-description">${guide.description}</div>
             <div class="guide-meta">
@@ -710,7 +746,9 @@
       `).join('');
     }
 
-    // Initialize with all guides
+    filters.forEach(button => {
+      button.addEventListener('click', () => filterGuides(button.dataset.category));
+    });
     filterGuides('all');
   </script>
 </body>

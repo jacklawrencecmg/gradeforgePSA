@@ -303,6 +303,8 @@ def test_supplied_cards_match_cooper_flagg(chromium, static_url, width):
     page = chromium.new_page(viewport={"width": width, "height": 900})
     page.route("https://**", lambda route: route.abort())
     page.route("**/api/me", lambda route: route.fulfill(json={"paywall": False}))
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
     frame_style = """f => {
         const style = getComputedStyle(f);
         return [f.offsetWidth, f.offsetHeight, style.boxShadow, style.padding, style.borderRadius,
@@ -318,6 +320,21 @@ def test_supplied_cards_match_cooper_flagg(chromium, static_url, width):
             else:
                 target = page.locator(".gg-jump").get_attribute("href")
                 assert page.locator(target).is_visible()
+            assert not errors, (view, errors)
+            if view == "guides":
+                cards = page.locator("#guidesGrid .guide-card")
+                assert cards.count() == page.locator(".guide-list-item").count() > 0
+                initial = cards.count()
+                for category in ("basics", "grading", "preparation", "economics", "all"):
+                    page.locator(f'[data-category="{category}"]').click()
+                    active = page.locator(".category-filter.active[aria-pressed=true]")
+                    assert active.get_attribute("data-category") == category
+                    if category == "all":
+                        assert cards.count() == initial
+                    else:
+                        assert 0 < cards.count() < initial
+                        assert set(cards.locator(".guide-category").all_text_contents()) == {category}
+                assert not errors, errors
             for player, name in samples:
                 img = page.locator(f'.gg-sample img[src$="/{name}.webp"]')
                 assert player in img.get_attribute("alt")
