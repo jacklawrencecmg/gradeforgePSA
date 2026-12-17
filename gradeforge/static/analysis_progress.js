@@ -3,9 +3,17 @@
  * Handles display and real-time updates of card analysis progress
  */
 
+// The Fly proxy can send consecutive requests to different machines. Route the
+// upload directly, since replaying a multipart body may exceed the proxy limit.
+function analysisHeaders(instance) {
+    return typeof instance === 'string' && /^[0-9a-f]{14}$/.test(instance)
+        ? {'Fly-Force-Instance-Id': instance} : {};
+}
+
 class AnalysisProgressManager {
     constructor() {
         this.analysisId = null;
+        this.instance = null;
         this.progressData = null;
         this.pollInterval = null;
         this.updateInterval = 500; // Update every 500ms
@@ -18,6 +26,7 @@ class AnalysisProgressManager {
     async show(uploadedPhotos = 2) {
         this.stopPolling();
         this.analysisId = null;
+        this.instance = null;
         this.progressData = null;
         clearTimeout(this.closeTimer);
         // Ensure progress HTML is loaded
@@ -40,6 +49,7 @@ class AnalysisProgressManager {
             if (!response.ok) throw new Error('Failed to start analysis tracking');
             const result = await response.json();
             this.analysisId = result.analysis_id;
+            this.instance = result.analysis_instance;
             this.startTime = Date.now();
 
             // Initialize with uploaded photo count
@@ -109,7 +119,7 @@ class AnalysisProgressManager {
         if (!id) return;
 
         try {
-            const response = await fetch(`/api/analyze/${this.analysisId}/progress`);
+            const response = await fetch(`/api/analyze/${id}/progress`, {headers: analysisHeaders(this.instance)});
             if (!response.ok) {
                 console.error('Failed to fetch progress:', response.status);
                 return;

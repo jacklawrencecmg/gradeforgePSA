@@ -9,6 +9,7 @@ from .surface_research import reconstruct
 from .vision_runtime import readiness as vision_readiness
 
 import io
+import os
 import cv2
 import re
 import time
@@ -43,6 +44,12 @@ MAX_ZIP_UNCOMPRESSED = 600 * 1024 * 1024
 STATIC = Path(__file__).parent / "static"
 IMG_RE = re.compile(r"^(?P<card>.+?)_(?P<side>front|back)\.(jpg|jpeg|png|webp|bmp|tif|tiff)$", re.I)
 
+
+
+def _analysis_route() -> dict[str, str]:
+    """Fly keeps progress in-process and SQLite on the machine's own volume."""
+    machine = os.environ.get("FLY_MACHINE_ID", "")
+    return {"analysis_instance": machine} if re.fullmatch(r"[0-9a-f]{14}", machine) else {}
 
 
 class PerformanceMiddleware(BaseHTTPMiddleware):
@@ -309,7 +316,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         """Create a new analysis progress tracker."""
         progress_tracker = get_progress_tracker()
         analysis_id = progress_tracker.create_progress(total_photos=max(1, min(100, total_photos)))
-        return {"analysis_id": analysis_id, "total_features": progress_tracker.get_progress(analysis_id).total_features}
+        return {"analysis_id": analysis_id, "total_features": progress_tracker.get_progress(analysis_id).total_features,
+                **_analysis_route()}
 
     @app.get("/api/analyze/{analysis_id}/progress")
     async def analyze_progress(analysis_id: str):
@@ -527,7 +535,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         
         if progress_id:
             get_progress_tracker().complete_analysis(progress_id)
-        return {"id": aid, "label": label.strip()[:120], **result}
+        return {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}
 
     @app.post("/api/batch")
     async def batch(request: Request, archive: UploadFile = File(...)):
@@ -577,7 +585,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 acct.set_owner(aid, ticket, None, user)
                 acct.log_grade(aid, "batch", request, user)
             a = result["assessment"]
-            rows.append({"id": aid, "card": card, "status": a["prediction_status"],
+            rows.append({"id": aid, "card": card, "status": a["prediction_status"], **_analysis_route(),
                          "conservative": a.get("conservative_ceiling"), "optimistic": a.get("optimistic_ceiling"),
                          "psa10": a["psa10_eligibility"]["status"], "reasons": a.get("reasons", [])})
         return {"count": len(rows), "results": rows}

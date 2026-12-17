@@ -21,10 +21,26 @@ $id('ci-compare').onclick=async()=>{const a=front(),b=$id('ci-reference').files[
 for(const [id,suffix] of [['ci-sold-raw',' -PSA -BGS -CGC'],['ci-sold-9',' PSA 9'],['ci-sold-10',' PSA 10']])$id(id).onclick=()=>{if(!identity()){text('ci-economics','Enter confirmed card details before searching.');return;}const url=new URL('https://www.ebay.com/sch/i.html');url.searchParams.set('_nkw',identity()+suffix);url.searchParams.set('LH_Sold','1');url.searchParams.set('LH_Complete','1');window.open(url.href,'_blank','noopener,noreferrer');};
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
 $id('ci-calculate').onclick=()=>{const ids=['ci-raw','ci-gem','ci-other','ci-cost','ci-fee'];const vals=ids.map(id=>field(id)===''?NaN:Number(field(id)));if(vals.some(v=>!Number.isFinite(v)||v<0)||vals[4]>100){text('ci-economics','Enter all five valid nonnegative amounts, with selling fee between 0 and 100%.');return;}const [raw,gem,other,cost,fee]=vals,net=1-fee/100,high=(gem-raw)*net-cost,low=(other-raw)*net-cost;const out=['Incremental net versus selling raw:', 'PSA 10: '+money(high),'Non-10 scenario: '+money(low)];if(net>0&&gem>other){const p=-low/(high-low);out.push(p<=0?'Both scenarios break even or better.':p>1?'Neither scenario is profitable at these inputs.':'Break-even PSA 10 probability: '+(p*100).toFixed(1)+'%');}const q=field('ci-prob');if(q!==''){const p=Number(q)/100;if(!Number.isFinite(p)||p<0||p>1){text('ci-economics','Probability must be between 0 and 100%.');return;}out.push('Assumption-weighted incremental net: '+money(p*high+(1-p)*low));}out.push('Scenario calculation only. Verify sold comps, costs and grade assumptions.');text('ci-economics',out.join('\n'));};
-const KEY='ggiq-local-history-v1';function read(){try{const a=JSON.parse(localStorage.getItem(KEY)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9]{1,80}$/.test(x)).slice(0,30):[];}catch{return [];}}
-function remember(id){if(typeof id!=='string'||!/^[a-zA-Z0-9]{1,80}$/.test(id))return;try{localStorage.setItem(KEY,JSON.stringify([id,...read().filter(x=>x!==id)].slice(0,30)));}catch{}}
+const KEY='ggiq-local-history-v1';
+const validId=id=>typeof id==='string' && /^[a-zA-Z0-9]{1,80}$/.test(id);
+function read(){
+  try {
+    const entries=JSON.parse(localStorage.getItem(KEY)||'[]');
+    if(!Array.isArray(entries))return [];
+    // Older browsers stored just the report ID.
+    return entries.map(entry=>typeof entry==='string'?{id:entry}:entry)
+        .filter(entry=>validId(entry?.id)).slice(0,30);
+  } catch { return []; }
+}
+function remember(id,instance){
+  if(!validId(id))return;
+  try {
+    const entries=[{id,instance},...read().filter(entry=>entry.id!==id)];
+    localStorage.setItem(KEY,JSON.stringify(entries.slice(0,30)));
+  } catch {}
+}
 window.GGIQHistory={remember};
-function renderHistory(){const host=$id('ci-history');host.replaceChildren();const ids=read();text('ci-history-status',ids.length?ids.length+' saved report(s).':'No analysis reports saved on this browser yet.');for(const id of ids){const row=document.createElement('div');row.className='ci-history-row';const label=document.createElement('span');label.textContent='Report '+id.slice(0,12);const open=document.createElement('button');open.type='button';open.className='btn btn-secondary';open.textContent='Open report';open.onclick=async()=>{open.disabled=true;try{const rec=await api('/api/history/'+encodeURIComponent(id));displayPSAData({...rec.result,id:rec.id,label:rec.label});document.querySelector('[data-tab="psa-data"]')?.click();window.scrollTo(0,0);}catch(e){text('ci-history-status',e.message);}finally{open.disabled=false;}};row.append(label,open);host.append(row);}}
+function renderHistory(){const host=$id('ci-history');host.replaceChildren();const ids=read();text('ci-history-status',ids.length?ids.length+' saved report(s).':'No analysis reports saved on this browser yet.');for(const {id,instance} of ids){const row=document.createElement('div');row.className='ci-history-row';const label=document.createElement('span');label.textContent='Report '+id.slice(0,12);const open=document.createElement('button');open.type='button';open.className='btn btn-secondary';open.textContent='Open report';open.onclick=async()=>{open.disabled=true;try{const rec=await api('/api/history/'+encodeURIComponent(id),{headers:analysisHeaders(instance)});displayPSAData({...rec.result,id:rec.id,label:rec.label});document.querySelector('[data-tab="psa-data"]')?.click();window.scrollTo(0,0);}catch(e){text('ci-history-status',e.message);}finally{open.disabled=false;}};row.append(label,open);host.append(row);}}
 $id('ci-history-refresh').onclick=renderHistory;$id('ci-history-clear').onclick=()=>{try{localStorage.removeItem(KEY);}catch{}renderHistory();};
 document.querySelector('[data-tab="card-intelligence"]')?.addEventListener('click',renderHistory);
 let stream=null,timer=null,generation=0;

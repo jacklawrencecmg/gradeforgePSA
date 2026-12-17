@@ -12,7 +12,7 @@
       const td=cell(tr,'');td.textContent='';
       if (typeof r.id==='string' && /^[a-zA-Z0-9]+$/.test(r.id)) {
         const button=document.createElement('button');button.type='button';button.className='btn btn-secondary';button.textContent='View report';
-        button.addEventListener('click',async()=>{button.disabled=true;try {const rec=await api('/api/history/'+encodeURIComponent(r.id));displayPSAData({...rec.result,id:rec.id,label:rec.label});document.querySelector('[data-tab="psa-data"]')?.click();window.scrollTo(0,0);}catch(err){status.textContent=err.message;}finally{button.disabled=false;}});
+        button.addEventListener('click',async()=>{button.disabled=true;try {const rec=await api('/api/history/'+encodeURIComponent(r.id),{headers:analysisHeaders(r.analysis_instance)});displayPSAData({...rec.result,id:rec.id,label:rec.label});document.querySelector('[data-tab="psa-data"]')?.click();window.scrollTo(0,0);}catch(err){status.textContent=err.message;}finally{button.disabled=false;}});
         td.append(button);
       }
       body.append(tr);
@@ -28,7 +28,7 @@
       const data=new FormData();data.append('archive',input.files[0]);
       const response=await api('/api/batch',{method:'POST',body:data});
       if(!Array.isArray(response.results))throw new Error('Unexpected batch response');
-      rows=response.results;rows.forEach(r=>window.GGIQHistory?.remember(r.id));render();status.textContent=rows.length+' card(s) analyzed. Limited photographic coverage may prevent a grade estimate.';
+      rows=response.results;rows.forEach(r=>window.GGIQHistory?.remember(r.id,r.analysis_instance));render();status.textContent=rows.length+' card(s) analyzed. Limited photographic coverage may prevent a grade estimate.';
     }catch(err){status.textContent='Batch analysis failed: '+err.message;}
     finally{submit.disabled=false;input.disabled=false;}
   });

@@ -377,7 +377,7 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=20261217-evidence"></script>
+    <script src="/static/analysis_progress.js?v=20261217-routing"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-photo-counts">
 </head>
@@ -1715,7 +1715,7 @@
                 await analysisProgressManager.show(totalPhotos);
                 const url=new URL('/api/analyze',window.location.origin);
                 if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
-                const response=await fetch(url,{method:'POST',body:formData});
+                const response=await fetch(url,{method:'POST',body:formData,headers:analysisHeaders(analysisProgressManager.instance)});
                 if (!response.ok) {
                     let message='HTTP '+response.status;
                     try {
@@ -1725,7 +1725,7 @@
                     throw new Error(message);
                 }
                 const data=await response.json();
-                window.GGIQHistory?.remember(data.id);
+                window.GGIQHistory?.remember(data.id,data.analysis_instance);
                 displayPSAData(data);
                 analysisProgressManager.updateStatistics({
                     total_photos: data.processing?.photos_received,
@@ -2064,7 +2064,7 @@ async function api(path, opts) {
 function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{},label),el('b',{},value ?? '—'),sub?el('small',{},sub):null); }
 </script>
 <script src="/static/dataset.js" defer></script>
-<script src="/static/collection.js?v=1" defer></script>
-<script src="/static/card-intelligence.js?v=2" defer></script>
+<script src="/static/collection.js?v=2" defer></script>
+<script src="/static/card-intelligence.js?v=3" defer></script>
 </body>
 </html>

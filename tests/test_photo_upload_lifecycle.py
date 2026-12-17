@@ -239,9 +239,11 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
             page.locator("#ci-"+key).fill(value)
         page.locator("#ci-calculate").click()
         expect(page.locator("#ci-economics")).to_contain_text("$37.50")
+        page.evaluate("""localStorage.setItem('ggiq-local-history-v1', JSON.stringify(['old123']))""")
         page.evaluate("window.GGIQHistory.remember('abc123')")
         page.locator("#ci-history-refresh").click()
         expect(page.locator("#ci-history")).to_contain_text("abc123")
+        expect(page.locator("#ci-history")).to_contain_text("old123")
         page.locator("#ci-history-clear").click()
         expect(page.locator("#ci-history-status")).to_contain_text("No analysis")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
@@ -249,14 +251,19 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
         page.close()
 
 
-def test_comprehensive_browser_to_saved_report(chromium, app_url):
+def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
     """No API stubs. Check ordering, evidence and persistence through the actual mobile form."""
     from playwright.sync_api import expect
     from .synth import comprehensive_photos
     from gradeforge.cv.view_analysis import CHECKS
 
+    machine = "0123456789abcd"
+    monkeypatch.setenv("FLY_MACHINE_ID", machine)
     page = chromium.new_page(base_url=app_url, viewport={"width": 390, "height": 844})
     errors = []
+    polls = []
+    page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
+            if r.url.endswith("/progress") else None)
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     try:
         page.goto(app_url, wait_until="domcontentloaded")
@@ -268,7 +275,10 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url):
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.locator("#go").click()
         assert response.value.ok, response.value.text()[:300]
+        assert response.value.request.headers.get("fly-force-instance-id") == machine
+        assert polls and set(polls) == {machine}
         result = response.value.json()
+        assert result["analysis_instance"] == machine
         assert result["photos"]["totals"] == {"uploaded": 23, "used": 23, "not_used": 0}
         assert result["processing"]["photos_processed"] == result["processing"]["photos_received"] == 23
         ledger = result["photo_analysis"]
@@ -299,6 +309,30 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url):
         page.locator(".photo-inspection summary").first.click()
         expect(page.locator(".photo-inspection .ggiq-heatmap").first).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.reload(wait_until="domcontentloaded")
+        page.locator('[data-tab="card-intelligence"]').click()
+        with page.expect_response("**/api/history/" + result["id"]) as history:
+            page.get_by_role("button", name="Open report").click()
+        assert history.value.ok
+        assert history.value.request.headers.get("fly-force-instance-id") == machine
+        expect(page.locator(".photo-inspection")).to_have_count(23)
         assert not errors
     finally:
         page.close()
+
+
+
+def test_progress_routing_is_optional_and_expired_trackers_are_reclaimed(client, monkeypatch):
+    from gradeforge.progress_tracker import get_progress_tracker
+
+    monkeypatch.delenv("FLY_MACHINE_ID", raising=False)
+    start = client.post("/api/analyze/start?total_photos=23").json()
+    assert "analysis_instance" not in start
+    old = start["analysis_id"]
+    tracker = get_progress_tracker()
+    tracker.get_progress(old).created_at -= 3601
+    monkeypatch.setenv("FLY_MACHINE_ID", "invalid,instance")
+    new = client.post("/api/analyze/start").json()
+    assert "analysis_instance" not in new
+    assert client.get(f"/api/analyze/{old}/progress").status_code == 404
+    assert client.get(f"/api/analyze/{new['analysis_id']}/progress").status_code == 200

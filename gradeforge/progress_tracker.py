@@ -74,7 +74,8 @@ class ProgressTracker:
 
     def create_progress(self, total_photos: int = 2) -> str:
         """Create a new progress tracker, return analysis_id."""
-        analysis_id = str(uuid.uuid4())[:12]
+        self.cleanup_old()
+        analysis_id = uuid.uuid4().hex
         self._progress_map[analysis_id] = AnalysisProgress(
             analysis_id=analysis_id,
             total_photos=total_photos,
@@ -189,10 +190,10 @@ class ProgressTracker:
         if not prog:
             return
 
-        # Calculate based on completed stages
-        if prog.stages:
-            completed = sum(1 for s in prog.stages if s.status == "completed")
-            # Inspections dominate elapsed time. Count measured captures as they
+        if not prog.stages:
+            return
+        completed = sum(1 for s in prog.stages if s.status == "completed")
+        # Inspections dominate elapsed time. Count measured captures as they
         # finish, leaving the last portion for grading and persistence.
         fraction = prog.photos_processed / max(1, prog.total_photos)
         prog.overall_progress = min(99., 75. * fraction + 25. * completed / len(prog.stages))

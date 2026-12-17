@@ -1,4 +1,4 @@
-# GemGradeIQ v0.6.0 — Sports card pre-assessment
+# GemGradeIQ v0.6.1 — Sports card pre-assessment
 
 GemGradeIQ estimates grade ceilings from photographs. The photographic checks and confidence score are uncalibrated. PSA determines the official grade.
 
@@ -15,6 +15,8 @@ The web form accepts 23 photos. The 13 required views are the full card, a close
 ## Production deployment
 
 A push to `main` starts [the Fly.io workflow](.github/workflows/deploy-fly.yml). The full suite, photo regressions and Docker smoke test must pass before deployment. The workflow checks the app-scoped repository secret, deploys `gradeforgepsa`, then verifies production routes. The [health endpoint](https://gradeforgepsa.fly.dev/api/health) returns the application version. Keep credentials outside the repository.
+
+Each Fly machine has its own in-memory progress tracker and SQLite volume. When `POST /api/analyze/start` returns `analysis_instance`, send its value in the `Fly-Force-Instance-Id` header on the multipart upload and progress polls. Use the instance returned with each successful analysis or batch row for subsequent report requests. The web app does this automatically. The routing hint grants no access to a report. Local deployments omit it.
 
 ## v0.4: data collection and validation infrastructure
 
