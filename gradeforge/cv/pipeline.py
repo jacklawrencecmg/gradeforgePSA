@@ -241,7 +241,10 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         _geometry(row, ldet, lcen, lquality)
         _independent_full_view(row, lrect, lmask, lcen, lquality, ldet, side, ppm)
         row["source_resolution"] = list(limg.shape[:2][::-1])
-        res = register_ecc(rect, lrect, mask)
+        try:
+            res = register_ecc(rect, lrect, mask)
+        except (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
+            res = {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
         record(row, "registration", bool(res["ok"]))
         row["usable"] = bool(res["ok"])
         if res["ok"]:
@@ -320,7 +323,10 @@ def analyze_side(data: bytes, side: str, lighting: list[bytes] | None = None, ma
         if mimg is None:
             m["reason"] = "Could not decode."
         else:
-            r = register_orb(rect, mimg)
+            try:
+                r = register_orb(rect, mimg)
+            except (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
+                r = {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
             m["inliers"] = r.get("inliers", 0)
             if r.get("ok"):
                 H = r["to_template"]
