@@ -1,36 +1,20 @@
-# GemGradeIQ v0.5.2 — PSA Card Grading Pre-Assessment with Stripe Paywall
+# GemGradeIQ v0.6.0 — Sports card pre-assessment
 
-Evidence-based PSA grade **ceilings** from card photographs. A pre-grading aid, not a PSA opinion.
+GemGradeIQ estimates grade ceilings from photographs. The photographic checks and confidence score are uncalibrated. PSA determines the official grade.
 
-## 🚀 Deploy to Fly.io (Free Tier)
+## Comprehensive analysis
 
-**Deploy in 5 minutes:**
+The web form accepts 23 photos. The 13 required views are the full card, a closer view and four corners for each side, plus the first angled front photo. The other ten slots cover eight edges, a second angle and one surface detail. The API also supports partial submissions for inspection.
 
-```bash
-# 1. Install Fly CLI
-# Mac/Linux: curl -L https://fly.io/install.sh | sh
-# Windows: https://github.com/superfly/flyctl/releases
+* Each upload has a record in `photo_analysis.photos`. It retains its side, role, SHA-256, available measurements and retake requests even when a primary image is missing or registration fails. The report separates measured photos, usable evidence and grading characteristics. The catalog has 90 checks. Some require a complete card, a verified region or a second exposure.
+* The app inspects complete views independently before combining evidence. Full views align by their outlines and interior artwork, including a possible half-turn. For partial crops, ORB matching and RANSAC estimate the position. The projected polygon must cover the requested corner or edge. Whole-frame observations from unverified regions stay separate from card-specific findings.
+* Exact duplicate files contribute once, with primary views taking priority. Reusing the front as the back leaves the second side missing. Differently encoded copies can have different hashes. Lighting diversity is checked separately before artwork relief is assessed.
+* Evidence confidence weighs photo quality (25), required coverage (15), feature completion (20), measurement reliability (15), agreement across photos (15) and region inspectability (10). Agreement uses alignment quality, residual displacement, local structural similarity, gradient agreement and repeated centering where available. Failed checks reduce coverage. Human-only checks remain open. The score describes the evidence and must not be interpreted as PSA odds.
+* A point projection requires two usable primary views, measurable centering and sufficient evidence. Statistical grade probabilities additionally require a validated outcome model. Experimental outputs cannot increase the evidence ceiling.
 
-# 2. Login
-flyctl auth login
+## Production deployment
 
-# 3. Clone & deploy
-git clone https://github.com/jacklawrencecmg/gradeforgePSA.git
-cd gradeforgePSA
-flyctl deploy
-```
-
-**After deployment:**
-1. Add Stripe keys: `flyctl secrets set STRIPE_SECRET_KEY=sk_test_...`
-2. Visit your live app (Fly.io provides URL)
-3. Register admin account
-4. Start grading cards! 🎉
-
-See `DEPLOYMENT.md` for detailed instructions.
-
-v0.2 replaces the single-photo wear checks with a multi-stage inspection pipeline: card alignment, registration of
-several photos of the same card, comparison of evidence under different lighting, defect candidates with annotated
-original-photo crops, artifact-vs-physical classification, manual confirmation, and inspection-completeness rules.
+A push to `main` starts [the Fly.io workflow](.github/workflows/deploy-fly.yml). The full suite, photo regressions and Docker smoke test must pass before deployment. The workflow checks the app-scoped repository secret, deploys `gradeforgepsa`, then verifies production routes. The [health endpoint](https://gradeforgepsa.fly.dev/api/health) returns the application version. Keep credentials outside the repository.
 
 ## v0.4: data collection and validation infrastructure
 
@@ -223,10 +207,13 @@ Requires Python 3.10+ (developed on 3.13 with OpenCV 5.0 and numpy 2.5; OpenCV 4
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 python -m uvicorn gradeforge.app:app --port 8000      # then open http://localhost:8000
-python -m pytest tests -q                              # 149 tests, about 10 minutes (the registry tests build 900 synthetic cards) (many analyze full-size images)
+# In another terminal with the same virtual environment, include the browser tests.
+pip install playwright pillow
+python -m playwright install chromium
+python -m pytest tests -q                              # 294 tests with Chromium and Node.js
 ```
 
-No GPU, no model downloads, no network access are needed. Phones on the same network can use `--host 0.0.0.0`.
+The default inspection pipeline runs locally on CPU without model downloads. Phones on the same network can use `--host 0.0.0.0`.
 Data is stored under `./data` (SQLite, rectified images, evidence crops, original uploads).
 
 ### How to photograph a card for the best results
@@ -235,8 +222,7 @@ Data is stored under `./data` (SQLite, rectified images, evidence crops, origina
 2. **Extra lighting photos of the same side** (1–4): same card, same side, light from clearly *different directions*
    (for example left, right, and a low raking angle). They do not need to be perfectly aligned; they are registered.
    This is the only way the tool can look at scratches, dents, creases and gloss in the artwork.
-3. **Macro photos** (optional): close-ups of suspect corners/edges/areas. They are registered to the card and shown
-   next to the finding they cover. They are **not scored automatically**.
+3. **Close-ups**. Include some textured artwork next to each corner or edge so it can be matched. Keep the entire card visible in the two general close-up slots. Matched regions provide additional evidence for inspection. Single-view candidates never receive a separate grade penalty.
 4. Dark or saturated borders allow whitening checks. On light borders whitening is reported as not measurable.
 
 ## The pipeline
@@ -245,7 +231,9 @@ Data is stored under `./data` (SQLite, rectified images, evidence crops, origina
 |---|---|---|
 | Preprocessing and alignment | Background-difference card mask, line-fitted quad, perspective rectification (63.5 x 88.9 mm), canvas up to 2000 px wide; the original-to-canvas transform is kept | `cv/detect.py` |
 | Centering | Border-to-artwork transitions per side, worst-axis percent, uncertainty from scan-line spread | `cv/centering.py` |
-| Registration | ECC (affine, on gradient images) of extra lighting photos with a phase-correlation residual check; ORB + RANSAC for macros. Poor registrations are rejected, not used | `cv/register.py` |
+| Registration | ECC on full-view gradients with phase-correlation and interior checks, ORB and RANSAC on partial views with polygon validation | `cv/register.py` |
+| Per-photo checks | Native close-up inspection, diagnostic measurements, coverage and individual retake guidance | `cv/view_analysis.py`, `cv/local_inspection.py` |
+| Confidence | Distinct usable views, registration agreement and assessment coverage | `confidence.py` |
 | Lighting comparison | Flat-fielded luminance stack, per-photo validity masks (glare excluded with a margin), lighting-difference map, noise estimate, a diversity gate (photos too alike are not used for relief) | `cv/lighting.py` |
 | Corners | Robust circle fit (radius, outline RMS, notch depth, edge-spread softness, missing area vs the other corners, whitening fraction/depth/fragments) | `cv/corners.py` |
 | Edges | Whitening runs / exposed-cardstock-like bands, rough-cut and notch measurements relative to the card's other edges, edge-layer intensity anomalies | `cv/edges.py` |

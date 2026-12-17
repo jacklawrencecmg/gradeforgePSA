@@ -19,6 +19,7 @@ class AnalysisProgressManager {
         this.stopPolling();
         this.analysisId = null;
         this.progressData = null;
+        clearTimeout(this.closeTimer);
         // Ensure progress HTML is loaded
         if (!document.getElementById('analysis-progress-container')) {
             await this.loadProgressHTML();
@@ -27,6 +28,12 @@ class AnalysisProgressManager {
         // Show the progress container
         document.getElementById('analysis-progress-container').style.display = 'block';
 
+        this.updateCircularProgress(0);
+        this.updateStages(Array.from(document.querySelectorAll('.progress-stages [data-stage]'),
+            el => ({name: el.dataset.stage, status: 'pending'})));
+        this.updateStatusMessage('Preparing photos…');
+        const error = document.getElementById('progress-error');
+        if (error) error.style.display = 'none';
         // Start the analysis and get ID
         try {
             const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST' });
@@ -36,7 +43,7 @@ class AnalysisProgressManager {
             this.startTime = Date.now();
 
             // Initialize with uploaded photo count
-            this.updateStatistics({ photos_processed: 0, total_photos: uploadedPhotos, features_evaluated: 0 });
+            this.updateStatistics({ photos_processed: 0, total_photos: uploadedPhotos, features_evaluated: 0, total_features: result.total_features, elapsed_seconds: 0 });
 
             // Start polling for progress
             this.startPolling();
@@ -98,7 +105,8 @@ class AnalysisProgressManager {
      * Fetch current progress from backend
      */
     async fetchProgress() {
-        if (!this.analysisId) return;
+        const id = this.analysisId;
+        if (!id) return;
 
         try {
             const response = await fetch(`/api/analyze/${this.analysisId}/progress`);
@@ -108,6 +116,7 @@ class AnalysisProgressManager {
             }
 
             const progress = await response.json();
+            if (id !== this.analysisId || !this.pollInterval) return;
             this.progressData = progress;
             this.updateProgressUI(progress);
 
@@ -178,7 +187,7 @@ class AnalysisProgressManager {
         }
 
         if (featuresEl && stats.features_evaluated !== undefined) {
-            const total = stats.total_features ?? 48;
+            const total = stats.total_features ?? '—';
             featuresEl.textContent = `${stats.features_evaluated}/${total}`;
         }
 
@@ -289,7 +298,8 @@ class AnalysisProgressManager {
         }
 
         // Brief delay before closing progress view
-        setTimeout(() => {
+        clearTimeout(this.closeTimer);
+        this.closeTimer = setTimeout(() => {
             this.close();
         }, 1500);
     }

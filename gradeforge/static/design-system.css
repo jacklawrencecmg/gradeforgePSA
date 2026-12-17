@@ -186,8 +186,8 @@ h1 .gradient-text {
   pointer-events: none;
 }
 
-/* File input overlay */
-input[type="file"] {
+/* Only upload tiles use an overlay. ZIP and reference uploads use native inputs. */
+.upload-area input[type="file"] {
   position: absolute;
   left: 0;
   top: 0;

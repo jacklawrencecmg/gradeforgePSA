@@ -247,3 +247,58 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
     finally:
         page.close()
+
+
+def test_comprehensive_browser_to_saved_report(chromium, app_url):
+    """No API stubs. Check ordering, evidence and persistence through the actual mobile form."""
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    from gradeforge.cv.view_analysis import CHECKS
+
+    page = chromium.new_page(base_url=app_url, viewport={"width": 390, "height": 844})
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    try:
+        page.goto(app_url, wait_until="domcontentloaded")
+        for field, data in comprehensive_photos().items():
+            page.locator("#" + field).set_input_files({"name": field + ".jpg", "mimeType": "image/jpeg", "buffer": data})
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
+        expect(page.locator("#go")).to_be_enabled()
+        with page.expect_response("**/api/analyze?*", timeout=120000) as response:
+            page.locator("#go").click()
+        assert response.value.ok, response.value.text()[:300]
+        result = response.value.json()
+        assert result["photos"]["totals"] == {"uploaded": 23, "used": 23, "not_used": 0}
+        assert result["processing"]["photos_processed"] == result["processing"]["photos_received"] == 23
+        ledger = result["photo_analysis"]
+        assert ledger["photo_count"] == ledger["photos_used"] == 23
+        assert ledger["counts"]["failed"] == 0
+        assert sum(ledger["counts"].values()) == 23 * len(CHECKS)
+        assert ledger["unique_checks_evaluated"] >= 48
+        assert len({row["sha256"] for row in ledger["photos"]}) == 23
+        assert result["analysis_confidence"]["required_photos_usable"] == 13
+        assert result["front"]["registration"]["lighting"][1]["rotation_deg"] == 180
+        for side in ("front", "back"):
+            views = result[side]["view_analysis"]
+            assert all("local_inspection" in row for row in views)
+            full = next(row for row in views if row["role"] == "macro1")
+            assert "independent_condition" in full
+            assert full["checks"]["centering_horizontal"]["status"] == "evaluated"
+            assert all(row["checks"]["registered_ssim"]["status"] == "evaluated" for row in views[1:])
+        progress_id = response.value.url.split("progress_id=")[1]
+        progress = page.request.get("/api/analyze/" + progress_id + "/progress").json()
+        assert progress["photos_processed"] == 23 and progress["is_complete"]
+        assert progress["features_evaluated"] == ledger["unique_checks_evaluated"]
+        assert progress["total_features"] == len(CHECKS)
+        saved = page.request.get("/api/history/" + result["id"]).json()["result"]
+        assert saved["photo_analysis"] == ledger
+        expect(page.locator("#psa-data")).to_be_visible()
+        expect(page.locator(".photo-inspection")).to_have_count(23)
+        page.get_by_text("Photo-by-photo inspection", exact=False).first.click()
+        page.locator(".photo-inspection summary").first.click()
+        expect(page.locator(".photo-inspection .ggiq-heatmap").first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert not errors
+    finally:
+        page.close()

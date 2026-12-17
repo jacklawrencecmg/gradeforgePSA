@@ -7,7 +7,7 @@
     <meta name="description" content="GemGradeIQ - AI-Powered Card Grading Analysis">
     <meta name="theme-color" content="#F7F8FC">
 
-    <link rel="stylesheet" href="/static/design-system.css?v=20261215-uploadfix">
+    <link rel="stylesheet" href="/static/design-system.css?v=20261217-upload-tiles">
     <style>
         /* Upload item with description layout */
         .upload-item {
@@ -377,7 +377,7 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=20261215-uploadfix"></script>
+    <script src="/static/analysis_progress.js?v=20261217-evidence"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=20261216-photo-counts">
 </head>
@@ -1679,7 +1679,7 @@
                     try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
                     if (score !== null) { quality.hidden=false; qualityLabel.textContent='Basic photo quality: '+score+'% (uncalibrated)'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
-                    const framing = /_full$/.test(input.id) ? 'Check that the entire card and all corners are visible, with a little background.' : 'Check that the requested detail fills the frame and is in focus.';
+                    const framing = /(_full|_closeup|angled_[12])$/.test(input.id) ? 'Check that the entire card and all corners are visible, with a little background.' : 'Check that the requested detail fills the frame and is in focus.';
                     setStatus(warnings.length?'warning':'ready', (warnings.length?'Warning: '+warnings.join(' '):'Basic quality checks passed.')+' '+framing);
                 };
                 img.onerror=() => {
@@ -1727,6 +1727,12 @@
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id);
                 displayPSAData(data);
+                analysisProgressManager.updateStatistics({
+                    total_photos: data.processing?.photos_received,
+                    photos_processed: data.processing?.photos_processed,
+                    total_features: data.photo_analysis?.registered_checks,
+                    features_evaluated: data.photo_analysis?.unique_checks_evaluated,
+                });
                 document.querySelectorAll('.tab-button').forEach(btn=>btn.classList.remove('active'));
                 document.querySelectorAll('.tab-content').forEach(tab=>tab.classList.remove('active'));
                 document.querySelector('[data-tab="psa-data"]')?.classList.add('active');
@@ -1762,7 +1768,6 @@
             const confidence = result.analysis_confidence || {};
             const score = typeof confidence.score === 'number' && Number.isFinite(confidence.score) ? confidence.score : null;
             const supported = confidence.projection_supported === true;
-            const grade = supported && projection.grade != null ? 'PSA ' + escapeHtml(String(projection.grade)) : 'Not established';
             const ceilingText = ceiling.conservative != null && ceiling.optimistic != null
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
             const color = score === null ? '#64748b' : score >= 80 ? '#0d9488' : score >= 60 ? '#b45309' : '#b91c1c';
@@ -1772,7 +1777,7 @@
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
             html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
-            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Features evaluated</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
             if (supported && validated && typeof probability==='number' && Number.isFinite(probability) && probability>=0 && probability<=1) {
@@ -1792,9 +1797,26 @@
                 html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Required photo evidence usable: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
                 if (ledger.photos) {
+                    const evidence = new Map((confidence.photo_evidence || []).map(v => [v.side + '/' + v.role, v]));
+                    html += '<p>Distinct photos used as evidence: '+esc(ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
+                    if (ledger.unique_checks_evaluated != null) html += '<p>Analytical checks measured on at least one view: '+esc(ledger.unique_checks_evaluated)+' / '+esc(ledger.registered_checks)+'</p>';
                     html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Unable to assess: '+esc(ledger.counts?.unable_to_assess)+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
                     for (const photo of ledger.photos) {
-                        html += '<details class="feature-confidence"><summary>'+esc(photo.side+' '+(photo.slot || photo.name || photo.role))+' — '+(photo.usable?'Registered evidence':'Limited evidence')+'</summary><p>'+esc(photo.sha256)+'</p>';
+                        const proof = evidence.get(photo.side + '/' + photo.role);
+                        const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
+                        const disposition = photo.duplicate_of ? 'Duplicate' : photo.usable ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
+                        html += '<details class="feature-confidence photo-inspection"><summary>'+esc(photo.side+' '+role)+' — '+disposition+'</summary>';
+                        if (photo.name && photo.name !== photo.role) html += '<p>'+esc(photo.name)+'</p>';
+                        if (proof?.usable && proof.agreement != null) html += '<p>Agreement with the primary photo: '+esc(proof.agreement)+' / 100</p>';
+                        if ((photo.requests || []).length) html += '<ul>'+photo.requests.map(item => '<li>'+esc(item)+'</li>').join('')+'</ul>';
+                        html += '<p>SHA-256: '+esc(photo.sha256)+'</p>';
+                        if (photo.frame_texture) {
+                            html += '<details><summary>Whole-photo texture</summary><p>'+esc(photo.frame_texture.note)+'</p><ul>';
+                            for (const [key, value] of Object.entries(photo.frame_texture.measurements || {})) {
+                                html += '<li>'+esc(key.replaceAll('_',' '))+': '+esc(Number(value).toFixed(4))+'</li>';
+                            }
+                            html += '</ul></details>';
+                        }
                         const local = photo.local_inspection;
                         if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
                             const preview = typeof local.preview_jpeg_base64 === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(local.preview_jpeg_base64) && local.preview_jpeg_base64.length < 250000 ? local.preview_jpeg_base64 : null;
@@ -1906,7 +1928,7 @@
                         if (char.detail) {
                             html += '<div style="background: white; padding: 10px; border-radius: 4px; margin-top: 10px;">';
                             html += '<strong>Detailed Analysis:</strong><br>';
-                            html += '<pre style="font-size: 12px; white-space: pre-wrap;">' + JSON.stringify(char.detail, null, 2) + '</pre>';
+                            html += '<pre style="font-size: 12px; white-space: pre-wrap;">' + esc(JSON.stringify(char.detail, null, 2)) + '</pre>';
                             html += '</div>';
                         }
 
@@ -2021,7 +2043,7 @@
                 '"': '&quot;',
                 "'": '&#039;'
             };
-            return text.replace(/[&<>"']/g, m => map[m]);
+            return String(text).replace(/[&<>"']/g, m => map[m]);
         }
 </script>
 <script>

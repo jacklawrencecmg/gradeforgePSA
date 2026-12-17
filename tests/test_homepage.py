@@ -104,6 +104,16 @@ def test_homepage_layout_and_access(chromium, static_url, width):
         assert page.locator("#how-it-works .gg-process-grid").evaluate("(el) => getComputedStyle(el).gridTemplateColumns.split(' ').length") == (2 if 800 <= width <= 860 else 1)
         expect(page.locator(".gg-sample-hero img")).to_have_attribute("src", "/static/illustrations/cooper-flagg-maine-event.webp")
         expect(page.locator(".gg-sample-image-slot")).to_have_count(10)
+        # Exercise all lazy-loaded card files at every supported layout, including
+        # the landscape sample. HTTP 200 alone does not establish image integrity.
+        dimensions = page.locator(".gg-sample-image-slot img").evaluate_all("""async images =>
+            Promise.all(images.map(async img => {
+                img.loading = 'eager';
+                await img.decode();
+                return [img.naturalWidth, img.naturalHeight, +img.getAttribute('width'), +img.getAttribute('height')];
+            }))""")
+        assert len(dimensions) == 10
+        assert all((w, h) == (aw, ah) and w > 0 and h > 0 for w, h, aw, ah in dimensions)
         sizes = page.locator(".gg-sample").evaluate_all("(figures) => figures.map(f => ({w:f.getBoundingClientRect().width,h:f.getBoundingClientRect().height}))")
         assert all(abs(s["w"]-sizes[0]["w"]) <= 1 and abs(s["h"]-sizes[0]["h"]) <= 2 for s in sizes), (width, sizes)
         assert abs(sizes[0]["w"] - min(350, width-32)) <= 1, (width, sizes[0])
