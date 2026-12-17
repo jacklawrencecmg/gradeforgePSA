@@ -202,6 +202,7 @@ def test_free_centering_front_only_lifecycle(chromium, static_url, width):
         expect(page.locator("#canvas")).to_have_attribute("data-measurable", "false")
         expect(page.locator("#removeBtn")).to_be_visible()
         expect(page.locator("#clearBtn")).to_be_hidden()
+        expect(page.locator("#calculateBtn")).to_be_disabled()
         for _ in range(4):
             page.locator("#canvas").click()
         expect(page.locator("#horizontalRatio")).to_have_text("—")
@@ -224,6 +225,10 @@ def test_free_centering_front_only_lifecycle(chromium, static_url, width):
         box = canvas.bounding_box()
         for x, y in ((.1,.1),(.9,.9),(.2,.2),(.8,.8)):
             canvas.click(position={"x": box["width"]*x, "y": box["height"]*y})
+        expect(page.locator("#horizontalRatio")).to_have_text("—")
+        expect(page.locator("#gradeDisplay")).to_be_hidden()
+        expect(page.locator("#calculateBtn")).to_be_enabled()
+        page.locator("#calculateBtn").click()
         for ratio_id in ("horizontalRatio", "verticalRatio"):
             value = page.locator("#" + ratio_id).inner_text()
             a, b = map(int, value.split("/"))
