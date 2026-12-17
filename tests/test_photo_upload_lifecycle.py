@@ -285,7 +285,12 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert ledger["photo_count"] == ledger["photos_used"] == 23
         assert ledger["counts"]["failed"] == 0
         assert sum(ledger["counts"].values()) == 23 * len(CHECKS)
-        assert ledger["unique_checks_evaluated"] >= 48
+        # The controlled 23-photo fixture includes native pixels, opposite light
+        # angles, full cards, individual corners and edges. Check actual outputs.
+        assert ledger["unique_checks_evaluated"] == len(set(CHECKS)) == 90
+        measured = {key for row in ledger["photos"] for key, value in row["checks"].items()
+                    if value["status"] == "evaluated" and value.get("value") is not None}
+        assert measured == set(CHECKS)
         assert len({row["sha256"] for row in ledger["photos"]}) == 23
         assert result["analysis_confidence"]["required_photos_usable"] == 13
         assert result["front"]["registration"]["lighting"][1]["rotation_deg"] == 180
@@ -305,6 +310,11 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert saved["photo_analysis"] == ledger
         expect(page.locator("#psa-data")).to_be_visible()
         expect(page.locator(".photo-inspection")).to_have_count(23)
+        methods = page.locator(".research-methods")
+        expect(methods.locator("summary")).to_contain_text("of 25 evaluated")
+        methods.locator("summary").click()
+        expect(methods.locator("li")).to_have_count(25)
+        methods.locator("summary").click()
         page.get_by_text("Photo-by-photo inspection", exact=False).first.click()
         page.locator(".photo-inspection summary").first.click()
         expect(page.locator(".photo-inspection .ggiq-heatmap").first).to_be_visible()

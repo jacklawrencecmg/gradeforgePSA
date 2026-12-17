@@ -1,14 +1,7 @@
-"""QUANTUM-INSPIRED ANALYSIS ENGINE - Quantum computing applied to card grading.
+"""Eight quantum-inspired transformations of detector findings.
 
-Quantum algorithms and concepts adapted for maximum accuracy:
-1. Quantum superposition - analyze multiple states simultaneously
-2. Quantum entanglement - correlate defects and features
-3. Quantum interference - optimize probability amplitudes
-4. Quantum tunneling - find global optima through probability space
-5. Variational quantum algorithms - parametrized optimization
-6. Quantum Fourier Transform - frequency analysis of features
-7. Grover's algorithm - search optimal grade through solution space
-8. Quantum phase encoding - amplitude encoding of measurements
+Classical, experimental diagnostics. No trained model or quantum hardware.
+These values are excluded from the PSA decision and its confidence score.
 """
 from __future__ import annotations
 
@@ -17,16 +10,16 @@ from typing import Dict, List, Tuple, Any
 
 
 class QuantumGradeAnalyzer:
-    """Quantum-inspired analysis for unparalleled accuracy."""
+    """Numerical simulations on detector findings."""
 
     def __init__(self):
         self.name = "Quantum Grade Analyzer"
         self.techniques = [
-            "superposition_analysis",
-            "entanglement_correlation",
+            "quantum_superposition_analysis",
+            "quantum_entanglement_correlation",
             "quantum_interference",
             "quantum_tunneling",
-            "variational_optimization",
+            "variational_quantum_algorithm",
             "quantum_fourier_transform",
             "grovers_algorithm",
             "amplitude_encoding"
@@ -41,20 +34,11 @@ class QuantumGradeAnalyzer:
             return 1.0  # Superposition state = all grades possible (collapsed to 10)
 
         grades = [10, 9, 9.5, 8.5, 8, 7.5, 7, 6.5, 6]
-        probabilities = []
-
-        for grade in grades:
-            # Quantum amplitude for each grade
-            prob = self._calculate_grade_amplitude(findings, grade)
-            probabilities.append(prob ** 2)  # Probability = |amplitude|²
-
-        # Normalize
-        probabilities = np.array(probabilities)
-        probabilities /= np.sum(probabilities) + 1e-10
-
-        # Expected value (collapsed state)
-        expected_grade = sum(g * p for g, p in zip(grades, probabilities))
-
+        # Normalize in log space. With many findings all direct amplitudes
+        # formerly underflowed together, returning a value outside the scale.
+        logits = -np.abs(len(findings) - (10 - np.asarray(grades)))
+        weights = np.exp(logits - logits.max())
+        expected_grade = np.average(grades, weights=weights)
         return float(expected_grade)
 
     def quantum_entanglement_correlation(self, findings: List[Dict]) -> float:
@@ -211,31 +195,21 @@ class QuantumGradeAnalyzer:
             "spectrum_power": float(power)
         }
 
-    def grovers_algorithm(self, findings: List[Dict]) -> int:
-        """Grover's algorithm: search for optimal grade in solution space.
+    def grovers_algorithm(self, findings: List[Dict]) -> float:
+        """Simulate amplitude amplification for the closest count hypothesis.
 
-        Quadratic speedup over classical search.
+        The oracle is a toy count heuristic. It cannot assign a PSA grade.
         """
-        grades = [10, 9, 9.5, 8.5, 8, 7.5, 7, 6.5, 6]
-
-        # Oracle: how many defects?
-        num_defects = len(findings)
-
-        # Grover iterations (sqrt(N) for N items)
-        iterations = int(np.sqrt(len(grades)))
-
-        for _ in range(iterations):
-            # Apply oracle (flip phase for grades inconsistent with defects)
-            for i, grade in enumerate(grades):
-                expected_defects = 10 - grade
-                # Phase flip if far from expected
-                if abs(num_defects - expected_defects) < 1:
-                    grades[i] *= -1  # Phase flip
-
-        # Measure: find grade with largest amplitude
-        best_grade_idx = np.argmax(np.abs(grades))
-
-        return int(grades[best_grade_idx] if grades[best_grade_idx] > 0 else 10)
+        grades = np.arange(10., 5.99, -.5)
+        distances = np.abs((10 - grades) - len(findings))
+        marked = distances == distances.min()
+        amplitude = np.full(len(grades), 1 / np.sqrt(len(grades)))
+        # Reflect amplitudes, never the numeric labels themselves.
+        rounds = int(np.pi / 4 * np.sqrt(len(grades) / marked.sum()))
+        for _ in range(rounds):
+            amplitude[marked] *= -1
+            amplitude = 2 * amplitude.mean() - amplitude
+        return float(grades[np.argmax(amplitude ** 2)])
 
     def amplitude_encoding(self, findings: List[Dict]) -> Dict[str, Any]:
         """Amplitude encoding: encode measurements as quantum amplitudes.
@@ -248,12 +222,12 @@ class QuantumGradeAnalyzer:
             return {"encoded_state": [], "amplitude_sum": 0.0}
 
         # Normalize measurements
-        measurements = np.array(measurements)
-        total = np.sum(measurements) + 1e-10
-        normalized = measurements / np.sqrt(total)
-
-        # Amplitudes represent the state
-        amplitudes = normalized[:8] if len(normalized) >= 8 else np.pad(normalized, (0, 8 - len(normalized)))
+        amplitudes = np.zeros(8)
+        for i, value in enumerate(measurements):
+            amplitudes[i % 8] += abs(value)
+        norm = np.linalg.norm(amplitudes)
+        if norm:
+            amplitudes /= norm
 
         return {
             "encoded_state": [float(a) for a in amplitudes],
@@ -273,17 +247,11 @@ class QuantumGradeAnalyzer:
         grover_grade = self.grovers_algorithm(findings)
         amplitude = self.amplitude_encoding(findings)
 
-        # Quantum ensemble: combine all quantum predictions
-        quantum_predictions = [
-            superposition_grade * 0.2,
-            grover_grade * 0.2,
-            variational * 10 * 0.15,  # Convert to grade scale
-            tunneling * 10 * 0.15,    # Convert to grade scale
-            9.0 * (entanglement + interference + fft_analysis["spectrum_power"]) / 3 * 0.3  # Combined quantum features
-        ]
-
-        eligible = [p for p in quantum_predictions if 5 <= p <= 10]
-        final_grade = float(np.mean(eligible)) if eligible else None
+        # Legacy experimental index only. Combine dimensionless signals;
+        # raw FFT power has squared measurement units and must not be averaged in.
+        components = [superposition_grade / 10, grover_grade / 10, variational,
+                      tunneling, entanglement, interference]
+        final_grade = float(10 * np.average(components, weights=[.2, .2, .15, .15, .15, .15])) if len(findings) >= 2 else None
         quantum_confidence = np.mean([entanglement, interference, tunneling, variational])
 
         return {
@@ -294,26 +262,11 @@ class QuantumGradeAnalyzer:
             "interference": float(interference),
             "tunneling_prob": float(tunneling),
             "variational_opt": float(variational),
-            "grover_result": int(grover_grade),
+            "grover_result": float(grover_grade),
             "fft_spectrum": fft_analysis,
             "amplitude_state": amplitude,
             "methodology": "quantum_inspired_analysis"
         }
-
-    def _calculate_grade_amplitude(self, findings: List[Dict], grade: int) -> float:
-        """Calculate quantum amplitude for a given grade."""
-        num_defects = len(findings)
-        expected_defects = 10 - grade
-
-        # Amplitude is higher if actual defects match expected
-        mismatch = abs(num_defects - expected_defects)
-        amplitude = np.exp(-mismatch / 2)
-
-        # Boost amplitude if defects are confirmed
-        confirmed_count = sum(1 for f in findings if f.get("status") == "confirmed")
-        amplitude *= (1 + 0.1 * confirmed_count)
-
-        return float(amplitude)
 
 
 quantum_analyzer = QuantumGradeAnalyzer()

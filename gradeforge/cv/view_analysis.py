@@ -60,7 +60,38 @@ def record(row, name, value, reason=None):
                            else {"status": "unable_to_assess", "reason": reason or "No reliable measurement"})
 
 
-def inspect_pixels(row, img, *, mask=None, ppm=None):
+def _native_block_ratios(image, mask=None, quad=None):
+    """Measure across native 8-pixel boundaries, never on a resized or warped view.
+
+    Use at most a 512-pixel square centered on the card or close-up. Align
+    its origin to the source grid and exclude pairs outside the verified area.
+    """
+    h, w = image.shape[:2]
+    cx, cy = quad.mean(axis=0) if quad is not None else (w / 2, h / 2)
+    x = max(0, min(w - 512, int(cx) - 256)) // 8 * 8
+    y = max(0, min(h - 512, int(cy) - 256)) // 8 * 8
+    gray = cv2.cvtColor(image[y:y+512, x:x+512], cv2.COLOR_BGR2GRAY).astype(np.float32)
+    if quad is not None:
+        area = np.zeros(gray.shape, np.uint8)
+        cv2.fillConvexPoly(area, np.rint(quad - [x, y]).astype(np.int32), 1)
+        valid = area.astype(bool)
+    elif mask is not None:
+        valid = mask[y:y+512, x:x+512] > 0
+    else:
+        valid = np.ones(gray.shape, bool)
+    out = {}
+    for axis, name in ((1, "jpeg_horizontal_block_ratio"), (0, "jpeg_vertical_block_ratio")):
+        diff = np.abs(np.diff(gray, axis=axis))
+        pairs = valid[:, 1:] & valid[:, :-1] if axis else valid[1:, :] & valid[:-1, :]
+        boundary = np.arange(diff.shape[axis]) % 8 == 7
+        boundary = boundary[None, :] if axis else boundary[:, None]
+        on, off = diff[pairs & boundary], diff[pairs & ~boundary]
+        if on.size and off.size and off.mean() > 0:
+            out[name] = float(on.mean() / off.mean())
+    return out
+
+
+def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     if img is None or not img.size:
         row["requests"].append("Retake: file could not be decoded.")
         return row
@@ -114,16 +145,10 @@ def inspect_pixels(row, img, *, mask=None, ppm=None):
         channel=sample[...,i][valid]
         metrics[color+"_mean"]=channel.mean()
         metrics[color+"_std"]=channel.std()
-    # Native block boundaries are meaningful only without resampling.
-    if k == 1:
-        for axis,name in ((1,"jpeg_horizontal_block_ratio"),(0,"jpeg_vertical_block_ratio")):
-            dif=np.abs(np.diff(gf,axis=axis))
-            pair=(valid[:,1:] & valid[:,:-1]) if axis==1 else (valid[1:,:] & valid[:-1,:])
-            boundary=np.arange(dif.shape[axis])%8==7
-            boundary=np.broadcast_to(boundary[None,:] if axis==1 else boundary[:,None],dif.shape)
-            on=dif[pair & boundary]; off=dif[pair & ~boundary]
-            if on.size and off.size:
-                metrics[name]=on.mean()/max(float(off.mean()),1e-6)
+    if source is None:
+        metrics.update(_native_block_ratios(img, mask=mask))
+    else:
+        metrics.update(_native_block_ratios(source, quad=quad))
     for key,value in metrics.items():
         record(row,key,value)
     # Keep whole-frame diagnostics separate from verified card-region checks.

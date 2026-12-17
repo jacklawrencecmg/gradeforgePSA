@@ -189,3 +189,18 @@ def test_evidence_endpoint_rejects_path_tricks(client):
     assert client.get(f"/api/history/{aid}/evidence/front_f001.txt").status_code == 404
     assert client.get(f"/api/history/{aid}/original/front/primary").status_code == 200
     assert client.get(f"/api/history/{aid}/original/front/../../x").status_code in (404, 422)
+
+
+def test_differential_checks_count_only_the_joint_measurement(scene):
+    from gradeforge.cv.surface import DIFFERENTIAL_CHECKS
+
+    _, result, _ = scene
+    primary, *lights = result["view_analysis"]
+    for name in DIFFERENTIAL_CHECKS:
+        check = primary["checks"][name]
+        assert check["status"] == "evaluated"
+        assert check["compared_views"] == ["primary", "light1", "light2"]
+        assert check["value"] == sum(f["category"] == name for f in result["findings"])
+        assert all(view["checks"][name]["status"] == "unable_to_assess" for view in lights)
+    assert primary["checks"]["surface_relief_line"]["value"] > 0
+    assert primary["checks"]["surface_relief_dipole"]["value"] > 0

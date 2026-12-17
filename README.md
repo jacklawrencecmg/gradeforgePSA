@@ -1,4 +1,4 @@
-# GemGradeIQ v0.6.4 — Sports card pre-assessment
+# GemGradeIQ v0.6.5 — Sports card pre-assessment
 
 GemGradeIQ estimates grade ceilings from photographs. The photographic checks and confidence score are uncalibrated. PSA determines the official grade.
 
@@ -11,6 +11,14 @@ The web form accepts 23 photos. The 13 required views are the full card, a close
 * Exact duplicate files contribute once, with primary views taking priority. Reusing the front as the back leaves the second side missing. Differently encoded copies can have different hashes. Lighting diversity is checked separately before artwork relief is assessed.
 * Evidence confidence weighs photo quality (25), required coverage (15), feature completion (20), measurement reliability (15), agreement across photos (15) and region inspectability (10). Agreement uses alignment quality, residual displacement, local structural similarity, gradient agreement and repeated centering where available. Failed checks reduce coverage. Human-only checks remain open. The score describes the evidence and must not be interpreted as PSA odds.
 * A point projection requires two usable primary views, measurable centering and sufficient evidence. Statistical grade probabilities additionally require a validated outcome model. Experimental outputs cannot increase the evidence ceiling.
+
+## Verifying analysis coverage
+
+The inspection registers 90 distinct photo checks. These include 46 pixel and texture measurements, 28 geometry and condition checks, 12 optical comparisons and four local candidate measurements. A zero count requires actual detector coverage. Comparisons across different lighting conditions are recorded once on the reference photo with the contributing views listed. Compression diagnostics use the original pixel grid.
+
+The report also tracks 25 experimental methods in three groups of seven, eight and ten. They use classical numerical simulations. Their outputs are uncalibrated and have no effect on the grade or evidence confidence. With no findings there are no experimental results. A trained outcome model requires an independent validation gate.
+
+Run `python -m pytest tests/test_view_analysis.py tests/test_inspection.py tests/test_experimental_methods.py tests/test_photo_upload_lifecycle.py` with Chromium and Playwright installed to exercise these checks. The fixtures test software behavior on controlled inputs. Accuracy against PSA outcomes requires separate evaluation on real cards.
 
 ## Production deployment
 

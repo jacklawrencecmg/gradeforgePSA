@@ -22,6 +22,9 @@ from .lighting import LightingStack
 from .prep import robust_sigma
 from .ridge import line_candidates, ridge_z
 
+DIFFERENTIAL_CHECKS = ("surface_relief_line", "surface_relief_dipole",
+                       "surface_gloss_variation", "surface_periodic_banding")
+
 
 def build_ring(mask: np.ndarray, cen: dict, ppm: float) -> np.ndarray:
     h, w = mask.shape
@@ -208,7 +211,9 @@ def _fit_poly2(img: np.ndarray, region: np.ndarray, step: int = 8):
     return (coef[0] + coef[1] * xn + coef[2] * yn + coef[3] * xn * yn + coef[4] * xn ** 2 + coef[5] * yn ** 2).astype(np.float32)
 
 
-def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray) -> list:
+def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
+                        *, evaluated: set[str] | None = None) -> list:
+    """Report completed comparisons separately from the candidates they produced."""
     if stack.count < 2 or stack.spec is None:
         return []
     ppm = ctx.ppm
@@ -256,6 +261,8 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
     any_clip = np.maximum.reduce([c for c in stack.clip]).astype(np.uint8)
     halo = cv2.dilate(any_clip, np.ones((int(3.0 * ppm) | 1,) * 2, np.uint8))
     region = (region & (halo == 0)).astype(np.uint8)
+    if cv2.countNonZero(region) < 1000:
+        return []
     region_ne = (region & (reg_sens == 0)).astype(np.uint8)
     # ---- dipoles (dent / indentation candidates), checked in every image's deviation map ----
     sg = max(1.0, 0.3 * ppm)
@@ -288,10 +295,14 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
             {"length_mm": round(c["length_mm"], 2), "width_px": round(c["width_px"], 2), "z": round(c["z"], 1), "strength": c["z"]},
             "moderate" if c["length_mm"] >= 5.0 else "minor",
             f"Line {c['length_mm']:.1f} mm long that changes with lighting angle (scratch or crease candidate).", c["width_px"])
+    if evaluated is not None and cv2.countNonZero(region_ne) >= 1000:
+        evaluated.update(("surface_relief_line", "surface_relief_dipole"))
     # ---- gloss inconsistency ----
     gl = cv2.GaussianBlur(dev0, (0, 0), max(2.0, 2.0 * ppm))
     try:
         surf = _fit_poly2(gl, region)
+        if evaluated is not None:
+            evaluated.add("surface_gloss_variation")
     except np.linalg.LinAlgError:
         surf = np.zeros_like(gl)
     gr = gl - surf
@@ -313,11 +324,11 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
             "minor", f"Broad patch ({area / ppm ** 2:.0f} mm²) whose lighting response differs from the rest of the card.",
             float(np.sqrt(area)), ["Illumination falloff was removed with a quadratic fit; strong local lighting differences can still leak through."])
     # ---- periodic banding ----
-    findings += _banding(ctx, stack, side, dev0, region, noise)
+    findings += _banding(ctx, stack, side, dev0, region, noise, evaluated=evaluated)
     return findings
 
 
-def _banding(ctx, stack, side, dev0, region, noise):
+def _banding(ctx, stack, side, dev0, region, noise, *, evaluated=None):
     out = []
     ppm = ctx.ppm
     for axis, name in ((0, "horizontal bands"), (1, "vertical bands")):
@@ -340,6 +351,8 @@ def _banding(ctx, stack, side, dev0, region, noise):
         band = (period_mm >= 1.5) & (period_mm <= 25.0)
         if not band.any():
             continue
+        if evaluated is not None:
+            evaluated.add("surface_periodic_banding")
         k = int(np.argmax(np.where(band, spec, 0)))
         floor = float(np.median(spec[band]) + 1e-9)
         ratio = float(spec[k] / floor)

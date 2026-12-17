@@ -67,7 +67,9 @@ def _alteration_indicators(det, side, w, h):
     top = np.linalg.norm(q[1] - q[0]); bot = np.linalg.norm(q[2] - q[3])
     left = np.linalg.norm(q[3] - q[0]); right = np.linalg.norm(q[2] - q[1])
     skew = max(abs(top - bot) / max(top, bot), abs(left - right) / max(left, right))
-    if abs(dev) > 0.025 and skew < 0.04 and not det.warnings:
+    if skew >= 0.04 or det.warnings:
+        return None  # An unreliable outline cannot establish absence of an anomaly.
+    if abs(dev) > 0.025:
         out.append(new_finding(
             side, "alteration_indicator", "card_outline", [0, 0, w, h],
             {"aspect_ratio": round(ratio, 4), "expected_ratio": round(expected, 4), "deviation_pct": round(dev * 100, 2),
@@ -87,10 +89,10 @@ def _safe_decode(data):
         return None
 
 
-def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None):
+def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, source=None, quad=None):
     row = new_view(data, side, role, slot, name)
     try:
-        inspect_pixels(row, img, mask=mask, ppm=ppm)
+        inspect_pixels(row, img, mask=mask, ppm=ppm, source=source, quad=quad)
         if mask is not None and row["status"] == "evaluated":
             vision = inspect_models(img, mask)
             if vision is not None:
@@ -161,8 +163,8 @@ def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
     for cat in ("edge_rough_cut","edge_notch"):
         summarize(cat,edge_complete)
     summarize("edge_whitening",edge_color)
-    # Do not mark negative layer-anomaly checks as measured without window-level coverage.
-    summarize("edge_layer_anomaly",False)
+    # The brightness baseline requires at least four clean windows on each edge.
+    summarize("edge_layer_anomaly", len(edges) == 4 and all(e.get("layer_windows_usable", 0) >= 4 for e in edges))
     for cat in ("surface_linear_mark","surface_spot","surface_stain"):
         summarize(cat,bool(ring_ok))
     row["independent_condition"]={"scope":"Individual full-card view; surface checks limited to measurable border",
@@ -188,12 +190,17 @@ def _full_view(data, side, role, img, det, cw, name=None):
     quality = assess_quality(det, rect, mask, cen, glare)
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
-    row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm)
+    row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
     row["source_resolution"] = list(img.shape[:2][::-1])
     _geometry(row, det, cen, quality)
+    outline = _alteration_indicators(det, side, cw, rect.shape[0])
+    record(row, "alteration_indicator", len(outline) if outline is not None else None,
+           "Retake square-on with all four edges clearly visible.")
+    for category in surf.DIFFERENTIAL_CHECKS:
+        record(row, category, None, "Requires usable registered views with different lighting on the same side.")
     if role != "primary":
         _independent_full_view(row, rect, mask, cen, quality, det, side, ppm)
-    return row, rect, mask, transform, cen, ring, glare, quality
+    return row, rect, mask, transform, cen, ring, glare, quality, outline or []
 
 
 def _comparison(row, rect, aligned, valid):
@@ -406,7 +413,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                       "registration": {"lighting": reg_info, "macros": macro_out}}), None
 
     cw = choose_canvas_width(det)
-    primary, rect, mask, M, cen, ring, glare, quality = _full_view(data, side, "primary", img, det, cw)
+    primary, rect, mask, M, cen, ring, glare, quality, afind = _full_view(data, side, "primary", img, det, cw)
     h, w = rect.shape[:2]
     ppm = cw / CARD_W_MM
     src_ppm = det.card_width_px / CARD_W_MM
@@ -447,11 +454,19 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         sfind += rf
     else:
         taken = [np.zeros((h, w), np.uint8)]
-    relief_assessed = bool(stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"])
-    if relief_assessed:
-        sfind += surf.detect_differential(ctx, stack, side, taken[0])
+    compared = set()
+    if stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"]:
+        differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+        sfind += differential
+        # These are joint results. Account for each once, on the reference view,
+        # without treating the other light angles as additional independent detections.
+        for category in surf.DIFFERENTIAL_CHECKS:
+            count = sum(f["category"] == category for f in differential)
+            if category in compared or count:
+                record(primary, category, count)
+                primary["checks"][category]["compared_views"] = list(stack.roles)
+    relief_assessed = "surface_relief_line" in compared
     gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
-    afind = _alteration_indicators(det, side, w, h)
 
     if not aligned and quality["sufficient_for"]["corners"] and quality["sharpness_var"] >= 20:
         # With no other lights, the primary detectors already ran independently.

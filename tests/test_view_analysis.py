@@ -230,3 +230,37 @@ def test_native_macro_evidence_uses_projected_polygon_and_preserves_original_pix
     image = files[record["file"]]
     assert hashlib.sha256(image).hexdigest() == record["sha256"]
     assert cv2.imdecode(np.frombuffer(image, np.uint8), cv2.IMREAD_COLOR).mean() == 152
+
+
+def test_block_ratios_use_native_pixels_at_full_resolution():
+    from gradeforge.cv.view_analysis import _native_block_ratios
+    y, x = np.mgrid[:825, :1059]
+    image = (40 + (x % 2) + y % 2 + 80 * ((x // 8) % 2)).astype(np.uint8)
+    source = cv2.cvtColor(image, cv2.COLOR_GRAY2BGR)
+    rect = cv2.resize(source, (300, 300))
+    quad = np.asarray([[80, 120], [950, 125], [945, 762], [70, 765]], np.float32)
+    row = new_view(b"native", "front", "primary")
+    inspect_pixels(row, rect, source=source, quad=quad)
+    assert row["checks"]["jpeg_horizontal_block_ratio"]["value"] > 70
+    assert row["checks"]["jpeg_vertical_block_ratio"]["value"] == 1
+    assert _native_block_ratios(source, mask=np.zeros_like(image)) == {}
+    assert _native_block_ratios(np.zeros_like(source)) == {}
+
+
+def test_unavailable_layer_and_outline_evidence_is_not_a_clean_result():
+    from types import SimpleNamespace
+    from gradeforge.cv.pipeline import _alteration_indicators, _record_condition
+
+    quad = np.array([[0, 0], [900, 0], [900, 1400], [0, 1400]])
+    det = SimpleNamespace(card_width_px=900, card_height_px=1400, quad=quad, warnings=[])
+    assert _alteration_indicators(det, "front", 900, 1400)[0]["category"] == "alteration_indicator"
+    det.warnings = ["outline uncertain"]
+    assert _alteration_indicators(det, "front", 900, 1400) is None
+    row = new_view(b"edge", "front", "primary")
+    rect = np.zeros((80, 60, 3), np.uint8)
+    edges = [{"layer_windows_usable": n} for n in (5, 6, 7, 3)]
+    _record_condition(row, rect, [], edges, [], False)
+    assert row["checks"]["edge_layer_anomaly"]["status"] == "unable_to_assess"
+    edges[-1]["layer_windows_usable"] = 4
+    _record_condition(row, rect, [], edges, [], False)
+    assert row["checks"]["edge_layer_anomaly"] == {"status": "evaluated", "value": 0}

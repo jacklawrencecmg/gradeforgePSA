@@ -7,7 +7,7 @@ Uses the most advanced techniques available:
 - Statistical outlier detection (Z-score analysis)
 - Advanced quality scoring (composite method)
 - Deep photo analysis integration
-- Quantum Machine Learning (15 quantum methods)
+- Quantum-inspired simulations (10 experimental methods)
 - Smart filtering (dust/noise/artifact elimination)
 
 All findings kept and AI-scored. No discarding.
@@ -272,7 +272,7 @@ def analyze_all_findings_with_best_technology(
     return {
         "findings": analyzed_findings,
         "total_analyzed": len(analyzed_findings),
-        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, statistical analysis, and 15 quantum machine learning methods. Grade based on all evidence.",
+        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, statistical analysis, and 10 experimental simulations. Grade based on all evidence.",
         "analysis_confidence": float(avg_confidence),
         "max_confidence": float(max_confidence),
         "quantum_grade_prediction": quantum_result.get("quantum_ml_grade", 5.0),
@@ -469,7 +469,7 @@ def analyze_all_findings_with_best_technology_legacy(
     return {
         "findings": analyzed_findings,
         "total_analyzed": len(analyzed_findings),
-        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, statistical analysis, and 15 quantum machine learning methods. Grade based on all evidence.",
+        "summary": f"Comprehensive AI analysis of {len(analyzed_findings)} findings using Bayesian inference, measurement uncertainty, ensemble voting, statistical analysis, and 10 experimental simulations. Grade based on all evidence.",
         "analysis_confidence": float(avg_confidence),
         "max_confidence": float(max_confidence),
         "quantum_grade_prediction": quantum_result.get("quantum_ml_grade", 5.0),

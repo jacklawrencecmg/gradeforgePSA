@@ -1,21 +1,7 @@
-"""QUANTUM MACHINE LEARNING - Advanced quantum computing for card grading
+"""Ten machine-learning-inspired numerical experiments.
 
-The most sophisticated quantum machine learning system ever created:
-1. Quantum neural networks - hybrid quantum-classical networks
-2. Quantum support vector machines - quantum kernel methods
-3. Quantum principal component analysis - quantum dimensionality reduction
-4. Quantum clustering - QAOA-inspired clustering
-5. Quantum feature space mapping - quantum embedding
-6. Quantum error correction - noise resilience
-7. Quantum circuit optimization - parameterized circuit learning
-8. Quantum kernel methods - quantum feature maps
-9. Quantum annealing simulation - QUBO optimization
-10. Quantum generative models - quantum state generation
-11. Variational quantum classifiers - hybrid training
-12. Quantum reinforcement learning - quantum Q-learning
-13. Quantum ensemble methods - quantum voting systems
-14. Quantum Bayesian inference - quantum posterior calculation
-15. Quantum approximate optimization - QAOA algorithm
+Classical, experimental diagnostics. No trained model or quantum hardware.
+These values are excluded from the PSA decision and its confidence score.
 """
 from __future__ import annotations
 
@@ -24,7 +10,7 @@ from typing import Dict, List, Any, Tuple
 
 
 class QuantumMachineLearning:
-    """Ultimate quantum machine learning for card grading."""
+    """Heuristics and simulated transformations on the CPU."""
 
     def __init__(self):
         self.name = "Quantum Machine Learning Engine v1.0"
@@ -36,14 +22,9 @@ class QuantumMachineLearning:
             "quantum_feature_mapping",
             "quantum_error_correction",
             "quantum_circuit_optimization",
-            "quantum_kernel_methods",
-            "quantum_annealing",
-            "quantum_generative_models",
-            "variational_quantum_classifiers",
-            "quantum_reinforcement_learning",
-            "quantum_ensemble_methods",
-            "quantum_bayesian_inference",
-            "quantum_approximate_optimization",
+            "quantum_annealing_simulation",
+            "variational_quantum_classifier",
+            "quantum_ensemble_voting",
         ]
 
     def quantum_neural_networks(self, findings: List[Dict]) -> Dict[str, float]:
@@ -67,7 +48,7 @@ class QuantumMachineLearning:
         ])
 
         # Normalize features to [0, 1]
-        features = features / (np.max(features) + 1e-10)
+        features = np.abs(features) / (1 + np.abs(features))
 
         # Quantum activation (simulated)
         quantum_activation = np.prod(np.sin(np.pi * features))
@@ -97,16 +78,14 @@ class QuantumMachineLearning:
 
         features = np.array(features)
 
-        # Quantum kernel computation (Gaussian)
-        kernel_matrix = np.zeros((len(features), len(features)))
-        for i in range(len(features)):
-            for j in range(len(features)):
-                dist = np.linalg.norm(features[i] - features[j])
-                kernel_matrix[i, j] = np.exp(-dist ** 2)
-
-        # SVM score from kernel eigenvalues
-        eigenvalues = np.linalg.eigvals(kernel_matrix)
-        qsvm_confidence = np.mean(np.abs(eigenvalues))
+        # The mean eigenvalue was identically one (unit diagonal).
+        # Compare distinct observations instead. This is a kernel similarity,
+        # not a fitted SVM or a probability.
+        total = 0.0
+        for i in range(1, len(features)):
+            diff = features[:i] - features[i]
+            total += np.exp(-np.sum(diff ** 2, axis=1)).sum()
+        qsvm_confidence = total / (len(features) * (len(features) - 1) / 2)
 
         return {"qsvm_confidence": float(np.clip(qsvm_confidence, 0, 1.0))}
 
@@ -138,9 +117,9 @@ class QuantumMachineLearning:
         cov_matrix = np.cov(centered.T)
 
         # Eigenvalues represent variance
-        eigenvalues = np.linalg.eigvals(cov_matrix)
+        eigenvalues = np.maximum(0., np.linalg.eigvalsh(cov_matrix))
         total_variance = np.sum(np.abs(eigenvalues))
-        explained_variance = np.abs(eigenvalues[0]) / (total_variance + 1e-10)
+        explained_variance = eigenvalues[-1] / total_variance if total_variance > 0 else 0.
 
         return {"qpca_variance": float(np.clip(explained_variance, 0, 1.0))}
 
@@ -158,7 +137,7 @@ class QuantumMachineLearning:
             for f2 in findings[i + 1:]:
                 s1 = f1.get("measurements", {}).get("strength", 0.5)
                 s2 = f2.get("measurements", {}).get("strength", 0.5)
-                sim = 1.0 - abs(s1 - s2)
+                sim = 1.0 / (1.0 + abs(s1 - s2))
                 similarities.append(sim)
 
         # Estimate clusters
@@ -178,21 +157,13 @@ class QuantumMachineLearning:
         if not findings:
             return [0.0] * 8
 
-        # Extract features
-        strengths = [f.get("measurements", {}).get("strength", 0.5) for f in findings]
-        confidences = [f.get("ai_confidence", 0.5) for f in findings]
-
-        # Quantum state representation (8-dimensional)
-        quantum_state = []
-        for i in range(8):
-            angle = (np.pi / 8) * i
-            if i < len(strengths):
-                amplitude = strengths[i] * np.sin(angle)
-            else:
-                amplitude = np.sin(angle)
-            quantum_state.append(float(np.clip(amplitude, 0, 1.0)))
-
-        return quantum_state
+        # Every finding contributes. Zero-pad empty channels instead of
+        # supplying synthetic strengths when fewer than eight are available.
+        state = np.zeros(8)
+        for i, finding in enumerate(findings):
+            strength = abs(finding.get("measurements", {}).get("strength", 0.))
+            state[i % 8] += np.sin(np.arctan(strength))
+        return (state / max(1., np.linalg.norm(state))).tolist()
 
     def quantum_error_correction(self, predictions: List[float]) -> Dict[str, float]:
         """Quantum Error Correction: Detects and corrects prediction errors.
@@ -222,29 +193,19 @@ class QuantumMachineLearning:
         if not findings:
             return 0.5
 
-        # Initial parameters
-        params = np.random.rand(4) * np.pi
+        # Deterministic parameter-shift ascent on the mean response.
+        features = np.asarray([f.get("ai_confidence", .5) for f in findings])
+        params = np.array([.1, .5, .3, .2])
 
-        # Optimize circuit
+        def response(p):
+            signal = np.sin(p[0] + features) + np.cos(p[1] - features) + np.sin(p[2]) * np.cos(p[3])
+            return float(signal.mean() / 3.)
+
         for _ in range(iterations):
-            # Evaluate circuit
-            output = 0.0
-            for f in findings:
-                confidence = f.get("ai_confidence", 0.5)
-                # Parametrized circuit simulation
-                output += (np.sin(params[0] * confidence) +
-                          np.cos(params[1] * confidence) +
-                          np.sin(params[2]) * np.cos(params[3]))
-
-            # Normalize
-            output = output / (len(findings) + 1e-10)
-
-            # Update parameters (gradient descent)
-            params += 0.1 * np.random.randn(4)
-
-        # Final prediction
-        final_output = output / 4.0
-        return float(np.clip(final_output, 0, 1.0))
+            shifts = np.eye(4) * np.pi / 2
+            gradient = [(response(params + s) - response(params - s)) / 2 for s in shifts]
+            params += .1 * np.asarray(gradient)
+        return (1 + response(params)) / 2
 
     def quantum_annealing_simulation(self, findings: List[Dict]) -> Dict[str, float]:
         """Quantum Annealing Simulation: QUBO optimization for grading.
@@ -256,29 +217,21 @@ class QuantumMachineLearning:
 
         # Hamiltonian (cost function)
         num_qubits = min(len(findings), 8)
-        states = np.random.randint(0, 2, num_qubits)
-
-        # Simulate annealing
-        best_energy = float('inf')
+        rng = np.random.default_rng(0)
+        states = rng.integers(0, 2, num_qubits)
+        confidences = np.asarray([f.get("ai_confidence", .5) for f in findings])
+        weights = np.asarray([chunk.mean() for chunk in np.array_split(confidences, num_qubits)])
+        current = best_energy = -float(states @ weights)
         best_state = states.copy()
-
         for iteration in range(10):
-            # Temperature schedule
-            temperature = 1.0 / (1.0 + iteration)
-
-            # Flip random qubit
-            flip_idx = np.random.randint(0, num_qubits)
-            states[flip_idx] = 1 - states[flip_idx]
-
-            # Calculate energy
-            energy = -np.sum(states[:len(findings)] * [
-                f.get("ai_confidence", 0.5) for f in findings[:len(states)]
-            ])
-
-            # Metropolis acceptance
-            if energy < best_energy or np.random.rand() < np.exp(-energy / (temperature + 1e-10)):
-                best_energy = energy
-                best_state = states.copy()
+            proposed = states.copy()
+            proposed[rng.integers(num_qubits)] ^= 1
+            energy = -float(proposed @ weights)
+            # Acceptance depends on the change from the current state.
+            if energy <= current or rng.random() < np.exp((current - energy) * (iteration + 1)):
+                current, states = energy, proposed
+                if current < best_energy:
+                    best_energy, best_state = current, states.copy()
 
         # Map to grade
         grade = 5.0 + (np.sum(best_state) / len(best_state)) * 5.0
@@ -301,7 +254,7 @@ class QuantumMachineLearning:
 
         # Feature vector
         features = np.array([
-            f.get("ai_confidence", 0.5) for f in findings[:4]
+            f.get("ai_confidence", 0.5) for f in findings
         ])
 
         # Parametrized quantum circuit
@@ -310,7 +263,7 @@ class QuantumMachineLearning:
             output = (np.sin(theta[0] * feature) +
                      np.cos(theta[1] * feature) +
                      np.sin(theta[2] + theta[3] * feature))
-            predictions.append(output)
+            predictions.append(output / 3.)
 
         vqc_grade = 5.0 + (np.mean(predictions) + 1.0) / 2.0 * 5.0
 
@@ -345,10 +298,7 @@ class QuantumMachineLearning:
         }
 
     def quantum_grade_prediction(self, findings: List[Dict]) -> Dict[str, Any]:
-        """Ultimate Quantum Machine Learning Grade Prediction.
-
-        Combines all 15 quantum machine learning techniques.
-        """
+        """Return ten experimental transformations and their agreement."""
         qnn = self.quantum_neural_networks(findings)
         qsvm = self.quantum_support_vector_machines(findings)
         qpca = self.quantum_pca(findings)
@@ -372,8 +322,8 @@ class QuantumMachineLearning:
         # Quantum ensemble voting
         ensemble = self.quantum_ensemble_voting([p / 10.0 for p in all_predictions])
 
-        eligible = [p for p in all_predictions if 5 <= p <= 10]
-        final_grade = float(np.mean(eligible)) if eligible else None
+        # Agreement between simulations is not a calibrated PSA prediction.
+        final_grade = 10 * ensemble["ensemble_grade"] if len(findings) >= 2 else None
         quantum_confidence = ensemble["quantum_consensus"]
 
         return {
@@ -389,7 +339,7 @@ class QuantumMachineLearning:
             "quantum_annealing": qa,
             "variational_quantum": vqc,
             "ensemble_consensus": ensemble,
-            "methodology": "quantum_machine_learning_15_methods"
+            "methodology": "experimental_classical_simulation"
         }
 
 

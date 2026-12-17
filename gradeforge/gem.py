@@ -23,6 +23,7 @@ import numpy as np
 from .next_gen_analysis import next_gen_analyzer
 from .quantum_analysis import quantum_analyzer
 from .quantum_machine_learning import quantum_ml_engine
+from .smart_filtering import calculate_confidence_score
 from . import shots
 from .engine import FINDING_CAPS, _centering_ceilings, finding_state
 from .standards import Standards, load_standards
@@ -319,87 +320,86 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                   "detail": {"visible_findings": vis, "magnification_only": mag}})
 
 
-    # === INTEGRATED: Next Generation Quantum-AI Fusion Analysis ===
-    # Activate all 7 advanced algorithms for state-of-the-art grading enhancement
-    all_findings = []
-    for side_name in ("front", "back"):
-        s = sides.get(side_name)
-        if s and s.get("ok"):
-            all_findings.extend(s.get("findings", []))
-
-    try:
-        # Collect predictions from all three quantum-AI engines
-        nextgen_result = next_gen_analyzer.next_gen_grade_prediction(all_findings)
-        quantum_result = quantum_analyzer.quantum_grade_prediction(all_findings)
-        quantum_ml_result = quantum_ml_engine.quantum_grade_prediction(all_findings)
-        
-        # Safely convert floats, replacing NaN/inf with defaults
-        def safe_float(val, default=0.5):
-            try:
-                f = float(val)
-                return f if (f != float('inf') and f != float('-inf') and f == f) else default
-            except (ValueError, TypeError):
-                return default
-        
-        # Never substitute a fabricated grade for an experimental method
-        # without a finite prediction. This block does not set grade ceilings.
-        grades = [safe_float(output.get(key), None) for output, key in (
-            (nextgen_result, "next_gen_grade"), (quantum_result, "quantum_grade"),
-            (quantum_ml_result, "quantum_ml_grade"))]
-        result["advanced_ai_fusion"] = {
-            "enabled": True,
-            "methodology": "48+ algorithm quantum-AI fusion (NextGen + Quantum + QuantumML)",
-            # Next-Gen AI (7 algorithms)
-            "next_gen": {
-                "quantum_neural_fusion": safe_float(nextgen_result.get("quantum_neural_fusion"), 0.5),
-                "chaos_theory": nextgen_result.get("chaos_theory", {}),
-                "topological_data_analysis": safe_float(nextgen_result.get("topological_data_analysis"), 0.5),
-                "swarm_intelligence": safe_float(nextgen_result.get("swarm_intelligence"), 0.5),
-                "genetic_algorithm": nextgen_result.get("genetic_algorithm", {}),
-                "fuzzy_logic": nextgen_result.get("fuzzy_logic", {}),
-                "wavelet_analysis": nextgen_result.get("wavelet_analysis", {}),
-                "next_gen_grade": grades[0],
-                "next_gen_confidence": safe_float(nextgen_result.get("next_gen_confidence"), 0.5),
-            },
-            # Quantum-Inspired Analysis (8+ algorithms)
-            "quantum_analysis": {
-                "quantum_grade": grades[1],
-                "quantum_confidence": safe_float(quantum_result.get("quantum_confidence"), 0.5),
-                "superposition": safe_float(quantum_result.get("superposition"), 0.5),
-                "entanglement_strength": safe_float(quantum_result.get("entanglement_strength"), 0.5),
-                "interference": safe_float(quantum_result.get("interference"), 0.5),
-                "tunneling_prob": safe_float(quantum_result.get("tunneling_prob"), 0.5),
-                "variational_opt": safe_float(quantum_result.get("variational_opt"), 0.5),
-                "grover_result": quantum_result.get("grover_result", 7),
-                "fft_spectrum": quantum_result.get("fft_spectrum", {}),
-                "amplitude_state": quantum_result.get("amplitude_state", {}),
-            },
-            # Quantum Machine Learning (15 methods)
-            "quantum_machine_learning": {
-                "quantum_ml_grade": grades[2],
-                "quantum_ml_confidence": safe_float(quantum_ml_result.get("quantum_ml_confidence"), 0.5),
-                "quantum_neural_network": quantum_ml_result.get("quantum_neural_network", {}),
-                "quantum_svm": quantum_ml_result.get("quantum_svm", {}),
-                "quantum_pca": quantum_ml_result.get("quantum_pca", {}),
-                "quantum_clustering": quantum_ml_result.get("quantum_clustering", {}),
-                "quantum_feature_map": quantum_ml_result.get("quantum_feature_map", []),
-                "quantum_error_correction": quantum_ml_result.get("quantum_error_correction", {}),
-                "quantum_circuit_opt": safe_float(quantum_ml_result.get("quantum_circuit_opt"), 0.5),
-                "quantum_annealing": quantum_ml_result.get("quantum_annealing", {}),
-                "variational_quantum": quantum_ml_result.get("variational_quantum", {}),
-                "ensemble_consensus": quantum_ml_result.get("ensemble_consensus", {}),
-            },
-            "consensus_grade": float(np.mean(grades)) if None not in grades else None,
-            "consensus_confidence": safe_float(np.mean([
-                safe_float(nextgen_result.get("next_gen_confidence"), 0.5),
-                safe_float(quantum_result.get("quantum_confidence"), 0.5),
-                safe_float(quantum_ml_result.get("quantum_ml_confidence"), 0.5)
-            ]), 0.5),
-        }
-    except Exception as e:
-        result["advanced_ai_fusion"] = {"enabled": False, "error": str(e)}
-
+    # Research diagnostics never feed the grade ceiling or confidence calculation.
+    findings = [f for side in sides.values() if side and side.get("ok")
+                for f in side.get("findings", []) if f.get("status") != "rejected"]
+    result["advanced_ai_fusion"] = _experimental_diagnostics(findings)
     return _assemble(result, std, sides, chars, finish, model, reliability)
+
+
+def _experimental_diagnostics(findings):
+    """Track actual outputs, without counting defaults or voting them into a grade."""
+    groups = (
+        ("next_gen", next_gen_analyzer.next_gen_grade_prediction, "next_gen_grade", "next_gen_confidence",
+         ("quantum_neural_fusion", "chaos_theory", "topological_data_analysis", "swarm_intelligence",
+          "genetic_algorithm", "fuzzy_logic", "wavelet_analysis")),
+        ("quantum_analysis", quantum_analyzer.quantum_grade_prediction, "quantum_grade", "quantum_confidence",
+         ("superposition", "entanglement_strength", "interference", "tunneling_prob", "variational_opt",
+          "grover_result", "fft_spectrum", "amplitude_state")),
+        ("quantum_machine_learning", quantum_ml_engine.quantum_grade_prediction, "quantum_ml_grade",
+         "quantum_ml_confidence", ("quantum_neural_network", "quantum_svm", "quantum_pca",
+         "quantum_clustering", "quantum_feature_map", "quantum_error_correction", "quantum_circuit_opt",
+         "quantum_annealing", "variational_quantum", "ensemble_consensus")),
+    )
+    minimum = {"chaos_theory": 3, "topological_data_analysis": 3, "wavelet_analysis": 2,
+               "entanglement_strength": 2, "fft_spectrum": 2, "quantum_svm": 2, "quantum_pca": 2,
+               "quantum_clustering": 2, "quantum_error_correction": 2, "ensemble_consensus": 2}
+    methods = {}
+    output = {"methodology": "Experimental classical simulations on candidate findings",
+              "used_for_grading": False, "calibrated": False, "finding_count": len(findings),
+              "methods": methods}
+    # Existing detector heuristics are used on copies. Never change the original findings.
+    inputs = []
+    for finding in findings:
+        try:
+            inputs.append(dict(finding, ai_confidence=calculate_confidence_score(finding)))
+        except (AttributeError, TypeError, ValueError, ArithmeticError):
+            # A malformed measurement must not interrupt the supported analysis.
+            continue
+    output["usable_findings"] = len(inputs)
+    scores, strengths = [], []
+    for group, run, score, strength, keys in groups:
+        try:
+            values = run(inputs) if inputs else {}
+            error = None
+        except Exception as exc:
+            # Keep independent experiments and the main inspection available.
+            values, error = {}, type(exc).__name__
+        for key in keys:
+            required = minimum.get(key, 1)
+            if len(inputs) < required:
+                methods[key] = {"status": "unable_to_assess", "minimum_findings": required}
+                values[key] = None
+            elif error or not _finite_output(values.get(key)):
+                methods[key] = {"status": "failed", "reason": error or "Missing or nonfinite result"}
+                values[key] = None
+            else:
+                methods[key] = {"status": "evaluated"}
+        if (all(methods[k]["status"] == "evaluated" for k in keys)
+                and _finite_output(values.get(score)) and _finite_output(values.get(strength))):
+            scores.append(values[score])
+            strengths.append(values[strength])
+        else:
+            values[score] = values[strength] = None
+        output[group] = values
+    output["registered_methods"] = len(methods)
+    output["evaluated_methods"] = sum(m["status"] == "evaluated" for m in methods.values())
+    output["enabled"] = output["evaluated_methods"] > 0
+    # Retain the legacy API fields for research clients. These are uncalibrated
+    # indices, not a PSA estimate or the report's evidence confidence score.
+    output["consensus_grade"] = float(np.mean(scores)) if len(scores) == len(groups) else None
+    output["consensus_confidence"] = float(np.mean(strengths)) if len(strengths) == len(groups) else None
+    return output
+
+
+def _finite_output(value):
+    if isinstance(value, dict):
+        return bool(value) and all(_finite_output(v) for v in value.values())
+    if isinstance(value, (tuple, list)):
+        return bool(value) and all(_finite_output(v) for v in value)
+    if isinstance(value, str):
+        return bool(value)
+    return isinstance(value, (int, float, np.number, np.bool_)) and bool(np.isfinite(value))
 
 
 def _roi_reasons(comp: dict, ids: tuple) -> list:

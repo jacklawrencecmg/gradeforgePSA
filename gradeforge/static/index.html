@@ -1818,9 +1818,27 @@
                             html += '</details>';
                         }
                         if (photo.independent_condition) html += '<p>Independent full-view condition candidates: '+esc(photo.independent_condition.candidate_count)+'</p><p>'+esc(photo.independent_condition.note)+'</p>';
-                        html += '<ul>'+Object.entries(photo.checks || {}).map(([k,v])=>'<li>'+esc(k.replaceAll('_',' '))+': '+esc(v.status==='evaluated'?JSON.stringify(v.value):v.status+' — '+v.reason)+'</li>').join('')+'</ul></details>';
+                        html += '<ul>'+Object.entries(photo.checks || {}).map(([key, check]) => {
+                            const sources = check.compared_views?.length
+                                ? ' (joint comparison of '+check.compared_views.join(', ')+')' : '';
+                            const value = check.status === 'evaluated' ? JSON.stringify(check.value)
+                                : check.status.replaceAll('_',' ')+' — '+check.reason;
+                            return '<li>'+esc(key.replaceAll('_',' ')+sources+': '+value)+'</li>';
+                        }).join('')+'</ul></details>';
                     }
                     html += '</details>';
+                }
+                const research = data.advanced_ai_fusion;
+                if (research?.methods) {
+                    html += '<details class="research-methods"><summary>Experimental methods — '+
+                        esc(research.evaluated_methods)+' of '+esc(research.registered_methods)+' evaluated</summary>';
+                    html += '<p>These classical simulations explore patterns in detected findings. They have no effect on the PSA estimate or evidence confidence. Some need several findings.</p><ul>';
+                    for (const [key, method] of Object.entries(research.methods)) {
+                        const state = method.minimum_findings ? 'needs at least '+method.minimum_findings+
+                            (method.minimum_findings === 1 ? ' finding' : ' findings') : method.status;
+                        html += '<li>'+esc(key.replaceAll('_',' ')+' — '+state)+'</li>';
+                    }
+                    html += '</ul></details>';
                 }
                 html += '<details><summary>Confidence calculation and deductions</summary><div class="confidence-breakdown">';
                 for (const factor of confidence.breakdown || []) {

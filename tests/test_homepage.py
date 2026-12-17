@@ -43,7 +43,9 @@ def test_homepage_navigation_and_indexing():
     assert "All official grades are determined exclusively by PSA." in response.text
     assert "Statistical grade probabilities are reported separately when supported by a validated model." in response.text
     assert "PSA Grade Predictor" in response.text
-    assert "experimental methods being developed" in response.text
+    assert f"{len(CHECKS)} photo checks" in response.text
+    assert "25 experimental methods" in response.text
+    assert "run on conventional hardware and do not determine your grade or confidence score" in response.text
     assert 'href="/static/gemgradeiq-home.css' in response.text
     assert response.text.count('class="gg-sample-header"') == 11
     assert response.text.count('class="gg-sample-footer"') == 11

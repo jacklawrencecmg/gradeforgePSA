@@ -201,6 +201,8 @@ def analyze_edges(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None, c
             pm = np.stack([reg[:, j * wl:(j + 1) * wl].mean(axis=1) for j in range(nwin)])
             ok_w = np.array([full_in[j * wl:(j + 1) * wl].all() and not any(c in wl_cols for c in range(j * wl, (j + 1) * wl, max(1, wl // 3)))
                              for j in range(nwin)])
+            # A zero candidate count is meaningful only when a baseline could be measured.
+            e["layer_windows_usable"] = int(ok_w.sum())
             dv = pm - np.median(pm[ok_w], axis=0) if ok_w.sum() >= 4 else pm * 0
             score = np.abs(dv).max(axis=1)
             sig = robust_sigma(dv[ok_w].ravel()) if ok_w.sum() >= 4 else 1.0

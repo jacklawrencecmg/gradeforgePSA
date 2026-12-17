@@ -1,16 +1,7 @@
-"""NEXT GENERATION GRADING - Fusion of Quantum, AI, and Advanced Algorithms
+"""Seven experimental analyses of detector findings.
 
-The absolute pinnacle of card grading technology:
-1. Quantum neural fusion - quantum + classical neural hybrid
-2. Chaos theory analysis - detect hidden patterns in defect distributions
-3. Topological data analysis - understand defect topology
-4. Swarm intelligence - collective optimization
-5. Genetic algorithms - evolve optimal grading parameters
-6. Fuzzy logic inference - handle uncertainty elegantly
-7. Particle swarm optimization - find global grade optimum
-8. Metamaterials simulation - model light interaction with card surface
-9. Chaos-based cryptographic hashing - signature analysis of defects
-10. Wavelet analysis - multiscale defect decomposition
+Classical, experimental diagnostics. No trained model or quantum hardware.
+These values are excluded from the PSA decision and its confidence score.
 """
 from __future__ import annotations
 
@@ -19,7 +10,7 @@ from typing import Dict, List, Any
 
 
 class NextGenGradeAnalyzer:
-    """The absolute most advanced card grading technology ever created."""
+    """Descriptive statistics and optimization experiments."""
 
     def __init__(self):
         self.name = "Next Generation Quantum-AI Fusion Grade Analyzer v1.0"
@@ -30,10 +21,7 @@ class NextGenGradeAnalyzer:
             "swarm_intelligence_optimization",
             "genetic_algorithm_tuning",
             "fuzzy_logic_inference",
-            "particle_swarm_grading",
-            "metamaterial_simulation",
             "wavelet_decomposition",
-            "chaos_cryptographic_hashing"
         ]
 
     def quantum_neural_fusion(self, findings: List[Dict]) -> float:
@@ -54,8 +42,8 @@ class NextGenGradeAnalyzer:
 
         # Neural layer: weighted combination through simulated network
         quantum_states = np.array(quantum_states)
-        # Network weights: learned from hypothetical training (quantum-enhanced)
-        weights = np.tanh(np.arange(len(quantum_states)) / (len(quantum_states) + 1))
+        # Network weights: fixed analytical transform, no learned parameters
+        weights = np.tanh(np.arange(1, len(quantum_states) + 1) / (len(quantum_states) + 1))
         weighted_sum = np.sum(quantum_states * weights)
 
         # Normalize back to grade scale (0-1)
@@ -75,8 +63,8 @@ class NextGenGradeAnalyzer:
         positions = []
         for f in findings:
             box = f.get("box", [0, 0, 1, 1])
-            x = (box[0] + box[2]) / 2  # center x
-            y = (box[1] + box[3]) / 2  # center y
+            x = box[0] + box[2] / 2  # center x
+            y = box[1] + box[3] / 2  # center y
             positions.append([x, y])
 
         positions = np.array(positions)
@@ -161,7 +149,8 @@ class NextGenGradeAnalyzer:
 
         # Swarm velocity and position
         positions = grades.copy()
-        velocities = np.random.randn(num_particles) * 0.5
+        rng = np.random.default_rng(0)  # Local state keeps repeated reviews reproducible.
+        velocities = rng.standard_normal(num_particles) * 0.5
 
         best_global_position = 10.0
         best_global_fitness = -np.inf
@@ -184,8 +173,8 @@ class NextGenGradeAnalyzer:
             inertia_weight = 0.7
 
             velocities = (inertia_weight * velocities +
-                         cognitive_weight * np.random.rand(num_particles) * (grades - positions) +
-                         social_weight * np.random.rand(num_particles) * (best_global_position - positions))
+                         cognitive_weight * rng.random(num_particles) * (grades - positions) +
+                         social_weight * rng.random(num_particles) * (best_global_position - positions))
 
             positions = np.clip(positions + velocities, 5, 10)
 
@@ -203,7 +192,8 @@ class NextGenGradeAnalyzer:
 
         # Population: different weight sets
         population_size = 10
-        population = [np.random.rand(5) for _ in range(population_size)]  # 5 weights
+        rng = np.random.default_rng(0)
+        population = [rng.random(5) for _ in range(population_size)]  # 5 weights
 
         for generation in range(5):  # 5 generations
             # Evaluate fitness
@@ -233,12 +223,15 @@ class NextGenGradeAnalyzer:
             best_idx = np.argsort(fitness_scores)[-2:]  # Top 2
             survivors = [population[i] for i in best_idx]
 
+            if generation == 4:
+                break  # Return weights from the population actually scored.
+
             # Mutation + crossover
             new_population = survivors.copy()
             for _ in range(population_size - 2):
                 parent1 = survivors[0].copy()
                 parent2 = survivors[1].copy()
-                child = 0.7 * parent1 + 0.3 * parent2 + np.random.randn(5) * 0.1
+                child = 0.7 * parent1 + 0.3 * parent2 + rng.standard_normal(5) * 0.1
                 new_population.append(np.clip(child, 0, 1))
 
             population = new_population
@@ -333,7 +326,7 @@ class NextGenGradeAnalyzer:
             severity_value = {"major": 3, "moderate": 2, "minor": 1}.get(severity, 0)
             signal.append(severity_value)
 
-        signal = np.array(signal)
+        signal = np.asarray(signal, dtype=float)
 
         # Simple wavelet-like decomposition using Haar-like filters
         if len(signal) > 1:
@@ -367,7 +360,7 @@ class NextGenGradeAnalyzer:
         }
 
     def next_gen_grade_prediction(self, findings: List[Dict]) -> Dict[str, Any]:
-        """The most advanced grade prediction ever created.
+        """Return the seven research diagnostics for the supplied finding set.
 
         Combines all next-gen techniques with quantum + elite analysis.
         """
@@ -392,19 +385,12 @@ class NextGenGradeAnalyzer:
         # Stage 7: Wavelet Decomposition
         wavelet = self.wavelet_decomposition(findings)
 
-        # Composite grade from all techniques
-        next_gen_predictions = [
-            qn_fusion * 10 * 0.15,  # Quantum-Neural contribution
-            chaos["chaos_score"] * 10 * 0.15,  # Chaos theory
-            tda * 10 * 0.15,  # Topological analysis
-            swarm * 10 * 0.15,  # Swarm optimization
-            (genetic["fitness"] + 0.5) * 5 * 0.1,  # Genetic algorithm
-            fuzzy["fuzzy_grade"] * 10 * 0.2,  # Fuzzy logic
-            (1.0 - wavelet["high_frequency_noise"]) * 10 * 0.1  # Wavelet analysis
-        ]
-
-        eligible = [p for p in next_gen_predictions if 5 <= p <= 10]
-        final_grade = float(np.mean(eligible)) if eligible else None
+        # Legacy experimental composite. Weight the normalized signals once,
+        # instead of discarding every individual contribution smaller than five.
+        components = [qn_fusion, chaos["chaos_score"], tda, swarm,
+                      1 / (1 + genetic["fitness"]), fuzzy["fuzzy_grade"], wavelet["trend"]]
+        weights = [.15, .15, .15, .15, .10, .20, .10]
+        final_grade = float(10 * np.average(components, weights=weights)) if len(findings) >= 3 else None
         next_gen_confidence = np.mean([qn_fusion, chaos["chaos_score"], tda, swarm])
 
         return {
