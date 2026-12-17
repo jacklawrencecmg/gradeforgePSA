@@ -424,6 +424,11 @@
     #canvas[data-measurable="true"]{touch-action:manipulation}
     .calculator-container>.container{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8)}
     @media(max-width:900px){.calculator-container>.container{grid-template-columns:minmax(0,1fr);gap:var(--space-6)}}
+    .calculator-container{grid-template-columns:minmax(0,1fr)}
+    .calculator-container>.container,.calculator-container>.container>div,.results-panel,.upload-controls{min-width:0;max-width:100%}
+    .tips-grid{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+    .standards-table{table-layout:fixed;overflow-wrap:anywhere}
+    @media(max-width:480px){.header-content,.nav-buttons{flex-wrap:wrap}.empty-state{padding:16px}.results-panel,.info-panel{padding:16px}.standards-table th,.standards-table td{padding:6px 3px}.upload-buttons .btn{flex:0 1 auto;width:100%;white-space:normal}}
   </style>
 
   <!-- Google Analytics 4 -->
