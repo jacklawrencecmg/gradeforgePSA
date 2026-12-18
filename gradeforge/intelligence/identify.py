@@ -93,7 +93,7 @@ def rank(catalog, texts, visual=None, calibration=None):
     raw = "\n".join(t[:6000] for t in texts.values() if t)
     text = norm(raw)
     fps = {s:v["fingerprint"] for s,v in visual.items() if v.get("usable") and v.get("fingerprint")}
-    matches = catalog.find(text,fps)
+    matches = catalog.find(raw,fps)
     reference_hits = catalog.reference_matches(fps) if fps else set()
     low, high = limits()
     by_game = {}

@@ -22,7 +22,7 @@ class StorageManager:
             days_to_keep: Retain evidence for this many days (default: 7)
         """
         if data_dir is None:
-            data_dir = Path(__file__).parent.parent / "data"
+            data_dir = Path(os.environ.get("GRADEFORGE_DATA_DIR") or Path(__file__).parent.parent / "data")
         self.data_dir = Path(data_dir)
         self.evidence_dir = self.data_dir / "evidence"
         self.cleanup_interval = cleanup_interval_hours * 3600

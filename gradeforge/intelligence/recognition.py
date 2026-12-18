@@ -83,7 +83,7 @@ def extract(raw, domain=None):
         products.remove("Panini One")
     years = list(dict.fromkeys(int(v) for v in re.findall(r"(?<![\d/#])(?:18|19|20)\d{2}\b",raw)))
     codes = list(dict.fromkeys(x.upper() for x in re.findall(
-        r"(?:#\s*|\bNo\.?\s+|\bcard\s+)([A-Za-z]{0,5}-?\d{1,5}[A-Za-z]?|[A-Za-z]{1,6}-[A-Za-z]{1,5})(?![\w/])", raw, re.I)))
+        r"(?:#\s*|\bNo\.?\s+|\bcard\s+)(OP[0-9]{2}-[0-9]{3}|[A-Za-z]{0,5}-?\d{1,5}[A-Za-z]?|[A-Za-z]{1,6}-[A-Za-z]{1,5})(?![\w/])", raw, re.I)))
     codes += [v.upper() for v in re.findall(r"\b(?:BCP-?\d{1,4}|OP\d\d-\d{3}|RESA-[A-Z]+|IAPC-[A-Z]+|C\d{2,3})\b",raw,re.I)]
     fractions = re.findall(r"(?<!\w)(\d{0,6})\s*/\s*(\d{1,6})(?!\w)",raw)
     runs,invalid=[],False

@@ -284,3 +284,12 @@ def test_reference_image_import_index_and_rollback(tmp_path,catalog):
     assert index.reference_matches({"front":hex(value^31)})=={key}
     assert not index.reference_matches({"front":hex(value^63)})
     assert not index.reference_matches({"back":hex(value)})
+
+
+def test_prefixed_publisher_number_is_one_identifier(catalog):
+    from gradeforge.intelligence.recognition import extract
+    assert extract("#OP02-001")["number"] == ["OP02-001"]
+    result=rank(catalog,{"back":"#OP02-001"})
+    options=[result["identity"]]+[row["identity"] for row in result["alternatives"]]
+    assert result["requires_confirmation"]
+    assert any(card and card["number"]=="OP02-001" for card in options)

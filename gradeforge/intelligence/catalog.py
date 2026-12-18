@@ -242,6 +242,17 @@ class Catalog:
         words = norm(text).split()[:700]
         names = {" ".join(words[i:i+n]) for i in range(len(words)) for n in range(1,7)}
         rows = {r["variant_id"]:r for a in sorted(names & self.names)[:15] for r in self.lookup(a)}
+        # Publisher codes carry their release prefix. A number-only match can
+        # offer candidates but cannot satisfy the photographed subject gate.
+        codes = sorted(set(re.findall(r"\bOP[0-9]{2}-[0-9]{3}\b", text.upper())))[:8]
+        if codes:
+            with sqlite3.connect(self.db) as c:
+                for code in codes:
+                    for (doc,) in c.execute("""SELECT v.document FROM ci_identities i
+                            JOIN ci_variants v ON v.identity=i.id
+                            WHERE i.number=? AND i.id LIKE ? LIMIT 25""",(code,self.version+":%")):
+                        item=json.loads(doc)
+                        rows[item["variant_id"]]=item
         for key in sorted(self.reference_matches(fingerprints or {})):
             if key not in rows:
                 rows[key] = self.get(key)
