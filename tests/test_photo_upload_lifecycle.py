@@ -260,13 +260,13 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
     machine = "0123456789abcd"
     monkeypatch.setenv("FLY_MACHINE_ID", machine)
     context = chromium.new_context(base_url=app_url, viewport={"width": 390, "height": 844})
-    page = context.new_page()
-    errors = []
-    polls = []
-    page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
-            if r.url.endswith("/progress") else None)
-    page.on("pageerror", lambda exc: errors.append(str(exc)))
     try:
+        page = context.new_page()
+        errors = []
+        polls = []
+        page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
+                if r.url.endswith("/progress") else None)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(app_url, wait_until="domcontentloaded")
         for field, data in comprehensive_photos().items():
             page.locator("#" + field).set_input_files({"name": field + ".jpg", "mimeType": "image/jpeg", "buffer": data})
@@ -346,7 +346,8 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         expect(page.locator("#ci-result")).to_contain_text("Card confirmed by you")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
-        economics = page.context.new_page()
+        economics = context.new_page()
+        assert economics.context == page.context
         try:
             economics.goto(url)
             expect(economics.locator("#ci-economics-report")).to_contain_text("Shohei Ohtani")
