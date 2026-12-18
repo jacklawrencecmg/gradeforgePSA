@@ -1613,11 +1613,11 @@
             actions.className = 'photo-actions'; actions.hidden = true;
             const replace = document.createElement('button');
             replace.type = 'button'; replace.textContent = 'Replace Photo';
-            replace.setAttribute('aria-label','Replace '+title+' photo');
+            replace.setAttribute('aria-label','Replace Photo — '+title);
             const remove = document.createElement('button');
             remove.type = 'button'; remove.textContent = 'Remove Photo'; remove.className = 'remove-photo-btn';
             remove.setAttribute('aria-label','Remove '+title+' photo');
-            remove.textContent='✕ Remove Photo';
+            remove.innerHTML='<span aria-hidden="true">✕</span> Remove';
             const quality=document.createElement('div'); quality.hidden=true;
             const qualityLabel=document.createElement('p');
             const gauge=document.createElement('progress'); gauge.className='photo-quality-gauge'; gauge.max=100; gauge.setAttribute('aria-label','Photo quality indicator');

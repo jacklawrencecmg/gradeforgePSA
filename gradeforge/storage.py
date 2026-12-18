@@ -276,11 +276,13 @@ class Store:
         p = self.dir / "images" / f"{aid}_{side}.png"
         return p if p.exists() else None
 
-    def history(self, limit: int = 200) -> list[dict]:
+    def history(self, limit: int = 200, *, editor=None) -> list[dict]:
         with self._conn() as c:
-            rows = c.execute("""SELECT a.id, a.created, a.label, a.result_json, o.psa_grade
+            scope = "JOIN ci_editors e ON e.analysis_id=a.id AND e.capability_digest=?" if editor else ""
+            args = (editor, limit) if editor else (limit,)
+            rows = c.execute(f"""SELECT a.id, a.created, a.label, a.result_json, o.psa_grade
                                 FROM analyses a LEFT JOIN outcomes o ON o.analysis_id=a.id
-                                ORDER BY a.created DESC LIMIT ?""", (limit,)).fetchall()
+                                {scope} ORDER BY a.created DESC LIMIT ?""", args).fetchall()
         out = []
         for r in rows:
             full = json.loads(r["result_json"])
