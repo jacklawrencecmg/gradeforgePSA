@@ -14,8 +14,8 @@ from .taxonomy import norm
 
 WEIGHTS = dict(subject=22, number=22, year=12, product=13, manufacturer=5, set=6, language=5,
                parallel=12, finish=6, serial=6, edition=9, insert=10, tier=8, rarity=6, artwork=4,
-               autograph=5, memorabilia=5, color=2, pattern=4, construction=4, first_bowman=5, reference=12)
-MATERIAL = ("parallel","finish","edition","language","insert","tier","print_run","autograph",
+               autograph=5, memorabilia=5, color=2, pattern=4, construction=4, first_bowman=5, reference=12, subset=13, image_variation=13)
+MATERIAL = ("subset","variation","image_variation","parallel","finish","edition","language","insert","tier","print_run","autograph",
             "memorabilia","artwork","rarity","number","product","year","subject","set","color","pattern")
 FIELDS_SCORED = ("manufacturer","product","year","subject","number","parallel","finish","serial")
 METHOD = "Checklist evidence v1. Weighted agreement, explicit contradictions and top-two separation. Scores are not probabilities."
@@ -47,6 +47,10 @@ def _matches(card, text, raw, evidence):
         yes.add("number")
     if evidence["number"] and any(numkey(n)!=numkey(card["number"]) for n in evidence["number"]):
         no.add("number")
+    if card["subset"] and contains(text, card["subset"]):
+        yes.add("subset")
+    if "Image Variation" in evidence["variation"]:
+        (yes if card.get("image_variation") else no).add("image_variation")
     if card["set"] and contains(text,card["set"]):
         yes.add("set")
     if contains(text,card["manufacturer"]) or contains(text,card["brand"]):
@@ -133,6 +137,8 @@ def rank(catalog, texts, visual=None, calibration=None):
         for k in ("subject","number","year","product"):
             if k not in best["matched"] and k not in reasons:
                 reasons.append(k)
+        if card.get("image_variation") and "image_variation" not in best["matched"]:
+            reasons.append("image variation")
         if card.get("parallel") and "parallel" not in best["matched"]:
             reasons.append("parallel")
         if card.get("print_run") and "serial" not in best["matched"]:

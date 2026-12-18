@@ -176,3 +176,19 @@ def test_generated_ocr_labels(catalog, lines, number):
     result = rank(catalog, {"front":" ".join(read_rect(image)["recognized_lines"])})
     assert result["identity"]["number"] == number
     assert result["identity"]["subject"] == lines[0]
+
+
+def test_shared_bowman_number_does_not_verify_image_variation(catalog):
+    text = "2025 Bowman Chrome Elian Peña #BCP-155"
+    ambiguous = rank(catalog, {"front":text})
+    assert ambiguous["requires_confirmation"]
+    assert "subset" in ambiguous["unresolved"]
+    variant = rank(catalog, {"front":text+" Image Variation"})
+    assert variant["identity"]["image_variation"] == "Image Variation"
+    assert variant["requires_confirmation"]
+
+
+def test_borderless_and_patterned_profile_is_advisory():
+    from gradeforge.intelligence.profiles import select_profiles
+    profiles = select_profiles({"artwork":"Borderless","pattern":["Wave"],"construction":["Metal"]})
+    assert {"Borderless","Patterned stock","Specialty materials"} <= set(profiles)

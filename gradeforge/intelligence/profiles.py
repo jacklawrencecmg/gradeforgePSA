@@ -18,6 +18,8 @@ PROFILES = {
     "Premium memorabilia": (RELIEF + ("edge_layer_anomaly","surface_spot"), "Compare the patch window and fabric boundaries."),
     "Autographed": (["surface_linear_mark","surface_stain","surface_spot"], "Compare ink strokes and sticker edges."),
     "Printing plate": (SURFACE + ("surface_stain",), "Check ink residue and the plate surface separately."),
+    "Borderless": (OUTLINE, "Use design landmarks from the same printing. An absent printed border cannot establish trimming."),
+    "Patterned stock": (SURFACE, "Check repeated pattern spacing across the print before interpreting isolated interruptions."),
     "Vintage": (["surface_stain","surface_spot"], "Review original stock tone against a matching print."),
     "Specialty materials": (SURFACE + RELIEF, "Compare the intended material and embossing to a reference."),
 }
@@ -44,6 +46,8 @@ def select_profiles(card):
         "Premium memorabilia": card.get("memorabilia") or any(t in material for t in ("patch","jersey","relic","memorabilia")),
         "Autographed": card.get("autograph") or "autograph" in material,
         "Printing plate": "printing plate" in material,
+        "Borderless": "borderless" in " ".join((material, words("artwork"), words("variation"))),
+        "Patterned stock": bool(card.get("pattern")),
         "Vintage": card.get("year") and int(card["year"]) < 1980,
         "Specialty materials": any(t in material for t in ("emboss","deboss","canvas","leather","wood","fabric","metal","lenticular")),
     }
