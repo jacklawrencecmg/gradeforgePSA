@@ -139,3 +139,30 @@ def test_partial_corner_needs_a_registered_correct_and_overlapping_crop():
     assert check() == "partial"
     assert check(slot_valid=False) == "no"
     assert check(corner_angle_deg=None) == "no"
+
+
+def test_suggest_unique_slot_only():
+    from gradeforge.shots import matching_slot
+    box = [0, 0, 250, 250]
+    poly = [[0,0],[250,0],[250,250],[0,250]]
+    assert matching_slot("corner_br",box,1000,1400,poly) == "corner_tl"
+    assert matching_slot("corner_tl",box,1000,1400,poly) is None
+    assert matching_slot("corner_br",box,1000,1400,None) is None
+    assert matching_slot("corner_br",[0,0,1000,1400],1000,1400,poly) is None
+
+
+def test_alignment_reuse_is_scoped_and_keeps_no_pixels():
+    from gradeforge.cv.reuse import alignment
+    key=("owner","front","primary",(400,300),"macro")
+    calls=[]
+    def compute():
+        calls.append(True)
+        return dict(ok=True,footprint=[0,0,10,20],pixels=b"private")
+    assert not alignment(key,compute)[1]
+    value,reused=alignment(key,compute)
+    assert reused and "pixels" not in value
+    value["footprint"][0]=20
+    assert alignment(key,compute)[0]["footprint"][0]==0
+    assert not alignment(("stranger",*key[1:]),compute)[1]
+    assert not alignment((*key[:-1],"replacement"),compute)[1]
+    assert len(calls)==3

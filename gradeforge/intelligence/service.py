@@ -30,6 +30,9 @@ def attach_confidence(result):
     scores = rec["confidence"]
     scores["photo_quality"] = next((f["score"] for f in result["analysis_confidence"].get("breakdown",[])
                                     if f["id"] == "image_quality"), None)
+    for key in ("centering","corners","edges","surface","structural_integrity","defect_detection"):
+        category=result["analysis_confidence"].get("categories",{}).get(key,{})
+        scores[key]=category.get("confidence") if category.get("evaluated",1) else None
     scores["condition"] = result["analysis_confidence"].get("score")
     # Only validated model probabilities may be shown as probabilities.
     scores["projected_grade"] = None

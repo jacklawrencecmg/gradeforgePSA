@@ -91,6 +91,14 @@ def check_slot(slot: str, footprint: list[float], w: int, h: int, polygon=None) 
 
 
 # ---------------------------------------------------------------------------------------------------------------
+def matching_slot(slot, footprint, w, h, polygon):
+    """Only suggest a unique alternative on the same registered side."""
+    if polygon is None or slot not in CORNER_SLOTS + EDGE_SLOTS:
+        return None
+    hits = [s for s in CORNER_SLOTS + EDGE_SLOTS if check_slot(s, footprint, w, h, polygon)["ok"]]
+    return hits[0] if len(hits) == 1 and hits[0] != slot else None
+
+
 def build_inventory(result: dict, uploads: dict | None) -> dict:
     """Every uploaded photo, under its category header, with what GemGradeIQ did with it. Also lists what is missing."""
     uploads = uploads or {}

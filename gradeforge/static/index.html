@@ -1410,6 +1410,10 @@
                 </div>
 
                 <div class="button-group">
+                    <div id="partial-option" hidden>
+                        <p id="partial-note">You can inspect the available photos now. Missing views limit the report and may prevent a grade projection. Normal analysis charges apply on paid accounts.</p>
+                        <button type="submit" formnovalidate id="partial-analysis" aria-describedby="partial-note" class="btn">Analyze available photos</button>
+                    </div>
                     <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
                 </div>
             </form>
@@ -1579,6 +1583,8 @@
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
             readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
             const go=document.getElementById('go');
+            document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
+            document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }
         let submitting=false;
@@ -1678,7 +1684,14 @@
             e.preventDefault();
             if (submitting) return;
             submitError.hidden=true;
-            if (!this.reportValidity()) return;
+            const partial = e.submitter?.id === 'partial-analysis';
+            if (partial) {
+                for (const field of this.elements) {
+                    if (field.type === 'file' && field.name !== 'front' && !field.files.length) continue;
+                    if (field.willValidate && !field.reportValidity()) return;
+                }
+                if (!photoInputs.every(input => !input.files.length || ['ready','warning'].includes(uploadStates.get(input)?.status))) return;
+            } else if (!this.reportValidity()) return;
             if (photoInputs.some(input => uploadStates.get(input).status === 'pending')) {
                 submitError.textContent='Please allow the selected photos to finish their quality checks.';
                 submitError.hidden=false; return;
@@ -1686,7 +1699,9 @@
             const formData = new FormData(this);
             const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
             const submitBtn=document.getElementById('go');
+            const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
             submitting=true; submitBtn.disabled=true;
+            document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
             try {
                 await analysisProgressManager.show(totalPhotos);
@@ -1704,6 +1719,7 @@
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
                 displayPSAData(data);
+                offerPhotoMoves(data,submitted);
                 analysisProgressManager.updateStatistics({
                     total_photos: data.processing?.photos_received,
                     photos_processed: data.processing?.photos_processed,
@@ -1720,6 +1736,33 @@
                 submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
+
+        function offerPhotoMoves(data,submitted) {
+            document.getElementById('photo-moves')?.remove();
+            const panel=document.createElement('div');
+            panel.id='photo-moves';
+            for (const photo of data.photo_analysis?.photos || []) {
+                if (!photo.suggested_slot) continue;
+                const from=document.getElementById(photo.side+'_'+photo.slot);
+                const to=document.getElementById(photo.side+'_'+photo.suggested_slot);
+                if (!from || !to || !submitted.get(from.id) || !photoInputs.includes(to)) continue;
+                const button=document.createElement('button');
+                button.type='button'; button.className='btn';
+                const label=id=>id.replaceAll('_',' ').replace(/ (tl|tr|bl|br)$/,(_,k)=>' '+({tl:'top left',tr:'top right',bl:'bottom left',br:'bottom right'})[k]);
+                button.textContent=(submitted.get(to.id)?'Swap ':'Move ')+label(from.id)+' with '+label(to.id);
+                button.onclick=()=>{
+                    if (from.files[0]!==submitted.get(from.id) || to.files[0]!==submitted.get(to.id)) {
+                        button.textContent='Selection changed. Check both photos.'; button.disabled=true; return;
+                    }
+                    const a=from.files,b=to.files;
+                    from.files=b; to.files=a;
+                    for (const input of [from,to]) input.dispatchEvent(new Event('change',{bubbles:true}));
+                    button.textContent='Photos updated. Review and analyze again.'; button.disabled=true;
+                };
+                panel.append(button);
+            }
+            if (panel.childElementCount) analysisForm.prepend(panel);
+        }
 
         // Display comprehensive PSA data
         function displayPSAData(data) {

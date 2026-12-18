@@ -221,3 +221,75 @@ def test_active_median_keeps_outliers_without_counting_duplicates(catalog):
     assert report["asking_median_usd"] == 12 and report["accepted"] == 5
     assert report["rejected"] == 2 and report["listings"][-1]["outlier"]
     assert report["valuation"] is None
+
+
+def test_pinned_bandai_english_series():
+    from gradeforge.intelligence.importer import BANDAI_COUNTS, bandai_op01
+    data = manifest()
+    packs = {r['id']:r for r in data['releases'] if r['id'] in BANDAI_COUNTS}
+    assert len(packs) == 13
+    for key,pack in packs.items():
+        assert len(pack["sources"]) == 2
+        assert all(data["sources"][s]["type"] == "publisher" for s in pack["sources"])
+        assert {r["number"] for r in pack["entries"]} == {
+            f"{key.upper()}-{n:03}" for n in range(1,BANDAI_COUNTS[key]+1)}
+        assert all(e["subject"] and e["rarity"] and e["variants"] == [{}] for e in pack["entries"])
+    with pytest.raises(ValueError,match="Incomplete"):
+        list(bandai_op01("", "op02"))
+
+
+def test_licensed_sales_separation_and_transaction_rollback(tmp_path,catalog):
+    from datetime import date
+    import hashlib
+    from gradeforge.intelligence.sales import FIELDS, ingest, summary
+    db=tmp_path/"licensed_sales.sqlite3"
+    card=rank(catalog,{"front":BASE})["identity"]
+    def feed(*rows):
+        csv=(",".join(FIELDS)+"\n"+"\n".join(rows)).encode()
+        return ingest(db,catalog,csv,"Fixture",hashlib.sha256(csv).hexdigest())
+    def sale(tx,price,title=BASE,status="completed"):
+        return f"{tx},{card['variant_id']},{title},raw,,{date.today()},{price},{status}"
+    assert feed(sale(1,1000),sale(2,1200),sale(3,99999,status="active"),sale(4,1300,BASE+" lot"))["added"]==2
+    assert feed(sale(1,1000))["added"]==0
+    assert summary(db,card,"PSA",9) is None
+    with pytest.raises(ValueError):
+        feed(sale(5,5000),sale(1,2300))
+    values=summary(db,card,"raw",None)
+    assert values["count"]==2 and values["median_usd"]==11
+    assert values["valuation_confidence"] is None
+
+
+def test_reference_image_import_index_and_rollback(tmp_path,catalog):
+    import hashlib
+    import cv2
+    from .synth import textured_side
+    from gradeforge.intelligence.references import load, fingerprint
+    db=tmp_path/"ci.sqlite"
+    migrate(db)
+    key=rank(catalog,{"front":BASE})["identity"]["variant_id"]
+    image,_=textured_side(122)
+    payload=cv2.imencode(".png",image)[1].tobytes()
+    (tmp_path/"a.png").write_bytes(payload)
+    header="variant_id,side,source_url,rights,file,sha256\n"
+    row=f"{key},front,https://source.example/a,licensed,a.png,{hashlib.sha256(payload).hexdigest()}\n"
+    source=tmp_path/"list.csv"
+    source.write_text(header+row+row.replace("a.png","../a.png"))
+    with pytest.raises(ValueError):
+        load(db,source,tmp_path)
+    assert not Catalog(db).references
+    source.write_text(header+row)
+    assert load(db,source,tmp_path)==1 and load(db,source,tmp_path)==0
+    index=Catalog(db)
+    value=int(fingerprint(image),16)
+    assert index.reference_matches({"front":hex(value^31)})=={key}
+    assert not index.reference_matches({"front":hex(value^63)})
+    assert not index.reference_matches({"back":hex(value)})
+
+
+def test_prefixed_publisher_number_is_one_identifier(catalog):
+    from gradeforge.intelligence.recognition import extract
+    assert extract("#OP02-001")["number"] == ["OP02-001"]
+    result=rank(catalog,{"back":"#OP02-001"})
+    options=[result["identity"]]+[row["identity"] for row in result["alternatives"]]
+    assert result["requires_confirmation"]
+    assert any(card and card["number"]=="OP02-001" for card in options)

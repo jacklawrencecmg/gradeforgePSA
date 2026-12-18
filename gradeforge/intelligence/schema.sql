@@ -61,3 +61,4 @@ CREATE TABLE IF NOT EXISTS ci_release_options (
  parallel TEXT NOT NULL, color TEXT, pattern TEXT, finish TEXT, source TEXT NOT NULL REFERENCES ci_sources,
  PRIMARY KEY(release_id,subset,parallel));
 CREATE INDEX IF NOT EXISTS ci_variant_identity ON ci_variants(identity);
+CREATE INDEX IF NOT EXISTS ci_release_number ON ci_identities(number,id);

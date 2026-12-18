@@ -60,6 +60,17 @@
         const r = await record(data)('/market?' + params);
         if (token !== current) return;
         status.textContent = r.reason || (r.accepted + ' matched · ' + r.rejected + ' excluded. ' + r.note);
+        const sales=r.completed_sales;
+        if (sales) {
+          rows.append(node('p', sales.count+' completed sales · '+sales.sources.join(', ')+' · '+sales.first+' to '+sales.last),
+            node('p','Sold range '+sales.range_usd.map(v=>'$'+v.toFixed(2)).join(' to ')+' · median $'+sales.median_usd.toFixed(2)),
+            node('small','Up to 500 exact catalog and condition matches over 90 days. Historical prices only.'));
+          if (economics) rows.append(button('Use sold median in calculator',()=>{
+            const field=document.getElementById(company==='raw'?'rawValue':'gradedValue');
+            field.value=sales.median_usd.toFixed(2);
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+          }));
+        }
         if (r.asking_range_usd) rows.append(node('p', 'Active asking range · ' +
           r.asking_range_usd.map(n => '$' + Number(n).toFixed(2)).join(' to ') + ' · ' + r.source));
         if (r.asking_median_usd != null) rows.append(node('p', 'Median ask $' + Number(r.asking_median_usd).toFixed(2) +

@@ -424,3 +424,26 @@ def test_validate_closeup_uses_frame_optics_without_inventing_geometry(client):
             assert result["scores"]["resolution"] >= 70
         else:
             assert result["status"] == "rejected" and result["corrections"]
+
+
+def test_front_only_real_report_retains_upload(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(base_url=app_url, viewport={"width":375,"height":812})
+    try:
+        page = context.new_page()
+        page.goto("/app")
+        page.locator("#front_full").set_input_files(dict(name="front.jpg",mimeType="image/jpeg",
+                                                        buffer=comprehensive_photos()["front_full"]))
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
+        expect(page.locator("#go")).to_be_disabled()
+        with page.expect_response("**/api/analyze?*", timeout=90000) as response:
+            page.locator("#partial-analysis").click()
+        assert response.value.ok
+        report = response.value.json()
+        assert report["photo_analysis"]["photos_used"] == 1
+        assert not report["analysis_confidence"]["projection_supported"]
+        assert page.locator("#front_full").evaluate("el=>el.files.length") == 1
+    finally:
+        context.close()
