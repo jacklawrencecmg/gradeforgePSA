@@ -458,10 +458,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             # Get progress ID from query params if provided
             progress_id = request.query_params.get("progress_id")
             
+            editor = None if acct else intelligence_api.editor(request,response)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor)
             result["photos"] = shots.build_inventory(result, uploads)
-            aid = store.save(label.strip()[:120], result, arts, None if acct else intelligence_api.editor(request,response))
+            aid = store.save(label.strip()[:120], result, arts, editor)
             store.log_prediction(aid, result)
         except Exception as e:
             if acct:

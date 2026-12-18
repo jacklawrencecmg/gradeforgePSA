@@ -7,6 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
+from .reuse import alignment
 import cv2
 import numpy as np
 
@@ -298,7 +299,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
     return row, info, None, None
 
 
-def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None):
     role = f"macro{index + 1}"
     name, data, *rest = item if isinstance(item, tuple) else (role, item)
     slot = rest[0] if rest else None
@@ -333,11 +334,18 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
                 # Large phone crops benefit from scale-invariant matching before
                 # running four ORB pyramid levels on the original photograph.
                 large = max(img.shape[:2]) > max(2400, 1.25 * max(rect.shape[:2]))
-                match = register_artwork(rect, img, get_features("sift")) if large else None
-                if match is None:
-                    match = register_orb(rect, img, features=get_features("orb"))
-                if not large and not match["ok"]:
-                    match = register_artwork(rect, img, get_features("sift")) or match
+                def compute():
+                    match = register_artwork(rect, img, get_features("sift")) if large else None
+                    if match is None:
+                        match = register_orb(rect, img, features=get_features("orb"))
+                    if not large and not match["ok"]:
+                        match = register_artwork(rect, img, get_features("sift")) or match
+                    return match
+
+                key = (*reuse_key,meta["sha256"]) if reuse_key else None
+                match, reused = alignment(key, compute)
+                if reused:
+                    meta["alignment_reused"] = True
                 meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
                 if not match["ok"]:
                     meta["reason"] = match.get("reason")
@@ -390,7 +398,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
     return row, meta, data
 
 
-def _supplemental(side, lighting, macros, rect, mask, duplicates, report):
+def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
     features = {}
@@ -413,7 +421,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report):
         report(row)
     for i, item in enumerate(macros or []):
         role = f"macro{i + 1}"
-        row, meta, data = _inspect_macro(item, i, side, rect, mask, get_features, role in duplicates)
+        row, meta, data = _inspect_macro(item, i, side, rect, mask, get_features, role in duplicates, reuse_key)
         closeups.append(meta)
         originals[role] = data
         rows.append(row)
@@ -440,7 +448,7 @@ def duplicate_roles(inputs):
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
-                 *, duplicates=None, on_photo=None, on_primary=None):
+                 *, duplicates=None, on_photo=None, on_primary=None, reuse_scope=None):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
     if duplicates is None:
         duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
@@ -482,7 +490,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         # Read-only snapshot before any slow supplemental registrations.
         on_primary(side, rect, quality, primary["checks"].copy())
     extra, light_dicts, evidence_lights, reg_info, macro_out, originals = _supplemental(
-        side, lighting, macros, rect, mask, duplicates, report)
+        side, lighting, macros, rect, mask, duplicates, report,
+        (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None)
     views = [primary] + extra
     originals["primary"] = data
     sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]

@@ -5,7 +5,6 @@ import os
 import time
 
 import cv2
-import numpy as np
 
 from ..card_intelligence import read_rect
 from .catalog import FIELDS

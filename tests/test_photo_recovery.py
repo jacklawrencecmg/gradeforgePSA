@@ -149,3 +149,20 @@ def test_suggest_unique_slot_only():
     assert matching_slot("corner_tl",box,1000,1400,poly) is None
     assert matching_slot("corner_br",box,1000,1400,None) is None
     assert matching_slot("corner_br",[0,0,1000,1400],1000,1400,poly) is None
+
+
+def test_alignment_reuse_is_scoped_and_keeps_no_pixels():
+    from gradeforge.cv.reuse import alignment
+    key=("owner","front","primary",(400,300),"macro")
+    calls=[]
+    def compute():
+        calls.append(True)
+        return dict(ok=True,footprint=[0,0,10,20],pixels=b"private")
+    assert not alignment(key,compute)[1]
+    value,reused=alignment(key,compute)
+    assert reused and "pixels" not in value
+    value["footprint"][0]=20
+    assert alignment(key,compute)[0]["footprint"][0]==0
+    assert not alignment(("stranger",*key[1:]),compute)[1]
+    assert not alignment((*key[:-1],"replacement"),compute)[1]
+    assert len(calls)==3
