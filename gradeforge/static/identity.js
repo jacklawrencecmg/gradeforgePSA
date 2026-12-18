@@ -60,6 +60,8 @@
         const r = await record(data)('/market?' + params);
         if (token !== current) return;
         status.textContent = r.reason || (r.accepted + ' matched · ' + r.rejected + ' excluded. ' + r.note);
+        if (r.asking_range_usd) rows.append(node('p', 'Active asking range · ' +
+          r.asking_range_usd.map(n => '$' + Number(n).toFixed(2)).join(' to ') + ' · ' + r.source));
         for (const item of r.listings) {
           const u = new URL(item.url);
           if (u.protocol !== 'https:' || !/(^|\.)ebay\.com$/.test(u.hostname) || u.username || u.password) continue;

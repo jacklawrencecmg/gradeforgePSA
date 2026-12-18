@@ -28,6 +28,8 @@ def attach_confidence(result):
     if not rec:
         return
     scores = rec["confidence"]
+    scores["photo_quality"] = next((f["score"] for f in result["analysis_confidence"].get("breakdown",[])
+                                    if f["id"] == "image_quality"), None)
     scores["condition"] = result["analysis_confidence"].get("score")
     # Only validated model probabilities may be shown as probabilities.
     scores["projected_grade"] = None

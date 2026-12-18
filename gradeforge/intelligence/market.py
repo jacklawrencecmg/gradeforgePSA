@@ -1,13 +1,14 @@
 """Conservative title matching. No active offer contributes a realized price or ROI."""
 from __future__ import annotations
 
+import math
 import re
 import time
 from collections import Counter
 from typing import Protocol
 
 from .. import market_browse
-from .recognition import contains, extract, norm, number_in, numkey
+from .recognition import ALIASES, contains, extract, norm, number_in, numkey
 from .taxonomy import GAMES
 from .identify import seq
 
@@ -114,12 +115,35 @@ def match_title(card, title, company="raw", grade=None):
     run=card.get("print_run")
     denominators={r[1] for r in parsed["serial"]}
     check(not parsed["invalid_serial"] and denominators==({run} if run else set()),"print run")
+    # A second grader or an unrecognized player/variant invalidates an exact comp.
+    check(len(parsed["serial"]) <= 1, "multiple serial numbers")
+    check(not re.search(r"\b(?:x\s*\d+|\d+\s*x|\d+\s+cards)\b",t), "quantity")
+    if card.get("rookie") is False:
+        check(not re.search(r"\b(?:rc|rookie)\b",t), "rookie")
+    if card.get("serial_number") is not None:
+        check(parsed["serial"] == [[card["serial_number"],run]], "serial number")
+    allowed = set()
+    for key in ("subject","aliases","manufacturer","brand","product","set","team","subset","tier","insert",
+                "edition","artwork","rarity","parallel","finish","color","pattern","language","number",
+                "autograph","memorabilia","variation","construction","channel","domain","season"):
+        for token in seq(card.get(key)):
+            allowed.update(norm(token).split())
+    allowed.update("the a an card cards baseball basketball football hockey soccer rookie rc auto signed rpa refractor gem mint mt nm pristine graded raw ungraded first 1st edition series chrome".split())
+    allowed.update(g.lower() for g in GRADERS)
+    if "chrome" not in norm(product):
+        allowed.discard("chrome")
+    if "refractor" not in norm(expected) and "wave" not in norm(expected):
+        allowed.discard("refractor")
+    for field in ("product","parallel","edition","insert","rarity","language","autograph","memorabilia","tier","artwork","set","manufacturer"):
+        for alias in ALIASES.get(card.get(field), ()) if isinstance(card.get(field),str) else ():
+            allowed.update(norm(alias).split())
+    check(not {w for w in t.split() if not w.isdigit() and w not in allowed}, "unrecognized description")
     normalized = re.sub(r"\b(?:beckett grading services|beckett)\b","bgs",title,flags=re.I)
     grades=GRADE.findall(normalized)
     if company=="raw":
         check(not grades and not re.search(r"\b(?:"+"|".join(g.lower() for g in GRADERS)+r"|graded|slabbed|beckett)\b",t),"raw")
     else:
-        check(len(grades)==1 and grades[0][0].upper()==company and float(grades[0][1])==grade
+        check(len(re.findall(r"\b(?:"+"|".join(GRADERS)+r")\b",normalized,re.I))==1 and len(grades)==1 and grades[0][0].upper()==company and float(grades[0][1])==grade
               and not re.search(r"\b(?:raw|ungraded|auto grade|auto only|authentic only)\b",t),"grading company and grade")
     return {"accepted":not reason,"match_score":round(100*len(evidence)/(len(reason)+len(evidence))),
             "matched":evidence,"conflicts":reason,"calibrated":False}
@@ -129,25 +153,58 @@ class MarketProvider(Protocol):
     def search(self, term: str) -> dict: ...
 
 
+class TCGplayerOffers:
+    """Adapter for an operator-provided authorized normalized offer feed, never sold prices."""
+    source = "TCGplayer"
+
+    def __init__(self, client):
+        self.client = client
+
+    def search(self, term):
+        from urllib.parse import urlsplit
+        from itertools import islice
+        rows = []
+        for item in islice(self.client.offers(term, timeout=5), 50):
+            try:
+                url = urlsplit(item["url"])
+                price = float(item["price"])
+                if (url.scheme == "https" and url.hostname in {"www.tcgplayer.com","tcgplayer.com"}
+                        and not url.username and not url.password and item["currency"] == "USD"
+                        and math.isfinite(price) and price > 0 and item["status"] == "active"):
+                    rows.append(dict(title=str(item["title"])[:200], asking_price=price, url=item["url"]))
+            except (ValueError, TypeError, KeyError):
+                continue
+        return {"status":"evaluated","listings":rows}
+
+
 class EbayBrowse:
+    source = "eBay Browse"
     def search(self, term):
         return market_browse.active_listings(term)
 
 
 def listings(card, company="raw", grade=None, provider: MarketProvider | None = None):
+    provider = provider or EbayBrowse()
     term=query(card,company,grade)
     result={"status":"confirmation_required","kind":"active_asking_price","listings":[],"rejections":{},
             "query":term,"note":NOTE,"market_confidence":None,"valuation":None,"latency_ms":0,
             "accepted":0,"rejected":0}
+    result.update(source=getattr(provider, "source", "external"), asking_range_usd=None,
+                  valuation_confidence=None, verified_sales_count=None)
+    if isinstance(provider, TCGplayerOffers):
+        result["note"]="Active TCGplayer offers only. No completed sales or valuation."
     if not term:
         result["reason"]="Confirm subject, year, product, card number and grading condition first."
         return result
     start=time.perf_counter()
     try:
-        response=(provider or EbayBrowse()).search(term)
+        response=provider.search(term)
     except (TimeoutError,OSError,ValueError):
         response={"status":"unavailable","reason":"The market provider could not complete this search."}
     result["latency_ms"]=round((time.perf_counter()-start)*1000,2)
+    if not isinstance(response,dict) or response.get("status") not in ("evaluated","unavailable") or (
+            response["status"]=="evaluated" and not isinstance(response.get("listings"),list)):
+        return {**result, "status":"unavailable","reason":"Invalid provider response"}
     result["status"]=response["status"]
     if response["status"]!="evaluated":
         result["reason"]=response.get("reason","Market provider unavailable.")
@@ -162,4 +219,7 @@ def listings(card, company="raw", grade=None, provider: MarketProvider | None = 
             result["rejected"]+=1
     result["rejections"]=dict(dropped)
     result["accepted"]=len(result["listings"])
+    prices = [row["asking_price"] for row in result["listings"]]
+    if prices:
+        result["asking_range_usd"] = [min(prices), max(prices)]
     return result
