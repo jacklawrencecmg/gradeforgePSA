@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from statistics import median, quantiles
 import re
 import time
 from collections import Counter
@@ -209,10 +210,27 @@ def listings(card, company="raw", grade=None, provider: MarketProvider | None = 
     if response["status"]!="evaluated":
         result["reason"]=response.get("reason","Market provider unavailable.")
         return result
+    result["observed_at"] = response.get("observed_at")
     dropped=Counter()
+    seen=set()
     for listing in response["listings"]:
+        amount = listing.get("asking_price") if isinstance(listing,dict) else None
+        if (type(amount) not in (int,float) or not 0 < amount < math.inf
+                or not isinstance(listing.get("title"),str)
+                or not isinstance(listing.get("url"),str) or not listing["url"].startswith("https://")):
+            dropped["invalid offer"] += 1
+            result["rejected"] += 1
+            continue
         match=match_title(card,listing["title"],company,grade)
         if match["accepted"]:
+            key = listing["url"].split("#",1)[0]
+            if isinstance(provider, EbayBrowse):
+                key = key.split("?",1)[0]
+            if key in seen:
+                dropped["duplicate offer"] += 1
+                result["rejected"] += 1
+                continue
+            seen.add(key)
             result["listings"].append({**listing,**match})
         else:
             dropped.update(match["conflicts"])
@@ -221,5 +239,11 @@ def listings(card, company="raw", grade=None, provider: MarketProvider | None = 
     result["accepted"]=len(result["listings"])
     prices = [row["asking_price"] for row in result["listings"]]
     if prices:
+        result["asking_median_usd"] = round(median(prices),2)
+        if len(prices) >= 5:
+            low, _, high = quantiles(prices, method="inclusive")
+            fence = 1.5 * (high - low)
+            for row in result["listings"]:
+                row["outlier"] = not low - fence <= row["asking_price"] <= high + fence
         result["asking_range_usd"] = [min(prices), max(prices)]
     return result

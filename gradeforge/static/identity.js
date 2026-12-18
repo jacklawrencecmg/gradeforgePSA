@@ -62,6 +62,11 @@
         status.textContent = r.reason || (r.accepted + ' matched · ' + r.rejected + ' excluded. ' + r.note);
         if (r.asking_range_usd) rows.append(node('p', 'Active asking range · ' +
           r.asking_range_usd.map(n => '$' + Number(n).toFixed(2)).join(' to ') + ' · ' + r.source));
+        if (r.asking_median_usd != null) rows.append(node('p', 'Median ask $' + Number(r.asking_median_usd).toFixed(2) +
+          (r.observed_at ? ' · Retrieved ' + new Date(r.observed_at * 1000).toLocaleString() : '')));
+        const flags = r.listings.filter(item => item.outlier).length;
+        if (flags) rows.append(node('p', flags + ' unusual asking prices retained in range and median (1.5 × IQR).'));
+        for (const [why, count] of Object.entries(r.rejections || {})) rows.append(node('p', why + ' · ' + count));
         for (const item of r.listings) {
           const u = new URL(item.url);
           if (u.protocol !== 'https:' || !/(^|\.)ebay\.com$/.test(u.hostname) || u.username || u.password) continue;

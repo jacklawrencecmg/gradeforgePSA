@@ -209,3 +209,15 @@ def test_production_upgrade_snapshot(tmp_path):
         saved.backup(restored)
         assert restored.execute("SELECT version FROM ci_versions").fetchall() == [("prior",)]
         assert restored.execute("SELECT id FROM customer_example").fetchone() == ("fixture",)
+
+
+def test_active_median_keeps_outliers_without_counting_duplicates(catalog):
+    class Offers:
+        def search(self, term):
+            offers = [dict(title=BASE, url=f"https://example.org/{i}", asking_price=p)
+                      for i,p in enumerate([10,11,12,13,999])]
+            return dict(status="evaluated", listings=offers + [offers[0], None])
+    report = listings(rank(catalog, {"front":BASE})["identity"], provider=Offers())
+    assert report["asking_median_usd"] == 12 and report["accepted"] == 5
+    assert report["rejected"] == 2 and report["listings"][-1]["outlier"]
+    assert report["valuation"] is None
