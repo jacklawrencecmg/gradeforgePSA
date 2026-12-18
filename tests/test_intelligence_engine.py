@@ -236,3 +236,24 @@ def test_pinned_bandai_english_series():
         assert all(e["subject"] and e["rarity"] and e["variants"] == [{}] for e in pack["entries"])
     with pytest.raises(ValueError,match="Incomplete"):
         list(bandai_op01("", "op02"))
+
+
+def test_licensed_sales_separation_and_transaction_rollback(tmp_path,catalog):
+    from datetime import date
+    import hashlib
+    from gradeforge.intelligence.sales import FIELDS, ingest, summary
+    db=tmp_path/"licensed_sales.sqlite3"
+    card=rank(catalog,{"front":BASE})["identity"]
+    def feed(*rows):
+        csv=(",".join(FIELDS)+"\n"+"\n".join(rows)).encode()
+        return ingest(db,catalog,csv,"Fixture",hashlib.sha256(csv).hexdigest())
+    def sale(tx,price,title=BASE,status="completed"):
+        return f"{tx},{card['variant_id']},{title},raw,,{date.today()},{price},{status}"
+    assert feed(sale(1,1000),sale(2,1200),sale(3,99999,status="active"),sale(4,1300,BASE+" lot"))["added"]==2
+    assert feed(sale(1,1000))["added"]==0
+    assert summary(db,card,"PSA",9) is None
+    with pytest.raises(ValueError):
+        feed(sale(5,5000),sale(1,2300))
+    values=summary(db,card,"raw",None)
+    assert values["count"]==2 and values["median_usd"]==11
+    assert values["valuation_confidence"] is None
