@@ -1,0 +1,66 @@
+"""Offline audit of locked predictions and authorized professional outcomes."""
+import argparse
+from collections import defaultdict
+import json
+import math
+from pathlib import Path
+from .evaluation import grade_accuracy
+
+
+def audit(rows):
+    seen=set()
+    photos=set()
+    groups=defaultdict(list)
+    for row in rows:
+        key=row["physical_card"]
+        hashes=row["photos"]
+        if not isinstance(key,str) or not key.strip() or not isinstance(hashes,list) or not hashes or not all(hashes):
+            raise ValueError("Missing card or photo provenance")
+        if key in seen or photos.intersection(hashes):
+            raise ValueError("Card or photograph reused across records")
+        seen.add(key)
+        photos.update(hashes)
+        if row["partition"] in ("train","calibration"):
+            continue
+        if (row["partition"]!="test" or row["professionally_verified"] is not True
+                or row["frozen_before_submission"] is not True):
+            raise ValueError("Unverified outcome or unlocked prediction")
+        grader=row["grader"]
+        if grader not in ("PSA","BGS","CGC","SGC"):
+            raise ValueError("Unknown grader")
+        for field in ("actual","predicted"):
+            score=row[field]
+            if score is None and field=="predicted":
+                continue
+            if type(score) not in (float,int) or not 1<=score<=10 or score*2%1:
+                raise ValueError("Unsupported grade")
+        groups[grader,"overall","all"].append(row)
+        for name in ("finish","era","card_type"):
+            groups[grader,name,str(row.get(name) or "unknown")].append(row)
+        confidence=row["evidence_score"]
+        if type(confidence) not in (float,int) or not math.isfinite(confidence) or not 0<=confidence<=100:
+            raise ValueError("Invalid confidence score")
+        band=min(4,int(confidence//20))*20
+        groups[grader,"evidence_band",str(band)].append(row)
+    report=[]
+    for (grader,dimension,label),items in sorted(groups.items()):
+        predictions=[r for r in items if r["predicted"] is not None]
+        result=dict(grader=grader,dimension=dimension,label=label,submitted=len(items),measured=len(predictions))
+        if len(predictions)>=20:
+            actual=[r["actual"] for r in predictions]
+            predicted=[r["predicted"] for r in predictions]
+            result["accuracy"]=grade_accuracy(actual,predicted)
+            result["false_tens"]=sum(a<10 and p==10 for a,p in zip(actual,predicted))
+            result["missed_tens"]=sum(a==10 and p<10 for a,p in zip(actual,predicted))
+        else:
+            result["suppressed"]="Fewer than 20 measured outcomes"
+        report.append(result)
+    if not report:
+        raise ValueError("No held-out professional outcomes")
+    return report
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file",type=Path)
+    print(json.dumps(audit(json.loads(parser.parse_args().file.read_text())),indent=2))
