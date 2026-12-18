@@ -6,6 +6,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 """
 from __future__ import annotations
 
+from time import perf_counter
 import cv2
 import numpy as np
 
@@ -92,10 +93,16 @@ def _safe_decode(data):
 
 def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, source=None, quad=None):
     row = new_view(data, side, role, slot, name)
+    started = perf_counter()
     try:
         inspect_pixels(row, img, mask=mask, ppm=ppm, source=source, quad=quad)
         if mask is not None and row["status"] == "evaluated":
-            vision = inspect_models(img, mask)
+            try:
+                vision = inspect_models(img, mask)
+            except Exception as exc:
+                # Optional model failures must not invalidate measured pixels.
+                vision = None
+                row["model_failure"] = type(exc).__name__
             if vision is not None:
                 row["experimental_vision"] = vision
     except Exception as exc:
@@ -104,6 +111,7 @@ def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, s
         for check in row["checks"].values():
             if check["status"] == "unable_to_assess":
                 check.update(status="failed", reason=type(exc).__name__)
+    row["pixel_inspection_ms"] = round((perf_counter() - started) * 1000, 2)
     return row
 
 

@@ -233,8 +233,15 @@ def calculate_confidence(result):
     features = [_feature(c, sides, indexed) for c in gem.get("characteristics", [])]
     completed = [f for f in features if f["execution_status"] == "evaluated"]
     required = _required_photo_evidence(evidence)
+    # Required captures already have explicit coverage penalties. Exclude
+    # rejected optional extras from the agreement and quality denominators.
+    def relevant(p):
+        return (p["usable"] or p["role"] == "primary"
+                or (p["side"] == "front" and p["role"] == "light1")
+                or (p["role"].startswith("macro") and p["slot"] in (None, *REQUIRED_CORNERS)))
+
     consistency = mean(mean(p["agreement"] / 100 for p in evidence.values()
-                            if p["side"] == side and "agreement" in p) for side in SIDES)
+                            if p["side"] == side and "agreement" in p and relevant(p)) for side in SIDES)
     # Region inspectability measures the ability to detect defects, independent of actual defect count.
     defect = mean(
         mean({"yes": 1., "partial": .5, "no": 0.}.get(r.get("inspectable"), 0.)
@@ -253,7 +260,10 @@ def calculate_confidence(result):
         quality_scores = []
         measured = failed = 0
         for view in views:
-            if not evidence.get((view["side"], view["role"]), {}).get("usable"):
+            capture = evidence.get((view["side"], view["role"]))
+            if capture and not relevant(capture):
+                continue
+            if not capture or not capture["usable"]:
                 quality_scores.append(0.)
                 continue
             quality_scores.append(_photo_quality(view))

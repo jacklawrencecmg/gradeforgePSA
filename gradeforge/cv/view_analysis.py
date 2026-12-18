@@ -113,7 +113,7 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     row["region_verified"] = mask is not None
     lum = gray[valid].astype(np.float32)
     p10,p50,p90 = np.percentile(lum, [10,50,90])
-    clipped = (sample.min(axis=2)[valid] >= 250).mean()
+    clipped = cv2.countNonZero(cv2.inRange(sample, (250,250,250), (255,255,255))[valid]) / lum.size
     shadows = (lum < 16).mean()
     lap = cv2.Laplacian(gray, cv2.CV_32F)[valid]
     dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)[valid]
@@ -121,7 +121,7 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     grad = np.hypot(dx,dy)
     hist = np.bincount(gray[valid], minlength=256).astype(float)
     prob = hist[hist>0]/hist.sum()
-    lab = cv2.cvtColor(sample,cv2.COLOR_BGR2LAB).astype(np.float32)[valid]
+    lab = cv2.cvtColor(sample,cv2.COLOR_BGR2LAB)[valid].astype(np.float32)
     chroma = np.hypot(lab[:,1]-128,lab[:,2]-128)
     saturation = cv2.cvtColor(sample,cv2.COLOR_BGR2HSV)[...,1][valid]
     gf = gray.astype(np.float32)
@@ -182,6 +182,16 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
         except (cv2.error, ValueError, FloatingPointError) as exc:
             for key in LOCAL_CHECKS:
                 row["checks"][key] = {"status":"failed","reason":type(exc).__name__}
+    elif min(w, h) >= 64:
+        # No trusted transform. Inspect the visible frame without crediting
+        # the card-specific local checks or recording negative findings.
+        try:
+            frame = inspect_local(sample, np.ones(gray.shape, np.uint8))
+            if frame:
+                frame["note"] = "Unverified image region. Background and reflections may be included. Excluded from grading."
+                row["frame_inspection"] = frame
+        except (cv2.error, ValueError, FloatingPointError) as exc:
+            row["frame_failure"] = type(exc).__name__
     if min(w,h)<600: row["requests"].append("Retake with higher resolution.")
     if lap.var()<20: row["requests"].append("Refocus; fine details look soft.")
     if clipped>.10: row["requests"].append("Reduce glare or exposure.")
@@ -244,6 +254,8 @@ def summarize_views(rows):
             counts[item["status"]] += 1
             if item["status"] == "evaluated":
                 measured.add(key)
+        row["measurement_counts"] = {status: sum(i["status"] == status for i in row["checks"].values())
+                                     for status in counts}
     return {
         "unique_checks_evaluated": len(measured), "registered_checks": len(CHECKS),
         "photo_count": len(rows), "photos_with_measurements": sum(r["status"] == "evaluated" for r in rows),

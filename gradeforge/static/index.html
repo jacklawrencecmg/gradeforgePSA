@@ -1613,11 +1613,11 @@
             actions.className = 'photo-actions'; actions.hidden = true;
             const replace = document.createElement('button');
             replace.type = 'button'; replace.textContent = 'Replace Photo';
-            replace.setAttribute('aria-label','Replace '+title+' photo');
+            replace.setAttribute('aria-label','Replace Photo — '+title);
             const remove = document.createElement('button');
             remove.type = 'button'; remove.textContent = 'Remove Photo'; remove.className = 'remove-photo-btn';
             remove.setAttribute('aria-label','Remove '+title+' photo');
-            remove.textContent='✕ Remove Photo';
+            remove.innerHTML='<span aria-hidden="true">✕</span> Remove';
             const quality=document.createElement('div'); quality.hidden=true;
             const qualityLabel=document.createElement('p');
             const gauge=document.createElement('progress'); gauge.className='photo-quality-gauge'; gauge.max=100; gauge.setAttribute('aria-label','Photo quality indicator');
@@ -1782,6 +1782,9 @@
                         const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
                         const disposition = photo.duplicate_of ? 'Duplicate' : photo.usable ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
                         html += '<details class="feature-confidence photo-inspection"><summary>'+esc(photo.side+' '+role)+' — '+disposition+'</summary>';
+                        const counts = photo.measurement_counts;
+                        if (counts) html += '<p>'+esc(counts.evaluated)+' measured · '+esc(counts.unable_to_assess)+' inconclusive · '+esc(counts.not_applicable)+' outside this view · '+esc(counts.failed)+' failed</p>';
+                        if (photo.model_failure || photo.frame_failure) html += '<p>Optional inspection failed. Completed measurements are retained.</p>';
                         if (photo.name && photo.name !== photo.role) html += '<p>'+esc(photo.name)+'</p>';
                         if (proof?.usable && proof.agreement != null) html += '<p>Agreement with the primary photo: '+esc(proof.agreement)+' / 100</p>';
                         if ((photo.requests || []).length) html += '<ul>'+photo.requests.map(item => '<li>'+esc(item)+'</li>').join('')+'</ul>';
@@ -1799,7 +1802,7 @@
                                 (detail.location_verified ? 'Matched to the card.' : 'Location unverified. Excluded from grading.')+
                                 ' Camera perspective affects this angle.</p>';
                         }
-                        const local = photo.local_inspection || detail?.inspection;
+                        const local = photo.local_inspection || detail?.inspection || photo.frame_inspection;
                         if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
                             const preview = typeof local.preview_jpeg_base64 === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(local.preview_jpeg_base64) && local.preview_jpeg_base64.length < 250000 ? local.preview_jpeg_base64 : null;
                             const pw = Math.max(1,Math.min(320,Number(local.preview_size?.[0]) || 160)), ph = Math.max(1,Math.min(320,Number(local.preview_size?.[1]) || 160));

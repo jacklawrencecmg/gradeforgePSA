@@ -4,6 +4,7 @@ Privacy: raw IP addresses are never stored, only a salted hash. Passwords are sc
 """
 from __future__ import annotations
 
+import os
 import hashlib
 import hmac
 import ipaddress
@@ -85,7 +86,13 @@ class Accounts:
         # Accounts are not email-verified, so an admin email can only be registered with a setup code that lives on the server.
         self.admin_code_file = Path(data_dir) / "admin_setup_code.txt"
         if self.s.admin_emails and not self.admin_code_file.exists():
-            self.admin_code_file.write_text(secrets.token_hex(6))
+            try:
+                fd = os.open(self.admin_code_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            except FileExistsError:
+                pass  # Another worker initialized it.
+            else:
+                with os.fdopen(fd, "w") as code:
+                    code.write(secrets.token_urlsafe(32))
 
     def _c(self):
         c = sqlite3.connect(self.db, timeout=15)
@@ -190,6 +197,7 @@ class Accounts:
             
             uid = user[0]
             c.execute("UPDATE users SET pw_hash = ? WHERE id = ?", (_hash_pw(temp_password), uid))
+            c.execute("DELETE FROM sessions WHERE user_id=?", (uid,))
         
         return {"ok": True, "temporary_password": temp_password, "message": "Password reset successful. Use this temporary password to login, then change it in settings."}
     def new_session(self, user_id: str) -> str:

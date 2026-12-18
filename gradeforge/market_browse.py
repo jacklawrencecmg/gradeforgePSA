@@ -78,7 +78,7 @@ def active_listings(query):
                     rows.append({"title":title,"asking_price":amount,"url":url})
                 except (KeyError,TypeError,ValueError):
                     continue
-            out={"status":"evaluated","listings":rows,"note":"Active asking prices only, not completed sales. Confirm exact set, parallel, grade, condition and shipping; no valuation is inferred."}
+            out={"status":"evaluated","observed_at":int(time.time()),"listings":rows,"note":"Active asking prices only, not completed sales. Confirm exact set, parallel, grade, condition and shipping; no valuation is inferred."}
             if len(_cache)>=100:
                 _cache.pop(next(iter(_cache)))
             _cache[query.casefold()]=(now,out)

@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import tempfile
 import time
 from datetime import date
 from functools import lru_cache
@@ -48,11 +49,10 @@ def _install(c, data):
         raise ValueError("Invalid catalog version")
     stamp = digest(data)
     exists = c.execute("SELECT digest FROM ci_versions WHERE version=?", (version,)).fetchone()
-    if exists:
-        if exists[0] != stamp:
-            raise ValueError("A published catalog version cannot be modified in place")
-        return
-    c.execute("INSERT INTO ci_versions VALUES (?,?,?,2)", (version, stamp, time.time()))
+    if exists and exists[0] != stamp:
+        raise ValueError("A published catalog version cannot be modified in place")
+    if not exists:
+        c.execute("INSERT INTO ci_versions VALUES (?,?,?,2)", (version, stamp, time.time()))
     for table, names in (("ci_manufacturers", MANUFACTURERS), ("ci_domains", DOMAINS),
                          ("ci_brands", set(MANUFACTURERS) | set(PRODUCTS))):
         c.executemany(f"INSERT OR IGNORE INTO {table} VALUES (?)", [(n,) for n in names])
@@ -61,6 +61,9 @@ def _install(c, data):
     c.executemany("INSERT OR IGNORE INTO ci_terms VALUES (?,?,?,?)", _terms())
     c.executemany("INSERT OR IGNORE INTO ci_profiles VALUES (?,?)",
                   [(k,json.dumps(v)) for k,v in PROFILES.items()])
+    # Discovery vocabulary is additive even when the immutable manifest is unchanged.
+    if exists:
+        return
     for key, src in data["sources"].items():
         url = urlparse(src["url"])
         if (url.scheme != "https" or not url.hostname or url.username or url.password
@@ -144,9 +147,33 @@ def _entry(c, release, entry, sid, sources, version):
                       (vid,digest(sources[ref["source_index"]]),ref["side"],ref["fingerprint"]))
 
 
+def _snapshot_before_upgrade(db, connection, version):
+    """Capture a consistent, private SQLite snapshot before changing an existing app DB."""
+    if Path(db).name != "gradeforge.sqlite3":
+        return
+    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='ci_versions'").fetchone():
+        return
+    if connection.execute("SELECT 1 FROM ci_versions WHERE version=?", (version,)).fetchone():
+        return
+    folder = Path(db).parent / "backups"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    target = folder / ("before-" + digest(version)[:16] + ".sqlite3")
+    with tempfile.TemporaryDirectory(dir=folder) as private:
+        pending = Path(private) / "snapshot.sqlite3"
+        pending.touch(mode=0o600)
+        with sqlite3.connect(pending) as copy:
+            connection.backup(copy)
+            if copy.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise RuntimeError("Backup verification failed")
+        copy.close()
+        pending.replace(target)
+
+
 def migrate(db, data=None):
     """All DDL and seeds commit together, including on an empty volume or repeat startup."""
     with sqlite3.connect(db,timeout=25) as c:
+        if data is None:
+            _snapshot_before_upgrade(db, c, manifest()["version"])
         c.execute("PRAGMA foreign_keys=ON")
         c.executescript("BEGIN IMMEDIATE;\n" + (ROOT / "schema.sql").read_text(encoding="utf-8"))
         _install(c, manifest() if data is None else data)

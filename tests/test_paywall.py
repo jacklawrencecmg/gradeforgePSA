@@ -491,3 +491,15 @@ def test_credit_is_spent_per_analysis_and_refunded_on_failed_detection(tmp_path,
     assert r.status_code == 402 and r.json()["detail"]["code"] == "subscription_required"
     ad = make_admin(app, tmp_path)
     assert ad.get("/api/admin/stats").json()["by_source"].get("credit") == 1
+
+
+def test_admin_reset_revokes_existing_session(tmp_path):
+    app, _ = make_app(tmp_path)
+    browser = client(app)
+    path = tmp_path / "admin_setup_code.txt"
+    assert path.stat().st_mode & 0o077 == 0
+    credentials = dict(email="admin@x.com", password="password123", code=path.read_text().strip())
+    assert browser.post("/api/auth/signup", json=credentials).status_code == 200
+    assert browser.get("/api/dataset/summary").status_code == 200
+    assert client(app).post("/api/auth/reset-password", json=credentials).status_code == 200
+    assert browser.get("/api/dataset/summary").status_code == 401
