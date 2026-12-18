@@ -20,9 +20,10 @@ from .detect import CARD_W_MM, choose_canvas_width, decode_image, detect_card, r
 from .edges import analyze_edges
 from .evidence import write_evidence
 from .lighting import build_stack
+from .local_inspection import inspect_corner_crop
 from .prep import sha256
 from .quality import assess_quality
-from .register import register_ecc, register_orb, orb_features
+from .register import artwork_features, orb_features, register_artwork, register_ecc, register_orb
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
 from .optical import compare_registered
@@ -224,7 +225,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
             _comparison(row, rect, match["aligned"], valid)
         return match
     except PHOTO_ERRORS as exc:
-        return {"ok": False, "reason": "Registration failed: " + type(exc).__name__}
+        return {"ok": False, "error": True, "reason": "Registration failed: " + type(exc).__name__}
 
 
 def _finish_view(row, used, reason):
@@ -234,10 +235,11 @@ def _finish_view(row, used, reason):
         row["requests"].append(reason or "Retake this view with more of the card visible.")
 
 
-def _inspect_light(data, side, role, rect, mask, duplicate):
+def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
     img = _safe_decode(data)
     row = None
     info = {"role": role, "ok": False, "sha256": sha256(data)}
+    match = {}
     try:
         det = detect_card(img) if img is not None else None
         if det and det.ok:
@@ -260,6 +262,27 @@ def _inspect_light(data, side, role, rect, mask, duplicate):
             row = _view(data, side, role, img)
             _geometry(row, det)
             info["reason"] = "Entire card not found in angled view."
+        if (not duplicate and img is not None and rect is not None and row["status"] == "evaluated"
+                and not match.get("error")):
+            # Rectification can lose the artwork when an angled shot clips an
+            # edge. Fit directly to the original, using only overlapping pixels.
+            match = register_artwork(rect, img, get_features("sift"), angled=True)
+            if match:
+                H = match["to_template"]
+                native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
+                row = _view(data, side, role, img, mask=native)
+                valid = (match["valid"] > 0) & (mask > 0)
+                record(row, "registered_region_comparison", match["cc"])
+                _comparison(row, rect, match["aligned"], valid)
+                _finish_view(row, True, None)
+                if row["usable"]:
+                    info.pop("reason", None)
+                    info.update({key: match[key] for key in ("method", "cc", "inliers", "inlier_ratio",
+                                 "residual_shift_px", "coverage", "interior_correlation")})
+                    info["ok"] = True
+                    match["role"] = role
+                    evidence = {"role": role, "img": img, "to_canvas": H, "scale": 1.}
+                    return row, info, match, evidence
     except PHOTO_ERRORS as exc:
         info["reason"] = "Angled photo unavailable: " + type(exc).__name__
     row = row or _view(data, side, role, img)
@@ -298,12 +321,20 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
                         meta["reason"] = match.get("reason")
             if rect is None:
                 meta["reason"] = "The primary image is missing or unreadable. Cannot verify this region."
-            elif row is None:
-                match = register_orb(rect, img, features=get_features())
-                meta.update(method="orb", inliers=match.get("inliers", 0))
+            elif not meta["registered"]:
+                # Large phone crops benefit from scale-invariant matching before
+                # running four ORB pyramid levels on the original photograph.
+                large = max(img.shape[:2]) > max(2400, 1.25 * max(rect.shape[:2]))
+                match = register_artwork(rect, img, get_features("sift")) if large else None
+                if match is None:
+                    match = register_orb(rect, img, features=get_features("orb"))
+                if not large and not match["ok"]:
+                    match = register_artwork(rect, img, get_features("sift")) or match
+                meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
                 if not match["ok"]:
                     meta["reason"] = match.get("reason")
                 else:
+                    meta.pop("reason", None)
                     h, w = mask.shape
                     H = match["to_template"]
                     native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
@@ -324,28 +355,42 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
                     if not check["ok"]:
                         meta["reason"] = check["note"]
     except PHOTO_ERRORS as exc:
-        meta.update(registered=False, reason="Close-up registration failed: " + type(exc).__name__)
+        meta.update(registered=False, error=True, reason="Close-up registration failed: " + type(exc).__name__)
     row = row or _view(data, side, role, img, slot, name)
     if row["status"] != "evaluated":
         meta["registered"] = False
-    _finish_view(row, meta["registered"] and meta["slot_valid"], meta.get("reason"))
+    if (not duplicate and img is not None and slot and slot.startswith("corner_")
+            and row["status"] == "evaluated" and meta.get("slot_valid", True)):
+        try:
+            detail = inspect_corner_crop(img, meta.get("to_canvas"), slot, mask.shape if mask is not None else None)
+            if detail:
+                row["corner_detail"] = detail
+                if detail["location_verified"]:
+                    meta["corner_angle_deg"] = detail["image_angle_deg"]
+                elif detail.get("inspection") and not meta.get("error") and rect is not None:
+                    meta["independent_detail"] = True
+                    meta["reason"] = ("Corner inspected independently. To verify its location, include more "
+                                      "of the surrounding artwork.")
+        except PHOTO_ERRORS:
+            row["requests"].append("Local corner outline unavailable.")
+    _finish_view(row, meta["registered"] and meta.get("slot_valid", False), meta.get("reason"))
     return row, meta, data
 
 
 def _supplemental(side, lighting, macros, rect, mask, duplicates, report):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
-    features = None
+    features = {}
 
-    def get_features():
-        nonlocal features
-        if features is None:
-            features = orb_features(rect)
-        return features
+    def get_features(method):
+        if method not in features:
+            extract = artwork_features if method == "sift" else orb_features
+            features[method] = extract(rect)
+        return features[method]
 
     for i, data in enumerate(lighting or []):
         role = f"light{i + 1}"
-        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates)
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features)
         registration.append(info)
         if match:
             lights.append(match)
@@ -432,8 +477,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     cen_ok = bool(cen.get("measurable"))
     ctx = make_ctx(rect, mask, cen["border_lab"] if cen_ok else [128.0, 128.0, 128.0], ppm, src_ppm, cen_ok)
 
-    corners, cfind, excl = analyze_corners(ctx, side, aligned)
-    edges, efind = analyze_edges(ctx, side, aligned, excl)
+    # Only the differential detectors understand partial validity masks.
+    # Do not corroborate perimeter wear with a clipped exposure.
+    perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
+    corners, cfind, excl = analyze_corners(ctx, side, perimeter)
+    edges, efind = analyze_edges(ctx, side, perimeter, excl)
     if not cen_ok:
         for c in corners:
             c["status"] = "not_measurable"

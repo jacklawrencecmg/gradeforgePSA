@@ -141,6 +141,9 @@ def build_inventory(result: dict, uploads: dict | None) -> dict:
             by_slot.setdefault(m.get("slot") or "surface", []).append(m)
 
         def macro_item(m, slot):
+            if m.get("independent_detail"):
+                return {"name": m.get("name"), "used": False, "slot": slot,
+                        "independent_detail": True, "note": m["reason"]}
             if not m.get("registered"):
                 return {"name": m.get("name"), "used": False, "slot": slot,
                         "note": "Not used: " + (m.get("reason") or "could not be matched to the card") +

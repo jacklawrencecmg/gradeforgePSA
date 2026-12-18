@@ -1,4 +1,4 @@
-"""Align rectified full views with ECC, and partial views with ORB + RANSAC."""
+"""Align card views with ECC, multi-scale ORB or verified artwork correspondences."""
 from __future__ import annotations
 
 import cv2
@@ -157,3 +157,95 @@ def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1., .5, .33, 
         if n >= 100 and ratio >= .5 and residual <= 1.5:
             break
     return best
+
+
+def artwork_features(image, limit=1900):
+    """Scale-invariant detail on a bounded image, with points in original pixels."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    scale = min(1., limit / max(gray.shape))
+    if scale < 1:
+        gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    enhanced = cv2.createCLAHE(2., (8, 8)).apply(gray)
+    keys, desc = cv2.SIFT_create(nfeatures=5500, contrastThreshold=.02).detectAndCompute(enhanced, None)
+    return np.float32([key.pt for key in keys]).reshape(-1, 2) / scale, desc
+
+
+def register_artwork(template, moving, features, *, angled=False):
+    """Retry ambiguous ORB/ECC captures using distinctive artwork.
+
+    A feature consensus is only a proposal. Check spatial spread, handedness,
+    projected shape and independent pixel agreement on the common support.
+    """
+    from .optical import compare_registered
+
+    ref, descriptors = features
+    if descriptors is None or len(ref) < 12 or min(moving.shape[:2]) < 80:
+        return None
+    points, query = artwork_features(moving, 1500 if angled else 900)
+    if query is None or len(points) < 12:
+        return None
+    pairs = cv2.BFMatcher().knnMatch(query, descriptors, k=2)
+    good = [first for first, second in pairs if first.distance < .75 * second.distance]
+    # Each feature on the reference can vote only once.
+    best = {}
+    for match in good:
+        if match.trainIdx not in best or match.distance < best[match.trainIdx].distance:
+            best[match.trainIdx] = match
+    matches = sorted(best.values(), key=lambda match: match.distance)
+    minimum = 60 if angled else 12
+    if len(matches) < minimum:
+        return None
+    src = np.float32([points[x.queryIdx] for x in matches])
+    dst = np.float32([ref[x.trainIdx] for x in matches])
+    H, selected = cv2.findHomography(src, dst, cv2.USAC_MAGSAC, 3. if angled else 4.)
+    if H is None or selected is None or not np.isfinite(H).all():
+        return None
+    keep = selected.ravel().astype(bool)
+    n = int(keep.sum())
+    if n < minimum or n < .20 * len(matches):
+        return None
+    h, w = template.shape[:2]
+    mh, mw = moving.shape[:2]
+    if cv2.contourArea(cv2.convexHull(src[keep])) < (.20 if angled else .04) * mh * mw:
+        return None
+    if cv2.contourArea(cv2.convexHull(dst[keep])) < (.25 * w * h if angled else 256):
+        return None
+    errors = cv2.perspectiveTransform(src[keep][None], H)[0] - dst[keep]
+    residual = float(np.median(np.linalg.norm(errors, axis=1)))
+    if not np.isfinite(residual) or residual > ECC_MAX_RESIDUAL_PX:
+        return None
+    if angled:
+        # Only the inverse projection of the card must be physically valid.
+        # The camera frame may include extra background or clip a corner.
+        geometry = macro_geometry(np.linalg.inv(H), template.shape, moving.shape)
+        if geometry is None or geometry['overlap'] < .92:
+            return None
+    else:
+        geometry = macro_geometry(H, moving.shape, template.shape)
+        if geometry is None:
+            return None
+    aligned = cv2.warpPerspective(moving, H, (w, h), borderMode=cv2.BORDER_REPLICATE)
+    valid = cv2.warpPerspective(np.full((mh, mw), 255, np.uint8), H, (w, h), flags=cv2.INTER_NEAREST)
+    scores = compare_registered(template, aligned, valid > 0)
+    correlation = scores.get('registered_gradient_agreement', 0.)
+    if not (correlation >= .55 and scores.get('registered_ssim', 0.) >= .55):
+        return None
+    result = dict(ok=True, method='sift', inliers=n, inlier_ratio=round(n / len(matches), 4),
+                  residual_shift_px=round(residual, 3), to_template=H)
+    if not angled:
+        return {**result, **geometry}
+
+    # Independent confirmation in the interior prevents matching a shared frame.
+    def gradient(image):
+        gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+        return _grad(cv2.resize(gray, (900, 1260), interpolation=cv2.INTER_AREA).astype(np.float32))
+
+    a, b = gradient(template), gradient(aligned)
+    interior = float(cv2.matchTemplate(a[140:-140, 110:-110], b[140:-140, 110:-110],
+                                       cv2.TM_CCOEFF_NORMED)[0, 0])
+    shift = float(np.hypot(*cv2.phaseCorrelate(a, b)[0]) * w / 900)
+    if not np.isfinite([shift, interior]).all() or shift > ECC_MAX_RESIDUAL_PX or interior < ECC_MIN_CC:
+        return None
+    return {**result, 'cc': correlation, 'interior_correlation': interior, 'valid': valid,
+            'aligned': aligned, 'residual_shift_px': max(residual, shift),
+            'coverage': float((valid > 0).mean())}

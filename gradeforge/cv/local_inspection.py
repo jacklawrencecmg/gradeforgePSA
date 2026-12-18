@@ -1,6 +1,7 @@
 """Independent image-local candidate localization, without pretending printed
 artwork or reflections are damage. All coordinates refer to the inspected image.
-Only verified card regions are searched. Results do not change grade ceilings.
+Only verified regions contribute to card measurements. Unmatched corner
+observations stay separate and never change grade ceilings.
 """
 from __future__ import annotations
 import base64
@@ -75,3 +76,125 @@ def inspect_local(image, mask):
             "candidates":candidates[:40],"candidate_count":len(candidates),
             "heatmap":cells,"preview_jpeg_base64":preview_b64,"preview_size":list(preview_size),"coordinate_space":"inspected_image_normalized",
             "note":"Independent optical candidate signals, not confirmed damage. Artwork, dust, lighting and compression can produce similar responses."}
+
+
+def _matched_edges(image, transform, slot, canvas_shape):
+    """Follow fragmented edges close to a verified tip in a 7 mm window.
+
+    The transform only locates the search area. Both edge positions must be
+    supported by real colour transitions, with background on the outside.
+    Measure the angle back in the photograph, not in rectified coordinates.
+    """
+    h, w = canvas_shape[:2]
+    origin = np.array([w - 1 if slot[-1] == "r" else 0, h - 1 if slot[-2] == "b" else 0])
+    # Mirror each corner to the top left, with 48 px of exterior margin.
+    sx, sy = np.where(origin, -1., 1.) * (220 * 63.5 / (6 * w))
+    warp = np.array([[sx, 0, 48 - sx*origin[0]], [0, sy, 48 - sy*origin[1]], [0, 0, 1]]) @ transform
+    patch = cv2.warpPerspective(image, warp, (256, 256))
+    valid = cv2.warpPerspective(np.full(image.shape[:2], 255, np.uint8), warp, (256, 256))
+    patch = cv2.GaussianBlur(patch, (5, 5), .9).astype(np.float32)
+    lines = []
+    for pixels, mask in ((patch, valid), (patch.swapaxes(0, 1), valid.T)):
+        # Scan both sides of the expected boundary. Skip the tip itself.
+        strength = np.linalg.norm(pixels[70:242, 10:92] - pixels[70:242, 4:86], axis=2)
+        strength[(mask[70:242, 4:86] < 255) | (mask[70:242, 10:92] < 255)] = 0
+        x, y = strength.argmax(axis=1) + 7, np.arange(70, 242)
+        strong = strength.max(axis=1) > 18
+        if strong.mean() < .75:
+            return None
+        pts = np.float32(np.column_stack((x[strong], y[strong])))
+        vx, vy, cx, cy = cv2.fitLine(pts, cv2.DIST_HUBER, 0, .01, .01).ravel()
+        if abs(vy) < .98:
+            return None
+        slope = vx / vy
+        offset = cx - cy * slope
+        if abs(offset + 48*slope - 48) > 30 or np.mean(strong & (abs(x - slope*y - offset) < 3)) < .75:
+            return None
+        lines.append((slope, offset))
+    (a, c), (b, d) = lines
+    tx, ty = np.linalg.solve([[1, -a], [-b, 1]], [c, d])
+    if valid[round(ty), round(tx)] != 255:
+        return None
+    points = np.float32([[[tx, ty], [210*a + c, 210], [210, 210*b + d]]])
+    tip, x, y = cv2.perspectiveTransform(points, np.linalg.inv(warp))[0]
+    rays = np.array([x - tip, y - tip])
+    lengths = np.linalg.norm(rays, axis=1)
+    if min(lengths) < 40:
+        return None
+    cosine = (rays[0] @ rays[1]) / lengths.prod()
+    if not abs(cosine) <= .20:
+        return None
+    return {"tip_normalized": (tip / image.shape[1::-1]).round(4).tolist(),
+            "image_angle_deg": round(float(np.degrees(np.arccos(cosine))), 1), "location_verified": True}
+
+
+def inspect_corner_crop(image, transform=None, slot=None, canvas_shape=None):
+    """Find two visible edge segments without assuming the upload label is correct.
+
+    An image-space angle is useful even when an arc cannot be fitted to a
+    sharp tip. It does not establish corner identity, damage or physical size.
+    """
+    h, w = image.shape[:2]
+    if min(h, w) < 120:
+        return None
+    if transform is not None:
+        detail = _matched_edges(image, transform, slot, canvas_shape)
+        if detail:
+            return detail
+    scale = min(1., 850 / max(h, w))
+    sample = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    sh, sw = sample.shape[:2]
+    lines = cv2.createLineSegmentDetector(cv2.LSD_REFINE_NONE).detect(
+        cv2.cvtColor(sample, cv2.COLOR_BGR2GRAY))[0]
+    if lines is None:
+        return None
+    segments = lines.reshape(-1, 2, 2)
+    lengths = np.linalg.norm(segments[:, 1] - segments[:, 0], axis=1)
+    longest = np.argsort(-lengths)[:12]
+    for pos, i in enumerate(longest):
+        for j in longest[pos+1:]:
+            if lengths[j] < .34 * min(sw, sh):
+                break
+            a, b = segments[i]
+            c, d = segments[j]
+            u, v = (b-a)/lengths[i], (d-c)/lengths[j]
+            if abs(u @ v) > .20:
+                continue
+            tip = a + np.linalg.solve(np.column_stack((u, -v)), c-a)[0] * u
+            xy = tip / [sw, sh]
+            if not np.all((np.abs(xy-.5) > .18) & (np.abs(xy-.5) < .48)):
+                continue
+            # A cross inside a photo is not a corner. Both long line
+            # segments must end near the intersection and extend inward.
+            if max(min(np.linalg.norm(z-tip) for z in edge) for edge in ((a,b), (c,d))) > .09 * min(sw, sh):
+                continue
+            inward = np.array([sw/2, sh/2]) - tip
+            if (a+b-2*tip) @ inward <= 0 or (c+d-2*tip) @ inward <= 0:
+                continue
+            if transform is not None:
+                ch, cw = canvas_shape[:2]
+                target = np.float32([0 if slot[-1] == "l" else cw, 0 if slot[-2] == "t" else ch])
+                mapped = cv2.perspectiveTransform(np.float32([[xy * [w, h]]]), transform)[0, 0]
+                if np.linalg.norm(mapped - target) > .025 * min(cw, ch):
+                    continue
+            # Retain only the inward-facing wedge. A local measurement is
+            # never a substitute for matching this image to the primary.
+            yy, xx = np.ogrid[:sh, :sw]
+            region = np.ones((sh, sw), bool)
+            for axis in (u, v):
+                normal = np.array([-axis[1], axis[0]])
+                signed = normal[0] * (xx-tip[0]) + normal[1] * (yy-tip[1])
+                region &= signed * np.sign(normal @ inward) > 0
+            first_ray = u * np.sign((a + b - 2*tip) @ u)
+            second_ray = v * np.sign((c + d - 2*tip) @ v)
+            angle = np.degrees(np.arccos(np.clip(first_ray @ second_ray, -1., 1.)))
+            result = {"tip_normalized": xy.round(4).tolist(), "image_angle_deg": round(float(angle), 1),
+                      "location_verified": transform is not None}
+            if transform is None:
+                local = inspect_local(sample, region.astype(np.uint8))
+                if local:
+                    local["note"] = ("Visible detail inside two apparent edges. Card identity and location are "
+                                     "unverified. These image signals do not affect the grade.")
+                    result["inspection"] = local
+            return result
+    return None

@@ -203,12 +203,52 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     return row
 
 
+# Keep the 90 check keys for every upload. Only count a missing result as
+# inconclusive if that kind of photo can actually supply it.
+COMPARISONS = {"registration", "registered_region_comparison", "registered_ssim", "registered_gradient_agreement"}
+JOINT = {"surface_relief_line", "surface_relief_dipole", "surface_gloss_variation", "surface_periodic_banding"}
+FULL_VIEW = set(GEOMETRY_CHECKS) - COMPARISONS - JOINT
+
+
+def _scope_reason(row, key):
+    primary = row["role"] == "primary"
+    if primary and key in COMPARISONS:
+        return "This is the reference photo. Comparisons are reported on the other views."
+    if not primary and key in JOINT:
+        return "Joint lighting checks are reported once on the primary view."
+    if key in FULL_VIEW and not primary and row["checks"]["card_detected"].get("value") is None:
+        return "A partial view cannot measure the full card. See the primary view."
+    if key.startswith("frequency_") and row["checks"]["region_coverage"].get("value", 1) < .95:
+        return "Frequency analysis requires a nearly complete image without masked borders."
+    return None
+
+
 def summarize_views(rows):
-    counts={"evaluated":0,"unable_to_assess":0,"failed":0}
+    counts = {"evaluated": 0, "unable_to_assess": 0, "not_applicable": 0, "failed": 0}
+    measured = set()
     for row in rows:
-        for item in row["checks"].values():
-            counts[item["status"]]+=1
-    measured = {key for row in rows for key, item in row["checks"].items() if item["status"] == "evaluated"}
-    return {"unique_checks_evaluated":len(measured), "registered_checks":len(CHECKS),"photo_count":len(rows),"photos_with_measurements":sum(r["status"]=="evaluated" for r in rows),
-            "photos_used":sum(bool(r["usable"]) for r in rows),"checks_total":len(rows)*len(CHECKS),"counts":counts,"photos":rows,
-            "note":"Measured image diagnostics and region-specific detector outcomes; not independent validated grading models."}
+        for key, item in row["checks"].items():
+            if row["status"] == "evaluated" and item["status"] == "unable_to_assess":
+                reason = _scope_reason(row, key)
+                if reason:
+                    item.update(status="not_applicable", reason=reason)
+                elif item["reason"] == "No suitable evidence":
+                    if key in COMPARISONS:
+                        item["reason"] = "The images could not be compared reliably."
+                    elif not row.get("region_verified"):
+                        item["reason"] = "Card location unverified. See independent photo measurements."
+                    elif key.startswith("corner_"):
+                        item["reason"] = "Not all corner profiles could be measured. See individual close-ups."
+                    else:
+                        item["reason"] = "Insufficient visible detail for this measurement."
+            counts[item["status"]] += 1
+            if item["status"] == "evaluated":
+                measured.add(key)
+    return {
+        "unique_checks_evaluated": len(measured), "registered_checks": len(CHECKS),
+        "photo_count": len(rows), "photos_with_measurements": sum(r["status"] == "evaluated" for r in rows),
+        "photos_used": sum(bool(r["usable"]) for r in rows),
+        "checks_total": len(rows)*len(CHECKS), "counts": counts, "photos": rows,
+        "note": ("Each photo is checked for what it can show. Whole-card geometry and joint lighting "
+                 "measurements do not apply to every close-up. Independent observations do not confirm damage."),
+    }

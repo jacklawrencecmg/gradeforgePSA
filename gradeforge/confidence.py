@@ -191,7 +191,14 @@ def _feature(c, sides, finding_index):
         reasons.append("Region cannot be inspected.")
     if c.get("human_required"):
         reasons.append("Human inspection is required for this characteristic.")
-    if not available:
+    if available:
+        scope = "evaluated"
+    elif c.get("human_required"):
+        scope = "human_review"
+    elif findings or roi == "partial" or c.get("status") in ("limited", "unresolved"):
+        scope = "partial"
+    else:
+        scope = "unable_to_assess"
         reasons.append("Unable to assess reliably using the available photographs.")
     # Unresolved candidates reduce confidence, not the severity of confirmed defects.
     if any(str(f.get("classification", "")).startswith("indeterminate") for f in findings):
@@ -202,6 +209,7 @@ def _feature(c, sides, finding_index):
     return {
         "id": c.get("id"), "name": c.get("label") or c.get("id"), "category": group,
         "side": c.get("side"), "result": c.get("observed"), "execution_status": "evaluated" if available else "unable_to_assess",
+        "assessment_scope": scope,
         "confidence": pct(reliability) if available else 0.,
         # A ceiling is not an independently measured condition score.
         "condition_score": None, "grade_ceiling": c.get("grade_cap") if available else None,
@@ -280,16 +288,23 @@ def calculate_confidence(result):
             recommendations.append(f"Retake {name.capitalize()} Full: {req}")
         for req in (s.get("completeness") or {}).get("requests", []):
             recommendations.append(f"{name.capitalize()}: {req}")
+    # Surface one action per failed registration. The inventory, required
+    # slots and per-photo log describe the same capture.
     for r in required:
         if not r["usable"]:
-            recommendations.append(f"Retake or supply {r['photo']}: {r['reason']}.")
+            recommendations.append(f"{r['photo']}: {r['reason'].rstrip('.')}.")
     for name, s in sides.items():
         for m in (s.get("registration") or {}).get("macros", []):
+            if m.get("slot") in REQUIRED_CORNERS or not m.get("slot"):
+                continue
             if not m.get("registered") or not m.get("slot_valid", True):
-                recommendations.append(f"Retake {name.capitalize()} {m.get('slot') or 'Close-up'}: {m.get('reason') or 'could not match the requested region'}.")
+                reason = m.get("reason") or "Could not match the requested region."
+                recommendations.append(f"{name.capitalize()} {m['slot'].replace('_', ' ')}: {reason}")
     for view in views:
         label = f"{view.get('side', '').capitalize()} {view.get('slot') or view.get('role')}"
         for request in view.get("requests", []):
+            if view.get("role", "").startswith("macro") and request == evidence.get((view["side"], view["role"]), {}).get("reason"):
+                continue
             recommendations.append(f"{label}: {request}")
     if not completed:
         recommendations.append("No grading characteristics could be evaluated reliably.")

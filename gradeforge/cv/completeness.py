@@ -38,9 +38,19 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
                 reasons.append("Photo resolution is too low for this inspection.")
                 requests.append("Retake with the card at least 1200 px wide.")
             elif it["status"] == "not_measurable":
-                state = "no"
-                reasons.append("The outline or border could not be measured here.")
-                requests.append("Retake with the whole card in view and a darker, contrasting background.")
+                # A sharp tip can have no arc to fit on the primary. A verified
+                # close-up can still show two edges, but cannot clear all wear.
+                detail = next((m for m in macro_ok if kind == "corner" and m.get("slot") == f"corner_{it['id']}"
+                               and m.get("corner_angle_deg") is not None and covers(m, it["box"])), None)
+                if detail:
+                    state = "partial"
+                    it["macro_covered"] = True
+                    reasons.append(f"Two edges observed in the matched close-up ({detail['corner_angle_deg']}° "
+                                   "in the photo). Full corner wear could not be determined.")
+                else:
+                    state = "no"
+                    reasons.append("The outline or border could not be measured here.")
+                    requests.append("Retake with the whole card in view and a darker, contrasting background.")
             else:
                 if ctx.light_border:
                     state = "partial"

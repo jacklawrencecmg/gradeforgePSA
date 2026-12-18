@@ -1770,9 +1770,10 @@
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
                 if (ledger.photos) {
                     const evidence = new Map((confidence.photo_evidence || []).map(v => [v.side + '/' + v.role, v]));
+                    if (ledger.photos_with_measurements != null) html += '<p>Photos inspected: '+esc(ledger.photos_with_measurements)+' / '+esc(ledger.photo_count)+'</p>';
                     html += '<p>Distinct photos used as evidence: '+esc(ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
                     if (ledger.unique_checks_evaluated != null) html += '<p>Analytical checks measured on at least one view: '+esc(ledger.unique_checks_evaluated)+' / '+esc(ledger.registered_checks)+'</p>';
-                    html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Unable to assess: '+esc(ledger.counts?.unable_to_assess)+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
+                    html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Inconclusive checks: '+esc(ledger.counts?.unable_to_assess)+(ledger.counts?.not_applicable != null ? ' · Not applicable to this view: '+esc(ledger.counts.not_applicable) : '')+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
                     for (const photo of ledger.photos) {
                         const proof = evidence.get(photo.side + '/' + photo.role);
                         const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
@@ -1789,7 +1790,13 @@
                             }
                             html += '</ul></details>';
                         }
-                        const local = photo.local_inspection;
+                        const detail = photo.corner_detail;
+                        if (detail && Number.isFinite(detail.image_angle_deg)) {
+                            html += '<p>Visible corner angle in this photo: '+esc(detail.image_angle_deg)+'°. '+
+                                (detail.location_verified ? 'Matched to the card.' : 'Location unverified. Excluded from grading.')+
+                                ' Camera perspective affects this angle.</p>';
+                        }
+                        const local = photo.local_inspection || detail?.inspection;
                         if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
                             const preview = typeof local.preview_jpeg_base64 === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(local.preview_jpeg_base64) && local.preview_jpeg_base64.length < 250000 ? local.preview_jpeg_base64 : null;
                             const pw = Math.max(1,Math.min(320,Number(local.preview_size?.[0]) || 160)), ph = Math.max(1,Math.min(320,Number(local.preview_size?.[1]) || 160));
@@ -1818,13 +1825,18 @@
                             html += '</details>';
                         }
                         if (photo.independent_condition) html += '<p>Independent full-view condition candidates: '+esc(photo.independent_condition.candidate_count)+'</p><p>'+esc(photo.independent_condition.note)+'</p>';
-                        html += '<ul>'+Object.entries(photo.checks || {}).map(([key, check]) => {
+                        const checks = Object.entries(photo.checks || {});
+                        const listChecks = entries => '<ul>'+entries.map(([key, check]) => {
                             const sources = check.compared_views?.length
                                 ? ' (joint comparison of '+check.compared_views.join(', ')+')' : '';
                             const value = check.status === 'evaluated' ? JSON.stringify(check.value)
                                 : check.status.replaceAll('_',' ')+' — '+check.reason;
                             return '<li>'+esc(key.replaceAll('_',' ')+sources+': '+value)+'</li>';
-                        }).join('')+'</ul></details>';
+                        }).join('')+'</ul>';
+                        const excluded = checks.filter(([, c]) => c.status === 'not_applicable');
+                        html += listChecks(checks.filter(([, c]) => c.status !== 'not_applicable'));
+                        if (excluded.length) html += '<details><summary>Checks for other views or regions ('+excluded.length+')</summary>'+listChecks(excluded)+'</details>';
+                        html += '</details>';
                     }
                     html += '</details>';
                 }
@@ -1846,7 +1858,9 @@
                 }
                 html += '</div></details></section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
                 for (const f of confidence.features || []) {
-                    html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : 'Unable to Assess')+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
+                    const scope = f.assessment_scope === 'human_review' ? 'Human review required' :
+                        f.assessment_scope === 'partial' ? 'Partial evidence' : 'Unable to assess';
+                    html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : scope)+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
                     if (f.grade_ceiling != null) html += '<p>Characteristic grade ceiling: '+esc(Array.isArray(f.grade_ceiling)?f.grade_ceiling.join('–'):JSON.stringify(f.grade_ceiling))+'</p>';
                     if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
                     if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';

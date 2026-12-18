@@ -115,6 +115,47 @@ def refine_quad(contour_pts: np.ndarray, quad: np.ndarray):
     return out, True
 
 
+def _recover_tight_outline(work, contour, fraction):
+    """Recover a closely framed card when the background sample includes artwork.
+
+    Only retry silhouettes that actually run into the camera frame. Estimate
+    foreground on a bounded thumbnail, then trace the observed edges at work
+    resolution. Never substitute a fitted rectangle for the wear mask.
+    """
+    h, w = work.shape[:2]
+    x, y, cw, ch = cv2.boundingRect(contour)
+    if fraction < .55 or min(h, w) < 200 or min(x, y, w-x-cw, h-y-ch) > 1:
+        return None
+    scale = min(1., 600 / max(h, w))
+    small = cv2.resize(work, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+    sh, sw = small.shape[:2]
+    labels = np.full((sh, sw), cv2.GC_PR_FGD, np.uint8)
+    margin = max(1, int(.005 * min(sh, sw)))
+    labels[:margin] = labels[-margin:] = cv2.GC_BGD
+    labels[:, :margin] = labels[:, -margin:] = cv2.GC_BGD
+    labels[sh//5:4*sh//5, sw//5:4*sw//5] = cv2.GC_FGD
+    try:
+        cv2.grabCut(small, labels, None, None, None, 2, cv2.GC_INIT_WITH_MASK)
+        estimate = cv2.resize(labels % 2, (w, h), interpolation=cv2.INTER_NEAREST)
+        radius = round(3 / scale)
+        kernel = np.ones((2 * radius + 1,) * 2, np.uint8)
+        seeds = np.int32(cv2.erode(estimate, kernel)) + 2 * np.int32(cv2.dilate(estimate, kernel) == 0)
+        regions = cv2.watershed(cv2.GaussianBlur(work, (5, 5), 1.), seeds)
+        contours, _ = cv2.findContours(np.uint8(regions == 1), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    except cv2.error:
+        return None
+    if not contours:
+        return None
+    candidate = max(contours, key=cv2.contourArea)
+    x, y, cw, ch = cv2.boundingRect(candidate)
+    a, b = sorted(cv2.minAreaRect(candidate)[1])
+    area = cv2.contourArea(candidate)
+    if (min(x, y, w-x-cw, h-y-ch) < 3 or not .50 <= area / (w*h) <= .96
+            or not b or not .64 <= a/b <= .79 or area < .94 * a*b):
+        return None
+    return candidate
+
+
 def detect_card(img: np.ndarray) -> Detection:
     h, w = img.shape[:2]
     if min(h, w) < 16 or min(h, w) * WORK_MAX < max(h, w) * 16:
@@ -147,6 +188,11 @@ def detect_card(img: np.ndarray) -> Detection:
                 candidates += 1
         if candidates > 1:
             return Detection(False, "Multiple cards appear in the frame. Photograph one card at a time.")
+    recovered = _recover_tight_outline(work, cnt, frac)
+    if recovered is not None:
+        cnt = recovered
+        area = cv2.contourArea(cnt)
+        frac = area / (wh * ww)
     hull = cv2.convexHull(cnt)
     peri = cv2.arcLength(hull, True)
     cpts = cnt.reshape(-1, 2).astype(np.float32)

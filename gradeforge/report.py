@@ -47,16 +47,31 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
                        f"({'verified against official page' if a['standards']['official_page_verified'] else 'NOT verified against the official PSA page'})",
                        small), Spacer(1, 8)]
 
+    ledger = res.get("photo_analysis") or {}
+    confidence = res.get("analysis_confidence") or {}
+    counts = ledger.get("counts", {})
+    if "not_applicable" in counts:
+        story.append(Paragraph("Photographic evidence", h2))
+        story.append(Paragraph(
+            f"Photos inspected: {ledger['photos_with_measurements']} of {ledger['photo_count']}. "
+            f"Used as evidence: {ledger['photos_used']}. "
+            f"Measured checks: {counts['evaluated']}. Inconclusive: {counts['unable_to_assess']}. "
+            f"Not applicable to the view: {counts['not_applicable']}. Failed: {counts['failed']}.", body))
+        if any(v.get("corner_detail", {}).get("inspection") for v in ledger["photos"]):
+            story.append(Paragraph("Unmatched corner details were inspected independently. "
+                                   "They do not affect the grade.", small))
+
     g = res.get("gem")
     if g:
         from xml.sax.saxutils import escape as _e
         e, ml = g["psa10_eligibility"], g["most_likely"]
+        supported = confidence.get("projection_supported", True)
         story += [Paragraph("Gem Mint analysis", h2),
                   Paragraph(f"<b>PSA 10 eligibility: {_e(e['label'])}</b>", body), Paragraph(_e(e["summary"]), body),
-                  Paragraph(f"Most likely grade: {ml['grade'] if ml['grade'] is not None else 'not given'}"
+                  Paragraph(f"Most likely grade: {ml['grade'] if supported and ml['grade'] is not None else 'not given'}"
                             f" &nbsp;|&nbsp; ceiling {g['grade_ceiling']['conservative']} (conservative) / "
                             f"{g['grade_ceiling']['optimistic']} (optimistic)", body)]
-        if ml.get("note"):
+        if supported and ml.get("note"):
             story.append(Paragraph(_e(ml["note"]), small))
         story.append(Paragraph(_e(g["dominance"]["rule"]), small))
         if g["reasons_psa9"]:
