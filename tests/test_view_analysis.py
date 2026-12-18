@@ -264,3 +264,21 @@ def test_unavailable_layer_and_outline_evidence_is_not_a_clean_result():
     edges[-1]["layer_windows_usable"] = 4
     _record_condition(row, rect, [], edges, [], False)
     assert row["checks"]["edge_layer_anomaly"] == {"status": "evaluated", "value": 0}
+
+
+def test_unverified_frame_and_optional_failure_are_isolated(monkeypatch):
+    from gradeforge.cv import pipeline
+    import numpy as np
+    pixels = np.random.default_rng(42).integers(20,230,(240,320,3),dtype=np.uint8)
+    frame = pipeline._view(b"frame", "front", "macro1", pixels)
+    assert frame["frame_inspection"]["heatmap"] and not frame["usable"]
+    assert frame["checks"]["local_candidate_coverage"]["status"] != "evaluated"
+
+    def offline(*args):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(pipeline, "inspect_models", offline)
+    view = pipeline._view(b"frame", "front", "primary", pixels, mask=np.ones((240,320),np.uint8))
+    assert view["model_failure"] == "RuntimeError"
+    assert view["status"] == "evaluated" and view["pixel_inspection_ms"] > 0
+    assert view["checks"]["local_candidate_coverage"]["status"] == "evaluated"

@@ -33,6 +33,8 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
         items = wear["corners"] if kind == "corner" else wear["edges"]
         for it in items:
             reasons, requests, state = [], [], "yes"
+            detail = next((m for m in macro_ok if kind == "corner" and m.get("slot") == f"corner_{it['id']}"
+                           and m.get("corner_angle_deg") is not None and covers(m, it["box"])), None)
             if not suff[ok_key]:
                 state = "no"
                 reasons.append("Photo resolution is too low for this inspection.")
@@ -40,8 +42,6 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
             elif it["status"] == "not_measurable":
                 # A sharp tip can have no arc to fit on the primary. A verified
                 # close-up can still show two edges, but cannot clear all wear.
-                detail = next((m for m in macro_ok if kind == "corner" and m.get("slot") == f"corner_{it['id']}"
-                               and m.get("corner_angle_deg") is not None and covers(m, it["box"])), None)
                 if detail:
                     state = "partial"
                     it["macro_covered"] = True
@@ -66,6 +66,12 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
                 if state == "yes" and n_ok == 0:
                     reasons.append("One photo only: marks cannot be separated from glare/dust; findings stay unconfirmed.")
                 it["macro_covered"] = macro_cover(it["box"])
+            if state == "no" and detail:
+                state = "partial"
+                it["macro_covered"] = True
+                reasons.append(f"Matched close-up shows a {detail['corner_angle_deg']}° angle in the photo. "
+                               "Whitening and wear remain uncertain.")
+                requests[:] = [f"For {it['id'].upper()} corner wear, include the tip and both edges in diffuse light."]
             add(f"{kind}_{it['id']}", f"{kind.capitalize()} {it['id'].upper() if kind == 'corner' else it['id']}", state, reasons, requests)
 
     # centering

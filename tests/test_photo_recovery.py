@@ -135,3 +135,7 @@ def test_partial_corner_needs_a_registered_correct_and_overlapping_crop():
     assert check(slot="corner_bl") == "no"
     assert check(corner_angle_deg=None) == "no"
     assert check(footprint=[250, 100, 380, 400]) == "no"
+    quality["sufficient_for"]["corners"] = False
+    assert check() == "partial"
+    assert check(slot_valid=False) == "no"
+    assert check(corner_angle_deg=None) == "no"
