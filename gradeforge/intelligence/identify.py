@@ -99,6 +99,17 @@ def rank(catalog, texts, visual=None, calibration=None):
         if game not in by_game:
             by_game[game]=extract(raw,game)
         parsed = by_game[game]
+        if card["subset"] == "Base":
+            options = [o for o in catalog.options.get(card["release_id"], ()) if contains(text, o[0])]
+            # An observed print can suggest a release option, never a certified card variant.
+            if options:
+                label, color, pattern, finish = max(options, key=lambda o: len(o[0]))
+                name = next((v for v in parsed["parallel"] if norm(v)==norm(label)), label.title())
+                card = dict(card, parallel=name, color=[color] if color else None,
+                            pattern=[pattern] if pattern else None, variant_id=None,
+                            variant_scope="release", verification="release_option_only")
+                if finish:
+                    card["finish"] = [*seq(card["finish"]), "Reflective"]
         yes,no = _matches(card,text,raw,parsed)
         for key,side,fp in catalog.references:
             if key==card["variant_id"] and side in fps and (int(fp,16)^int(fps[side],16)).bit_count()<=5:

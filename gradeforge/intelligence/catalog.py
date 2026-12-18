@@ -44,13 +44,15 @@ def _terms():
 
 def _install(c, data):
     version = data["version"]
+    if not re.fullmatch(r"[0-9A-Za-z.-]{1,64}", version):
+        raise ValueError("Invalid catalog version")
     stamp = digest(data)
     exists = c.execute("SELECT digest FROM ci_versions WHERE version=?", (version,)).fetchone()
     if exists:
         if exists[0] != stamp:
             raise ValueError("A published catalog version cannot be modified in place")
         return
-    c.execute("INSERT INTO ci_versions VALUES (?,?,?,1)", (version, stamp, time.time()))
+    c.execute("INSERT INTO ci_versions VALUES (?,?,?,2)", (version, stamp, time.time()))
     for table, names in (("ci_manufacturers", MANUFACTURERS), ("ci_domains", DOMAINS),
                          ("ci_brands", set(MANUFACTURERS) | set(PRODUCTS))):
         c.executemany(f"INSERT OR IGNORE INTO {table} VALUES (?)", [(n,) for n in names])
@@ -81,6 +83,13 @@ def _install(c, data):
         if not sources or not release["entries"]:
             raise ValueError("Every release requires documented entries")
         c.executemany("INSERT INTO ci_release_sources VALUES (?,?)", [(rid,digest(s)) for s in sources])
+        for option in release.get("base_options", []):
+            words = option.title().split()
+            color = words[0] if words[0] in TERMS["color"] else None
+            pattern = next((v for v in TERMS["pattern"] if norm(v) == norm(words[-1])), None)
+            finish = "Refractor" if words[-1] == "Refractor" else None
+            c.execute("INSERT INTO ci_release_options VALUES (?,?,?,?,?,?,?)",
+                      (rid,"Base",option,color,pattern,finish,digest(sources[1])))
         sid = rid + "/" + release["set"]
         c.execute("INSERT INTO ci_sets VALUES (?,?,?)", (sid, rid, release["set"]))
         for entry in release["entries"]:
@@ -148,6 +157,11 @@ class Catalog:
         self.db = str(db)
         self.version = version or manifest()["version"]
         with sqlite3.connect(self.db) as c:
+            self.options = {}
+            for rid, name, color, pattern, finish in c.execute(
+                    "SELECT release_id,parallel,color,pattern,finish FROM ci_release_options WHERE release_id LIKE ?",
+                    (self.version+":%",)):
+                self.options.setdefault(rid.split(":",1)[1], []).append((name,color,pattern,finish))
             self.names = frozenset(r[0] for r in c.execute("SELECT DISTINCT alias FROM ci_aliases"))
             self.references = list(c.execute("SELECT variant,side,fingerprint FROM ci_references WHERE variant LIKE ?",
                                              (self.version+":%",)))
@@ -156,6 +170,7 @@ class Catalog:
             for kind in ("parallel","finish","construction","rarity","insert"):
                 self.counts[kind] = c.execute("SELECT count(*) FROM ci_terms WHERE kind=?", (kind,)).fetchone()[0]
             for key,sql in {
+                "release_options":"SELECT count(*) FROM ci_release_options WHERE release_id LIKE ?||':%'",
                 "releases":"SELECT count(*) FROM ci_releases WHERE version=?",
                 "checklist":"SELECT count(*) FROM ci_checklist WHERE identity LIKE ?||':%'",
                 "variants":"SELECT count(*) FROM ci_variants WHERE id LIKE ?||':%'",

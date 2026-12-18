@@ -56,3 +56,8 @@ CREATE TABLE IF NOT EXISTS ci_market_observations (
 CREATE INDEX IF NOT EXISTS ci_observed ON ci_market_observations(analysis_id,revision);
 CREATE TABLE IF NOT EXISTS ci_editors (
  analysis_id TEXT PRIMARY KEY, capability_digest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ci_release_options (
+ release_id TEXT NOT NULL REFERENCES ci_releases, subset TEXT NOT NULL,
+ parallel TEXT NOT NULL, color TEXT, pattern TEXT, finish TEXT, source TEXT NOT NULL REFERENCES ci_sources,
+ PRIMARY KEY(release_id,subset,parallel));
+CREATE INDEX IF NOT EXISTS ci_variant_identity ON ci_variants(identity);
