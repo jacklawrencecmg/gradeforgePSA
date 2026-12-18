@@ -373,6 +373,8 @@
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=2">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
+<link rel="stylesheet" href="/static/identity.css?v=1">
+<script src="/static/identity.js?v=1" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -1750,6 +1752,7 @@
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
             html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
             html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
             if (supported && validated && typeof probability==='number' && Number.isFinite(probability) && probability>=0 && probability<=1) {
@@ -2034,6 +2037,7 @@
             html += '</div>';
 
             document.getElementById('analysis-results-container').innerHTML = html;
+            window.GemIdentity?.render(data);
             document.getElementById('return-to-photos')?.addEventListener('click', () => { document.querySelector('[data-tab="single-card"]')?.click(); window.scrollTo(0,0); });
         }
 
@@ -2069,6 +2073,6 @@ function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{}
 </script>
 <script src="/static/dataset.js?v=2" defer></script>
 <script src="/static/collection.js?v=2" defer></script>
-<script src="/static/card-intelligence.js?v=3" defer></script>
+<script src="/static/card-intelligence.js?v=4" defer></script>
 </body>
 </html>

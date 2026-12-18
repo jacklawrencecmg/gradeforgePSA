@@ -1,0 +1,184 @@
+"""Offline Topps publisher adapter. Never fetch user-supplied URLs or execute document content."""
+import argparse
+from collections import Counter
+import hashlib
+from html import unescape
+import json
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import tempfile
+
+from .catalog import Catalog, migrate
+from .taxonomy import norm
+
+# Only sections whose layout and meaning have been reviewed.
+SECTIONS = {
+    "tc24": {"BASE CARDS":"Base", "FUTURE STARS":"Future Stars",
+             "TOPPS CHROME RADIATING ROOKIES":"Topps Chrome Radiating Rookies",
+             "ULTRA VIOLET ALL STARS":"Ultra Violet All Stars", "STROKES":"Strokes",
+             "SUMMERTIME IN THE PARK":"Summertime in the Park"},
+    "bc25": {"BASE CARDS":"Base", "BOWMAN CHROME PROSPECTS":"Bowman Chrome Prospects",
+             "BASE CARDS IMAGE VARIATIONS":"Image Variation",
+             "BASE CARDS CHROME ROOKIE RED RC VARIATION":"Chrome Rookie Red RC Variation"},
+    "ti25": {"BASE CARDS":"Base", "BASE CARDS SHORT PRINTS":"Short Print",
+             "INCEPTION AUTOGRAPH PATCH CARDS":"Inception Autograph Patch Cards"},
+    "sw23": {"CHARACTERS":"Characters"},
+}
+
+
+def validated_path(root, data, key):
+    path = (root / key).resolve()
+    if path.parent != root.resolve() or path.stat().st_size > 10000000:
+        raise ValueError("Unexpected checklist path or size")
+    if hashlib.sha256(path.read_bytes()).hexdigest() != data["sources"][key]["sha256"]:
+        raise ValueError(f"Source changed, review before accepting: {key}")
+    return path
+
+
+def document(root, data, key):
+    path = validated_path(root, data, key)
+    return subprocess.check_output(["pdftotext", "-layout", str(path), "-"], timeout=20).decode()
+
+
+def rows(text, release):
+    text = re.sub(r"(?<=Strand)\n +(?=Cincinnati Reds)", "  ", text)
+    teams = set(re.findall(r"  ([A-Za-z .]+?[®™])", text))
+    teams = sorted({t.strip() for t in teams if "  " not in t.strip()}, key=len, reverse=True)
+    section = None
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line == "1989 TOPPS BASEBALL" or line.isupper() and re.fullmatch(r"[A-Z &-]+", line):
+            section = SECTIONS[release].get(line)
+            continue
+        if not section:
+            continue
+        number, rest = line.split(None, 1)
+        if not re.fullmatch(r"(?:[A-Z0-9]+-)?[A-Z0-9]+", number):
+            raise ValueError(line)
+        rookie = rest.endswith("Rookie")
+        parts = re.split(r"\s{2,}", rest.removesuffix("Rookie").strip())
+        if len(parts) != 2 and section != "Characters":
+            value = rest.removesuffix("Rookie").strip()
+            for team_name in teams:
+                if value.endswith(" " + team_name):
+                    parts = [value[:-len(team_name)].strip(), team_name]
+                    break
+        if len(parts) != 2:
+            raise ValueError(line)
+        name, team = parts
+        entry = dict(number=number, subject=name, team=team.rstrip("®™"), subset=section, variants=[{}])
+        if rookie:
+            entry["rookie"] = True
+        if release != "ti25":
+            entry["finish"] = ["Chrome"]
+        if section == "Characters":
+            entry.update(subject=team, aliases=[name], team=None)
+        elif section == "Base":
+            entry["parallel"] = "Base"
+        elif section == "Bowman Chrome Prospects":
+            entry["prospect"] = True
+        elif section == "Inception Autograph Patch Cards":
+            entry.update(autograph="Autograph", memorabilia="Patch")
+        elif section == "Short Print":
+            entry["variation"] = [section]
+        elif section == "Image Variation":
+            entry.update(variation=[section], image_variation=section)
+        elif section == "Chrome Rookie Red RC Variation":
+            entry.update(parallel=section, color=["Red"])
+        else:
+            entry["insert"] = section
+        yield entry
+
+
+def bandai_op01(text):
+    """Parse English Romance Dawn identity rows. Image suffixes alone don't specify printings."""
+    rarities = {"C":"Common", "UC":"Uncommon", "R":"Rare", "SR":"Super Rare",
+                "SEC":"Secret Rare", "L":"Leader"}
+    seen = set()
+    for block in text.split('<dl class="modalCol" id="')[1:]:
+        key, _, body = block.partition('"')
+        if not re.fullmatch(r"OP01-\d{3}", key):
+            continue
+        fields = re.findall(r"<span>([^<]+)</span>", body.split("</dt>",1)[0])
+        name = re.search(r'<div class="cardName">([^<]+)</div>', body[:1500])
+        if len(fields)!=3 or fields[0]!=key or not name or key in seen:
+            raise ValueError("Ambiguous Bandai checklist entry")
+        seen.add(key)
+        yield dict(number=key, subject=unescape(name[1]).strip(), subset=None,
+                   rarity=rarities[fields[1]], gameplay=fields[2].title(), variants=[{}])
+    if seen != {f"OP01-{i:03}" for i in range(1,122)}:
+        raise ValueError("Incomplete OP01 source")
+
+
+def expand(data, root):
+    for release in data["releases"]:
+        key = release["id"]
+        if key == "op01":
+            source = validated_path(root, data, "onepiece")
+            release["entries"] = list(bandai_op01(source.read_text(encoding="utf-8")))
+        if key not in SECTIONS:
+            continue
+        text = document(root, data, release["sources"][0])
+        old = {(e["subset"], e["number"]): e for e in release["entries"]}
+        seen = set()
+        for item in rows(text, key):
+            identifier = item["subset"], item["number"]
+            if identifier in seen:
+                raise ValueError(f"Duplicate {key} {identifier}")
+            seen.add(identifier)
+            if identifier in old:
+                prior = old[identifier]
+                if norm(prior["subject"]) != norm(item["subject"]):
+                    raise ValueError(f"Conflict {key} {identifier} {item['subject']}")
+                item.update(prior)
+            old[identifier] = item
+        release["entries"] = list(old.values())
+        if key == "tc24":
+            odds = document(root, data, "odds.pdf")
+            # Release-level options never imply that every player has each parallel.
+            release["base_options"] = sorted(set(re.findall(r"^BASE CARDS (.+?)\s{2,}", odds, re.M)))
+            if len(release["base_options"]) != 35:
+                raise ValueError("Unexpected odds table")
+    return data
+
+
+def coverage(db, version):
+    with sqlite3.connect(db) as c:
+        groups = c.execute("""SELECT document FROM ci_variants WHERE id LIKE ?""", (version + ":%",))
+        counts = Counter()
+        for (payload,) in groups:
+            card = json.loads(payload)
+            counts[tuple(card.get(k) for k in ("manufacturer","year","product","set","subset","parallel",
+                                                "variant_scope","verification"))] += 1
+    fields = ("manufacturer","year","product","set","subset","parallel","scope","evidence")
+    return [dict(zip(fields, key), count=n) for key, n in counts.items()]
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("manifest", type=Path)
+    cli.add_argument("--pdf-dir", type=Path)
+    cli.add_argument("--output", type=Path)
+    cli.add_argument("--database", type=Path)
+    args = cli.parse_args()
+    data = json.loads(args.manifest.read_text())
+    if args.pdf_dir:
+        expand(data, args.pdf_dir)
+    with tempfile.TemporaryDirectory() as folder:
+        db = args.database or Path(folder) / "validate.db"
+        migrate(db, data)
+        catalog = Catalog(db, data["version"])
+        print(json.dumps(dict(version=catalog.version, counts=catalog.counts,
+                              coverage=coverage(db, catalog.version)), indent=2))
+    if args.output:
+        tmp = args.output.with_suffix(".pending")
+        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n")
+        tmp.replace(args.output)
+
+
+if __name__ == "__main__":
+    main()

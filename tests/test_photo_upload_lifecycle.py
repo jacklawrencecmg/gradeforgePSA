@@ -259,13 +259,14 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
 
     machine = "0123456789abcd"
     monkeypatch.setenv("FLY_MACHINE_ID", machine)
-    page = chromium.new_page(base_url=app_url, viewport={"width": 390, "height": 844})
-    errors = []
-    polls = []
-    page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
-            if r.url.endswith("/progress") else None)
-    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    context = chromium.new_context(base_url=app_url, viewport={"width": 390, "height": 844})
     try:
+        page = context.new_page()
+        errors = []
+        polls = []
+        page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
+                if r.url.endswith("/progress") else None)
+        page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto(app_url, wait_until="domcontentloaded")
         for field, data in comprehensive_photos().items():
             page.locator("#" + field).set_input_files({"name": field + ".jpg", "mimeType": "image/jpeg", "buffer": data})
@@ -319,16 +320,51 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         page.locator(".photo-inspection summary").first.click()
         expect(page.locator(".photo-inspection .ggiq-heatmap").first).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert saved["identification"]["revision"] == 1
+        assert saved["processing"]["identification_seconds"] >= 0
+        expect(page.locator("#ci-result")).to_be_visible()
+        page.get_by_text("Correct card details",exact=True).click()
+        for key, val in {"subject":"Shohei Ohtani","manufacturer":"Topps","year":"2024",
+                         "product":"Chrome","number":"1","parallel":"Gold Wave","finish":"Chrome"}.items():
+            page.locator(f'#ci-result [name="{key}"]').fill(val)
+        with page.expect_response("**/api/history/*/identity") as correction:
+            page.get_by_role("button",name="Save for this analysis").click()
+        assert correction.value.ok
+        assert correction.value.request.headers.get("fly-force-instance-id") == machine
+        updated = correction.value.json()
+        assert updated["identification"]["revision"] == 2
+        assert "Refractor" in updated["inspection_profile"]["profiles"]
+        assert updated["photo_analysis"] == ledger
+        endpoint = "/api/history/" + result["id"] + "/identity"
+        stale = {"revision":1, "fields":{"subject":"Stale update"}}
+        assert page.request.post(endpoint, data=stale).status == 409
+        stranger = chromium.new_context(base_url=app_url)
+        try:
+            assert stranger.request.post(endpoint, data={**stale, "revision":2}).status == 403
+        finally:
+            stranger.close()
+        expect(page.locator("#ci-result")).to_contain_text("Card confirmed by you")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
+        economics = context.new_page()
+        assert economics.context == page.context
+        try:
+            economics.goto(url)
+            expect(economics.locator("#ci-economics-report")).to_contain_text("Shohei Ohtani")
+            assert economics.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        finally:
+            economics.close()
         page.reload(wait_until="domcontentloaded")
         page.locator('[data-tab="card-intelligence"]').click()
         with page.expect_response("**/api/history/" + result["id"]) as history:
             page.get_by_role("button", name="Open report").click()
         assert history.value.ok
+        expect(page.locator("#ci-result")).to_contain_text("Shohei Ohtani")
         assert history.value.request.headers.get("fly-force-instance-id") == machine
         expect(page.locator(".photo-inspection")).to_have_count(23)
         assert not errors
     finally:
-        page.close()
+        context.close()
 
 
 

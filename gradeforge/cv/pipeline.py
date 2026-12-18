@@ -427,7 +427,7 @@ def duplicate_roles(inputs):
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
-                 *, duplicates=None, on_photo=None):
+                 *, duplicates=None, on_photo=None, on_primary=None):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
     if duplicates is None:
         duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
@@ -465,6 +465,9 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     src_scale = max(1.0, det.card_width_px / cw)
     primary["usable"] = primary["status"] == "evaluated"
     report(primary)
+    if on_primary and primary["usable"]:
+        # Read-only snapshot before any slow supplemental registrations.
+        on_primary(side, rect, quality, primary["checks"].copy())
     extra, light_dicts, evidence_lights, reg_info, macro_out, originals = _supplemental(
         side, lighting, macros, rect, mask, duplicates, report)
     views = [primary] + extra

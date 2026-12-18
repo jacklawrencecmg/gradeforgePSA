@@ -14,6 +14,7 @@ import cv2
 import numpy as np
 
 from .analyze import reassess
+from .intelligence.service import Intelligence
 from .cv.detect import decode_image
 from .cv.evidence import write_evidence
 from .findings import CATEGORIES
@@ -46,12 +47,43 @@ class Store:
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, side TEXT, finding_id TEXT, action TEXT,
                 reviewer TEXT, note TEXT, payload TEXT, ts REAL)""")
 
+        self.intelligence = Intelligence(self.db)
+
     def _conn(self):
         conn = sqlite3.connect(self.db)
         conn.row_factory = sqlite3.Row
         return conn
 
-    def save(self, label: str, result: dict, arts: dict) -> str:
+    @staticmethod
+    def _record_identity(c, aid, result):
+        rec = result.get("identification")
+        if rec:
+            c.execute("INSERT INTO ci_identifications VALUES (?,?,?,?,?,?)",
+                      (aid,rec["revision"],rec["catalog_version"],(rec["identity"] or {}).get("variant_id"),
+                       time.time(),json.dumps(rec, allow_nan=False)))
+
+    def correct_identity(self, aid, revision, variant_id, fields):
+        rec = self.get(aid)
+        if not rec or not rec["result"].get("identification"):
+            raise LookupError("Identity unavailable for this report")
+        result = rec["result"]
+        if result["identification"]["revision"] != revision:
+            raise RuntimeError("Report changed. Reopen it before editing.")
+        before = json.dumps(result)
+        result["identification"] = self.intelligence.corrected(result["identification"],variant_id,fields)
+        result.pop("market_analysis",None)
+        reassess(result, model=self.load_model(), reliability=self.reliability())
+        with self._conn() as c:
+            change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?",
+                             (json.dumps(result),aid,before))
+            if change.rowcount != 1:
+                raise RuntimeError("Report changed. Reopen it before editing.")
+            self._record_identity(c,aid,result)
+            c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
+                      (json.dumps(gem_model.snapshot(result["gem"], result)),time.time(),aid))
+        return {"id":aid,"label":rec["label"],**result}
+
+    def save(self, label: str, result: dict, arts: dict, editor=None) -> str:
         aid = uuid.uuid4().hex[:12]
         for side, art in arts.items():
             if not art:
@@ -67,6 +99,9 @@ class Store:
                 (od / f"{side}_{role}.bin").write_bytes(data)
         with self._conn() as c:
             c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+            self._record_identity(c,aid,result)
+            if editor:
+                c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
             if result.get("gem"):
                 c.execute("INSERT OR REPLACE INTO gem_snapshots VALUES (?,?,?,?,?)",
                           (aid, gem_model.FEATURE_VERSION, json.dumps(gem_model.snapshot(result["gem"], result)), 0, time.time()))

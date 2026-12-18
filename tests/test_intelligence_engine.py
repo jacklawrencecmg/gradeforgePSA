@@ -1,0 +1,194 @@
+"""Publisher facts and controlled text fixtures, not labeled photo outcomes."""
+from copy import deepcopy
+import sqlite3
+
+import pytest
+
+from gradeforge.intelligence.catalog import Catalog, migrate, manifest
+from gradeforge.intelligence.identify import rank
+from gradeforge.intelligence.importer import coverage, rows
+from gradeforge.intelligence.market import match_title, listings, TCGplayerOffers
+from gradeforge.intelligence.profiles import apply_profiles
+from gradeforge.intelligence.recognition import extract
+from gradeforge.intelligence.service import Intelligence
+
+BASE = "2024 Topps Chrome #1 Shohei Ohtani Base"
+
+
+@pytest.fixture(scope="module")
+def catalog(tmp_path_factory):
+    db = tmp_path_factory.mktemp("engine") / "catalog.db"
+    migrate(db)
+    return Catalog(db)
+
+
+def test_version_repeat_and_atomic_recovery(catalog):
+    migrate(catalog.db)
+    data = deepcopy(manifest())
+    data["releases"].append(data["releases"][0])
+    with pytest.raises(ValueError):
+        migrate(catalog.db, data)
+    data["version"] = "duplicate"
+    with pytest.raises(sqlite3.IntegrityError):
+        migrate(catalog.db, data)
+    with sqlite3.connect(catalog.db) as c:
+        assert c.execute("SELECT count(*) FROM ci_versions").fetchone()[0] == 1
+        assert not c.execute("PRAGMA foreign_key_check").fetchall()
+    assert sum(r["count"] for r in coverage(catalog.db, catalog.version)) == catalog.counts["variants"]
+
+
+def test_importer_detects_layout_changes():
+    assert list(rows("BASE CARDS\n1 Name    Team®    Rookie", "tc24"))[0]["rookie"]
+    with pytest.raises(ValueError):
+        list(rows("BASE CARDS\n2 Broken", "tc24"))
+
+
+@pytest.mark.parametrize("title,number,parallel", [
+    (BASE, "1", "Base"),
+    ("2024 Topps Chrome #300 Julio Rodriguez Base", "300", "Base"),
+    ("2023 Panini Prizm Patrick Mahomes II #149 Silver Prizm","149","Silver Prizm"),
+    ("2022 Panini Select Patrick Mahomes #20 Concourse Zebra Prizm","20","Zebra"),
+    ("2022-23 Revolution Luka Doncic #36 Galactic","36","Galactic"),
+    ("2023 Panini Mosaic #109 Patrick Mahomes Genesis","109","Genesis"),
+    ("1952 Topps Mickey Mantle #311","311",None),
+    ("2023 English Pokemon 151 Charizard ex 199/165 Special Illustration Rare Full Art","199/165",None),
+    ("2023 Japanese Pokemon 151 Charizard ex 201/165 SAR","201/165",None),
+    ("2025 Topps Inception Brooks Lee RESA-BL Auto","RESA-BL",None),
+])
+def test_known_identifier_text(catalog, title, number, parallel):
+    result = rank(catalog, {"front":title})
+    assert not result["confidence"]["calibrated"]
+    assert result["identity"]["number"] == number
+    assert result["identity"]["parallel"] == parallel
+
+
+def test_no_fabricated_player_variants(catalog):
+    result = rank(catalog, {"front":BASE.replace("Base","Gold Wave Refractor")})
+    assert result["requires_confirmation"]
+    assert result["identity"]["verification"] == "release_option_only"
+    assert result["identity"]["variant_id"] is None
+    assert rank(catalog, {"label":BASE})["requires_confirmation"]
+    assert rank(catalog, {"front":"Shohei Ohtani"})["requires_confirmation"]
+    assert rank(catalog, {"front":BASE,"back":"#300"})["requires_confirmation"]
+    assert rank(catalog, {"front":"Unknown subject 1234"})["identity"] is None
+
+
+def test_ocr_fraction_vs_run():
+    assert extract("199/165", "Pokémon")["serial"] == []
+    assert extract("07/199","Football")["serial"] == [[7,199]]
+    assert extract("201/199","Football")["invalid_serial"]
+
+
+@pytest.mark.parametrize("title", [
+    BASE.replace("2024","2025"), BASE.replace("Chrome","Finest"), BASE.replace("#1","#2"),
+    BASE.replace("Base","Gold Refractor"), BASE.replace("Ohtani","Judge"), BASE+" signed",
+    BASE+" /99", BASE+" Reprint", BASE+" BGS 10", BASE+" custom", BASE+" Lot",
+    BASE+" 2 cards", BASE+" PSA 9", BASE+" Aaron Judge", BASE+" memorabilia",
+])
+def test_market_conflicts(catalog,title):
+    card = rank(catalog, {"front":BASE})["identity"]
+    assert not match_title(card,title)["accepted"]
+
+
+def test_grade_and_serial(catalog):
+    card = rank(catalog, {"front":BASE})["identity"]
+    assert match_title(card,BASE+" PSA 10","PSA",10)["accepted"]
+    assert not match_title(card,BASE+" PSA 9","PSA",10)["accepted"]
+    assert not match_title(card,BASE+" SGC 10","PSA",10)["accepted"]
+    title = "2022 Panini One #1 Travon Walker RPA 7/199"
+    card = rank(catalog, {"front":title})["identity"]
+    assert match_title(card,title)["accepted"]
+    assert not match_title(card,title.replace("7/199","7/99"))["accepted"]
+    assert not match_title(card,title.replace("7/199","8/199"))["accepted"]
+
+
+def test_offer_adapter_and_timeout(catalog):
+    class Client:
+        def offers(self, term, timeout):
+            assert timeout == 5
+            for title in (BASE, BASE+" lot"):
+                yield dict(title=title, url="https://www.tcgplayer.com/product/1",
+                           price=16, currency="USD", status="active")
+
+    class Timeout:
+        def search(self, term):
+            raise TimeoutError()
+
+    card = rank(catalog, {"front":BASE})["identity"]
+    result = listings(card, provider=TCGplayerOffers(Client()))
+    assert result["accepted"] == result["rejected"] == 1
+    assert result["asking_range_usd"] == [16,16]
+    assert result["valuation"] is result["verified_sales_count"] is None
+    assert listings(card, provider=Timeout())["status"] == "unavailable"
+
+
+def test_profile_keeps_real_defects_and_review():
+    fs = [dict(id=i,category="surface_linear_mark",status=s) for i,s in enumerate(("new","confirmed","rejected"))]
+    result = dict(front=dict(findings=fs), identification=dict(identity=dict(finish=["Chrome"]),status="confirmed"))
+    apply_profiles(result)
+    assert fs[0]["profile_review"] == ["Chrome"]
+    assert all("profile_review" not in f for f in fs[1:])
+    assert [f["status"] for f in fs] == ["new","confirmed","rejected"]
+
+
+def test_edit_validation(catalog):
+    service = Intelligence(catalog.db)
+    rec = service.lookup(BASE)
+    with pytest.raises(ValueError):
+        service.corrected(rec,None,{"serial_number":100,"print_run":20,"subject":"Name"})
+    edited = service.corrected(rec,None,{"subject":"Corrected subject"})
+    assert not edited["identity"]["sources"]
+    assert edited["identity"]["parallel"] is None
+
+
+def test_profile_cannot_relax_independent_physical_evidence():
+    from gradeforge.engine import finding_state
+    defect = dict(id=1, category="surface_linear_mark", classification="physical_probable_albedo")
+    result = dict(front=dict(findings=[defect]), identification=dict(identity=dict(finish=["Chrome"]),status="confirmed"))
+    apply_profiles(result)
+    assert defect["profile_review"] == ["Chrome"]
+    assert finding_state(defect) == "candidate"
+
+
+def test_op01_publisher_identity_coverage(catalog):
+    from gradeforge.intelligence.importer import bandai_op01
+    with pytest.raises(ValueError):
+        list(bandai_op01("truncated page"))
+    assert sum(v["count"] for v in coverage(catalog.db,catalog.version) if v["set"]=="Romance Dawn") == 121
+    card = rank(catalog, {"front":"2022 One Piece Romance Dawn OP01-001 Roronoa Zoro"})["identity"]
+    assert card["rarity"] == "Leader"
+
+
+@pytest.mark.parametrize("lines,number", [
+    (("Shohei Ohtani", "2024 Topps Chrome", "#1 Base"), "1"),
+    (("Mickey Mantle", "1952 Topps", "#311"), "311"),
+    (("Patrick Mahomes II", "2023 Panini Prizm", "#149 Silver Prizm"), "149"),
+])
+def test_generated_ocr_labels(catalog, lines, number):
+    import cv2
+    import numpy as np
+    from gradeforge.card_intelligence import languages, read_rect
+    if "eng" not in languages():
+        pytest.skip("English Tesseract runtime unavailable")
+    image = np.full((1120,800,3), 248, np.uint8)
+    for i, line in enumerate(lines):
+        cv2.putText(image, line, (35,160+i*260), cv2.FONT_HERSHEY_SIMPLEX, 1.9, (10,10,10), 4, cv2.LINE_AA)
+    result = rank(catalog, {"front":" ".join(read_rect(image)["recognized_lines"])})
+    assert result["identity"]["number"] == number
+    assert result["identity"]["subject"] == lines[0]
+
+
+def test_shared_bowman_number_does_not_verify_image_variation(catalog):
+    text = "2025 Bowman Chrome Elian Peña #BCP-155"
+    ambiguous = rank(catalog, {"front":text})
+    assert ambiguous["requires_confirmation"]
+    assert "subset" in ambiguous["unresolved"]
+    variant = rank(catalog, {"front":text+" Image Variation"})
+    assert variant["identity"]["image_variation"] == "Image Variation"
+    assert variant["requires_confirmation"]
+
+
+def test_borderless_and_patterned_profile_is_advisory():
+    from gradeforge.intelligence.profiles import select_profiles
+    profiles = select_profiles({"artwork":"Borderless","pattern":["Wave"],"construction":["Metal"]})
+    assert {"Borderless","Patterned stock","Specialty materials"} <= set(profiles)

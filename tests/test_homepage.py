@@ -237,9 +237,18 @@ def test_free_centering_front_only_lifecycle(chromium, static_url, width):
         expect(page.locator("#sideStatus")).to_have_attribute("data-state", "front")
         expect(page.locator("#canvas")).to_have_attribute("data-measurable", "true")
         canvas = page.locator("#canvas")
-        box = canvas.bounding_box()
-        for x, y in ((.1,.1),(.9,.9),(.2,.2),(.8,.8)):
+        # Keep all four points visible at once. On mobile, auto-scrolling
+        # between the two corners can move the target during a pointer action.
+        page.evaluate("document.fonts.ready")
+        canvas.evaluate("el => el.scrollIntoView({block:'center',behavior:'instant'})")
+        expect(canvas).to_be_in_viewport(ratio=1)
+        for x, y, prompt in ((.1,.1,"Now tap the opposite corner."),
+                             (.9,.9,"Tap the top-left, then bottom-right corners of the inner printed border."),
+                             (.2,.2,"Now tap the opposite corner."),
+                             (.8,.8,"Guides ready. Select Calculate Centering.")):
+            box = canvas.bounding_box()
             canvas.click(position={"x": box["width"]*x, "y": box["height"]*y})
+            expect(page.locator("#guideStatus")).to_have_text(prompt)
         expect(page.locator("#horizontalRatio")).to_have_text("—")
         expect(page.locator("#gradeDisplay")).to_be_hidden()
         expect(page.locator("#calculateBtn")).to_be_enabled()

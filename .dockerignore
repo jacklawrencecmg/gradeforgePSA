@@ -1,0 +1,8 @@
+.git
+data
+gradeforge.env
+.env*
+**/*.sqlite*
+**/*.key
+**/__pycache__
+.pytest_cache
