@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import time
 import threading
@@ -47,7 +48,7 @@ class StorageManager:
 
     def cleanup_old_evidence(self, force: bool = False) -> dict:
         """Remove evidence older than days_to_keep days. Returns stats."""
-        if not self.evidence_dir.exists():
+        if self.evidence_dir.is_symlink() or not self.evidence_dir.is_dir():
             return {"removed": 0, "freed_mb": 0, "reason": "evidence dir not found"}
 
         free_mb, used_mb = self._get_disk_space()
@@ -63,7 +64,8 @@ class StorageManager:
         try:
             # Sort by mtime to remove oldest first
             analyses = sorted(
-                [d for d in self.evidence_dir.iterdir() if d.is_dir()],
+                [d for d in self.evidence_dir.iterdir()
+                 if not d.is_symlink() and d.is_dir() and re.fullmatch(r"[0-9a-f]{12}", d.name)],
                 key=lambda d: d.stat().st_mtime
             )
 
@@ -72,15 +74,15 @@ class StorageManager:
                     break
 
                 if analysis_dir.stat().st_mtime < cutoff_time:
-                    size_mb = sum(f.stat().st_size for f in analysis_dir.rglob('*') if f.is_file()) / (1024 * 1024)
+                    size_mb = sum(f.stat().st_size for f in analysis_dir.rglob('*') if not f.is_symlink() and f.is_file()) / (1024 * 1024)
                     try:
                         shutil.rmtree(analysis_dir)
                         removed += 1
                         freed_mb += size_mb
                         free_mb += size_mb
-                        print(f"[GemGradeIQ] Cleaned: {analysis_dir.name} ({size_mb:.1f}MB)")
+                        print(f"[GemGradeIQ] Cleaned expired evidence ({size_mb:.1f}MB)")
                     except Exception as e:
-                        print(f"[GemGradeIQ] Failed to clean {analysis_dir.name}: {e}")
+                        print(f"[GemGradeIQ] Failed to clean evidence: {type(e).__name__}")
 
             self.stats["cleanups"] += 1
             self.stats["removed_analyses"] += removed
@@ -93,8 +95,8 @@ class StorageManager:
                 "timestamp": datetime.now().isoformat()
             }
         except Exception as e:
-            print(f"[GemGradeIQ] Cleanup failed: {e}")
-            return {"removed": 0, "freed_mb": 0, "error": str(e)}
+            print(f"[GemGradeIQ] Cleanup failed: {type(e).__name__}")
+            return {"removed": 0, "freed_mb": 0, "error": type(e).__name__}
 
     def _cleanup_loop(self):
         """Background loop that periodically cleans up."""
@@ -107,7 +109,7 @@ class StorageManager:
                     if result["removed"] > 0:
                         print(f"[GemGradeIQ] Auto-cleanup: removed {result['removed']} analyses, freed {result['freed_mb']:.1f}MB")
             except Exception as e:
-                print(f"[GemGradeIQ] Cleanup loop error: {e}")
+                print(f"[GemGradeIQ] Cleanup loop error: {type(e).__name__}")
 
     def start(self):
         """Start the background cleanup thread."""
