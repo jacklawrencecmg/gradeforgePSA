@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+from xml.sax.saxutils import escape
 from pathlib import Path
 
 import cv2
@@ -42,11 +43,22 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
     doc = SimpleDocTemplate(buf, pagesize=letter, leftMargin=0.7 * inch, rightMargin=0.7 * inch,
                             topMargin=0.7 * inch, bottomMargin=0.7 * inch, title="GemGradeIQ report")
     story = [Paragraph("GemGradeIQ inspection report", h1),
-             Paragraph(f"Card: {record.get('label') or record['id']} &nbsp; | &nbsp; Analysis ID: {record['id']}", body),
+             Paragraph(f"Card: {escape(record.get('label') or record['id'])} &nbsp; | &nbsp; Analysis ID: {record['id']}", body),
              Paragraph(f"Model: {a['model_version']} &nbsp; | &nbsp; PSA criteria database v{a['standards']['database_version']} "
                        f"({'verified against official page' if a['standards']['official_page_verified'] else 'NOT verified against the official PSA page'})",
                        small), Spacer(1, 8)]
 
+    rec = res.get("identification")
+    if rec:
+        card = rec.get("identity") or {}
+        heading = "Collector confirmed" if rec["status"] == "confirmed" else "Suggested identity"
+        details = " · ".join(str(card[k]) for k in ("year","subject","set","number","tier","insert","parallel","edition","language")
+                             if card.get(k))
+        story += [Paragraph(heading, h2), Paragraph(escape(details or "No reliable match"), body),
+                  Paragraph(escape(rec["methodology"]), small),
+                  Paragraph(escape("Inspection profile · " + ", ".join(res["inspection_profile"]["profiles"])), small)]
+        if rec["requires_confirmation"]:
+            story.append(Paragraph(escape("Confirm before valuation · " + ", ".join(rec["unresolved"])), small))
     ledger = res.get("photo_analysis") or {}
     confidence = res.get("analysis_confidence") or {}
     counts = ledger.get("counts", {})

@@ -1,0 +1,12 @@
+.gg-identity {min-width:0; overflow-wrap:anywhere; margin:0 0 24px; padding:clamp(14px,3vw,22px); background:#fff; border:1px solid #dce5eb; border-radius:16px; color:#172235; font-size:14px; line-height:1.6}
+.gg-identity:empty,.gg-identity[hidden] {display:none}
+.gg-identity h3 {margin:0 0 8px}
+.gg-identity p,.gg-identity dl {margin:10px 0}
+.gg-identity dl {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:4px 12px}
+.gg-identity dt {font-weight:650;text-transform:capitalize}
+.gg-identity dd {margin:0}
+.gg-identity summary {padding:10px 0;cursor:pointer;color:#086b62;font-weight:700}
+.gg-identity button,.gg-identity a {max-width:100%;white-space:normal;overflow-wrap:anywhere;font:inherit;font-weight:650}
+.gg-identity .ggiq-intel-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.gg-identity a {color:#086b62;text-decoration:underline}
+.gg-identity small {display:block;font-size:13px}

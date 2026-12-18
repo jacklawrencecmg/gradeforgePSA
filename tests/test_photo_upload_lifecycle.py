@@ -319,11 +319,37 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         page.locator(".photo-inspection summary").first.click()
         expect(page.locator(".photo-inspection .ggiq-heatmap").first).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        assert saved["identification"]["revision"] == 1
+        assert saved["processing"]["identification_seconds"] >= 0
+        expect(page.locator("#ci-result")).to_be_visible()
+        page.get_by_text("Correct card details",exact=True).click()
+        for key, val in {"subject":"Shohei Ohtani","manufacturer":"Topps","year":"2024",
+                         "product":"Chrome","number":"1","parallel":"Gold Wave","finish":"Chrome"}.items():
+            page.locator(f'#ci-result [name="{key}"]').fill(val)
+        with page.expect_response("**/api/history/*/identity") as correction:
+            page.get_by_role("button",name="Save for this analysis").click()
+        assert correction.value.ok
+        assert correction.value.request.headers.get("fly-force-instance-id") == machine
+        updated = correction.value.json()
+        assert updated["identification"]["revision"] == 2
+        assert "Refractor" in updated["inspection_profile"]["profiles"]
+        assert updated["photo_analysis"] == ledger
+        expect(page.locator("#ci-result")).to_contain_text("Card confirmed by you")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
+        economics = page.context.new_page()
+        try:
+            economics.goto(url)
+            expect(economics.locator("#ci-economics-report")).to_contain_text("Shohei Ohtani")
+            assert economics.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        finally:
+            economics.close()
         page.reload(wait_until="domcontentloaded")
         page.locator('[data-tab="card-intelligence"]').click()
         with page.expect_response("**/api/history/" + result["id"]) as history:
             page.get_by_role("button", name="Open report").click()
         assert history.value.ok
+        expect(page.locator("#ci-result")).to_contain_text("Shohei Ohtani")
         assert history.value.request.headers.get("fly-force-instance-id") == machine
         expect(page.locator(".photo-inspection")).to_have_count(23)
         assert not errors

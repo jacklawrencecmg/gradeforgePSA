@@ -1,8 +1,9 @@
-"""Opt-in card identity and reference inspection. No external photo transmission,
-no claim of verified identity, and no effect on grade ceilings.
-"""
+"""Local OCR and reference inspection. Photos never leave this process and its local OCR worker."""
 from __future__ import annotations
 import re
+import os
+import threading
+from functools import lru_cache
 import shutil
 import subprocess
 import cv2
@@ -32,23 +33,46 @@ def text_candidates(text):
             "possible_card_numbers":[a or b for a,b in numbers][:12],
             "note":"OCR suggestions only. Confirm player, set, year, number and parallel manually."}
 
-def identify_card(data):
-    if not shutil.which("tesseract"):
-        return {"status":"unavailable","reason":"Local OCR runtime not installed"}
-    rect,mask=_card(data,900)
-    gray=cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY)
-    gray[mask==0]=255
-    ok,encoded=cv2.imencode(".png",gray)
-    if not ok:
-        raise ValueError("Could not prepare card for OCR")
+_ocr_slots = threading.BoundedSemaphore(2)
+
+
+@lru_cache(maxsize=1)
+def languages():
     try:
-        proc=subprocess.run(["tesseract","stdin","stdout","--psm","11","-l","eng"],
-                            input=encoded.tobytes(),stdout=subprocess.PIPE,
-                            stderr=subprocess.DEVNULL,timeout=12,check=True)
-    except (subprocess.TimeoutExpired,subprocess.CalledProcessError):
-        return {"status":"unavailable","reason":"OCR did not complete; try a clearer image"}
+        proc = subprocess.run(["tesseract", "--list-langs"], capture_output=True, timeout=3, check=True)
+        available = set(proc.stdout.decode("utf-8", "replace").split())
+        return "+".join(lang for lang in ("eng", "jpn") if lang in available)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def read_rect(rect, mask=None):
+    """Read an existing card crop. Bound CPU and latency independently of grade calculation."""
+    if not shutil.which("tesseract") or not languages():
+        return {"status":"unavailable","reason":"Local OCR runtime not installed"}
+    gray=cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY)
+    if mask is not None:
+        gray[mask==0]=255
+    if gray.shape[1] > 900:
+        gray=cv2.resize(gray,(900,round(gray.shape[0]*900/gray.shape[1])),interpolation=cv2.INTER_AREA)
+    ok,encoded=cv2.imencode(".png",gray,[cv2.IMWRITE_PNG_COMPRESSION,1])
+    if not ok or not _ocr_slots.acquire(timeout=1):
+        return {"status":"unavailable","reason":"Local OCR busy. Confirm the details manually."}
+    try:
+        proc=subprocess.run(["tesseract","stdin","stdout","--psm","11","-l",languages()],
+                            input=encoded.tobytes(),stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,
+                            env={"PATH":os.environ.get("PATH",""),"OMP_THREAD_LIMIT":"1"},timeout=6,check=True)
+    except (OSError,subprocess.SubprocessError):
+        return {"status":"unavailable","reason":"OCR did not complete. Try a clearer image."}
+    finally:
+        _ocr_slots.release()
     text=proc.stdout.decode("utf-8",errors="replace")[:6000]
     return {"status":"evaluated",**text_candidates(text)}
+
+
+def identify_card(data):
+    return read_rect(*_card(data,900))
+
 
 def compare_cards(first,second):
     a,ma=_card(first)

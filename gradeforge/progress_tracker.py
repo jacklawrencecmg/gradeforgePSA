@@ -85,6 +85,7 @@ class ProgressTracker:
         stages = [
             "Photo Validation",
             "Image Optimization",
+            "Card identification",
             "Centering Analysis",
             "Corner Analysis",
             "Edge Analysis",

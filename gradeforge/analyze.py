@@ -7,6 +7,8 @@ from .cv.pipeline import analyze_side, duplicate_roles, to_py
 from .cv.view_analysis import CHECKS, summarize_views
 from .plain import plain_summary
 from .engine import assess_card
+from .intelligence.profiles import apply_profiles
+from .intelligence.service import attach_confidence
 from .gem import analyze_gem
 from .gem_model import extract_features, model_public
 from .standards import load_standards
@@ -33,7 +35,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
                  front_lighting: list[bytes] | None = None, back_lighting: list[bytes] | None = None,
                  front_macros: list | None = None, back_macros: list | None = None,
                  standards_version: str | None = None, traits: dict | None = None,
-                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None):
+                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None, intelligence=None, label=""):
     """Returns (result_dict, {"front": artifacts|None, "back": artifacts|None}).
     artifacts = {rect, evidence{filename: png bytes}, originals{role: bytes}}."""
     tracker = get_progress_tracker() if progress_id else None
@@ -96,6 +98,14 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if tracker:
         tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
 
+    identification = None
+    if intelligence:
+        if tracker:
+            tracker.start_stage(progress_id, "Card identification")
+        identification = intelligence.analyze(sides, arts, label)
+        if tracker:
+            tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed")
+
     # Centering Analysis - Measured on all photos
     if tracker:
         tracker.start_stage(progress_id, "Centering Analysis")
@@ -129,8 +139,12 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     # Additional Defect Detection - All features evaluated on all photos
     if tracker:
         tracker.start_stage(progress_id, "Additional Defect Detection")
-    result = {"assessment": assess_card(sides["front"], sides["back"], std), "front": sides["front"], "back": sides["back"],
+    result = {"front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
+    if identification:
+        result["identification"] = identification
+        apply_profiles(result)
+    result["assessment"] = assess_card(sides["front"], sides["back"], std)
     result["photo_analysis"] = summarize_views([row for side in sides.values() if side for row in side.get("view_analysis", [])])
     if tracker:
         tracker.complete_stage(progress_id, "Additional Defect Detection", "Defect assessment completed")
@@ -149,6 +163,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         tracker.start_stage(progress_id, "Confidence Score Calculation")
     confidence_started = perf_counter()
     result["analysis_confidence"] = calculate_confidence(result)
+    attach_confidence(result)
     confidence_seconds = perf_counter() - confidence_started
     if tracker:
         tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")
@@ -165,6 +180,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
                        sum(len(x) for x in (front_lighting or []) + (back_lighting or [])) +
                        sum(len(x[1] if isinstance(x, tuple) else x) for x in (front_macros or []) + (back_macros or [])),
         "computer_vision_seconds": round(cv_seconds, 3),
+        "identification_seconds": round((identification or {}).get("latency_ms",0)/1000,3),
+        "external_api_seconds": 0,  # Provider searches run only on explicit request.
         "grading_seconds": round(grade_seconds, 3),
         "confidence_seconds": round(confidence_seconds, 3),
         "total_pipeline_seconds": round(perf_counter() - started, 3),
@@ -180,9 +197,12 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
 def reassess(result: dict, model: dict | None = None, reliability: dict | None = None) -> dict:
     """Recompute the assessment and Gem Mint analysis after a review changed finding states."""
     std = load_standards(result.get("standards_version"))
+    if result.get("identification"):
+        apply_profiles(result)
     result["assessment"] = assess_card(result.get("front"), result.get("back"), std)
     result["gem"] = evaluate_gem(result, std, model, reliability)
     result["analysis_confidence"] = calculate_confidence(result)
+    attach_confidence(result)
     result["plain"] = plain_summary(result)
     # Update in place: callers persist the original result object after review.
     clean = to_py(result)

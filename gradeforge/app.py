@@ -4,7 +4,7 @@ from __future__ import annotations
 from .photo_quality_validator import validate_photo
 from .card_intelligence import identify_card, compare_cards
 from .centering_side import inspect_centering_front
-from .market_browse import active_listings
+from .intelligence import api as intelligence_api
 from .surface_research import reconstruct
 from .vision_runtime import readiness as vision_readiness
 
@@ -33,11 +33,9 @@ from .standards import available_versions, load_standards
 from .storage import Store
 from . import accounts as acc_mod, billing, dataset_api, shots
 from .config import Settings, load_env_file
-from .valuation import get_valuation_service
 from .storage_manager import get_storage_manager
 from .progress_tracker import get_progress_tracker
 
-from .value_analysis import TCGPlayerValueAnalyzer
 
 MAX_FILE_BYTES = 30 * 1024 * 1024
 MAX_BATCH_CARDS = 100
@@ -117,7 +115,7 @@ async def _read(upload: UploadFile | None) -> bytes | None:
 
 
 ADMIN_ONLY = ("/api/dataset", "/api/gem", "/api/comparison", "/api/admin")
-HISTORY_RE = re.compile(r"^/api/history/([A-Za-z0-9]+)(/|$)")
+HISTORY_RE = re.compile(r"^/api/(?:history|valuation)/([A-Za-z0-9]+)(/|$)")
 
 
 class Credentials(BaseModel):
@@ -132,6 +130,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
     acct = acc_mod.Accounts(store.dir, cfg) if cfg.paywall else None
+    intelligence_api.mount(app, store, acct)
     storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
     pay = stripe or billing.Stripe(cfg.stripe_secret, cfg.stripe_price_id, cfg.price_cents, cfg.currency, per_grade_cents=cfg.per_grade_cents)
 
@@ -329,16 +328,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             raise HTTPException(404, "Analysis not found")
         return progress.to_dict()
 
-    @app.get("/api/setup-code")
-    def get_setup_code():
-        """Debug endpoint: return current admin setup code"""
-        if not acct:
-            return {"error": "Paywall not enabled"}
-        code_file = acct.admin_code_file
-        if code_file.exists():
-            return {"setup_code": code_file.read_text().strip()}
-        return {"error": "No setup code found"}
-
     @app.get("/api/photo-guide")
     def photo_guide():
         return {"headers": shots.HEADERS, "howto": shots.HOWTO, "why": shots.WHY}
@@ -353,9 +342,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             result = await run_in_threadpool(validate_photo, photo_bytes, photo_type)
             return result
         except Exception as e:
-            import traceback
-            error_msg = str(e) or "Photo validation failed."
-            print(f"[GemGradeIQ] Photo validation error: {error_msg}\n{traceback.format_exc()}", flush=True)
+            error_msg = "Photo validation failed."
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
 
     @app.post("/api/centering/check-front")
@@ -375,7 +362,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         if not data:
             raise HTTPException(400, "Photo required")
         try:
-            return await run_in_threadpool(identify_card, data)
+            observed = await run_in_threadpool(identify_card, data)
+            if observed.get("recognized_lines"):
+                observed["identification"] = store.intelligence.lookup(" ".join(observed["recognized_lines"]))
+            return observed
         except (ValueError, cv2.error) as exc:
             raise HTTPException(422, "Card could not be inspected. Retake a clear full-card photo.") from exc
 
@@ -392,13 +382,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     @app.get("/api/card/vision-readiness")
     def card_vision_readiness():
         return vision_readiness()
-
-    @app.get("/api/card/asking-prices")
-    def card_asking_prices(q: str):
-        try:
-            return active_listings(q)
-        except ValueError as exc:
-            raise HTTPException(422, str(exc)) from exc
 
     @app.post("/api/card/surface")
     async def card_surface(right: UploadFile = File(...), left: UploadFile = File(...),
@@ -474,20 +457,19 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             progress_id = request.query_params.get("progress_id")
             
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label)
             result["photos"] = shots.build_inventory(result, uploads)
-            aid = store.save(label.strip()[:120], result, arts)
+            aid = store.save(label.strip()[:120], result, arts, intelligence_api.editor(request,response))
             store.log_prediction(aid, result)
         except Exception as e:
             if acct:
                 acct.refund(ticket)
-            import traceback
             progress_id = request.query_params.get("progress_id")
-            reference = progress_id or uuid.uuid4().hex[:12]
+            reference = uuid.uuid4().hex[:12]
             tracker = get_progress_tracker()
             progress = tracker.get_progress(progress_id) if progress_id else None
             stage = progress.current_stage if progress and progress.current_stage else "Photo processing"
-            print(f"[GemGradeIQ] Analysis error {reference}: {stage}: {type(e).__name__}\n{traceback.format_exc()}", flush=True)
+            print(f"[GemGradeIQ] Analysis error {reference}: {stage}: {type(e).__name__}", flush=True)
             if progress:
                 tracker.fail_stage(progress_id, stage, "Processing failed. Reference: " + reference)
             if isinstance(e, HTTPException):
@@ -505,41 +487,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 set_cookie(request, response, acc_mod.COOKIE_ANON, anon)
                 if measured:
                     set_cookie(request, response, acc_mod.COOKIE_FREE, "1")
-        # Add market value analysis
-        try:
-            if result.get("gem"):
-                gem_data = result["gem"]
-                # Extract predicted grade
-                most_likely = gem_data.get("most_likely", {})
-                predicted_grade = most_likely.get("grade")
-                
-                if predicted_grade and label:
-                    # Try to get TCGPlayer value data
-                    analyzer = TCGPlayerValueAnalyzer()
-                    # Determine category based on card type/finish
-                    card_category = "1"  # 1 = Pokemon by default
-                    value_data = await run_in_threadpool(analyzer.lookup_card_value, label, card_description or "unknown", card_category)
-                    
-                    if value_data and value_data.get("market_price", 0) > 0:
-                        # Calculate ROI if we have market price
-                        roi_analysis = analyzer.analyze_grading_roi(
-                            value_data["market_price"],
-                            predicted_grade
-                        )
-                        result["market_analysis"] = {
-                            "market_value": value_data,
-                            "grading_roi": roi_analysis,
-                        }
-        except Exception as e:
-            # Silently fail on value analysis - don't block the main analysis
-            pass
-        
         if progress_id:
             get_progress_tracker().complete_analysis(progress_id)
         return {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}
 
     @app.post("/api/batch")
-    async def batch(request: Request, archive: UploadFile = File(...)):
+    async def batch(request: Request, response: Response, archive: UploadFile = File(...)):
         data = await _read(archive)
         if not data:
             raise HTTPException(400, "Upload a .zip containing <card>_front.jpg and <card>_back.jpg files.")
@@ -568,19 +521,19 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 deny(e.code, e.message)
             user = acct.from_request(request)
         rows = []
+        editor = intelligence_api.editor(request,response)
         for card, sides in sorted(cards.items()):
             fb = zf.read(sides["front"]) if "front" in sides else None
             bb = zf.read(sides["back"]) if "back" in sides else None
             try:
                 result, arts = await run_in_threadpool(analyze_card, fb, bb, None, None, None, None, None, None,
-                                                       store.load_model(), store.reliability())
+                                                       store.load_model(), store.reliability(), None, store.intelligence, card)
             except BaseException as e:
                 if acct and not rows:
                     acct.refund(ticket)
-                import traceback
-                print(f"[GemGradeIQ] Batch analysis error on card {card}: {str(e)}\n{traceback.format_exc()}", flush=True)
+                print(f"[GemGradeIQ] Batch analysis error {type(e).__name__}", flush=True)
                 raise
-            aid = store.save(card[:120], result, arts)
+            aid = store.save(card[:120], result, arts, editor)
             store.log_prediction(aid, result)
             if acct:
                 acct.set_owner(aid, ticket, None, user)
@@ -686,33 +639,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     @app.get("/api/history/{aid}/audit")
     def audit(aid: str):
         return {"items": store.audit_log(aid)}
-
-    @app.get("/api/valuation/{aid}")
-    def get_card_valuation(aid: str):
-        """Get estimated card value based on recent market data (eBay, Card Ladder)."""
-        rec = store.get(aid)
-        if rec is None:
-            raise HTTPException(404, "Unknown analysis id")
-
-        valuation_service = get_valuation_service()
-        valuation = valuation_service.get_valuation_for_result(rec)
-        return valuation
-
-    @app.post("/api/valuation")
-    def lookup_card_value(card_name: str, set_name: str = "", card_number: str = "", grade: int | None = None, finish: str = "standard"):
-        """
-        Look up estimated card value.
-
-        Query parameters:
-        - card_name: e.g. "Charizard ex"
-        - set_name: e.g. "Scarlet & Violet" (optional)
-        - card_number: e.g. "223" (optional)
-        - grade: PSA grade 1-10 (optional)
-        - finish: standard, chrome, refractor, etc.
-        """
-        valuation_service = get_valuation_service()
-        valuation = valuation_service.get_valuation(card_name, set_name, card_number, grade, finish)
-        return valuation
 
     @app.get("/api/history/{aid}/report.pdf")
     def report(aid: str):

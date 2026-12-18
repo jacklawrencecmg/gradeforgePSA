@@ -86,9 +86,6 @@ class Accounts:
         self.admin_code_file = Path(data_dir) / "admin_setup_code.txt"
         if self.s.admin_emails and not self.admin_code_file.exists():
             self.admin_code_file.write_text(secrets.token_hex(6))
-        if self.s.admin_emails:
-            print(f"[GemGradeIQ] Admin setup code (needed once to register {', '.join(sorted(self.s.admin_emails))}): "
-                  f"{self.admin_code_file.read_text().strip()}  (also saved in {self.admin_code_file})", flush=True)
 
     def _c(self):
         c = sqlite3.connect(self.db, timeout=15)

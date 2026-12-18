@@ -1,0 +1,1939 @@
+{
+  "version": "2026.12.17-1",
+  "sources": {
+    "chrome.pdf": {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2426-2024ToppsChromeBaseballChecklist-updated.pdf",
+      "verified_on": "2026-12-17",
+      "sha256": "91fb92be5b9d9cf821a1f83bce9d429e10ef478192e7b2af9d362b5db42eb9a3",
+      "type": "publisher"
+    },
+    "odds.pdf": {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2024ToppsChromeBaseballOddsv2.pdf",
+      "verified_on": "2026-12-17",
+      "sha256": "a82e00694476bef60d3fc084f01361230ffd40710fc2132dcbb87cd6502ce5a5",
+      "type": "publisher"
+    },
+    "bowman.pdf": {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_Bowman_Chrome_Baseball_Checklist.pdf?v=1755030361",
+      "verified_on": "2026-12-17",
+      "sha256": "3ee770b295a63bc8482899b50fb651bcc6cdb55796d53e3bf4b1bd1efc5cc55f",
+      "type": "publisher"
+    },
+    "bow": {
+      "url": "https://www.cardboardconnection.com/2023-bowman-chrome-baseball-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "01eac26444d226dcbc443271b4bbdc6f0d15089c8ed9de135760584e1dfce520",
+      "type": "reference"
+    },
+    "inception.pdf": {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_Topps_Inception_Baseball_25TIBB_-_Checklist_5.18.pdf?v=1779116690",
+      "verified_on": "2026-12-17",
+      "sha256": "668584ba47bdc772b82c3593bcd93d10c4059e245ce8c5ee6da94e81051c2465",
+      "type": "publisher"
+    },
+    "sw.pdf": {
+      "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2023StarWarsChromeChecklist.pdf",
+      "verified_on": "2026-12-17",
+      "sha256": "65d7c3eb015c71ede88ec5b65b487a0ee2183bdc78eae5b86585efc7030b44ba",
+      "type": "publisher"
+    },
+    "vint": {
+      "url": "https://www.cardboardconnection.com/1952-topps-baseball-cards-2",
+      "verified_on": "2026-12-17",
+      "sha256": "ac618069be8fece2f2dd9f0eda72ceece6d388a926e0ca1988c9cb073a28b760",
+      "type": "reference"
+    },
+    "prizm": {
+      "url": "https://www.cardboardconnection.com/2023-panini-prizm-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "b3e0d1722268b227c0ac90a256b0845e7c544dd6b1409afe978927f6f08e24a1",
+      "type": "reference"
+    },
+    "select": {
+      "url": "https://www.cardboardconnection.com/2022-panini-select-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "bfe790c05d066d4f702438db8a4043fb207292d8834edc9215ede177b6aaf8e8",
+      "type": "reference"
+    },
+    "mosaic": {
+      "url": "https://www.cardboardconnection.com/2023-panini-mosaic-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "da21f8b40fce5c90faa206eb20ed6da930a83e8b4e7e6b612b3ce238c0aab8a2",
+      "type": "reference"
+    },
+    "rev": {
+      "url": "https://www.cardboardconnection.com/2022-23-panini-revolution-basketball-nba-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "604d2da790af939a06056f2beee98ba2c412936b3ac921a89acff2e8d79995db",
+      "type": "reference"
+    },
+    "absolute22": {
+      "url": "https://www.cardboardconnection.com/2022-panini-absolute-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "4a175b593b1fee9966f644896154686d2b452441615f716d5ce9f12731bd2602",
+      "type": "reference"
+    },
+    "donruss": {
+      "url": "https://www.cardboardconnection.com/2023-donruss-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "845d4f5756c0f3e1cd913b0e8912a8fa75bdddd208de6f8791173c2767bb4cdc",
+      "type": "reference"
+    },
+    "nt": {
+      "url": "https://www.cardboardconnection.com/2022-panini-national-treasures-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "7d864e4ea25c968bc6a1f6be540caf8b3577686ccaa0e4aebab5dfeee080e6cb",
+      "type": "reference"
+    },
+    "one": {
+      "url": "https://www.cardboardconnection.com/2022-panini-one-football-nfl-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "2fa8ce1b7a67a69a5f0f5389ec435372a8d42f4687a9afd25ca5551b9631da07",
+      "type": "reference"
+    },
+    "hock": {
+      "url": "https://www.cardboardconnection.com/2022-23-upper-deck-series-1-hockey-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "5e22839e7985c32c48b1dfd99bd7c70df2fffe0034cf138de8432a8db7fd3c7e",
+      "type": "reference"
+    },
+    "opc21": {
+      "url": "https://www.cardboardconnection.com/2021-22-o-pee-chee-platinum-hockey-cards",
+      "verified_on": "2026-12-17",
+      "sha256": "c8babbaa2c8a029b7704946b0ddeec639da6252b29f9f1c41626b891356686a8",
+      "type": "reference"
+    },
+    "base": {
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Base_Set_(TCG)",
+      "verified_on": "2026-12-17",
+      "sha256": "e9e510cf150c4e800f24b6978f560394e3d7032dc188ce783a7494613883ff29",
+      "type": "reference"
+    },
+    "wotc": {
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Wizards_of_the_Coast",
+      "verified_on": "2026-12-17",
+      "sha256": "aab403cd15093e2f0a99b868ef020f78c00ce56fb91d260e5cc8c42e5612b430",
+      "type": "reference"
+    },
+    "p151": {
+      "url": "https://bulbapedia.bulbagarden.net/wiki/151_(TCG)",
+      "verified_on": "2026-12-17",
+      "sha256": "437b4fc4ef0831146b050d4bbc37090886408c85f394788f9307599c12caab36",
+      "type": "reference"
+    },
+    "jp": {
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Charizard_ex_(151_6)",
+      "verified_on": "2026-12-17",
+      "sha256": "fa9fdf8d2475a157f544fb280d1e6ea8b9ad66033d1a286924bd0f30b6e976dc",
+      "type": "reference"
+    },
+    "mega": {
+      "url": "https://bulbapedia.bulbagarden.net/wiki/Mega_Evolution_(TCG)",
+      "verified_on": "2026-12-17",
+      "sha256": "a3ac6916ce062e4f836ca86504e8203414781b658fb3cdffbf1656e5cfc1b769",
+      "type": "reference"
+    },
+    "onepiece": {
+      "url": "https://en.onepiece-cardgame.com/cardlist/?series=569101",
+      "verified_on": "2026-12-17",
+      "sha256": "b5ce40e14395f5adc7aaf34da8bbafd1b6799fa2e3cc15596b9e6d19a5843a0c",
+      "type": "publisher"
+    },
+    "oneproduct": {
+      "url": "https://en.onepiece-cardgame.com/products/boosters/op01.php",
+      "verified_on": "2026-12-17",
+      "sha256": "afee13be08f148ca5ec5e0c95271ec2836caff6e560b950abb0da6a6699a2a27",
+      "type": "publisher"
+    },
+    "magic": {
+      "url": "https://mtg.wiki/page/Limited_Edition_Alpha",
+      "verified_on": "2026-12-17",
+      "sha256": "ddb9f6b62b2862a37cdd80052dfe32ee5bde9221bfdcabda94d65941376ed9b8",
+      "type": "reference"
+    },
+    "mtg": {
+      "url": "https://mtg.wiki/page/Black_Lotus",
+      "verified_on": "2026-12-17",
+      "sha256": "4c7144d6057597f3a9fc1c396bfe94e43929a3ca38d9f33856e1da4fc82cd733",
+      "type": "reference"
+    },
+    "toppsabout": {
+      "url": "https://www.fanaticsinc.com/press-releases/fanatics-acquires-topps-trading-cards-and-collectibles-business",
+      "verified_on": "2026-12-17",
+      "sha256": "d42dc649a32c47c4d1dfde166ca60bcc302624ee78488e99ac740612a6a07334",
+      "type": "publisher"
+    }
+  },
+  "releases": [
+    {
+      "id": "tc24",
+      "sources": [
+        "chrome.pdf",
+        "odds.pdf"
+      ],
+      "year": 2024,
+      "manufacturer": "Topps",
+      "brand": "Topps",
+      "product": "Chrome",
+      "domain": "Baseball",
+      "set": "Topps Chrome",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Shohei Ohtani",
+          "team": "Los Angeles Dodgers",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "2",
+          "subject": "Colt Keith",
+          "team": "Detroit Tigers",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "3",
+          "subject": "Corbin Burnes",
+          "team": "Baltimore Orioles",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "4",
+          "subject": "Freddie Freeman",
+          "team": "Los Angeles Dodgers",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "5",
+          "subject": "Lawrence Butler",
+          "team": "Oakland Athletics",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "6",
+          "subject": "Eury Pérez",
+          "team": "Miami Marlins",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "7",
+          "subject": "MJ Melendez",
+          "team": "Kansas City Royals",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "8",
+          "subject": "Tristan Gray",
+          "team": "Tampa Bay Rays",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "9",
+          "subject": "Ozzie Albies",
+          "team": "Atlanta Braves",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "10",
+          "subject": "Byron Buxton",
+          "team": "Minnesota Twins",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "11",
+          "subject": "Alex Verdugo",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "12",
+          "subject": "Manny Machado",
+          "team": "San Diego Padres",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "13",
+          "subject": "Seiya Suzuki",
+          "team": "Chicago Cubs",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "14",
+          "subject": "J.P. Crawford",
+          "team": "Seattle Mariners",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "15",
+          "subject": "Gavin Williams",
+          "team": "Cleveland Guardians",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "16",
+          "subject": "Pete Crow-Armstrong",
+          "team": "Chicago Cubs",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "50",
+          "subject": "Aaron Judge",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "89",
+          "subject": "Jasson Domínguez",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": true,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "200",
+          "subject": "Mike Trout",
+          "team": "Angels",
+          "aliases": [],
+          "subset": "Base",
+          "rookie": null,
+          "group": "chrome",
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English",
+      "groups": {
+        "chrome": [
+          {
+            "parallel": "Base",
+            "finish": [
+              "Chrome"
+            ]
+          },
+          {
+            "parallel": "Refractor",
+            "finish": [
+              "Chrome",
+              "Reflective"
+            ]
+          },
+          {
+            "parallel": "Gold Refractor",
+            "finish": [
+              "Chrome",
+              "Reflective"
+            ],
+            "color": [
+              "Gold"
+            ]
+          },
+          {
+            "parallel": "Gold Wave",
+            "finish": [
+              "Chrome",
+              "Reflective"
+            ],
+            "color": [
+              "Gold"
+            ],
+            "pattern": [
+              "Wave"
+            ]
+          },
+          {
+            "parallel": "Superfractor",
+            "finish": [
+              "Chrome",
+              "Reflective"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bc25",
+      "sources": [
+        "bowman.pdf"
+      ],
+      "year": 2025,
+      "manufacturer": "Topps",
+      "brand": "Bowman",
+      "product": "Bowman Chrome",
+      "domain": "Baseball",
+      "set": "Bowman Chrome",
+      "entries": [
+        {
+          "number": "17",
+          "subject": "Shohei Ohtani",
+          "team": "Los Angeles Dodgers",
+          "aliases": [],
+          "subset": "Base",
+          "finish": [
+            "Chrome"
+          ],
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "27",
+          "subject": "Mike Trout",
+          "team": "Angels",
+          "aliases": [],
+          "subset": "Base",
+          "finish": [
+            "Chrome"
+          ],
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "79",
+          "subject": "Will Warren",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Base",
+          "finish": [
+            "Chrome"
+          ],
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "95",
+          "subject": "Tarik Skubal",
+          "team": "Detroit Tigers",
+          "aliases": [],
+          "subset": "Base",
+          "finish": [
+            "Chrome"
+          ],
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-153",
+          "subject": "Josuar Gonzalez",
+          "team": "San Francisco Giants",
+          "aliases": [],
+          "subset": "Bowman Chrome Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-154",
+          "subject": "Jac Caglianone",
+          "team": "Kansas City Royals",
+          "aliases": [],
+          "subset": "Bowman Chrome Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-155",
+          "subject": "Elian Peña",
+          "team": "New York Mets",
+          "aliases": [],
+          "subset": "Bowman Chrome Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-156",
+          "subject": "Andrew Salas",
+          "team": "Miami Marlins",
+          "aliases": [],
+          "subset": "Bowman Chrome Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "bc23",
+      "sources": [
+        "bow"
+      ],
+      "year": 2023,
+      "manufacturer": "Topps",
+      "brand": "Bowman",
+      "product": "Bowman Chrome",
+      "domain": "Baseball",
+      "set": "Bowman Chrome",
+      "entries": [
+        {
+          "number": "BCP-151",
+          "subject": "Juan Benjamin",
+          "team": "Cleveland Guardians",
+          "aliases": [],
+          "subset": "Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "first_bowman": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-152",
+          "subject": "Oswaldo Osorio",
+          "team": "Los Angeles Dodgers",
+          "aliases": [],
+          "subset": "Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "first_bowman": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-153",
+          "subject": "Jun-Seok Shim",
+          "team": "Pittsburgh Pirates",
+          "aliases": [],
+          "subset": "Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "first_bowman": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-157",
+          "subject": "Xavier Isaac",
+          "team": "Tampa Bay Rays",
+          "aliases": [],
+          "subset": "Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "first_bowman": false,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "BCP-160",
+          "subject": "Gavin Cross",
+          "team": "Kansas City Royals",
+          "aliases": [],
+          "subset": "Prospects",
+          "finish": [
+            "Chrome"
+          ],
+          "prospect": true,
+          "first_bowman": false,
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "ti25",
+      "sources": [
+        "inception.pdf"
+      ],
+      "year": 2025,
+      "manufacturer": "Topps",
+      "brand": "Topps",
+      "product": "Inception",
+      "domain": "Baseball",
+      "set": "Topps Inception",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Hurston Waldrep",
+          "team": "Atlanta Braves",
+          "aliases": [],
+          "subset": "Base",
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "65",
+          "subject": "Adael Amador",
+          "team": "Colorado Rockies",
+          "aliases": [],
+          "subset": "Base",
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "69",
+          "subject": "Shohei Ohtani",
+          "team": "Los Angeles Dodgers",
+          "aliases": [],
+          "subset": "Base",
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "99",
+          "subject": "Brooks Lee",
+          "team": "Minnesota Twins",
+          "aliases": [],
+          "subset": "Base",
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "100",
+          "subject": "Mike Trout",
+          "team": "Angels",
+          "aliases": [],
+          "subset": "Base",
+          "parallel": "Base",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "RESA-AA",
+          "subject": "Adael Amador",
+          "team": "Colorado Rockies",
+          "aliases": [],
+          "subset": "Rookie and Emerging Stars Autographs",
+          "autograph": "Autograph",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "RESA-BL",
+          "subject": "Brooks Lee",
+          "team": "Minnesota Twins",
+          "aliases": [],
+          "subset": "Rookie and Emerging Stars Autographs",
+          "autograph": "Autograph",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "RESA-AW",
+          "subject": "Austin Wells",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Rookie and Emerging Stars Autographs",
+          "autograph": "Autograph",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "RESA-BR",
+          "subject": "Ben Rice",
+          "team": "New York Yankees",
+          "aliases": [],
+          "subset": "Rookie and Emerging Stars Autographs",
+          "autograph": "Autograph",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "IAPC-BL",
+          "subject": "Brooks Lee",
+          "team": "Minnesota Twins",
+          "aliases": [],
+          "subset": "Inception Autograph Patch Cards",
+          "autograph": "Autograph",
+          "memorabilia": "Patch",
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "sw23",
+      "sources": [
+        "sw.pdf"
+      ],
+      "year": 2023,
+      "manufacturer": "Topps",
+      "brand": "Topps",
+      "product": "Chrome",
+      "domain": "Entertainment",
+      "set": "Star Wars Chrome",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Cassian Andor",
+          "team": null,
+          "aliases": [
+            "Diego Luna"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "2",
+          "subject": "Mon Mothma",
+          "team": null,
+          "aliases": [
+            "Genevieve O’Reilly"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "3",
+          "subject": "K-2SO",
+          "team": null,
+          "aliases": [
+            "Alan Tudyk"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "4",
+          "subject": "Saw Gerrera",
+          "team": null,
+          "aliases": [
+            "Forest Whitaker"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "5",
+          "subject": "Luthen Rael",
+          "team": null,
+          "aliases": [
+            "Stellan Skarsgård"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "6",
+          "subject": "Obi-Wan Kenobi",
+          "team": null,
+          "aliases": [
+            "Ewan McGregor"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "7",
+          "subject": "Reva",
+          "team": null,
+          "aliases": [
+            "Moses Ingram"
+          ],
+          "subset": "Characters",
+          "finish": [
+            "Chrome"
+          ],
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "t52",
+      "sources": [
+        "vint"
+      ],
+      "year": 1952,
+      "manufacturer": "Topps",
+      "brand": "Topps",
+      "product": "Topps Baseball",
+      "domain": "Baseball",
+      "set": "1952 Topps",
+      "entries": [
+        {
+          "number": "311",
+          "subject": "Mickey Mantle",
+          "team": "New York Yankees",
+          "aliases": [
+            "Mick Mantle"
+          ],
+          "subset": null,
+          "variants": [
+            {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pp23",
+      "sources": [
+        "prizm"
+      ],
+      "year": 2023,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Prizm",
+      "domain": "Football",
+      "set": "Prizm Football",
+      "entries": [
+        {
+          "number": "149",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Base",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Silver Prizm",
+              "color": [
+                "Silver"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ps22",
+      "sources": [
+        "select"
+      ],
+      "year": 2022,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Select",
+      "domain": "Football",
+      "set": "Select Football",
+      "entries": [
+        {
+          "number": "20",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Concourse",
+          "tier": "Concourse",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Zebra",
+              "pattern": [
+                "Zebra"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "148",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Premier Level",
+          "tier": "Premier Level",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Zebra",
+              "pattern": [
+                "Zebra"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "251",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Club Level",
+          "tier": "Club Level",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Zebra",
+              "pattern": [
+                "Zebra"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "369",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Suite Level",
+          "tier": "Suite Level",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Zebra",
+              "pattern": [
+                "Zebra"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "482",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Field Level",
+          "tier": "Field Level",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Zebra",
+              "pattern": [
+                "Zebra"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pm23",
+      "sources": [
+        "mosaic"
+      ],
+      "year": 2023,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Mosaic",
+      "domain": "Football",
+      "set": "Mosaic Football",
+      "entries": [
+        {
+          "number": "109",
+          "subject": "Patrick Mahomes II",
+          "team": "Kansas City Chiefs",
+          "aliases": [
+            "Patrick Mahomes",
+            "Pat Mahomes"
+          ],
+          "subset": "Base",
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Genesis"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pr22",
+      "sources": [
+        "rev"
+      ],
+      "year": 2022,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Revolution",
+      "domain": "Basketball",
+      "set": "Revolution Basketball",
+      "entries": [
+        {
+          "number": "36",
+          "subject": "Luka Dončić",
+          "team": "Dallas Mavericks",
+          "aliases": [
+            "Luka Doncic"
+          ],
+          "subset": null,
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Galactic"
+            }
+          ]
+        }
+      ],
+      "season": "2022-23"
+    },
+    {
+      "id": "pa22",
+      "sources": [
+        "absolute22"
+      ],
+      "year": 2022,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Absolute",
+      "domain": "Football",
+      "set": "Absolute Football",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Tom Brady",
+          "team": "New England Patriots",
+          "aliases": [],
+          "subset": "Kaboom Horizontal",
+          "insert": "Kaboom!",
+          "variation": [
+            "Insert"
+          ],
+          "artwork": "Horizontal",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "2",
+          "subject": "Matthew Stafford",
+          "team": "Detroit Lions",
+          "aliases": [],
+          "subset": "Kaboom Horizontal",
+          "insert": "Kaboom!",
+          "variation": [
+            "Insert"
+          ],
+          "artwork": "Horizontal",
+          "variants": [
+            {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pd23",
+      "sources": [
+        "donruss"
+      ],
+      "year": 2023,
+      "manufacturer": "Panini",
+      "brand": "Donruss",
+      "product": "Donruss",
+      "domain": "Football",
+      "set": "Donruss Football",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Bryce Young",
+          "team": "Carolina Panthers",
+          "aliases": [],
+          "subset": null,
+          "insert": "Downtown",
+          "variation": [
+            "Insert"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "2",
+          "subject": "C.J. Stroud",
+          "team": "Houston Texans",
+          "aliases": [
+            "CJ Stroud"
+          ],
+          "subset": null,
+          "insert": "Downtown",
+          "variation": [
+            "Insert"
+          ],
+          "variants": [
+            {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pnt22",
+      "sources": [
+        "nt"
+      ],
+      "year": 2022,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "National Treasures",
+      "domain": "Football",
+      "set": "National Treasures Football",
+      "entries": [
+        {
+          "number": "156",
+          "subject": "Matt Corral",
+          "team": "Carolina Panthers",
+          "aliases": [],
+          "subset": "Rookie Patch Autographs",
+          "rookie": true,
+          "memorabilia": "Patch",
+          "autograph": "Autograph",
+          "print_run": 99,
+          "variants": [
+            {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "po22",
+      "sources": [
+        "one"
+      ],
+      "year": 2022,
+      "manufacturer": "Panini",
+      "brand": "Panini",
+      "product": "Panini One",
+      "domain": "Football",
+      "set": "Panini One Football",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Travon Walker",
+          "team": "Jacksonville Jaguars",
+          "aliases": [],
+          "subset": "Rookie Patch Autographs",
+          "rookie": true,
+          "memorabilia": "Patch",
+          "autograph": "Autograph",
+          "print_run": 199,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "2",
+          "subject": "Aidan Hutchinson",
+          "team": "Detroit Lions",
+          "aliases": [],
+          "subset": "Rookie Patch Autographs",
+          "rookie": true,
+          "memorabilia": "Patch",
+          "autograph": "Autograph",
+          "print_run": 199,
+          "variants": [
+            {}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ud22",
+      "sources": [
+        "hock"
+      ],
+      "year": 2022,
+      "manufacturer": "Upper Deck",
+      "brand": "Upper Deck",
+      "product": "Series 1",
+      "domain": "Hockey",
+      "set": "Upper Deck Series 1",
+      "entries": [
+        {
+          "number": "201",
+          "subject": "Matt Boldy",
+          "team": "Minnesota Wild",
+          "aliases": [],
+          "subset": null,
+          "insert": "Young Guns",
+          "rookie": true,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "C93",
+          "subject": "Matt Boldy",
+          "team": "Minnesota Wild",
+          "aliases": [],
+          "subset": null,
+          "insert": "Young Guns Canvas",
+          "finish": [
+            "Canvas"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "C91",
+          "subject": "Kent Johnson",
+          "team": "Columbus Blue Jackets",
+          "aliases": [],
+          "subset": null,
+          "insert": "Young Guns Canvas",
+          "finish": [
+            "Canvas"
+          ],
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "season": "2022-23"
+    },
+    {
+      "id": "opc21",
+      "sources": [
+        "opc21"
+      ],
+      "year": 2021,
+      "manufacturer": "Upper Deck",
+      "brand": "O-Pee-Chee",
+      "product": "O-Pee-Chee Platinum",
+      "domain": "Hockey",
+      "set": "O-Pee-Chee Platinum",
+      "entries": [
+        {
+          "number": "1",
+          "subject": "Connor McDavid",
+          "team": "Edmonton Oilers",
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {
+              "parallel": "Base"
+            },
+            {
+              "parallel": "Rainbow"
+            }
+          ]
+        }
+      ],
+      "season": "2021-22"
+    },
+    {
+      "id": "pk99",
+      "sources": [
+        "base",
+        "wotc"
+      ],
+      "year": 1999,
+      "manufacturer": "Wizards of the Coast",
+      "brand": "Pokémon",
+      "product": "Pokémon TCG",
+      "domain": "Pokémon",
+      "set": "Base Set",
+      "entries": [
+        {
+          "number": "1/102",
+          "subject": "Alakazam",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        },
+        {
+          "number": "2/102",
+          "subject": "Blastoise",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        },
+        {
+          "number": "3/102",
+          "subject": "Chansey",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        },
+        {
+          "number": "4/102",
+          "subject": "Charizard",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        },
+        {
+          "number": "5/102",
+          "subject": "Clefairy",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        },
+        {
+          "number": "6/102",
+          "subject": "Gyarados",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "finish": [
+            "Holofoil"
+          ],
+          "variants": [
+            {
+              "edition": "First Edition",
+              "printing": "Shadowless"
+            },
+            {
+              "edition": "Shadowless"
+            },
+            {
+              "edition": "Unlimited"
+            }
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "sv151",
+      "sources": [
+        "p151",
+        "jp"
+      ],
+      "year": 2023,
+      "manufacturer": "The Pokémon Company International",
+      "brand": "Pokémon",
+      "product": "Pokémon TCG",
+      "domain": "Pokémon",
+      "set": "Scarlet & Violet 151",
+      "entries": [
+        {
+          "number": "001/165",
+          "subject": "Bulbasaur",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {
+              "finish": [
+                "Non-Holo"
+              ]
+            },
+            {
+              "finish": [
+                "Reverse Holofoil"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "004/165",
+          "subject": "Charmander",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {
+              "finish": [
+                "Non-Holo"
+              ]
+            },
+            {
+              "finish": [
+                "Reverse Holofoil"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "025/165",
+          "subject": "Pikachu",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {
+              "finish": [
+                "Non-Holo"
+              ]
+            },
+            {
+              "finish": [
+                "Reverse Holofoil"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "150/165",
+          "subject": "Mewtwo",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {
+              "finish": [
+                "Holofoil"
+              ]
+            },
+            {
+              "finish": [
+                "Reverse Holofoil"
+              ]
+            }
+          ]
+        },
+        {
+          "number": "166/165",
+          "subject": "Bulbasaur",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "rarity": "Illustration Rare",
+          "artwork": "Full Art",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "168/165",
+          "subject": "Charmander",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "rarity": "Illustration Rare",
+          "artwork": "Full Art",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "173/165",
+          "subject": "Pikachu",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "rarity": "Illustration Rare",
+          "artwork": "Full Art",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "006/165",
+          "subject": "Charizard ex",
+          "team": null,
+          "aliases": [
+            "Charizard"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": "Double Rare",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "183/165",
+          "subject": "Charizard ex",
+          "team": null,
+          "aliases": [
+            "Charizard"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": "Ultra Rare",
+          "artwork": "Full Art",
+          "finish": [
+            "Textured Foil"
+          ],
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "199/165",
+          "subject": "Charizard ex",
+          "team": null,
+          "aliases": [
+            "Charizard"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": "Special Illustration Rare",
+          "artwork": "Full Art",
+          "finish": [
+            "Textured Foil"
+          ],
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "jp151",
+      "sources": [
+        "jp",
+        "p151"
+      ],
+      "year": 2023,
+      "manufacturer": "The Pokémon Company",
+      "brand": "Pokémon",
+      "product": "Pokémon TCG",
+      "domain": "Pokémon",
+      "set": "Pokémon Card 151",
+      "entries": [
+        {
+          "number": "006/165",
+          "subject": "リザードンex",
+          "team": null,
+          "aliases": [
+            "Charizard ex",
+            "Charizard",
+            "リザードン"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": null,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "185/165",
+          "subject": "リザードンex",
+          "team": null,
+          "aliases": [
+            "Charizard ex",
+            "Charizard",
+            "リザードン"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": null,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "201/165",
+          "subject": "リザードンex",
+          "team": null,
+          "aliases": [
+            "Charizard ex",
+            "Charizard",
+            "リザードン"
+          ],
+          "subset": null,
+          "gameplay": "ex",
+          "rarity": "Special Art Rare",
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "Japanese"
+    },
+    {
+      "id": "meg25",
+      "sources": [
+        "mega"
+      ],
+      "year": 2025,
+      "manufacturer": "The Pokémon Company International",
+      "brand": "Pokémon",
+      "product": "Pokémon TCG",
+      "domain": "Pokémon",
+      "set": "Mega Evolution",
+      "entries": [
+        {
+          "number": "001/132",
+          "subject": "Bulbasaur",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "002/132",
+          "subject": "Ivysaur",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "op01",
+      "sources": [
+        "onepiece",
+        "oneproduct"
+      ],
+      "year": 2022,
+      "manufacturer": "Bandai",
+      "brand": "One Piece",
+      "product": "One Piece",
+      "domain": "One Piece",
+      "set": "Romance Dawn",
+      "entries": [
+        {
+          "number": "OP01-001",
+          "subject": "Roronoa Zoro",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "gameplay": "Leader",
+          "rarity": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-002",
+          "subject": "Trafalgar Law",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "gameplay": "Leader",
+          "rarity": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-003",
+          "subject": "Monkey.D.Luffy",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "gameplay": "Leader",
+          "rarity": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-004",
+          "subject": "Usopp",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "gameplay": "Character",
+          "rarity": "Rare",
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    },
+    {
+      "id": "lea",
+      "sources": [
+        "magic",
+        "mtg"
+      ],
+      "year": 1993,
+      "manufacturer": "Wizards of the Coast",
+      "brand": "Magic: The Gathering",
+      "product": "Magic: The Gathering",
+      "domain": "Magic: The Gathering",
+      "set": "Limited Edition Alpha",
+      "entries": [
+        {
+          "number": null,
+          "subject": "Black Lotus",
+          "team": null,
+          "aliases": [],
+          "subset": null,
+          "edition": "Limited Edition",
+          "variants": [
+            {}
+          ]
+        }
+      ],
+      "language": "English"
+    }
+  ],
+  "brand_history": [
+    {
+      "brand": "Topps",
+      "owner": "Fanatics",
+      "from_year": 2022,
+      "source": "toppsabout"
+    }
+  ]
+}
