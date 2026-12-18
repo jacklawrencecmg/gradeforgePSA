@@ -192,6 +192,10 @@ class Catalog:
             self.names = frozenset(r[0] for r in c.execute("SELECT DISTINCT alias FROM ci_aliases"))
             self.references = list(c.execute("SELECT variant,side,fingerprint FROM ci_references WHERE variant LIKE ?",
                                              (self.version+":%",)))
+            self.reference_index = {}
+            for key, side, fp in self.references:
+                for bucket in self._buckets(side,int(fp,16)):
+                    self.reference_index.setdefault(bucket,[]).append((key,int(fp,16)))
             self.counts = {key:c.execute(f"SELECT count(*) FROM ci_{key}").fetchone()[0]
                            for key in ("manufacturers","products","brands","domains","terms","profiles","sources")}
             for kind in ("parallel","finish","construction","rarity","insert"):
@@ -218,12 +222,27 @@ class Catalog:
             row = c.execute("SELECT document FROM ci_variants WHERE id=?", (key,)).fetchone()
             return json.loads(row[0]) if row else None
 
+    @staticmethod
+    def _buckets(side, value):
+        # At most five bit errors leave at least one of six disjoint bands intact.
+        for shift in range(0,64,11):
+            yield side,shift,(value >> shift) & 2047
+
+    def reference_matches(self, fingerprints):
+        hits=set()
+        for side,fp in fingerprints.items():
+            value=int(fp,16)
+            for bucket in self._buckets(side,value):
+                for key,ref in self.reference_index.get(bucket,()):
+                    if (ref ^ value).bit_count()<=5:
+                        hits.add(key)
+        return hits
+
     def find(self, text, fingerprints=None):
         words = norm(text).split()[:700]
         names = {" ".join(words[i:i+n]) for i in range(len(words)) for n in range(1,7)}
         rows = {r["variant_id"]:r for a in sorted(names & self.names)[:15] for r in self.lookup(a)}
-        for key, side, ref in self.references:
-            fp = (fingerprints or {}).get(side)
-            if fp and (int(fp,16)^int(ref,16)).bit_count() <= 5:
+        for key in sorted(self.reference_matches(fingerprints or {})):
+            if key not in rows:
                 rows[key] = self.get(key)
         return list(rows.values())

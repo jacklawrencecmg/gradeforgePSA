@@ -257,3 +257,30 @@ def test_licensed_sales_separation_and_transaction_rollback(tmp_path,catalog):
     values=summary(db,card,"raw",None)
     assert values["count"]==2 and values["median_usd"]==11
     assert values["valuation_confidence"] is None
+
+
+def test_reference_image_import_index_and_rollback(tmp_path,catalog):
+    import hashlib
+    import cv2
+    from .synth import textured_side
+    from gradeforge.intelligence.references import load, fingerprint
+    db=tmp_path/"ci.sqlite"
+    migrate(db)
+    key=rank(catalog,{"front":BASE})["identity"]["variant_id"]
+    image,_=textured_side(122)
+    payload=cv2.imencode(".png",image)[1].tobytes()
+    (tmp_path/"a.png").write_bytes(payload)
+    header="variant_id,side,source_url,rights,file,sha256\n"
+    row=f"{key},front,https://source.example/a,licensed,a.png,{hashlib.sha256(payload).hexdigest()}\n"
+    source=tmp_path/"list.csv"
+    source.write_text(header+row+row.replace("a.png","../a.png"))
+    with pytest.raises(ValueError):
+        load(db,source,tmp_path)
+    assert not Catalog(db).references
+    source.write_text(header+row)
+    assert load(db,source,tmp_path)==1 and load(db,source,tmp_path)==0
+    index=Catalog(db)
+    value=int(fingerprint(image),16)
+    assert index.reference_matches({"front":hex(value^31)})=={key}
+    assert not index.reference_matches({"front":hex(value^63)})
+    assert not index.reference_matches({"back":hex(value)})

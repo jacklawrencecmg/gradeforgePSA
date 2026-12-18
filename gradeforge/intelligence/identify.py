@@ -9,6 +9,7 @@ import numpy as np
 
 from ..card_intelligence import read_rect
 from .catalog import FIELDS
+from .references import fingerprint
 from .recognition import contains, extract, number_in, numkey
 from .taxonomy import norm
 
@@ -94,6 +95,7 @@ def rank(catalog, texts, visual=None, calibration=None):
     text = norm(raw)
     fps = {s:v["fingerprint"] for s,v in visual.items() if v.get("usable") and v.get("fingerprint")}
     matches = catalog.find(text,fps)
+    reference_hits = catalog.reference_matches(fps) if fps else set()
     low, high = limits()
     by_game = {}
     ranked=[]
@@ -114,9 +116,8 @@ def rank(catalog, texts, visual=None, calibration=None):
                 if finish:
                     card["finish"] = [*seq(card["finish"]), "Reflective"]
         yes,no = _matches(card,text,raw,parsed)
-        for key,side,fp in catalog.references:
-            if key==card["variant_id"] and side in fps and (int(fp,16)^int(fps[side],16)).bit_count()<=5:
-                yes.add("reference")
+        if card["variant_id"] in reference_hits:
+            yes.add("reference")
         for evidence in visual.values():
             if evidence.get("conflicts"):
                 no.update(evidence["conflicts"])
@@ -189,9 +190,7 @@ def inspect(side, rect):
     q = side.get("quality") or {}
     row = (side.get("view_analysis") or [{}])[0]
     checks = row.get("checks",{})
-    gray = cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY)
-    small = cv2.resize(gray,(9,8),interpolation=cv2.INTER_AREA)
-    fp = np.packbits(small[:,1:] > small[:,:-1]).tobytes().hex()
+    fp = fingerprint(rect)
     info = {"fingerprint":fp,"usable":bool(side.get("ok") and row.get("usable",True)
               and q.get("sharpness_var",0)>=20 and rect.shape[1]>=350),
             "quality":{k:q.get(k) for k in ("sharpness_var","perspective_skew","sufficient_for")},
