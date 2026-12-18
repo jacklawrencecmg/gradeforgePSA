@@ -49,11 +49,10 @@ def _install(c, data):
         raise ValueError("Invalid catalog version")
     stamp = digest(data)
     exists = c.execute("SELECT digest FROM ci_versions WHERE version=?", (version,)).fetchone()
-    if exists:
-        if exists[0] != stamp:
-            raise ValueError("A published catalog version cannot be modified in place")
-        return
-    c.execute("INSERT INTO ci_versions VALUES (?,?,?,2)", (version, stamp, time.time()))
+    if exists and exists[0] != stamp:
+        raise ValueError("A published catalog version cannot be modified in place")
+    if not exists:
+        c.execute("INSERT INTO ci_versions VALUES (?,?,?,2)", (version, stamp, time.time()))
     for table, names in (("ci_manufacturers", MANUFACTURERS), ("ci_domains", DOMAINS),
                          ("ci_brands", set(MANUFACTURERS) | set(PRODUCTS))):
         c.executemany(f"INSERT OR IGNORE INTO {table} VALUES (?)", [(n,) for n in names])
@@ -62,6 +61,9 @@ def _install(c, data):
     c.executemany("INSERT OR IGNORE INTO ci_terms VALUES (?,?,?,?)", _terms())
     c.executemany("INSERT OR IGNORE INTO ci_profiles VALUES (?,?)",
                   [(k,json.dumps(v)) for k,v in PROFILES.items()])
+    # Discovery vocabulary is additive even when the immutable manifest is unchanged.
+    if exists:
+        return
     for key, src in data["sources"].items():
         url = urlparse(src["url"])
         if (url.scheme != "https" or not url.hostname or url.username or url.password
