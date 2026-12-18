@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.18-1",
+  "version": "2026.12.18-2",
   "sources": {
     "chrome.pdf": {
       "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2426-2024ToppsChromeBaseballChecklist-updated.pdf",
@@ -13769,11 +13769,9 @@
         {
           "number": "OP01-001",
           "subject": "Roronoa Zoro",
-          "team": null,
-          "aliases": [],
           "subset": null,
-          "gameplay": "Leader",
           "rarity": "Leader",
+          "gameplay": "Leader",
           "variants": [
             {}
           ]
@@ -13781,11 +13779,9 @@
         {
           "number": "OP01-002",
           "subject": "Trafalgar Law",
-          "team": null,
-          "aliases": [],
           "subset": null,
-          "gameplay": "Leader",
           "rarity": "Leader",
+          "gameplay": "Leader",
           "variants": [
             {}
           ]
@@ -13793,11 +13789,9 @@
         {
           "number": "OP01-003",
           "subject": "Monkey.D.Luffy",
-          "team": null,
-          "aliases": [],
           "subset": null,
-          "gameplay": "Leader",
           "rarity": "Leader",
+          "gameplay": "Leader",
           "variants": [
             {}
           ]
@@ -13805,11 +13799,1179 @@
         {
           "number": "OP01-004",
           "subject": "Usopp",
-          "team": null,
-          "aliases": [],
           "subset": null,
-          "gameplay": "Character",
           "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-005",
+          "subject": "Uta",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-006",
+          "subject": "Otama",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-007",
+          "subject": "Caribou",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-008",
+          "subject": "Cavendish",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-009",
+          "subject": "Carrot",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-010",
+          "subject": "Komachiyo",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-011",
+          "subject": "Gordon",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-012",
+          "subject": "Sai",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-013",
+          "subject": "Sanji",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-014",
+          "subject": "Jinbe",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-015",
+          "subject": "Tony Tony.Chopper",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-016",
+          "subject": "Nami",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-017",
+          "subject": "Nico Robin",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-018",
+          "subject": "Hajrudin",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-019",
+          "subject": "Bartolomeo",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-020",
+          "subject": "Hyogoro",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-021",
+          "subject": "Franky",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-022",
+          "subject": "Brook",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-023",
+          "subject": "Marco",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-024",
+          "subject": "Monkey.D.Luffy",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-025",
+          "subject": "Roronoa Zoro",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-026",
+          "subject": "Gum-Gum Fire-Fist Pistol Red Hawk",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-027",
+          "subject": "Round Table",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-028",
+          "subject": "Green Star Rafflesia",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-029",
+          "subject": "Radical Beam!!",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-030",
+          "subject": "In Two Years!! At the Sabaody Archipelago!!",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-031",
+          "subject": "Kouzuki Oden",
+          "subset": null,
+          "rarity": "Leader",
+          "gameplay": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-032",
+          "subject": "Ashura Doji",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-033",
+          "subject": "Izo",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-034",
+          "subject": "Inuarashi",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-035",
+          "subject": "Okiku",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-036",
+          "subject": "Otsuru",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-037",
+          "subject": "Kawamatsu",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-038",
+          "subject": "Kanjuro",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-039",
+          "subject": "Killer",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-040",
+          "subject": "Kin'emon",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-041",
+          "subject": "Kouzuki Momonosuke",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-042",
+          "subject": "Komurasaki",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-043",
+          "subject": "Shinobu",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-044",
+          "subject": "Shachi",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-045",
+          "subject": "Jean Bart",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-046",
+          "subject": "Denjiro",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-047",
+          "subject": "Trafalgar Law",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-048",
+          "subject": "Nekomamushi",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-049",
+          "subject": "Bepo",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-050",
+          "subject": "Penguin",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-051",
+          "subject": "Eustass\"Captain\"Kid",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-052",
+          "subject": "Raizo",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-053",
+          "subject": "Wire",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-054",
+          "subject": "X.Drake",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-055",
+          "subject": "You Can Be My Samurai!!",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-056",
+          "subject": "Demon Face",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-057",
+          "subject": "Paradise Waterfall",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-058",
+          "subject": "Punk Gibson",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-059",
+          "subject": "BE-BENG!!",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-060",
+          "subject": "Donquixote Doflamingo",
+          "subset": null,
+          "rarity": "Leader",
+          "gameplay": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-061",
+          "subject": "Kaido",
+          "subset": null,
+          "rarity": "Leader",
+          "gameplay": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-062",
+          "subject": "Crocodile",
+          "subset": null,
+          "rarity": "Leader",
+          "gameplay": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-063",
+          "subject": "Arlong",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-064",
+          "subject": "Alvida",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-065",
+          "subject": "Vergo",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-066",
+          "subject": "Krieg",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-067",
+          "subject": "Crocodile",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-068",
+          "subject": "Gecko Moria",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-069",
+          "subject": "Caesar Clown",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-070",
+          "subject": "Dracule Mihawk",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-071",
+          "subject": "Jinbe",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-072",
+          "subject": "Smiley",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-073",
+          "subject": "Donquixote Doflamingo",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-074",
+          "subject": "Bartholomew Kuma",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-075",
+          "subject": "Pacifista",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-076",
+          "subject": "Bellamy",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-077",
+          "subject": "Perona",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-078",
+          "subject": "Boa Hancock",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-079",
+          "subject": "Ms. All Sunday",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-080",
+          "subject": "Miss Doublefinger(Zala)",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-081",
+          "subject": "Mocha",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-082",
+          "subject": "Monet",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-083",
+          "subject": "Mr.1(Daz.Bonez)",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-084",
+          "subject": "Mr.2.Bon.Kurei(Bentham)",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-085",
+          "subject": "Mr.3(Galdino)",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-086",
+          "subject": "Overheat",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-087",
+          "subject": "Officer Agents",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-088",
+          "subject": "Desert Spada",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-089",
+          "subject": "Crescent Cutlass",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-090",
+          "subject": "Baroque Works",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-091",
+          "subject": "King",
+          "subset": null,
+          "rarity": "Leader",
+          "gameplay": "Leader",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-092",
+          "subject": "Urashima",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-093",
+          "subject": "Ulti",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-094",
+          "subject": "Kaido",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-095",
+          "subject": "Kyoshirou",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-096",
+          "subject": "King",
+          "subset": null,
+          "rarity": "Super Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-097",
+          "subject": "Queen",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-098",
+          "subject": "Kurozumi Orochi",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-099",
+          "subject": "Kurozumi Semimaru",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-100",
+          "subject": "Kurozumi Higurashi",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-101",
+          "subject": "Sasaki",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-102",
+          "subject": "Jack",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-103",
+          "subject": "Scratchmen Apoo",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-104",
+          "subject": "Speed",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-105",
+          "subject": "Bao Huang",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-106",
+          "subject": "Basil Hawkins",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-107",
+          "subject": "Babanuki",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-108",
+          "subject": "Hitokiri Kamazo",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-109",
+          "subject": "Who's.Who",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-110",
+          "subject": "Fukurokuju",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-111",
+          "subject": "Black Maria",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-112",
+          "subject": "Page One",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-113",
+          "subject": "Holedem",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-114",
+          "subject": "X.Drake",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-115",
+          "subject": "Elephant's Marchoo",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-116",
+          "subject": "Artificial Devil Fruit SMILE",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-117",
+          "subject": "Sheep's Horn",
+          "subset": null,
+          "rarity": "Common",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-118",
+          "subject": "Ulti-Mortar",
+          "subset": null,
+          "rarity": "Uncommon",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-119",
+          "subject": "Thunder Bagua",
+          "subset": null,
+          "rarity": "Rare",
+          "gameplay": "Event",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-120",
+          "subject": "Shanks",
+          "subset": null,
+          "rarity": "Secret Rare",
+          "gameplay": "Character",
+          "variants": [
+            {}
+          ]
+        },
+        {
+          "number": "OP01-121",
+          "subject": "Yamato",
+          "subset": null,
+          "rarity": "Secret Rare",
+          "gameplay": "Character",
           "variants": [
             {}
           ]

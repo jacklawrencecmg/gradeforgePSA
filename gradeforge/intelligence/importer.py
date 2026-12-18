@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 import hashlib
+from html import unescape
 import json
 from pathlib import Path
 import re
@@ -27,12 +28,17 @@ SECTIONS = {
 }
 
 
-def document(root, data, key):
+def validated_path(root, data, key):
     path = (root / key).resolve()
     if path.parent != root.resolve() or path.stat().st_size > 10000000:
         raise ValueError("Unexpected checklist path or size")
     if hashlib.sha256(path.read_bytes()).hexdigest() != data["sources"][key]["sha256"]:
         raise ValueError(f"Source changed, review before accepting: {key}")
+    return path
+
+
+def document(root, data, key):
+    path = validated_path(root, data, key)
     return subprocess.check_output(["pdftotext", "-layout", str(path), "-"], timeout=20).decode()
 
 
@@ -88,9 +94,32 @@ def rows(text, release):
         yield entry
 
 
+def bandai_op01(text):
+    """Parse English Romance Dawn identity rows. Image suffixes alone don't specify printings."""
+    rarities = {"C":"Common", "UC":"Uncommon", "R":"Rare", "SR":"Super Rare",
+                "SEC":"Secret Rare", "L":"Leader"}
+    seen = set()
+    for block in text.split('<dl class="modalCol" id="')[1:]:
+        key, _, body = block.partition('"')
+        if not re.fullmatch(r"OP01-\d{3}", key):
+            continue
+        fields = re.findall(r"<span>([^<]+)</span>", body.split("</dt>",1)[0])
+        name = re.search(r'<div class="cardName">([^<]+)</div>', body[:1500])
+        if len(fields)!=3 or fields[0]!=key or not name or key in seen:
+            raise ValueError("Ambiguous Bandai checklist entry")
+        seen.add(key)
+        yield dict(number=key, subject=unescape(name[1]).strip(), subset=None,
+                   rarity=rarities[fields[1]], gameplay=fields[2].title(), variants=[{}])
+    if seen != {f"OP01-{i:03}" for i in range(1,122)}:
+        raise ValueError("Incomplete OP01 source")
+
+
 def expand(data, root):
     for release in data["releases"]:
         key = release["id"]
+        if key == "op01":
+            source = validated_path(root, data, "onepiece")
+            release["entries"] = list(bandai_op01(source.read_text(encoding="utf-8")))
         if key not in SECTIONS:
             continue
         text = document(root, data, release["sources"][0])

@@ -139,3 +139,21 @@ def test_edit_validation(catalog):
     edited = service.corrected(rec,None,{"subject":"Corrected subject"})
     assert not edited["identity"]["sources"]
     assert edited["identity"]["parallel"] is None
+
+
+def test_profile_cannot_relax_independent_physical_evidence():
+    from gradeforge.engine import finding_state
+    defect = dict(id=1, category="surface_linear_mark", classification="physical_probable_albedo")
+    result = dict(front=dict(findings=[defect]), identification=dict(identity=dict(finish=["Chrome"]),status="confirmed"))
+    apply_profiles(result)
+    assert defect["profile_review"] == ["Chrome"]
+    assert finding_state(defect) == "candidate"
+
+
+def test_op01_publisher_identity_coverage(catalog):
+    from gradeforge.intelligence.importer import bandai_op01
+    with pytest.raises(ValueError):
+        list(bandai_op01("truncated page"))
+    assert sum(v["count"] for v in coverage(catalog.db,catalog.version) if v["set"]=="Romance Dawn") == 121
+    card = rank(catalog, {"front":"2022 One Piece Romance Dawn OP01-001 Roronoa Zoro"})["identity"]
+    assert card["rarity"] == "Leader"

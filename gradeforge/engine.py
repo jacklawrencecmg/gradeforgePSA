@@ -68,8 +68,6 @@ def finding_state(f: dict):
         return None
     if f.get("status") == "confirmed":
         return "confirmed"
-    if f.get("profile_review"):
-        return "unresolved"
     c = f.get("classification", "")
     if c in _PHYS:
         return "candidate"
