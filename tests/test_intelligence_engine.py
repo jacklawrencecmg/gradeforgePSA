@@ -221,3 +221,18 @@ def test_active_median_keeps_outliers_without_counting_duplicates(catalog):
     assert report["asking_median_usd"] == 12 and report["accepted"] == 5
     assert report["rejected"] == 2 and report["listings"][-1]["outlier"]
     assert report["valuation"] is None
+
+
+def test_pinned_bandai_english_series():
+    from gradeforge.intelligence.importer import BANDAI_COUNTS, bandai_op01
+    data = manifest()
+    packs = {r['id']:r for r in data['releases'] if r['id'] in BANDAI_COUNTS}
+    assert len(packs) == 13
+    for key,pack in packs.items():
+        assert len(pack["sources"]) == 2
+        assert all(data["sources"][s]["type"] == "publisher" for s in pack["sources"])
+        assert {r["number"] for r in pack["entries"]} == {
+            f"{key.upper()}-{n:03}" for n in range(1,BANDAI_COUNTS[key]+1)}
+        assert all(e["subject"] and e["rarity"] and e["variants"] == [{}] for e in pack["entries"])
+    with pytest.raises(ValueError,match="Incomplete"):
+        list(bandai_op01("", "op02"))
