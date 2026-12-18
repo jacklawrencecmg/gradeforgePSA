@@ -143,10 +143,13 @@
         document.querySelector('#ci-result h3')?.focus();
       } catch(e) {status.textContent=e.message;} finally {saving=false;}
     }
-    if (uncertain && selected.variant_id) host.append(button('Confirm this card',()=>save({variant_id:selected.variant_id})));
+    if (uncertain && selected.variant_id) host.append(button('Confirm this card',()=>save({
+      variant_id:selected.variant_id, fields:selected.serial_number ? {serial_number:selected.serial_number} : {}
+    })));
     const alternatives=node('div',undefined,'ggiq-intel-actions');
     function option(row) {
       const card=row.identity;
+      if (!card.variant_id) return;
       const b=button('Use '+title(card),()=>save({variant_id:card.variant_id}));
       alternatives.append(b);
     }
