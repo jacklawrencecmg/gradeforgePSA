@@ -329,20 +329,20 @@ footer {
   outline-offset: 2px;
 }
 
-/* Primary button - dark navy background, white text */
+/* Primary action */
 .btn-primary {
-  background: var(--color-heading);
-  color: white;
-  border: 1px solid var(--color-heading);
+  background: var(--gf-button-primary);
+  color: var(--gf-slate-navy);
+  border: 1px solid transparent;
 }
 
 .btn-primary:hover {
-  background: rgba(15, 18, 32, 0.9);
-  border-color: rgba(15, 18, 32, 0.9);
+  box-shadow: var(--gf-shadow-hover);
+  border-color: var(--gf-blue-text);
 }
 
 .btn-primary:active {
-  background: var(--color-heading);
+  box-shadow: inset 0 0 0 2px var(--gf-blue-text);
 }
 
 /* Secondary button - white background, navy text, border */
@@ -1418,7 +1418,6 @@ select.error {
 
 .feature-icon {
   font-size: 2.5em;
-  display: block;
   min-height: 2.5em;
   display: flex;
   align-items: center;

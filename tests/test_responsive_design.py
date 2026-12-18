@@ -90,12 +90,12 @@ class TestMintGradeColorResponsiveness:
     def test_primary_color_accessible(self):
         """Primary color should have sufficient contrast"""
         response = client.get("/app")
-        assert "--color-primary" in page_assets(response) or "#0B8A6C" in page_assets(response)
+        assert "--gf-button-primary: var(--gf-holographic-gradient)" in page_assets(response)
 
     def test_text_color_accessible(self):
         """Text colors should be readable on all backgrounds"""
         response = client.get("/app")
-        assert "#0E121C" in page_assets(response) or "--color-heading" in page_assets(response)
+        assert "--gf-text-primary: var(--gf-slate-navy)" in page_assets(response)
 
     def test_border_visible_on_all_sizes(self):
         """Borders should be visible on mobile"""
@@ -173,8 +173,14 @@ class TestAccessibilityResponsiveness:
     def test_color_contrast_sufficient(self):
         """Color contrast should be accessible"""
         response = client.get("/app")
-        # Check that design tokens and components CSS are loaded
-        # Color contrast values are defined in design-tokens.css
-        assert "design-system.css" in response.text
-        assert "#0E121C" in page_assets(response)
-        assert (1.05 / (0.2126 * (14/255/12.92 if 14/255 <= .04045 else ((14/255+.055)/1.055)**2) + .7152 * ((18/255+.055)/1.055)**2 + .0722 * ((28/255+.055)/1.055)**2 + .05)) >= 4.5
+        css = page_assets(response)
+
+        def luminance(token):
+            value = re.search(rf"--gf-{token}:\s*#([a-fA-F0-9]{{6}});", css).group(1)
+            channels = [int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            linear = [v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4 for v in channels]
+            return sum(a * b for a, b in zip(linear, (.2126, .7152, .0722)))
+
+        ink = luminance("slate-navy")
+        for surface in ("white", "frost-white", "glacier-mint", "ice-blue", "soft-lavender"):
+            assert (luminance(surface) + .05) / (ink + .05) >= 4.5, surface

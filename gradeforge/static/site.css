@@ -16,39 +16,67 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 :root {
+  /* GemGradeIQ palette. Use full-strength stops on surfaces, navy mixes for text. */
+  --gf-ice-blue: #76C7FF;
+  --gf-soft-lavender: #C19AFF;
+  --gf-glacier-mint: #66EBCB;
+  --gf-frost-white: #F3F7FF;
+  --gf-slate-navy: #182236;
+  --gf-white: #FFFFFF;
+  --gf-holographic-gradient: linear-gradient(135deg, var(--gf-glacier-mint) 0%, var(--gf-ice-blue) 48%, var(--gf-soft-lavender) 100%);
+
+  --gf-background: var(--gf-white);
+  --gf-header: var(--gf-white);
+  --gf-surface: var(--gf-white);
+  --gf-page-gradient: var(--gf-background);
+  --gf-upload-background: var(--gf-frost-white);
+  --gf-text-primary: var(--gf-slate-navy);
+  --gf-text-secondary: color-mix(in srgb, var(--gf-slate-navy) 77%, var(--gf-frost-white));
+  --gf-text-muted: color-mix(in srgb, var(--gf-slate-navy) 68%, var(--gf-frost-white));
+  --gf-mint-text: color-mix(in srgb, var(--gf-glacier-mint) 40%, var(--gf-slate-navy));
+  --gf-blue-text: color-mix(in srgb, var(--gf-ice-blue) 46%, var(--gf-slate-navy));
+  --gf-lavender-text: color-mix(in srgb, var(--gf-soft-lavender) 52%, var(--gf-slate-navy));
+  --gf-brand-gradient: linear-gradient(135deg, var(--gf-mint-text) 0%, var(--gf-blue-text) 48%, var(--gf-lavender-text) 100%);
+  --gf-mint-background: color-mix(in srgb, var(--gf-glacier-mint) 18%, var(--gf-white));
+  --gf-blue-background: color-mix(in srgb, var(--gf-ice-blue) 15%, var(--gf-white));
+  --gf-lavender-background: color-mix(in srgb, var(--gf-soft-lavender) 12%, var(--gf-white));
+  --gf-tint: linear-gradient(135deg, var(--gf-mint-background), var(--gf-blue-background) 48%, var(--gf-lavender-background));
+  --gf-mint-accent: var(--gf-mint-text);
+  --gf-mint-indicator: var(--gf-glacier-mint);
+  --gf-border: color-mix(in srgb, var(--gf-blue-text) 17%, var(--gf-white));
+  --gf-control-border: color-mix(in srgb, var(--gf-blue-text) 78%, var(--gf-white));
+  --gf-frame: linear-gradient(var(--gf-white), var(--gf-white)) padding-box, var(--gf-holographic-gradient) border-box;
+  --gf-button-primary: var(--gf-holographic-gradient);
+  --gf-shadow: 0 5px 18px color-mix(in srgb, var(--gf-blue-text) 9%, transparent);
+  --gf-shadow-hover: 0 5px 18px color-mix(in srgb, var(--gf-lavender-text) 19%, transparent);
+  --gf-danger: #B42336;
+  --gf-warning: #875509;
+
   --gg-ink: var(--gf-text-primary);
   --gg-muted: var(--gf-text-secondary);
   --gg-teal: var(--gf-mint-text);
-  --gg-border: #DCE5E8;
+  --gg-border: var(--gf-border);
   --gg-gradient: var(--gf-brand-gradient);
-
-  --gf-background: #F5F7FB;
-  --gf-header: #FFFFFF;
-  --gf-text-primary: #0E121C;
-  --gf-text-secondary: #505C70;
-  --gf-text-muted: #606D82;
-  --gf-button-primary: #0E131F;
-  --gf-surface: #FFFFFF;
-  --gf-upload-background: #F5F7FA;
-  --gf-mint-background: #E0F4ED;
-  --gf-mint-text: #08796C;
-  --gf-mint-accent: #149D8D;
-  --gf-mint-indicator: #20B79C;
-  --gf-border: rgba(14, 18, 28, 0.10);
-
-  /* Gradients */
-  --gf-brand-gradient: linear-gradient(100deg, #0D8B79, #287EA9 30%, #6268C7 62%, #A45498);
-  --gf-page-gradient: radial-gradient(ellipse at 105% 100%, rgba(222, 216, 238, 0.92) 0%, rgba(223, 215, 240, 0.55) 28%, transparent 68%), radial-gradient(ellipse at 72% 95%, rgba(207, 220, 245, 0.85) 0%, rgba(228, 233, 247, 0.65) 35%, transparent 72%), #F5F7FB;
 
   /* Typography */
   --gf-font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 
+/* Retain the approved hues at a text-safe lightness where relative colors are supported. */
+@supports (color: hsl(from white h s 50%)) {
+  :root {
+    --gf-mint-text: hsl(from var(--gf-glacier-mint) h s 26%);
+    --gf-blue-text: hsl(from var(--gf-ice-blue) h s 36%);
+    --gf-lavender-text: hsl(from var(--gf-soft-lavender) h s 60%);
+    --gf-brand-gradient: linear-gradient(135deg, hsl(from var(--gf-glacier-mint) h s 31%), hsl(from var(--gf-ice-blue) h s 42%) 48%, hsl(from var(--gf-soft-lavender) h s 67%));
+  }
+}
+
 body, button, input, select, textarea, code, pre { font-family: var(--gf-font); }
 body [hidden] { display: none !important; }
 html:has(.gg-page, .gg-analysis) { scroll-padding-top: 88px; }
-:focus-visible { outline: 3px solid #4264B2; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--gf-blue-text); outline-offset: 3px; }
 :where(.gg-header,.gg-footer) a { text-decoration: none; }
 :where(.gg-header,.gg-footer) a:hover { text-decoration: underline; }
 .gg-header, .gg-footer { line-height: 1.65; text-align: left; }
@@ -56,7 +84,7 @@ html:has(.gg-page, .gg-analysis) { scroll-padding-top: 88px; }
 body .gg-nav a[aria-current="page"]:not(.gg-btn) { color: var(--gg-teal); }
 body .gg-wrap{width:min(1180px,calc(100% - 48px));margin-inline:auto;min-width:0}
 body .gg-skip{position:absolute;left:12px;top:-100px;background:#fff;padding:12px;z-index:300}body .gg-skip:focus{top:12px}
-body .gg-header{display:block;position:sticky;top:0;padding:0;min-height:0;z-index:100;background:rgba(255,255,255,.97);border-bottom:1px solid var(--gg-border)}
+body .gg-header{display:block;position:sticky;top:0;padding:0;min-height:0;z-index:100;background:var(--gf-header);border-bottom:1px solid transparent;border-image:var(--gf-holographic-gradient) 1}
 .gg-header-row{display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:76px;padding:10px 0}
 body .gg-brand{display:inline-flex;align-items:center;gap:9px;color:var(--gg-ink);font-size:22px;font-weight:800;letter-spacing:-1px;white-space:nowrap;line-height:1}
 .gg-brand img{display:block;object-fit:contain;flex:none}
@@ -66,8 +94,24 @@ body .gg-nav>a:not(.gg-btn){font-size:14px;font-weight:650;color:var(--gg-ink)}
 .gg-menu{display:none;min-height:44px;min-width:44px;border:1px solid var(--gg-border);border-radius:10px;background:#fff;color:var(--gg-ink);cursor:pointer}
 .gg-menu svg,.gg-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 body .gg-btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:12px 22px;border-radius:10px;border:1px solid transparent;font-size:14px;font-weight:750;line-height:1.35;text-align:center;white-space:normal;text-decoration:none}
-body .gg-primary{background:#0E131F;color:#fff}body .gg-primary:hover{background:#26374A}
-body .gg-secondary{background:#fff;border-color:#C9D6DF;color:var(--gg-ink)}body .gg-secondary:hover{border-color:var(--gg-teal)}
+body .gg-primary, .gg-page main :is(.btn-primary, .submit-btn), .gg-about .cta-section .btn {
+  background: var(--gf-button-primary);
+  color: var(--gg-ink);
+  border-color: transparent;
+  box-shadow: var(--gf-shadow);
+}
+body .gg-primary:hover, .gg-page main :is(.btn-primary, .submit-btn):hover, .gg-about .cta-section .btn:hover {
+  box-shadow: var(--gf-shadow-hover);
+  border-color: var(--gf-blue-text);
+}
+body .gg-primary:active, .gg-page main :is(.btn-primary, .submit-btn):active { box-shadow: inset 0 0 0 2px var(--gf-blue-text); }
+body .gg-nav > a:not(.gg-btn):hover, .gg-footer-grid a:not(.gg-brand):hover { color: var(--gf-blue-text); }
+body .gg-menu:is(:hover, [aria-expanded="true"]), body .gg-secondary:hover, .gg-page main .btn-secondary:hover {
+  color: var(--gf-blue-text);
+  background: var(--gf-frost-white);
+  border-color: currentColor;
+}
+body .gg-secondary{background:#fff;border-color:var(--gf-control-border);color:var(--gg-ink)}
 body .gg-footer{border-image:none;background:white;border-top:1px solid var(--gg-border);padding:48px 0 20px}
 .gg-footer-grid{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr));gap:24px}.gg-footer-grid>div{min-width:0}
 body .gg-footer-grid h3{letter-spacing:-.035em;color:var(--gg-ink);line-height:1.18;margin:0;font-size:14px;margin-bottom:12px}.gg-footer-grid a:not(.gg-brand){display:block;color:var(--gg-muted);font-size:13px;padding:5px 0}.gg-footer-grid p{color:var(--gg-muted);font-size:13px;margin-top:12px}
@@ -106,12 +150,12 @@ body .gg-footer-grid h3{letter-spacing:-.035em;color:var(--gg-ink);line-height:1
   --color-bg: var(--gf-background);
   --color-bg-white: var(--gf-surface);
   --color-surface: var(--gf-surface);
-  --color-panel: #F2F6FB;
+  --color-panel: var(--gf-frost-white);
   --color-panel-bg: var(--color-panel);
   --color-mint-light: var(--gf-mint-background);
   --color-emerald: var(--gg-teal);
   --color-teal: var(--gg-teal);
-  --color-primary: var(--gf-button-primary);
+  --color-primary: var(--gf-blue-text);
   --color-heading: var(--gg-ink);
   --color-text-primary: var(--gg-ink);
   --color-text-secondary: var(--gg-muted);
@@ -120,18 +164,18 @@ body .gg-footer-grid h3{letter-spacing:-.035em;color:var(--gg-ink);line-height:1
   --color-muted: var(--gf-text-muted);
   --color-border: var(--gg-border);
   --color-border-standard: var(--gg-border);
-  --color-border-control: #C4D0DD;
+  --color-border-control: var(--gf-control-border);
   --color-line-2: var(--gg-border);
-  --color-coral: #AC3839;
-  --color-sky: #216998;
-  --color-sun: #966209;
+  --color-coral: var(--gf-danger);
+  --color-sky: var(--gf-blue-text);
+  --color-sun: var(--gf-warning);
   --gradient-brand: var(--gg-gradient);
   --gradient-holo: var(--gg-gradient);
   --gradient-tech: var(--gg-gradient);
-  --gradient-tech-dark: linear-gradient(120deg, #102834, #26374A);
-  --gradient-mint-sky: linear-gradient(120deg, #DCF6EE, #E4F1FF);
-  --gradient-teal-blue: linear-gradient(120deg, #08796C, #276397);
-  --gradient-purple-pink: linear-gradient(120deg, #6268C7, #A45498);
+  --gradient-tech-dark: var(--gf-tint);
+  --gradient-mint-sky: var(--gf-tint);
+  --gradient-teal-blue: var(--gf-brand-gradient);
+  --gradient-purple-pink: var(--gf-brand-gradient);
   --font-body: var(--gf-font);
   --font-heading: var(--gf-font);
   --font-display: var(--gf-font);
@@ -156,8 +200,8 @@ body .gg-footer-grid h3{letter-spacing:-.035em;color:var(--gg-ink);line-height:1
   --radius-input: 10px;
   --radius-pill: 999px;
   --radius-sm: 12px;
-  --shadow-sm: 0 4px 18px #17213208;
-  --shadow: 0 10px 30px #183A4010;
+  --shadow-sm: var(--gf-shadow);
+  --shadow: var(--gf-shadow);
   --shadow-md: var(--shadow);
   --max-width: 1180px;
   --container-padding: 16px;
@@ -180,9 +224,7 @@ body .gg-footer-grid h3{letter-spacing:-.035em;color:var(--gg-ink);line-height:1
 
 body.gg-page, body.gg-analysis {
   color: var(--gg-ink);
-  background: radial-gradient(ellipse 65% 520px at 90% 0, #E5E1F5, transparent),
-              radial-gradient(ellipse 65% 520px at 0 390px, #DDF1EB, transparent),
-              var(--gf-background);
+  background: var(--gf-background);
 }
 .gg-page main { overflow-wrap: anywhere; }
 .gg-page main :where(p,li) { font-size: 16px; line-height: 1.75; }
@@ -207,12 +249,7 @@ body.gg-page, body.gg-analysis {
   font-size: 15px;
   border-radius: 10px;
 }
-.gg-page main :is(.btn-primary, .submit-btn), .gg-about .cta-section .btn {
-  background: var(--gf-button-primary);
-  color: white;
-}
-.gg-page main :is(.btn-primary, .submit-btn):hover { background: #26374A; }
-.gg-page main .btn-secondary { background: white; color: var(--gg-ink); border: 1px solid #C9D6DF; }
+.gg-page main .btn-secondary { background: white; color: var(--gg-ink); border: 1px solid var(--gf-control-border); }
 .gg-page main :is(input,textarea,select) { font-size: 16px; }
 .gg-page .gg-target { scroll-margin-top: 8px; }
 .gg-page .hero-section { margin-bottom: clamp(24px, 5vw, 48px); }
@@ -222,6 +259,7 @@ body.gg-page, body.gg-analysis {
   background: white;
   box-shadow: var(--shadow-sm);
 }
+.gg-page :is(.contact-form,.price-panel,.faq-container details[open]) { background: var(--gf-frame); border-color: transparent; }
 .gg-page :is(.contact-form,.price-panel) { padding: clamp(16px, 3vw, 28px); align-self: start; }
 .gg-page main .contact-container > * { min-width: 0; }
 .gg-page .faq-question { gap: 14px; }
@@ -241,7 +279,7 @@ body.gg-page, body.gg-analysis {
 .gg-article main strong { color: var(--gg-ink); }
 .gg-article .table-scroll { overflow-x: auto; max-width: 100%; margin-block: 24px; }
 .gg-article .table-scroll table { margin: 0; min-width: 510px; background: white; }
-.gg-article .table-scroll th { background: var(--gf-button-primary); color: white; }
+.gg-article .table-scroll th { background: var(--gf-tint); color: var(--gg-ink); }
 .gg-article .table-scroll :is(th,td) { overflow-wrap: normal; padding: 12px; }
 @media (max-width: 600px) {
   .gg-page main { padding-inline: 16px; }
@@ -253,7 +291,7 @@ body.gg-page, body.gg-analysis {
   .gg-article .table-scroll th { color: black; }
 }
 
-.gg-page .btn:disabled { opacity: .55; cursor: not-allowed; }
+.gg-page main .btn:disabled { background: var(--gf-frost-white); color: var(--gf-text-secondary); border-color: var(--gf-border); opacity: 1; cursor: not-allowed; }
 .gg-page .gg-btn { cursor: pointer; }
 .gg-article main .download-cta { background: var(--gf-mint-background); }
 .gg-article main .download-cta h3 { color: var(--gg-ink); margin: 0 0 10px; }
@@ -261,4 +299,30 @@ body.gg-page, body.gg-analysis {
 .gg-page .result-value, .gg-page .breakdown-value { font-variant-numeric: tabular-nums; }
 @media print {
   .gg-article .download-cta, .gg-article .related-guides { display: none; }
+}
+
+.gg-page :is(.guide-thumbnail,.cta-section,.cta-box,.faq-cta,.suggestions) { background: var(--gf-tint); color: var(--gg-ink); }
+.gg-page :is(.tech-item,.status-within,.side-status[data-state="front"]) { background: var(--gf-mint-background); color: var(--gf-mint-text); }
+.gg-page main :is(.cta-box,.download-cta) h3 { color: var(--gg-ink); }
+.gg-page main :is(.cta-link,.cta-btn,.category-filter.active,.faq-btn:hover,.related-link:hover) {
+  background: var(--gf-button-primary);
+  color: var(--gg-ink);
+  border-color: transparent;
+}
+.gg-page main :is(.cta-link,.cta-btn,.category-filter):hover { box-shadow: var(--gf-shadow-hover); }
+.gg-page .contact-form :is(input,textarea,select) { border-color: var(--gf-control-border); }
+.gg-page .contact-form :is(input,textarea,select):focus {
+  border-color: var(--gf-blue-text);
+  box-shadow: 0 0 0 3px var(--gf-blue-background);
+}
+
+/* Background images disappear in high-contrast mode. Keep clipped text legible. */
+@media (forced-colors: active), print {
+  .gg-brand span, .gg-gradient, .gg-sample-tier strong, .ggiq-report-brand strong,
+  .gg-analysis :is(.gradient-text, .section-title, .progress-logo-section strong),
+  .gg-page :is(.grade-number, .result-value, .error-code, .stat-number) {
+    background: none !important;
+    color: currentColor !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
 }
