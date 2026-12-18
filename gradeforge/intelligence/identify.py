@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -201,17 +200,18 @@ def inspect(side, rect):
     return "\n".join(response.get("recognized_lines",[])),info
 
 
-def identify(catalog, sides, arts, label=""):
+def identify(catalog, jobs, label=""):
+    """Join the two local OCR jobs. A failed OCR attempt must never abort grading."""
     start = time.perf_counter()
-    texts,visual = {"label":label[:120]},{}
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        jobs={k:pool.submit(inspect,sides[k],art["rect"]) for k,art in arts.items()
-              if art is not None and art.get("rect") is not None and (sides.get(k) or {}).get("ok")}
-        for key,job in jobs.items():
-            try:
-                texts[key],visual[key]=job.result()
-            except (ValueError,cv2.error,OSError):
-                visual[key]={"usable":False,"ocr":"unavailable"}
-    result=rank(catalog,texts,visual)
-    result["latency_ms"]=round((time.perf_counter()-start)*1000,2)
+    texts, visual = {"label": label[:120]}, {}
+    for key in ("front", "back"):
+        if key not in jobs:
+            continue
+        try:
+            texts[key], visual[key] = jobs[key].result()
+        except (ValueError, cv2.error, OSError, RuntimeError):
+            visual[key] = {"usable":False, "ocr":"unavailable"}
+    result = rank(catalog, texts, visual)
+    # Only time on the critical path, excluding work already overlapped with CV.
+    result["latency_ms"] = round((time.perf_counter()-start)*1000, 2)
     return result

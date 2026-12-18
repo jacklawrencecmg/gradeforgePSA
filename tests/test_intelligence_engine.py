@@ -157,3 +157,22 @@ def test_op01_publisher_identity_coverage(catalog):
     assert sum(v["count"] for v in coverage(catalog.db,catalog.version) if v["set"]=="Romance Dawn") == 121
     card = rank(catalog, {"front":"2022 One Piece Romance Dawn OP01-001 Roronoa Zoro"})["identity"]
     assert card["rarity"] == "Leader"
+
+
+@pytest.mark.parametrize("lines,number", [
+    (("Shohei Ohtani", "2024 Topps Chrome", "#1 Base"), "1"),
+    (("Mickey Mantle", "1952 Topps", "#311"), "311"),
+    (("Patrick Mahomes II", "2023 Panini Prizm", "#149 Silver Prizm"), "149"),
+])
+def test_generated_ocr_labels(catalog, lines, number):
+    import cv2
+    import numpy as np
+    from gradeforge.card_intelligence import languages, read_rect
+    if "eng" not in languages():
+        pytest.skip("English Tesseract runtime unavailable")
+    image = np.full((1120,800,3), 248, np.uint8)
+    for i, line in enumerate(lines):
+        cv2.putText(image, line, (35,160+i*260), cv2.FONT_HERSHEY_SIMPLEX, 1.9, (10,10,10), 4, cv2.LINE_AA)
+    result = rank(catalog, {"front":" ".join(read_rect(image)["recognized_lines"])})
+    assert result["identity"]["number"] == number
+    assert result["identity"]["subject"] == lines[0]

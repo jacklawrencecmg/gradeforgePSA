@@ -87,24 +87,30 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
                 tracker.update_metrics(progress_id, photos_processed=progress.photos_processed + 1,
                                        features_evaluated=len(measured_checks))
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
+    # Two card-side workers and at most two concurrent OCR reads per request.
+    # Tesseract also has a process-wide semaphore. No photo cache crosses users.
+    ocr_jobs = {}
+    identification = None
+    with ThreadPoolExecutor(max_workers=4 if intelligence else 2) as executor:
+        def on_primary(side, rect, quality, checks):
+            ocr_jobs[side] = executor.submit(intelligence.inspect_primary, rect, quality, checks)
+
         jobs = {side: executor.submit(analyze_side, data, side, lights, macros,
-                                      duplicates=duplicates[side], on_photo=on_photo)
+                                      duplicates=duplicates[side], on_photo=on_photo,
+                                      on_primary=on_primary if intelligence else None)
                 for side, (data, lights, macros) in inputs.items() if data or lights or macros}
         for side, job in jobs.items():
             sides[side], arts[side] = job.result()
 
-    cv_seconds = perf_counter() - cv_started
-    if tracker:
-        tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
-
-    identification = None
-    if intelligence:
+        cv_seconds = perf_counter() - cv_started
         if tracker:
-            tracker.start_stage(progress_id, "Card identification")
-        identification = intelligence.analyze(sides, arts, label)
-        if tracker:
-            tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed")
+            tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
+        if intelligence:
+            if tracker:
+                tracker.start_stage(progress_id, "Card identification")
+            identification = intelligence.analyze(ocr_jobs, label)
+            if tracker:
+                tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed")
 
     # Centering Analysis - Measured on all photos
     if tracker:

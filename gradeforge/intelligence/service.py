@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Protocol
 from .catalog import FIELDS, Catalog, migrate
-from .identify import identify, rank, FIELDS_SCORED
+from .identify import identify, inspect, rank, FIELDS_SCORED
 from .market import query
 from .taxonomy import norm
 
@@ -44,8 +44,12 @@ class Intelligence:
         migrate(db)
         self.catalog = Catalog(db)
 
-    def analyze(self,sides,arts,label):
-        return identify(self.catalog,sides,arts,label)
+    @staticmethod
+    def inspect_primary(rect, quality, checks):
+        return inspect({"ok":True, "quality":quality, "view_analysis":[{"checks":checks}]}, rect)
+
+    def analyze(self, jobs, label):
+        return identify(self.catalog, jobs, label)
 
     def lookup(self,text):
         return rank(self.catalog,{"label":text})

@@ -259,7 +259,8 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
 
     machine = "0123456789abcd"
     monkeypatch.setenv("FLY_MACHINE_ID", machine)
-    page = chromium.new_page(base_url=app_url, viewport={"width": 390, "height": 844})
+    context = chromium.new_context(base_url=app_url, viewport={"width": 390, "height": 844})
+    page = context.new_page()
     errors = []
     polls = []
     page.on("request", lambda r: polls.append(r.headers.get("fly-force-instance-id"))
@@ -334,6 +335,14 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert updated["identification"]["revision"] == 2
         assert "Refractor" in updated["inspection_profile"]["profiles"]
         assert updated["photo_analysis"] == ledger
+        endpoint = "/api/history/" + result["id"] + "/identity"
+        stale = {"revision":1, "fields":{"subject":"Stale update"}}
+        assert page.request.post(endpoint, data=stale).status == 409
+        stranger = chromium.new_context(base_url=app_url)
+        try:
+            assert stranger.request.post(endpoint, data={**stale, "revision":2}).status == 403
+        finally:
+            stranger.close()
         expect(page.locator("#ci-result")).to_contain_text("Card confirmed by you")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
@@ -354,7 +363,7 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         expect(page.locator(".photo-inspection")).to_have_count(23)
         assert not errors
     finally:
-        page.close()
+        context.close()
 
 
 
