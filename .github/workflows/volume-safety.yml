@@ -1,0 +1,26 @@
+name: Verify Fly volume snapshots
+on:
+  schedule:
+    - cron: "19 5 * * *"
+  workflow_dispatch:
+    inputs:
+      create_if_stale:
+        description: Create a snapshot if no recent completed copy exists
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check application data volumes
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          CREATE_IF_STALE: ${{ inputs.create_if_stale || false }}
+        run: python3 -I gradeforge/volume_check.py

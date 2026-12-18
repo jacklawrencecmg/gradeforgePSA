@@ -41,3 +41,23 @@ def test_guest_history_isolation_and_safe_upgrade(tmp_path):
         assert db.execute("SELECT count(*) FROM analyses WHERE id=?",(aid,)).fetchone()[0]==1
     assert restored.get(root).status_code == 404
     assert restored.get("/api/history").json()["items"] == []
+
+
+def test_failed_storage_transaction_cleans_all_new_assets(tmp_path):
+    import numpy as np
+    import pytest
+    from gradeforge.storage import Store
+    store = Store(tmp_path)
+    art = {"front":dict(rect=np.zeros((30,30,3),np.uint8), originals={"primary":b"sample"},
+                        evidence={"detail.png":b"sample"})}
+    with pytest.raises(TypeError):
+        store.save("sample",{"cannot_encode":object()},art)
+    assert all(not list((tmp_path/d).iterdir()) for d in ("images","evidence","originals"))
+    assert store.history()==[]
+    assert store.db.stat().st_mode & 0o077 == 0
+
+
+def test_hosted_upload_size_guards(tmp_path):
+    browser = TestClient(create_app(tmp_path,Settings(paywall=False,trust_proxy=True)))
+    assert browser.post("/api/photo/validate", content=iter([b"sample"])).status_code==411
+    assert browser.post("/api/card/identify", headers={"Content-Length":str(300*1024**2)}).status_code==413
