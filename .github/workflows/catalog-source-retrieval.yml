@@ -1,5 +1,7 @@
 name: Catalog source retrieval
 on:
+  schedule:
+    - cron: '17 9 * * 1'
   workflow_dispatch:
   push:
     branches: [feature/card-intelligence-engine]
@@ -29,6 +31,7 @@ jobs:
           done
           test -s sources/151.pdf
           sha256sum sources/151.pdf | tee sources/SHA256SUMS
+          echo 'c74538017d7e9dca9252348e922d83affa2cb654f225421a60b41ab19188af71  sources/151.pdf' | sha256sum --check
           pdfinfo sources/151.pdf
           pdftotext -layout sources/151.pdf sources/151.txt
           test -s sources/151.txt

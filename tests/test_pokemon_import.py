@@ -37,3 +37,17 @@ def test_reject_invalid_rows(tmp_path, rows):
 def test_reject_same_version(tmp_path):
     with pytest.raises(ValueError):
         import_rows(tmp_path, "001,Fixture,Common,Non-Holo\n", version="test-1")
+
+
+def test_english_151_is_complete_without_implied_printings():
+    from gradeforge.intelligence.catalog import manifest
+    from gradeforge.intelligence.pokemon_import import english_151
+    actual = next(r for r in manifest()["releases"] if r["id"] == "sv151")
+    entries = {entry["number"]: entry for entry in actual["entries"]}
+    assert len(entries) == 207
+    assert entries["003/165"]["subject"] == "Venusaur ex"
+    assert entries["003/165"]["variants"] == [{}]
+    assert entries["207/165"]["rarity"] == "Hyper Rare"
+    assert len(entries["001/165"]["variants"]) == 2
+    with pytest.raises(ValueError, match="Incomplete"):
+        english_151("", actual["entries"])

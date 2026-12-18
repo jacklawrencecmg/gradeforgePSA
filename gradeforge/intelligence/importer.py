@@ -142,6 +142,10 @@ def bandai_op01(text):
 def expand(data, root):
     for release in data["releases"]:
         key = release["id"]
+        if key == "sv151":
+            from .pokemon_import import english_151
+            source = validated_path(root, data, "p151")
+            release["entries"] = english_151(source.read_text(encoding="utf-8"), release["entries"])
         if key == "op01":
             source = validated_path(root, data, "onepiece")
             release["entries"] = list(bandai_op01(source.read_text(encoding="utf-8")))
