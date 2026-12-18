@@ -192,3 +192,20 @@ def test_borderless_and_patterned_profile_is_advisory():
     from gradeforge.intelligence.profiles import select_profiles
     profiles = select_profiles({"artwork":"Borderless","pattern":["Wave"],"construction":["Metal"]})
     assert {"Borderless","Patterned stock","Specialty materials"} <= set(profiles)
+
+
+def test_production_upgrade_snapshot(tmp_path):
+    from gradeforge.intelligence.catalog import manifest, migrate
+    db = tmp_path / "gradeforge.sqlite3"
+    migrate(db, {**manifest(), "version": "prior"})
+    with sqlite3.connect(db) as connection:
+        connection.execute("CREATE TABLE customer_example(id TEXT)")
+        connection.execute("INSERT INTO customer_example VALUES ('fixture')")
+    migrate(db)
+    migrate(db)
+    snapshot, = (tmp_path / "backups").glob("*.sqlite3")
+    assert snapshot.stat().st_mode & 0o077 == 0
+    with sqlite3.connect(snapshot) as saved, sqlite3.connect(":memory:") as restored:
+        saved.backup(restored)
+        assert restored.execute("SELECT version FROM ci_versions").fetchall() == [("prior",)]
+        assert restored.execute("SELECT id FROM customer_example").fetchone() == ("fixture",)
