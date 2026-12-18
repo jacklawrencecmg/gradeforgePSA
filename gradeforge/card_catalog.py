@@ -1,5 +1,6 @@
 """Release-scoped card catalog. No inferred checklist entries or calibrated probabilities."""
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 import re
 import unicodedata
 
@@ -27,9 +28,12 @@ class CardRecord:
         for field in ("record_id", "manufacturer", "product", "set_name", "card_number", "subject", "parallel"):
             if not normalize(getattr(self, field)):
                 raise ValueError(f"Missing {field}")
-        if not self.source_url.startswith("https://"):
+        if type(self.year) is not int or not 1800 <= self.year <= 2100:
+            raise ValueError("Invalid release year")
+        source = urlsplit(self.source_url)
+        if source.scheme != "https" or not source.hostname or source.username or source.password:
             raise ValueError("HTTPS source required")
-        if self.print_run is not None and self.print_run < 1:
+        if self.print_run is not None and (type(self.print_run) is not int or self.print_run < 1):
             raise ValueError("Invalid print run")
 
 WEIGHTS = {"manufacturer": 2, "year": 3, "product": 4, "set_name": 3,

@@ -4,6 +4,9 @@ import sqlite3
 from dataclasses import asdict
 from .card_catalog import CardRecord, normalize, rank_candidates
 
+KEYS = ("manufacturer", "year", "product", "set_name", "card_number", "subject", "parallel")
+
+
 class Catalog:
     def __init__(self, path):
         self.path = path
@@ -13,12 +16,15 @@ class Catalog:
                 payload TEXT NOT NULL, source_url TEXT NOT NULL,
                 imported_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
 
+            for i, field in enumerate(KEYS):
+                db.execute(f"""CREATE INDEX IF NOT EXISTS card_catalog_{field}
+                                ON card_catalog(json_extract(identity_key,'$[{i}]'))""")
+
     def ingest(self, records):
         rows = []
         for item in records:
             record = CardRecord(**item)
-            key = json.dumps([normalize(getattr(record, f)) for f in
-                ("manufacturer", "year", "product", "set_name", "card_number", "subject", "parallel")])
+            key = json.dumps([normalize(getattr(record, f)) for f in KEYS])
             rows.append((record.record_id, key, json.dumps(asdict(record)), record.source_url))
         with sqlite3.connect(self.path) as db:
             before = db.total_changes
@@ -34,7 +40,14 @@ class Catalog:
             return db.execute("SELECT COUNT(*) FROM card_catalog").fetchone()[0]
 
     def rank(self, evidence, limit=10):
+        conditions, args = [], []
+        for i, field in enumerate(KEYS):
+            if evidence.get(field) is not None and normalize(evidence[field]):
+                conditions.append(f"json_extract(identity_key,'$[{i}]')=?")
+                args.append(normalize(evidence[field]))
+        sql = "SELECT payload FROM card_catalog"
+        if conditions:
+            sql += " WHERE " + " AND ".join(conditions)
         with sqlite3.connect(self.path) as db:
-            records = (CardRecord(**json.loads(row[0])) for row in
-                       db.execute("SELECT payload FROM card_catalog"))
+            records = (CardRecord(**json.loads(row[0])) for row in db.execute(sql, args))
             return rank_candidates(records, evidence, limit)
