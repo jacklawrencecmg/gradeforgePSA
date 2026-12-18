@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from ..findings import assign_ids, new_finding
-from ..shots import check_slot
+from ..shots import check_slot, matching_slot, slot_label
 from ..smart_filtering import aggressive_filter_findings
 from .centering import measure_centering
 from .completeness import assess_completeness
@@ -362,6 +362,11 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate):
                                 macro_px_per_mm=round(ppm, 1))
                     if not check["ok"]:
                         meta["reason"] = check["note"]
+                        target = matching_slot(slot, match["footprint"], w, h, match["polygon"])
+                        if target:
+                            row["suggested_slot"] = target
+                            meta["reason"] = (f"Artwork matches the {slot_label(target).lower()}. "
+                                              "Review the suggested move on the upload form before retaking.")
     except PHOTO_ERRORS as exc:
         meta.update(registered=False, error=True, reason="Close-up registration failed: " + type(exc).__name__)
     row = row or _view(data, side, role, img, slot, name)

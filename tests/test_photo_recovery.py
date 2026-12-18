@@ -139,3 +139,13 @@ def test_partial_corner_needs_a_registered_correct_and_overlapping_crop():
     assert check() == "partial"
     assert check(slot_valid=False) == "no"
     assert check(corner_angle_deg=None) == "no"
+
+
+def test_suggest_unique_slot_only():
+    from gradeforge.shots import matching_slot
+    box = [0, 0, 250, 250]
+    poly = [[0,0],[250,0],[250,250],[0,250]]
+    assert matching_slot("corner_br",box,1000,1400,poly) == "corner_tl"
+    assert matching_slot("corner_tl",box,1000,1400,poly) is None
+    assert matching_slot("corner_br",box,1000,1400,None) is None
+    assert matching_slot("corner_br",[0,0,1000,1400],1000,1400,poly) is None
