@@ -204,8 +204,16 @@ def main():
     cli.add_argument("--pdf-dir", type=Path)
     cli.add_argument("--output", type=Path)
     cli.add_argument("--database", type=Path)
+    cli.add_argument("--mtg-dir", type=Path)
+    cli.add_argument("--reviewed-on")
+    cli.add_argument("--version")
     args = cli.parse_args()
     data = json.loads(args.manifest.read_text())
+    if args.mtg_dir:
+        from .mtg_import import import_folder
+        if not args.reviewed_on or not args.version or not args.output or args.database:
+            cli.error("Stage MTG sets using --reviewed-on --version --output without --database")
+        data = import_folder(data, args.mtg_dir, args.reviewed_on, args.version)
     if args.pdf_dir:
         expand(data, args.pdf_dir)
     with tempfile.TemporaryDirectory() as folder:
