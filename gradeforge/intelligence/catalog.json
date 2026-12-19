@@ -1,5 +1,5 @@
 {
-  "version": "2026.12.19-2",
+  "version": "2026.12.19-3",
   "sources": {
     "chrome.pdf": {
       "url": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2426-2024ToppsChromeBaseballChecklist-updated.pdf",
@@ -24742,6 +24742,1721 @@
           ],
           "aliases": [
             "Bill Burr"
+          ]
+        },
+        {
+          "number": "CA-AB",
+          "subject": "Ahmed Best",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Jar Jar Binks"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-ADK",
+          "subject": "Adam Driver",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Kylo Ren"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-AE",
+          "subject": "Alden Ehrenreich",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Han Solo"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-AS",
+          "subject": "Andy Serkis",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Supreme Leader Snoke"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-BB",
+          "subject": "Brian Blessed",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Boss Nass"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-BP",
+          "subject": "Bonnie Piesse",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Beru Lars"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-BW",
+          "subject": "Billy Dee Williams",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Lando Calrissian"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-CF",
+          "subject": "Carrie Fisher",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "General Leia Organa"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-CS",
+          "subject": "Christopher Sean",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Kazuda Xiono"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-CW",
+          "subject": "Carl Weathers",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Greef Karga"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DB",
+          "subject": "David Barclay",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Jabba The Hutt"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DC",
+          "subject": "Dustin Ceithamer",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "NED-B"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DG",
+          "subject": "Domhnall Gleeson",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "General Hux"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DL",
+          "subject": "Diego Luna",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Cassian Andor"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DR",
+          "subject": "Deep Roy",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Yoda"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DRD",
+          "subject": "Daisy Ridley",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Dark Rey"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DRR",
+          "subject": "Daisy Ridley",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Rey"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-DW",
+          "subject": "Debra Wilson",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Cere Junda"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-EC",
+          "subject": "Emilia Clarke",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Qi'ra"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-EG",
+          "subject": "Elizabeth Grullon",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Second Sister"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-EM",
+          "subject": "Ewan McGregor",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Obi-Wan Kenobi"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-FJ",
+          "subject": "Felicity Jones",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Jyn Erso"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-FP",
+          "subject": "Freddie Prinze Jr.",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Kanan Jarrus"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-FW",
+          "subject": "Forest Whitaker",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Saw Gerrera"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-GC",
+          "subject": "Gwendoline Christie",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Captain Phasma"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-HC",
+          "subject": "Hayden Christensen",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Darth Vader"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-HCA",
+          "subject": "Hayden Christensen",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Anakin Skywalker"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-HF",
+          "subject": "Harrison Ford",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Han Solo"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-IM",
+          "subject": "Ian McDiarmid",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Emperor Palpatine"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-IV",
+          "subject": "Indira Varma",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Tala Durith"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-KB",
+          "subject": "Kenny Baker",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "R2-D2"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-KT",
+          "subject": "Kelly Marie Tran",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Rose Tico"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-LB",
+          "subject": "Lynn Robertson Bruce",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "D-O"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-LM",
+          "subject": "Lewis Macleod",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Sebulba"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-LN",
+          "subject": "Lupita Nyong'o",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Maz Kanata"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MD",
+          "subject": "Mark Dodson",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Salacious B. Crumb"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MI",
+          "subject": "Moses Ingram",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Reva"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MM",
+          "subject": "Mads Mikkelsen",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Galen Erso"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MQ",
+          "subject": "Mike Quinn",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Nien Nunb"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MV",
+          "subject": "Myrna Velasco",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Torra Doza"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-MW",
+          "subject": "Ming-Na Wen",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Fennec Shand"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-NA",
+          "subject": "Naomi Ackie",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Jannah"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-NC",
+          "subject": "Nazneen Contractor",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Synara San"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-NP",
+          "subject": "Natalie Portman",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Padmé Amidala"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-RD",
+          "subject": "Rosario Dawson",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Ahsoka Tano"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-RK",
+          "subject": "Rya Kihlstedt",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Fourth Sister"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-SJ",
+          "subject": "Samuel L. Jackson",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Mace Windu"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-SL",
+          "subject": "Scott Lawrence",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Jarek Yeager"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-SM",
+          "subject": "Suzie McGrath",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Tam Ryvora"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-SW",
+          "subject": "Sam Witwer",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Maul"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-TM",
+          "subject": "Temuera Morrison",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Boba Fett"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-TR",
+          "subject": "Tim Rose",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Admiral Ackbar"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-VB",
+          "subject": "Vivien Lyra Blair",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Princess Leia Organa"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-VM",
+          "subject": "Vanessa Marshall",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Hera Syndulla"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "CA-XJ",
+          "subject": "Xavier Jimenez",
+          "team": null,
+          "subset": "Characters Autographs",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "aliases": [
+            "Tusken Chief"
+          ],
+          "autograph": "Autograph",
+          "parallel": "Characters Autograph"
+        },
+        {
+          "number": "FA-1",
+          "subject": "Darth Vader",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-2",
+          "subject": "Obi-Wan Kenobi",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-3",
+          "subject": "Han Solo",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-4",
+          "subject": "Princess Leia",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-5",
+          "subject": "Luke Skywalker",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-6",
+          "subject": "Darth Maul",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-7",
+          "subject": "Palpatine",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-8",
+          "subject": "The Mandalorian",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-9",
+          "subject": "Grogu",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-10",
+          "subject": "Ahsoka Tano",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-11",
+          "subject": "Queen Amidala",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-12",
+          "subject": "Rey",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-13",
+          "subject": "Finn",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-14",
+          "subject": "Poe Dameron",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-15",
+          "subject": "Kylo Ren",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-16",
+          "subject": "Ezra Bridger",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-17",
+          "subject": "Hera Syndulla",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-18",
+          "subject": "Kanan Jarrus",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-19",
+          "subject": "Jyn Erso",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "FA-20",
+          "subject": "Cassian Andor",
+          "subset": "First Appearances",
+          "insert": "First Appearances",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ],
+          "variation": [
+            "Short Print"
+          ]
+        },
+        {
+          "number": "M-1",
+          "subject": "Darth Vader",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-2",
+          "subject": "Luke Skywalker",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-3",
+          "subject": "Rey",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-4",
+          "subject": "Chewbacca",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-5",
+          "subject": "Han Solo",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-6",
+          "subject": "The Mandalorian",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-7",
+          "subject": "Grogu",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-8",
+          "subject": "Obi-Wan Kenobi",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-9",
+          "subject": "Obi-Wan Kenobi",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-10",
+          "subject": "R2-D2",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-11",
+          "subject": "C-3PO",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-12",
+          "subject": "Kylo Ren",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-13",
+          "subject": "Anakin Skywalker",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-14",
+          "subject": "Ahsoka Tano",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-15",
+          "subject": "Sheev Palpatine",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-16",
+          "subject": "Leia Organa",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-17",
+          "subject": "FN-2187",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-18",
+          "subject": "Jabba The Hutt",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-19",
+          "subject": "Stormtrooper",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "M-20",
+          "subject": "CT-7567",
+          "subset": "Monikers",
+          "insert": "Monikers",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-1",
+          "subject": "Jedi Temple Siege",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-2",
+          "subject": "Meeting the Mandalorian",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-3",
+          "subject": "Slaying the Mudhorn",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-4",
+          "subject": "Brought Before the Client",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-5",
+          "subject": "Kidnapped by Toro Calican",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-6",
+          "subject": "Discovered by Mercenaries!",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-7",
+          "subject": "IG-11's New Programming",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-8",
+          "subject": "A Clan of Two",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-9",
+          "subject": "The Mysterious Mandalorian of Tatooine",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-10",
+          "subject": "The Mandalorians of Trask",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-11",
+          "subject": "Grogu in Class",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-12",
+          "subject": "Ahsoka Tano Sets Grogu's Path",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-13",
+          "subject": "The Seeing Stone",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-14",
+          "subject": "The Dark Troopers Arrive!",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-15",
+          "subject": "Encounter with Moff Gideon",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-16",
+          "subject": "The Mandalorian & His Allies to the Rescue",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-17",
+          "subject": "The future site of Luke Skywalker’s Jedi Temple",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-18",
+          "subject": "Grogu's Choice",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-19",
+          "subject": "Facing the Rancor",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
+          ]
+        },
+        {
+          "number": "JG-20",
+          "subject": "The Mandalorian's New Ship",
+          "subset": "Journey of Grogu",
+          "insert": "Journey of Grogu",
+          "variants": [
+            {}
+          ],
+          "finish": [
+            "Chrome"
           ]
         }
       ],

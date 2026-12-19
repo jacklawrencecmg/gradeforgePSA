@@ -24,7 +24,9 @@ SECTIONS = {
              "BASE CARDS CHROME ROOKIE RED RC VARIATION":"Chrome Rookie Red RC Variation"},
     "ti25": {"BASE CARDS":"Base", "BASE CARDS SHORT PRINTS":"Short Print",
              "INCEPTION AUTOGRAPH PATCH CARDS":"Inception Autograph Patch Cards"},
-    "sw23": {"CHARACTERS":"Characters"},
+    "sw23": {"CHARACTERS":"Characters", "CHARACTERS AUTOGRAPH PARALLEL":"Characters Autographs",
+             "FIRST APPEARANCES SHORT PRINTS":"First Appearances",
+             "MONIKERS":"Monikers", "JOURNEY OF GROGU":"Journey of Grogu"},
 }
 
 
@@ -76,6 +78,13 @@ def rows(text, release):
         number, rest = line.split(None, 1)
         if not re.fullmatch(r"(?:[A-Z0-9]+-)?[A-Z0-9]+", number):
             raise ValueError(line)
+        if release == "sw23" and section in ("First Appearances", "Monikers", "Journey of Grogu"):
+            entry = dict(number=number, subject=rest.strip(), subset=section, insert=section,
+                         variants=[{}], finish=["Chrome"])
+            if section == "First Appearances":
+                entry["variation"] = ["Short Print"]
+            yield entry
+            continue
         rookie = rest.endswith("Rookie")
         parts = re.split(r"\s{2,}", rest.removesuffix("Rookie").strip())
         if len(parts) != 2 and section != "Characters":
@@ -92,7 +101,9 @@ def rows(text, release):
             entry["rookie"] = True
         if release != "ti25":
             entry["finish"] = ["Chrome"]
-        if section == "Characters":
+        if section == "Characters Autographs":
+            entry.update(aliases=[team], team=None, autograph="Autograph", parallel="Characters Autograph")
+        elif section == "Characters":
             entry.update(subject=team, aliases=[name], team=None)
         elif section == "Base":
             entry["parallel"] = "Base"
