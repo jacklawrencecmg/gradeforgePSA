@@ -1,0 +1,40 @@
+#form button.gc-launch, #guided-camera button {
+  display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:9px 15px;
+  font:inherit; color:#182236; background:#f3f7ff; border:1px solid #76c7ff; border-radius:12px;
+  cursor:pointer; white-space:normal; line-height:1.25;
+}
+#form button.gc-launch { width:100%; margin-top:10px; }
+#guided-camera {
+  width:min(94vw,580px); max-width:94vw; max-height:95vh; max-height:95dvh; margin:auto;
+  box-sizing:border-box; padding:16px; border:2px solid #c19aff; border-radius:20px;
+  color:#182236; background:white; box-shadow:0 14px 55px #18223630; overflow:auto;
+}
+#guided-camera::backdrop {background:rgba(24,34,54,.45)}
+#guided-camera [hidden] {display:none!important}
+#guided-camera header, #guided-camera footer {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  position:static; margin:0; padding:0; background:white; box-shadow:none; border:none;
+}
+#guided-camera header h2 {font:inherit;font-weight:bold;color:#182236;margin:0}
+#guided-camera footer {flex-wrap:wrap}
+#guided-camera footer button {flex:1 1 auto}
+#guided-camera p {color:#182236;margin:8px 0;line-height:1.35}
+#guided-camera #gc-status {min-height:2.7em}
+#guided-camera progress {width:100%;display:block;margin:0 0 12px;accent-color:#182236}
+#guided-camera #gc-frame {margin:auto;position:relative;width:min(100%,calc(48vh * var(--gc-ratio)));width:min(100%,calc(48dvh * var(--gc-ratio)));overflow:hidden;border-radius:12px}
+#guided-camera video,#guided-camera canvas {position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:fill}
+#guided-camera #gc-use,#guided-camera #gc-shoot,#form button.gc-launch:hover {background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%)}
+#guided-camera button:focus-visible,#form button.gc-launch:focus-visible {outline:3px solid #182236;outline-offset:2px}
+#guided-camera button:disabled {cursor:wait;opacity:.65}
+@media (orientation:landscape) and (max-height:520px) {
+  #guided-camera:has(#gc-frame:not([hidden])) {width:94vw;display:grid;grid-template-columns:48% 1fr;column-gap:14px;padding:10px}
+  #guided-camera #gc-frame {grid-row:1/7;grid-column:1;width:min(100%,calc(84dvh * var(--gc-ratio)))}
+}
+@media (max-width:380px) {
+  #guided-camera {padding:10px}
+  #guided-camera footer button {padding:8px 6px}
+}
+@media (orientation:portrait) and (max-height:680px) {
+  #guided-camera #gc-frame {width:min(100%,calc(40dvh * var(--gc-ratio)))}
+  #guided-camera p {margin:4px 0}
+}
