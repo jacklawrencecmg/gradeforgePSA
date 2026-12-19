@@ -9,11 +9,11 @@ permissions:
 jobs:
   retrieve:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        set: [svi, pal, obs, par, tef, twm, scr, ssp]
+        set: [obf, tef, twm, scr, ssp]
     steps:
       - run: sudo apt-get update -qq && sudo apt-get install -y poppler-utils
       - name: Retrieve and validate publisher document
@@ -22,9 +22,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p sources
-          for root in 'https://assets.pokemon.com/assets/cms2-en-uk/pdf/trading-card-game/checklist' 'https://assets.pokemon.com/assets/cms2/pdf/trading-card-game/checklist' 'https://www.pokemon.com/static-assets/content-assets/cms2/pdf/trading-card-game/checklist'; do
+          for root in 'https://www.pokemon.com/static-assets/content-assets/cms2-en-uk/pdf/trading-card-game/checklist' 'https://assets.pokemon.com/assets/cms2-en-uk/pdf/trading-card-game/checklist' 'https://assets.pokemon.com/assets/cms2/pdf/trading-card-game/checklist' 'https://www.pokemon.com/static-assets/content-assets/cms2/pdf/trading-card-game/checklist'; do
             url="$root/${SET_CODE}_web_cardlist_en.pdf"
-            if curl -fsSL --proto '=https' --proto-redir '=https' --max-filesize 20000000 --max-time 45 "$url" -o sources/checklist.pdf && head -c 5 sources/checklist.pdf | grep -q '^%PDF-'; then
+            if curl -fsSL --retry 2 --retry-delay 2 -A 'Mozilla/5.0' --proto '=https' --proto-redir '=https' --max-filesize 20000000 --max-time 45 "$url" -o sources/checklist.pdf && head -c 5 sources/checklist.pdf | grep -q '^%PDF-' && pdftotext -layout sources/checklist.pdf sources/checklist.txt && grep -Eq '[0-9]{3}' sources/checklist.txt; then
               printf '%s\n' "$url" > sources/source-url.txt
               break
             fi
