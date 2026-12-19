@@ -100,7 +100,7 @@ def match_title(card, title, company="raw", grade=None):
     for key in ("color","pattern","finish","construction"):
         got=set(parsed[key])
         target=set(seq(card.get(key)))
-        if game in GAMES and key=="finish" and target and (got or not card.get("rarity")):
+        if game in GAMES and key=="finish" and target and (got or not card.get("rarity") or game=="Magic: The Gathering"):
             check(got==target,key)
         elif key=="finish":
             check(not got-target-{"Chrome" if "chrome" in norm(product) else ""},key)

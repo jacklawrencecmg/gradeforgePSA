@@ -6,6 +6,7 @@ from functools import lru_cache
 from .taxonomy import DOMAINS, GAMES, MANUFACTURERS, PRODUCTS, TERMS, RARITIES, GAME_FINISHES, norm, values
 
 ALIASES = {
+    "Non-Foil":["Nonfoil"],
     "Upper Deck":["UD"],"National Treasures":["NT"],"O-Pee-Chee Platinum":["OPC Platinum","OPC Plat"],
     "Pokémon":["Pokemon TCG","ポケモン"],"Magic: The Gathering":["MTG"],"Yu-Gi-Oh!":["Yugioh"],
     "Topps":["Topps Company"],"Japanese":["JPN","JP","Japan"],"English":["EN","ENG"],
@@ -75,6 +76,8 @@ def extract(raw, domain=None):
     if not domain and games:
         domain=games[0]
     products = hits(text,LINES)
+    if "Star Wars Chrome" in products:
+        products = ["Chrome" if p == "Star Wars Chrome" else p for p in products]
     if "Prizm" in products and "Select" in products and ("zebra prizm" in text or "select prizm" in text):
         products.remove("Prizm")
     if "Bowman Chrome" in products and "Chrome" in products:
@@ -119,6 +122,8 @@ def extract(raw, domain=None):
         features["color"]=[x for x in features["color"] if x!="Rainbow"]
     for kind in ("tier","channel","edition","autograph","memorabilia","insert","construction","variation","artwork","language","pattern"):
         features[kind]=hits(text,TERMS[kind])
+    if domain == "Magic: The Gathering" and contains(text, domain):
+        features["product"] = [domain]
     if domain=="Pokémon":
         features["product"]=["Pokémon TCG"] if "pokemon" in text or "ポケモン" in text else products
         features["color"]=[]

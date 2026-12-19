@@ -129,6 +129,8 @@ def _entry(c, release, entry, sid, sources, version):
                    catalog_version=version,verification=status,last_verified=min(s["verified_on"] for s in sources),
                    official_checklist=sources[0]["url"] if sources[0]["type"]=="publisher" else None,
                    sources=[s["url"] for s in sources],variant_scope="release" if entry.get("group") else "entry")
+        if "reference_numbers" in variant:
+            doc["reference_numbers"] = variant["reference_numbers"]
         c.execute("INSERT INTO ci_variants VALUES (?,?,?,?,?,?,?,?,?)",
                   (vid,cid,variant_key,row["print_run"],row["serial_number"],row["thickness_pt"],
                    row["width_mm"],row["height_mm"],json.dumps(doc,ensure_ascii=False)))
@@ -239,15 +241,19 @@ class Catalog:
         return hits
 
     def find(self, text, fingerprints=None):
-        words = norm(text).split()[:700]
+        # Foil is also a Magic card. A compound finish is not a second subject.
+        subject_text = re.sub(r"\b(?:non|traditional|etched|surge)[ -]+foil\b", " ", norm(text))
+        words = subject_text.split()[:700]
         names = {" ".join(words[i:i+n]) for i in range(len(words)) for n in range(1,7)}
         rows = {r["variant_id"]:r for a in sorted(names & self.names)[:15] for r in self.lookup(a)}
         # Publisher codes carry their release prefix. A number-only match can
         # offer candidates but cannot satisfy the photographed subject gate.
         codes = sorted(set(re.findall(r"\bOP[0-9]{2}-[0-9]{3}\b", text.upper())))[:8]
+        for numerator, denominator in re.findall(r"(?<!\w)([0-9]{1,3})\s*/\s*([0-9]{2,3})(?!\w)", text)[:4]:
+            codes.extend([f"{int(numerator):03d}/{denominator}", f"{int(numerator)}/{denominator}"])
         if codes:
             with sqlite3.connect(self.db) as c:
-                for code in codes:
+                for code in dict.fromkeys(codes):
                     for (doc,) in c.execute("""SELECT v.document FROM ci_identities i
                             JOIN ci_variants v ON v.identity=i.id
                             WHERE i.number=? AND i.id LIKE ? LIMIT 25""",(code,self.version+":%")):

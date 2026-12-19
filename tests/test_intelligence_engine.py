@@ -293,3 +293,36 @@ def test_prefixed_publisher_number_is_one_identifier(catalog):
     options=[result["identity"]]+[row["identity"] for row in result["alternatives"]]
     assert result["requires_confirmation"]
     assert any(card and card["number"]=="OP02-001" for card in options)
+
+
+def test_mtg_paper_printing_and_market_guards(catalog):
+    title = "MTG 2001 Seventh Edition #1 English Angelic Page Common Non-Foil"
+    result = rank(catalog, {"front": title})
+    card = result["identity"]
+    assert card["release_id"] == "7ed" and card["finish"] == ["Non-Foil"]
+    assert "subject conflict" not in result["unresolved"]
+    assert match_title(card, title)["accepted"]
+    for other in ("", "Traditional Foil", "Etched Foil"):
+        assert not match_title(card, title.replace("Non-Foil", other))["accepted"]
+    assert rank(catalog, {"front": title.replace("Non-Foil", "")})["requires_confirmation"]
+    assert all(not item["number"] for item in catalog.lookup("black lotus"))
+    assert any(item["subject"] == "Foil" for item in catalog.find("MTG Prophecy Foil"))
+
+
+def test_fractional_candidate_requires_photographed_subject(catalog):
+    result = rank(catalog, {"front": "English Pokemon 3/165"})
+    assert result["identity"]["number"] == "003/165"
+    assert result["requires_confirmation"] and "subject" in result["unresolved"]
+
+
+def test_publisher_entertainment_checklists(catalog):
+    for title, subject, number in (
+        ("Monikers M-1 Darth Vader", "Darth Vader", "M-1"),
+        ("Characters Autograph CA-ADK Adam Driver", "Adam Driver", "CA-ADK"),
+        ("First Appearances FA-1 Darth Vader SP", "Darth Vader", "FA-1"),
+    ):
+        result = rank(catalog, {"front": "2023 Topps Star Wars Chrome " + title})
+        card = result["identity"]
+        assert (card["subject"], card["number"]) == (subject, number)
+        assert card["verification"] == "publisher_checklist"
+        assert "product" not in result["unresolved"]
