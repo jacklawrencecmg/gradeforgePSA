@@ -370,13 +370,13 @@
 
     <script src="/static/analysis_progress.js?v=20261217-routing"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=2">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=3">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
 <link rel="stylesheet" href="/static/guided-camera.css">
 <script defer src="/static/guided-camera.js"></script>
-<script src="/static/identity.js?v=1" defer></script>
+<script src="/static/identity.js?v=2" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -1487,6 +1487,7 @@
         </div>
 <div class="tab-content" id="card-intelligence">
   <div class="page-intro"><span class="eyebrow">COLLECTOR WORKSPACE</span><h2>Card Intelligence</h2><p>Identify your card, compare a reference, estimate submission economics and revisit analyses saved on this browser.</p></div>
+  <section class="form-section ggiq-intel" id="ci-catalog"></section>
   <section class="form-section ggiq-intel"><h3>Card identification</h3><p>Use the front or back full-card photograph already selected in the analysis form. OCR runs on the service and may misread foil or stylized text; verify all fields.</p><div class="ggiq-intel-actions"><button type="button" id="ci-ocr-front" class="btn btn-primary">Read front</button><button type="button" id="ci-ocr-back" class="btn btn-secondary">Read back</button></div><pre id="ci-ocr-result" aria-live="polite">Select a full-card photo in Single Card Analysis first.</pre>
   <div class="ggiq-intel-fields"><label>Player / card name<input id="ci-name" type="text" maxlength="120"></label><label>Year / set<input id="ci-set" type="text" maxlength="120"></label><label>Card number<input id="ci-number" type="text" maxlength="40"></label><label>Parallel / finish<input id="ci-finish" type="text" maxlength="80"></label></div><button id="ci-save-label" type="button" class="btn btn-secondary">Use this card label for analysis</button><p id="ci-label-status" role="status"></p></section>
   <section class="form-section ggiq-intel"><h3>Reference card comparison</h3><p>Choose an independently identified matching card design, side and finish. Compare to your selected front photograph. This measures visual agreement, not authenticity or grade.</p><label for="ci-reference">Reference image</label><input id="ci-reference" type="file" accept="image/*"><button id="ci-compare" type="button" class="btn btn-primary">Compare reference</button><pre id="ci-comparison" aria-live="polite"></pre></section>

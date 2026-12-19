@@ -326,3 +326,24 @@ def test_publisher_entertainment_checklists(catalog):
         assert (card["subject"], card["number"]) == (subject, number)
         assert card["verification"] == "publisher_checklist"
         assert "product" not in result["unresolved"]
+
+
+def test_search_catalog_records(client):
+    path = "/api/card/catalog/search"
+    for body in ({"offset": -1}, {"text": "x"*121}, {"variant": "x"*81}):
+        assert client.post(path, json=body).status_code == 422
+    assert client.post(path, json={"text": "  "}).json() == {"total":0,"items":[]}
+    def search(**kw):
+        response = client.post(path, json=kw)
+        assert response.status_code == 200
+        return response.json()
+    result = search(text="2024 topps ohta #1")
+    assert result["items"] and all(c["number"] == "1" for c in result["items"])
+    assert search(text="pokemon #3/165")["items"][0]["subject"] == "Venusaur ex"
+    assert search(text="OP02-001")["items"][0]["number"] == "OP02-001"
+    items = search(variant="Zebra")["items"]
+    assert items and all(c["parallel"] == "Zebra" for c in items)
+    assert not search(text="Bulbasaur", variant="Zebra")["items"]
+    first, second = search(text="Topps"), search(text="Topps", offset=10)
+    assert first["total"] == second["total"] > 10
+    assert len({c["variant_id"] for c in first["items"] + second["items"]}) == 20

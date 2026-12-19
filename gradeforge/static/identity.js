@@ -109,6 +109,94 @@
     parallel:'Parallel',color:'Color',pattern:'Pattern',finish:'Finish',construction:'Construction',artwork:'Artwork',
     serial_number:'Serial numerator',print_run:'Print run',autograph:'Autograph',memorabilia:'Memorabilia',rarity:'Rarity',
     domain:'Sport or game',team:'Team',season:'Season',channel:'Distribution',image_variation:'Image variation'};
+  function catalogSearch(host, apply, action) {
+    const form = node('form', undefined, 'gg-catalog');
+    form.setAttribute('role','search');
+    form.setAttribute('aria-label','Card identities and variants');
+    const fields = node('div', undefined, 'ggiq-intel-fields');
+    function field(label, hint, limit) {
+      const wrap = node('label', label);
+      const input = node('input');
+      input.type = 'search';
+      input.placeholder = hint;
+      input.maxLength = limit;
+      wrap.append(input);
+      fields.append(wrap);
+      return input;
+    }
+    const query = field('Name, year, set or card number', 'Ohtani, Topps Chrome or #199/165', 120);
+    const variant = field('Variant, finish or rarity', 'Zebra, reverse holo or rare', 80);
+    const submit = node('button','Search catalog','btn btn-primary');
+    submit.type = 'submit';
+    const message = node('p','Enter either field to search the catalog.');
+    message.setAttribute('role','status');
+    const results = node('div');
+    const actions = node('div',undefined,'ggiq-intel-actions');
+    let request;
+    function reset() {
+      request?.abort();
+      results.replaceChildren();
+      message.textContent = 'Enter either field to search the catalog.';
+    }
+    actions.append(submit,button('Clear',()=>{
+      form.reset();
+      reset();
+      query.focus();
+    }));
+    form.addEventListener('input',reset);
+    form.addEventListener('submit',e=>{ e.preventDefault(); search(0); });
+    async function search(offset) {
+      reset();
+      if (!query.value.trim() && !variant.value.trim()) return;
+      request = new AbortController();
+      const {signal} = request;
+      message.textContent = 'Searching…';
+      try {
+        const response = await fetch('/api/card/catalog/search',{
+          method:'POST', headers:{'Content-Type':'application/json'},signal,
+          body:JSON.stringify({text:query.value,variant:variant.value,offset})
+        });
+        if (!response.ok) throw new Error();
+        const {items,total} = await response.json();
+        if (signal.aborted) return;
+        const end = offset + items.length;
+        message.textContent = total ? (offset+1)+'–'+end+' of '+total+' catalog variants' :
+          'No matches. Try a shorter name or remove the variant filter.';
+        for (const card of items) {
+          const row = node('div', undefined, 'gg-catalog-row');
+          const info = node('div');
+          info.append(node('strong',title(card)),node('div',[card.team,card.subset,
+            value(card.color),value(card.pattern),value(card.variation),card.print_run && '/'+card.print_run]
+            .filter(Boolean).join(' · ')));
+          row.append(info,button(action,()=>apply(card)));
+          results.append(row);
+        }
+        const pages = node('div',undefined,'ggiq-intel-actions');
+        if (offset) pages.append(button('Previous',()=>search(offset-10)));
+        if (end < total) pages.append(button('Next',()=>search(end)));
+        results.append(pages);
+        if (offset || document.activeElement === document.body) results.querySelector('button')?.focus();
+      } catch {
+        if (!signal.aborted) message.textContent='Catalog search failed. Please try again.';
+      }
+    }
+    form.append(fields,actions,message,results);
+    host.append(form);
+  }
+  const catalog = document.getElementById('ci-catalog');
+  if (catalog) {
+    catalog.append(node('h3','Search card identities and variants'));
+    catalogSearch(catalog,card=>{
+      const set = [card.year,card.set,card.subset].filter(Boolean).join(' ');
+      const finish = [card.parallel,card.finish,card.color,card.pattern,card.rarity,card.autograph,
+        card.memorabilia,card.variation].map(value).filter(Boolean).join(' ');
+      for (const [key,v] of Object.entries({name:card.subject,set,number:card.number,finish})) {
+        document.getElementById('ci-'+key).value = v || '';
+      }
+      document.getElementById('ci-label-status').textContent='Review these details, then use the card label for analysis.';
+      document.getElementById('ci-name').focus();
+    },'Fill card details');
+  }
   function render(data) {
     const host = document.getElementById('ci-result');
     const rec = data.identification;
@@ -174,6 +262,9 @@
       rec.alternatives.forEach(option);
     }
     host.append(alternatives);
+    const browse=details('Search card identities and variants');
+    catalogSearch(browse,card=>save({variant_id:card.variant_id}),'Apply to this report');
+    host.append(browse);
     const edit=details('Correct card details');
     const form=node('form');
     const inputs=node('div',undefined,'ggiq-intel-fields');
