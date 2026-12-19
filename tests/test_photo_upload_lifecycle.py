@@ -362,6 +362,20 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         expect(page.locator("#ci-result")).to_contain_text("Shohei Ohtani")
         assert history.value.request.headers.get("fly-force-instance-id") == machine
         expect(page.locator(".photo-inspection")).to_have_count(23)
+        report = page.locator("#ci-result")
+        report.get_by_text("Search card identities and variants", exact=True).click()
+        search = report.locator(".gg-catalog")
+        search.locator("input").first.fill("Bulbasaur #001/165")
+        search.locator("input").last.fill("reverse holo")
+        search.get_by_text("Search catalog", exact=True).click()
+        with page.expect_response("**/api/history/*/identity") as chosen:
+            search.get_by_text("Apply to this report", exact=True).click()
+        assert chosen.value.ok
+        revised = chosen.value.json()
+        assert revised["identification"]["revision"] == 3
+        assert revised["identification"]["identity"]["finish"] == ["Reverse Holofoil"]
+        assert revised["photo_analysis"] == ledger
+        expect(report).to_contain_text("Bulbasaur")
         assert not errors
     finally:
         context.close()
@@ -528,5 +542,36 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         expect(page.locator("#gc-status")).to_contain_text("Camera unavailable")
         page.locator("#gc-close").click()
         assert page.locator("#front_full").evaluate("el=>el.files.length")==1
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("width", [320, 375, 768, 1280])
+def test_catalog_search_and_fill(chromium, app_url, width):
+    from playwright.sync_api import expect
+    context = chromium.new_context(base_url=app_url, viewport={"width":width,"height":840})
+    try:
+        page = context.new_page()
+        page.goto("/app")
+        page.locator('[data-tab="card-intelligence"]').click()
+        form = page.locator("#ci-catalog")
+        name, variant = form.locator("input").all()
+        name.fill("bulbas")
+        variant.fill("reverse holo")
+        variant.press("Enter")
+        expect(form.locator(".gg-catalog-row").first).to_contain_text("Bulbasaur")
+        form.get_by_text("Fill card details").first.click()
+        expect(page.locator("#ci-name")).to_have_value("Bulbasaur")
+        expect(page.locator("#ci-number")).to_have_value("001/165")
+        expect(page.locator("#ci-analysis-label")).to_have_value("")
+        form.get_by_text("Clear", exact=True).click()
+        name.fill("Topps Chrome")
+        name.press("Enter")
+        form.get_by_text("Next",exact=True).click()
+        expect(form.get_by_role("status")).to_contain_text("11–20")
+        assert form.evaluate("e=>e.scrollWidth <= e.clientWidth + 1")
+        name.fill("nothingmatchedxyz")
+        name.press("Enter")
+        expect(form.get_by_role("status")).to_contain_text("No matches")
     finally:
         context.close()

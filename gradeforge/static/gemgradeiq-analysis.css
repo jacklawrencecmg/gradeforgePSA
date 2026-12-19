@@ -222,3 +222,10 @@
   .gg-analysis progress { appearance:auto; }
   .ggiq-ring { outline:1px solid CanvasText; }
 }
+.gg-catalog { margin-top: 12px; min-width: 0; }
+.gg-catalog-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 0; border-top:1px solid #76C7FF; overflow-wrap:anywhere; }
+.gg-catalog-row .btn { flex-shrink:0; }
+@media(max-width:600px) {
+  .gg-catalog-row { flex-direction:column; align-items:stretch; }
+  .gg-catalog .btn { white-space:normal; }
+}

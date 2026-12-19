@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from .market import listings, GRADERS
 from .service import PROVIDERS
 from .sales import summary
+from .search import ChecklistSearch
 
 COOKIE = "ggiq_report_editor"
 
@@ -36,6 +37,12 @@ class Search(BaseModel):
     text: str = Field(max_length=450,min_length=1)
 
 
+class CatalogQuery(BaseModel):
+    text: str = Field(default="", max_length=120)
+    variant: str = Field(default="", max_length=80)
+    offset: int = Field(default=0, ge=0, le=1000000)
+
+
 def by_label(service, q, company="raw", grade=None):
     rec=service.lookup(q)
     # A manual search must contain unambiguous card-level identifiers.
@@ -46,6 +53,12 @@ def by_label(service, q, company="raw", grade=None):
 
 def mount(app, store, accounts):
     service=store.intelligence
+
+    checklist = ChecklistSearch(service.catalog)
+
+    @app.post("/api/card/catalog/search")
+    def browse(body: CatalogQuery):
+        return checklist.search(body.text, body.variant, body.offset)
 
     @app.get("/api/card/catalog")
     def catalog():
