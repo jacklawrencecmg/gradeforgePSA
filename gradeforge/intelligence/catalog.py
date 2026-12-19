@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import tempfile
 import time
 from datetime import date
 from functools import lru_cache
@@ -146,9 +147,33 @@ def _entry(c, release, entry, sid, sources, version):
                       (vid,digest(sources[ref["source_index"]]),ref["side"],ref["fingerprint"]))
 
 
+def _snapshot_before_upgrade(db, connection, version):
+    """Capture a consistent, private SQLite snapshot before changing an existing app DB."""
+    if Path(db).name != "gradeforge.sqlite3":
+        return
+    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='ci_versions'").fetchone():
+        return
+    if connection.execute("SELECT 1 FROM ci_versions WHERE version=?", (version,)).fetchone():
+        return
+    folder = Path(db).parent / "backups"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    target = folder / ("before-" + digest(version)[:16] + ".sqlite3")
+    with tempfile.TemporaryDirectory(dir=folder) as private:
+        pending = Path(private) / "snapshot.sqlite3"
+        pending.touch(mode=0o600)
+        with sqlite3.connect(pending) as copy:
+            connection.backup(copy)
+            if copy.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                raise RuntimeError("Backup verification failed")
+        copy.close()
+        pending.replace(target)
+
+
 def migrate(db, data=None):
     """All DDL and seeds commit together, including on an empty volume or repeat startup."""
     with sqlite3.connect(db,timeout=25) as c:
+        if data is None:
+            _snapshot_before_upgrade(db, c, manifest()["version"])
         c.execute("PRAGMA foreign_keys=ON")
         c.executescript("BEGIN IMMEDIATE;\n" + (ROOT / "schema.sql").read_text(encoding="utf-8"))
         _install(c, manifest() if data is None else data)
@@ -167,6 +192,10 @@ class Catalog:
             self.names = frozenset(r[0] for r in c.execute("SELECT DISTINCT alias FROM ci_aliases"))
             self.references = list(c.execute("SELECT variant,side,fingerprint FROM ci_references WHERE variant LIKE ?",
                                              (self.version+":%",)))
+            self.reference_index = {}
+            for key, side, fp in self.references:
+                for bucket in self._buckets(side,int(fp,16)):
+                    self.reference_index.setdefault(bucket,[]).append((key,int(fp,16)))
             self.counts = {key:c.execute(f"SELECT count(*) FROM ci_{key}").fetchone()[0]
                            for key in ("manufacturers","products","brands","domains","terms","profiles","sources")}
             for kind in ("parallel","finish","construction","rarity","insert"):
@@ -193,12 +222,38 @@ class Catalog:
             row = c.execute("SELECT document FROM ci_variants WHERE id=?", (key,)).fetchone()
             return json.loads(row[0]) if row else None
 
+    @staticmethod
+    def _buckets(side, value):
+        # At most five bit errors leave at least one of six disjoint bands intact.
+        for shift in range(0,64,11):
+            yield side,shift,(value >> shift) & 2047
+
+    def reference_matches(self, fingerprints):
+        hits=set()
+        for side,fp in fingerprints.items():
+            value=int(fp,16)
+            for bucket in self._buckets(side,value):
+                for key,ref in self.reference_index.get(bucket,()):
+                    if (ref ^ value).bit_count()<=5:
+                        hits.add(key)
+        return hits
+
     def find(self, text, fingerprints=None):
         words = norm(text).split()[:700]
         names = {" ".join(words[i:i+n]) for i in range(len(words)) for n in range(1,7)}
         rows = {r["variant_id"]:r for a in sorted(names & self.names)[:15] for r in self.lookup(a)}
-        for key, side, ref in self.references:
-            fp = (fingerprints or {}).get(side)
-            if fp and (int(fp,16)^int(ref,16)).bit_count() <= 5:
+        # Publisher codes carry their release prefix. A number-only match can
+        # offer candidates but cannot satisfy the photographed subject gate.
+        codes = sorted(set(re.findall(r"\bOP[0-9]{2}-[0-9]{3}\b", text.upper())))[:8]
+        if codes:
+            with sqlite3.connect(self.db) as c:
+                for code in codes:
+                    for (doc,) in c.execute("""SELECT v.document FROM ci_identities i
+                            JOIN ci_variants v ON v.identity=i.id
+                            WHERE i.number=? AND i.id LIKE ? LIMIT 25""",(code,self.version+":%")):
+                        item=json.loads(doc)
+                        rows[item["variant_id"]]=item
+        for key in sorted(self.reference_matches(fingerprints or {})):
+            if key not in rows:
                 rows[key] = self.get(key)
         return list(rows.values())

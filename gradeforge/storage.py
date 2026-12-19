@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+from contextlib import ExitStack
 
 import json
 import re
@@ -28,7 +29,11 @@ class Store:
     def __init__(self, data_dir: Path | None = None):
         self.dir = Path(data_dir or DATA_DIR)
         for d in ("images", "evidence", "originals", "models"):
-            (self.dir / d).mkdir(parents=True, exist_ok=True)
+            directory = self.dir / d
+            directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+            if directory.is_symlink():
+                raise ValueError("Private storage must be a local directory")
+            directory.chmod(0o700)
         self.db = self.dir / "gradeforge.sqlite3"
         with self._conn() as c:
             c.execute("""CREATE TABLE IF NOT EXISTS analyses(
@@ -47,6 +52,7 @@ class Store:
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, side TEXT, finding_id TEXT, action TEXT,
                 reviewer TEXT, note TEXT, payload TEXT, ts REAL)""")
 
+        self.db.chmod(0o600)
         self.intelligence = Intelligence(self.db)
 
     def _conn(self):
@@ -85,26 +91,41 @@ class Store:
 
     def save(self, label: str, result: dict, arts: dict, editor=None) -> str:
         aid = uuid.uuid4().hex[:12]
-        for side, art in arts.items():
-            if not art:
-                continue
-            cv2.imwrite(str(self.dir / "images" / f"{aid}_{side}.png"), art["rect"])
-            ev = self.dir / "evidence" / aid
-            ev.mkdir(parents=True, exist_ok=True)
-            for name, data in art["evidence"].items():
-                (ev / name).write_bytes(data)
-            od = self.dir / "originals" / aid
-            od.mkdir(parents=True, exist_ok=True)
-            for role, data in art["originals"].items():
-                (od / f"{side}_{role}.bin").write_bytes(data)
-        with self._conn() as c:
-            c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
-            self._record_identity(c,aid,result)
-            if editor:
-                c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
-            if result.get("gem"):
-                c.execute("INSERT OR REPLACE INTO gem_snapshots VALUES (?,?,?,?,?)",
-                          (aid, gem_model.FEATURE_VERSION, json.dumps(gem_model.snapshot(result["gem"], result)), 0, time.time()))
+        # Only roll back files created by this request. Never overwrite an existing artifact.
+        with ExitStack() as pending:
+            def write(path, data):
+                with path.open("xb") as output:
+                    pending.callback(path.unlink, missing_ok=True)
+                    path.chmod(0o600)
+                    output.write(data)
+
+            for side, art in arts.items():
+                if not art:
+                    continue
+                if side not in ("front", "back"):
+                    raise ValueError("Invalid side")
+                ok, image = cv2.imencode(".png", art["rect"])
+                if not ok:
+                    raise ValueError("Image encoding failed")
+                write(self.dir / "images" / f"{aid}_{side}.png", image)
+                for folder, entries in (("evidence", art["evidence"]), ("originals", art["originals"])):
+                    directory = self.dir / folder / aid
+                    if not directory.exists():
+                        directory.mkdir(mode=0o700)
+                        pending.callback(directory.rmdir)
+                    for name, data in entries.items():
+                        if not name or name in (".","..") or Path(name).name != name:
+                            raise ValueError("Invalid artifact name")
+                        write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
+            with self._conn() as c:
+                c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                self._record_identity(c,aid,result)
+                if editor:
+                    c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
+                if result.get("gem"):
+                    c.execute("INSERT OR REPLACE INTO gem_snapshots VALUES (?,?,?,?,?)",
+                              (aid, gem_model.FEATURE_VERSION, json.dumps(gem_model.snapshot(result["gem"], result)), 0, time.time()))
+            pending.pop_all()
         return aid
 
     def log_prediction(self, aid: str, result: dict, model_version: str | None = None) -> None:
@@ -276,11 +297,13 @@ class Store:
         p = self.dir / "images" / f"{aid}_{side}.png"
         return p if p.exists() else None
 
-    def history(self, limit: int = 200) -> list[dict]:
+    def history(self, limit: int = 200, *, editor=None) -> list[dict]:
         with self._conn() as c:
-            rows = c.execute("""SELECT a.id, a.created, a.label, a.result_json, o.psa_grade
+            scope = "JOIN ci_editors e ON e.analysis_id=a.id AND e.capability_digest=?" if editor else ""
+            args = (editor, limit) if editor else (limit,)
+            rows = c.execute(f"""SELECT a.id, a.created, a.label, a.result_json, o.psa_grade
                                 FROM analyses a LEFT JOIN outcomes o ON o.analysis_id=a.id
-                                ORDER BY a.created DESC LIMIT ?""", (limit,)).fetchall()
+                                {scope} ORDER BY a.created DESC LIMIT ?""", args).fetchall()
         out = []
         for r in rows:
             full = json.loads(r["result_json"])

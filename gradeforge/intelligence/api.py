@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 
 from .market import listings, GRADERS
 from .service import PROVIDERS
+from .sales import summary
 
 COOKIE = "ggiq_report_editor"
 
@@ -84,6 +85,7 @@ def mount(app, store, accounts):
         if revision is not None and revision!=item["revision"]:
             raise HTTPException(409,"Reopen this report after the identity change.")
         out=listings(item["identity"],company,grade)
+        out["completed_sales"] = summary(store.dir/"licensed_sales.sqlite3",item["identity"],company,grade)
         out["revision"]=item["revision"]
         with store._conn() as c:
             latest=c.execute("SELECT max(revision) FROM ci_identifications WHERE analysis_id=?",(aid,)).fetchone()[0]

@@ -89,13 +89,13 @@ def test_rules_performance_arithmetic_and_warning():
 
 # ---------------- store / feedback loop ----------------
 
-def make_analysis(store, i, pct, flaws=0, finish="standard"):
+def make_analysis(store, i, pct, flaws=0, finish="standard", *, editor=None):
     fs = [finding("front", "corner_whitening", "corner_tr", "minor", status="confirmed", length_mm=0.5) for _ in range(flaws)]
     r = result(front=side("front", pct=pct, findings=fs), finish=finish)
     r["standards_version"] = None
     r["gem"] = evaluate_gem(r)
     r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    return store.save(f"card{i}", r, {})
+    return store.save(f"card{i}", r, {}, editor=editor)
 
 
 def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
@@ -145,7 +145,14 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
 
 def test_api_outcome_metadata_and_gem_endpoints(tmp_path, client):
     st = Store(tmp_path)
-    aid = make_analysis(st, 1, 51.0)
+    import hashlib
+    import secrets
+    from gradeforge.intelligence.api import COOKIE
+
+    token = secrets.token_urlsafe(32)
+    aid = make_analysis(st, 1, 51.0, editor=hashlib.sha256(token.encode()).hexdigest())
+    assert client.post(f"/api/history/{aid}/outcome", json={"psa_grade": 10}).status_code == 404
+    client.cookies.set(COOKIE, token)
     r = client.post(f"/api/history/{aid}/outcome", json={"psa_grade": 10})
     assert r.status_code == 200 and r.json()["counts_for_training"] is False
     r = client.post(f"/api/history/{aid}/outcome", json={"psa_grade": 10, "pre_submission_photos": True, "qualifier": "OC",

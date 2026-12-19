@@ -137,3 +137,10 @@ def test_duplicate_primary_and_missing_evidence_never_support_projection():
         assert c["required_photos_usable"] == 7
         assert c["features_evaluated"] == 4
         assert not c["projection_supported"]
+
+
+def test_optional_duplicate_does_not_reduce_or_inflate_confidence():
+    data = sample()
+    score = calculate_confidence(data)["score"]
+    data["front"]["registration"]["lighting"].append({"ok": True, "sha256": "frontangle"})
+    assert calculate_confidence(data)["score"] == score

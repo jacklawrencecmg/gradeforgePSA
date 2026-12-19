@@ -31,6 +31,7 @@ from .gem import FINISHES
 from .report import build_pdf
 from .standards import available_versions, load_standards
 from .storage import Store
+from . import privacy as privacy_guard
 from . import accounts as acc_mod, billing, dataset_api, shots
 from .config import Settings, load_env_file
 from .storage_manager import get_storage_manager
@@ -115,7 +116,7 @@ async def _read(upload: UploadFile | None) -> bytes | None:
 
 
 ADMIN_ONLY = ("/api/dataset", "/api/gem", "/api/comparison", "/api/admin")
-HISTORY_RE = re.compile(r"^/api/(?:history|valuation)/([A-Za-z0-9]+)(/|$)")
+HISTORY_RE = re.compile(r"^/api/(?:history|valuation)/([^/]+)(/|$)")
 
 
 class Credentials(BaseModel):
@@ -131,6 +132,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     cfg = settings or Settings.from_env()
     acct = acc_mod.Accounts(store.dir, cfg) if cfg.paywall else None
     intelligence_api.mount(app, store, acct)
+    privacy_guard.install(app, store, acct, cfg, ADMIN_ONLY)
     storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
     pay = stripe or billing.Stripe(cfg.stripe_secret, cfg.stripe_price_id, cfg.price_cents, cfg.currency, per_grade_cents=cfg.per_grade_cents)
 
@@ -456,10 +458,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             # Get progress ID from query params if provided
             progress_id = request.query_params.get("progress_id")
             
+            editor = None if acct else intelligence_api.editor(request,response)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor)
             result["photos"] = shots.build_inventory(result, uploads)
-            aid = store.save(label.strip()[:120], result, arts, intelligence_api.editor(request,response))
+            aid = store.save(label.strip()[:120], result, arts, editor)
             store.log_prediction(aid, result)
         except Exception as e:
             if acct:
@@ -521,7 +524,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 deny(e.code, e.message)
             user = acct.from_request(request)
         rows = []
-        editor = intelligence_api.editor(request,response)
+        editor = None if acct else intelligence_api.editor(request,response)
         for card, sides in sorted(cards.items()):
             fb = zf.read(sides["front"]) if "front" in sides else None
             bb = zf.read(sides["back"]) if "back" in sides else None
@@ -546,7 +549,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history")
     def history(request: Request):
-        items = store.history(100000 if acct else 200)
+        if not acct:
+            digest = privacy_guard.guest_digest(request)
+            return {"items": store.history(editor=digest) if digest else []}
+        items = store.history(100000)
         if acct:
             u = acct.from_request(request)
             if not (u and u["is_admin"]):

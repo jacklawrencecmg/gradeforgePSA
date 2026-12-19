@@ -374,6 +374,8 @@
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
+<link rel="stylesheet" href="/static/guided-camera.css">
+<script defer src="/static/guided-camera.js"></script>
 <script src="/static/identity.js?v=1" defer></script>
 </head>
 <body class="gg-analysis">
@@ -1410,6 +1412,10 @@
                 </div>
 
                 <div class="button-group">
+                    <div id="partial-option" hidden>
+                        <p id="partial-note">You can inspect the available photos now. Missing views limit the report and may prevent a grade projection. Normal analysis charges apply on paid accounts.</p>
+                        <button type="submit" formnovalidate id="partial-analysis" aria-describedby="partial-note" class="btn">Analyze available photos</button>
+                    </div>
                     <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
                 </div>
             </form>
@@ -1579,6 +1585,8 @@
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
             readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
             const go=document.getElementById('go');
+            document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
+            document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }
         let submitting=false;
@@ -1613,11 +1621,11 @@
             actions.className = 'photo-actions'; actions.hidden = true;
             const replace = document.createElement('button');
             replace.type = 'button'; replace.textContent = 'Replace Photo';
-            replace.setAttribute('aria-label','Replace '+title+' photo');
+            replace.setAttribute('aria-label','Replace Photo — '+title);
             const remove = document.createElement('button');
             remove.type = 'button'; remove.textContent = 'Remove Photo'; remove.className = 'remove-photo-btn';
             remove.setAttribute('aria-label','Remove '+title+' photo');
-            remove.textContent='✕ Remove Photo';
+            remove.innerHTML='<span aria-hidden="true">✕</span> Remove';
             const quality=document.createElement('div'); quality.hidden=true;
             const qualityLabel=document.createElement('p');
             const gauge=document.createElement('progress'); gauge.className='photo-quality-gauge'; gauge.max=100; gauge.setAttribute('aria-label','Photo quality indicator');
@@ -1678,7 +1686,14 @@
             e.preventDefault();
             if (submitting) return;
             submitError.hidden=true;
-            if (!this.reportValidity()) return;
+            const partial = e.submitter?.id === 'partial-analysis';
+            if (partial) {
+                for (const field of this.elements) {
+                    if (field.type === 'file' && field.name !== 'front' && !field.files.length) continue;
+                    if (field.willValidate && !field.reportValidity()) return;
+                }
+                if (!photoInputs.every(input => !input.files.length || ['ready','warning'].includes(uploadStates.get(input)?.status))) return;
+            } else if (!this.reportValidity()) return;
             if (photoInputs.some(input => uploadStates.get(input).status === 'pending')) {
                 submitError.textContent='Please allow the selected photos to finish their quality checks.';
                 submitError.hidden=false; return;
@@ -1686,7 +1701,9 @@
             const formData = new FormData(this);
             const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
             const submitBtn=document.getElementById('go');
+            const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
             submitting=true; submitBtn.disabled=true;
+            document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
             try {
                 await analysisProgressManager.show(totalPhotos);
@@ -1704,6 +1721,7 @@
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
                 displayPSAData(data);
+                offerPhotoMoves(data,submitted);
                 analysisProgressManager.updateStatistics({
                     total_photos: data.processing?.photos_received,
                     photos_processed: data.processing?.photos_processed,
@@ -1720,6 +1738,33 @@
                 submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
+
+        function offerPhotoMoves(data,submitted) {
+            document.getElementById('photo-moves')?.remove();
+            const panel=document.createElement('div');
+            panel.id='photo-moves';
+            for (const photo of data.photo_analysis?.photos || []) {
+                if (!photo.suggested_slot) continue;
+                const from=document.getElementById(photo.side+'_'+photo.slot);
+                const to=document.getElementById(photo.side+'_'+photo.suggested_slot);
+                if (!from || !to || !submitted.get(from.id) || !photoInputs.includes(to)) continue;
+                const button=document.createElement('button');
+                button.type='button'; button.className='btn';
+                const label=id=>id.replaceAll('_',' ').replace(/ (tl|tr|bl|br)$/,(_,k)=>' '+({tl:'top left',tr:'top right',bl:'bottom left',br:'bottom right'})[k]);
+                button.textContent=(submitted.get(to.id)?'Swap ':'Move ')+label(from.id)+' with '+label(to.id);
+                button.onclick=()=>{
+                    if (from.files[0]!==submitted.get(from.id) || to.files[0]!==submitted.get(to.id)) {
+                        button.textContent='Selection changed. Check both photos.'; button.disabled=true; return;
+                    }
+                    const a=from.files,b=to.files;
+                    from.files=b; to.files=a;
+                    for (const input of [from,to]) input.dispatchEvent(new Event('change',{bubbles:true}));
+                    button.textContent='Photos updated. Review and analyze again.'; button.disabled=true;
+                };
+                panel.append(button);
+            }
+            if (panel.childElementCount) analysisForm.prepend(panel);
+        }
 
         // Display comprehensive PSA data
         function displayPSAData(data) {
@@ -1782,6 +1827,9 @@
                         const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
                         const disposition = photo.duplicate_of ? 'Duplicate' : photo.usable ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
                         html += '<details class="feature-confidence photo-inspection"><summary>'+esc(photo.side+' '+role)+' — '+disposition+'</summary>';
+                        const counts = photo.measurement_counts;
+                        if (counts) html += '<p>'+esc(counts.evaluated)+' measured · '+esc(counts.unable_to_assess)+' inconclusive · '+esc(counts.not_applicable)+' outside this view · '+esc(counts.failed)+' failed</p>';
+                        if (photo.model_failure || photo.frame_failure) html += '<p>Optional inspection failed. Completed measurements are retained.</p>';
                         if (photo.name && photo.name !== photo.role) html += '<p>'+esc(photo.name)+'</p>';
                         if (proof?.usable && proof.agreement != null) html += '<p>Agreement with the primary photo: '+esc(proof.agreement)+' / 100</p>';
                         if ((photo.requests || []).length) html += '<ul>'+photo.requests.map(item => '<li>'+esc(item)+'</li>').join('')+'</ul>';
@@ -1799,7 +1847,7 @@
                                 (detail.location_verified ? 'Matched to the card.' : 'Location unverified. Excluded from grading.')+
                                 ' Camera perspective affects this angle.</p>';
                         }
-                        const local = photo.local_inspection || detail?.inspection;
+                        const local = photo.local_inspection || detail?.inspection || photo.frame_inspection;
                         if (local && Array.isArray(local.heatmap) && local.heatmap.length === 16) {
                             const preview = typeof local.preview_jpeg_base64 === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(local.preview_jpeg_base64) && local.preview_jpeg_base64.length < 250000 ? local.preview_jpeg_base64 : null;
                             const pw = Math.max(1,Math.min(320,Number(local.preview_size?.[0]) || 160)), ph = Math.max(1,Math.min(320,Number(local.preview_size?.[1]) || 160));

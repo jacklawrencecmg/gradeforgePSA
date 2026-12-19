@@ -28,6 +28,23 @@ SECTIONS = {
 }
 
 
+# Explicitly reviewed publisher headings with a single subject and team per row.
+for release_id, headings in {
+    "tc24": ("Chrome All Etch", "Chrome All Etch Rookie Rush", "Topps Chrome Expose",
+             "Fanatical", "Helix", "Award Winners Variation", "Rookie Autographs",
+             "Chrome Legend Autographs", "Future Stars Autographs",
+             "Chrome All Etch Autographs", "Chrome All Etch Rookie Rush Autographs"),
+    "bc25": ("Bowman Ascensions", "Bowman GPK", "Bowman Spotlights", "Etched In Glass Variation",
+             "Rookie Color Run Variation", "International Refractor Variation", "Retrofractor Variation",
+             "Rookie Short Print Image Variations", "It Came To The League", "Melt Mashers",
+             "Max Volume", "Adios", "Chrome Rookie Autographs",
+             "Prime Chrome Signatures", "Bowman Ascension Autographs"),
+    "ti25": ("Rookie And Emerging Stars Autographs", "Inception Signings", "Dawn Of Greatness Autographs",
+             "Inception Transformation Autographs", "Inception Molecular Autographs", "Inception Immersion Autographs"),
+}.items():
+    SECTIONS[release_id].update({heading.upper(): heading for heading in headings})
+
+
 def validated_path(root, data, key):
     path = (root / key).resolve()
     if path.parent != root.resolve() or path.stat().st_size > 10000000:
@@ -51,7 +68,7 @@ def rows(text, release):
         line = line.strip()
         if not line:
             continue
-        if line == "1989 TOPPS BASEBALL" or line.isupper() and re.fullmatch(r"[A-Z &-]+", line):
+        if line in ("1989 TOPPS BASEBALL", "LETS GO!") or line.isupper() and re.fullmatch(r"[A-Z &-]+", line):
             section = SECTIONS[release].get(line)
             continue
         if not section:
@@ -89,19 +106,30 @@ def rows(text, release):
             entry.update(variation=[section], image_variation=section)
         elif section == "Chrome Rookie Red RC Variation":
             entry.update(parallel=section, color=["Red"])
+        elif section.endswith(("Autographs", "Signatures", "Signings")):
+            entry["autograph"] = "Autograph"
+        elif "Variation" in section:
+            entry["variation"] = [section]
+            if "Image" in section:
+                entry["image_variation"] = section
+            elif section == "International Refractor Variation":
+                entry.update(parallel="International Refractor", finish=["Chrome", "Refractor"])
         else:
             entry["insert"] = section
         yield entry
 
 
-def bandai_op01(text):
-    """Parse English Romance Dawn identity rows. Image suffixes alone don't specify printings."""
+BANDAI_COUNTS = {"op01":121, "op02":121, "op03":123, **{f"op{i:02}":119 for i in range(4,13)}, "op13":120}
+
+
+def bandai_op01(text, release="op01"):
+    """Parse English Bandai identity rows. Image suffixes alone don't specify printings."""
     rarities = {"C":"Common", "UC":"Uncommon", "R":"Rare", "SR":"Super Rare",
                 "SEC":"Secret Rare", "L":"Leader"}
     seen = set()
     for block in text.split('<dl class="modalCol" id="')[1:]:
         key, _, body = block.partition('"')
-        if not re.fullmatch(r"OP01-\d{3}", key):
+        if not re.fullmatch(release.upper() + r"-\d{3}", key):
             continue
         fields = re.findall(r"<span>([^<]+)</span>", body.split("</dt>",1)[0])
         name = re.search(r'<div class="cardName">([^<]+)</div>', body[:1500])
@@ -110,16 +138,28 @@ def bandai_op01(text):
         seen.add(key)
         yield dict(number=key, subject=unescape(name[1]).strip(), subset=None,
                    rarity=rarities[fields[1]], gameplay=fields[2].title(), variants=[{}])
-    if seen != {f"OP01-{i:03}" for i in range(1,122)}:
-        raise ValueError("Incomplete OP01 source")
+    if seen != {f"{release.upper()}-{i:03}" for i in range(1,BANDAI_COUNTS[release]+1)}:
+        raise ValueError(f"Incomplete {release.upper()} source")
 
 
 def expand(data, root):
     for release in data["releases"]:
         key = release["id"]
-        if key == "op01":
-            source = validated_path(root, data, "onepiece")
-            release["entries"] = list(bandai_op01(source.read_text(encoding="utf-8")))
+        if key == "sv151":
+            from .pokemon_import import english_151
+            source = validated_path(root, data, "p151")
+            release["entries"] = english_151(source.read_text(encoding="utf-8"), release["entries"])
+        if key in BANDAI_COUNTS:
+            source = validated_path(root, data, release["sources"][0])
+            text = source.read_text(encoding="utf-8")
+            if key != "op01":
+                product = validated_path(root, data, release["sources"][1]).read_text(encoding="utf-8")
+                title = re.search(r'<option value="5691'+key[2:]+r'" selected>.*?&gt;-(.+?)- \[OP-'+key[2:]+r'\]', text)
+                if not title or norm(unescape(title[1])) != norm(release["set"]):
+                    raise ValueError("Publisher set mismatch")
+                if not re.search(r'\w+ \d{1,2}, '+str(release["year"]), product):
+                    raise ValueError("Publisher year mismatch")
+            release["entries"] = list(bandai_op01(text, key))
         if key not in SECTIONS:
             continue
         text = document(root, data, release["sources"][0])

@@ -35,7 +35,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
                  front_lighting: list[bytes] | None = None, back_lighting: list[bytes] | None = None,
                  front_macros: list | None = None, back_macros: list | None = None,
                  standards_version: str | None = None, traits: dict | None = None,
-                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None, intelligence=None, label=""):
+                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None, intelligence=None, label="", reuse_scope=None):
     """Returns (result_dict, {"front": artifacts|None, "back": artifacts|None}).
     artifacts = {rect, evidence{filename: png bytes}, originals{role: bytes}}."""
     tracker = get_progress_tracker() if progress_id else None
@@ -96,7 +96,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
             ocr_jobs[side] = executor.submit(intelligence.inspect_primary, rect, quality, checks)
 
         jobs = {side: executor.submit(analyze_side, data, side, lights, macros,
-                                      duplicates=duplicates[side], on_photo=on_photo,
+                                      duplicates=duplicates[side], on_photo=on_photo, reuse_scope=reuse_scope,
                                       on_primary=on_primary if intelligence else None)
                 for side, (data, lights, macros) in inputs.items() if data or lights or macros}
         for side, job in jobs.items():

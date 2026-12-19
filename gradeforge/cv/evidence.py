@@ -3,54 +3,9 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
-import shutil
-import os
-import time
-from pathlib import Path
-
 from .detect import decode_image
 from .geom import expand_box, covers
 from .prep import png, roi_from_original, sha256
-
-
-def _ensure_disk_space(target_dir: Path = None, min_free_mb: int = 500):
-    """Clean up old evidence if disk space is running low (Unix/Linux only)."""
-    if target_dir is None:
-        target_dir = Path(__file__).parent.parent.parent / "data"
-    
-    # os.statvfs is Unix/Linux only; skip on Windows
-    if not hasattr(os, 'statvfs'):
-        return
-    
-    try:
-        stat = os.statvfs(str(target_dir))
-        free_mb = (stat.f_bavail * stat.f_frsize) / (1024 * 1024)
-        
-        if free_mb < min_free_mb:
-            print(f"[GemGradeIQ] Low disk space ({free_mb:.0f} MB free). Cleaning up old evidence...")
-            evidence_dir = target_dir / "evidence"
-            if not evidence_dir.exists():
-                return
-            
-            cutoff_time = time.time() - (3 * 86400)  # Remove evidence older than 3 days
-            removed = 0
-            for analysis_dir in sorted(evidence_dir.iterdir(), key=lambda d: d.stat().st_mtime):
-                if removed >= 20:  # Remove at most 20 analyses
-                    break
-                if not analysis_dir.is_dir():
-                    continue
-                if analysis_dir.stat().st_mtime < cutoff_time:
-                    try:
-                        shutil.rmtree(analysis_dir)
-                        removed += 1
-                    except Exception:
-                        pass
-            print(f"[GemGradeIQ] Cleaned {removed} analyses. Rechecking disk space...")
-            stat = os.statvfs(str(target_dir))
-            free_mb = (stat.f_bavail * stat.f_frsize) / (1024 * 1024)
-            print(f"[GemGradeIQ] Free space now: {free_mb:.0f} MB")
-    except Exception as e:
-        print(f"[GemGradeIQ] Disk space check failed: {e}")
 
 
 def _heat(spec: np.ndarray, box, limit) -> np.ndarray:
@@ -74,8 +29,6 @@ def write_evidence(findings: list[dict], side: str, rect: np.ndarray, orig: np.n
                    src_scale: float, lights: list[dict], stack, macros: list[dict], sources: list[dict]) -> dict:
     """Fills finding['evidence'] and returns {filename: png_bytes}. lights: [{role, img, to_canvas, scale}] with
     to_canvas mapping that photo's ORIGINAL pixels to primary-canvas pixels."""
-    _ensure_disk_space()
-    
     files: dict[str, bytes] = {}
     h, w = rect.shape[:2]
     heat_limit = None

@@ -424,3 +424,109 @@ def test_validate_closeup_uses_frame_optics_without_inventing_geometry(client):
             assert result["scores"]["resolution"] >= 70
         else:
             assert result["status"] == "rejected" and result["corrections"]
+
+
+def test_front_only_real_report_retains_upload(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(base_url=app_url, viewport={"width":375,"height":812})
+    try:
+        page = context.new_page()
+        page.goto("/app")
+        page.locator("#front_full").set_input_files(dict(name="front.jpg",mimeType="image/jpeg",
+                                                        buffer=comprehensive_photos()["front_full"]))
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
+        expect(page.locator("#go")).to_be_disabled()
+        with page.expect_response("**/api/analyze?*", timeout=90000) as response:
+            page.locator("#partial-analysis").click()
+        assert response.value.ok
+        report = response.value.json()
+        assert report["photo_analysis"]["photos_used"] == 1
+        assert not report["analysis_confidence"]["projection_supported"]
+        assert page.locator("#front_full").evaluate("el=>el.files.length") == 1
+    finally:
+        context.close()
+
+
+def test_guided_camera_streams_and_review(chromium, static_url):
+    """Real browser video tracks from canvas. No camera hardware or remote images."""
+    from playwright.sync_api import expect
+    context = chromium.new_context(viewport={"width":375,"height":812})
+    try:
+        page = context.new_page()
+        page.add_init_script("""
+          window.tracks=[];
+          window.scene='blank';
+          Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+            if(scene==='deny') throw new Error('denied');
+            const c=document.createElement('canvas');
+            c.width=800;c.height=1000;
+            const g=c.getContext('2d');
+            function paint(){
+              g.fillStyle='#393738';g.fillRect(0,0,800,1000);
+              if(scene==='blank')return;
+              g.save();
+              if(scene==='moving')g.translate(Math.random()*16,0);
+              const points={
+                full:[[114,100],[686,100],[686,900],[114,900]],
+                close:[[68,35],[732,35],[732,965],[68,965]],
+                corner:[[168,210],[900,210],[900,1100],[168,1100]],
+                edge:[[-10,210],[900,210],[900,1100],[-10,1100]],
+                tilt:[[140,152],[660,48],[660,952],[140,848]],
+                detail:[[-10,-10],[900,-10],[900,1100],[-10,1100]]
+              }[scene]||[[114,100],[686,100],[686,900],[114,900]];
+              g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();
+              g.fillStyle='#e0cb94';g.fill();g.clip();
+              g.fillStyle='#17466a';
+              for(let j=0;j<38;j++)for(let i=0;i<30;i++)
+                g.fillRect(18*i+140,18*j+158,9,9);
+              g.restore();
+            }
+            paint();
+            const s=c.captureStream(20),t=s.getVideoTracks()[0];
+            tracks.push(t);
+            const clock=setInterval(()=>t.readyState==='ended'?clearInterval(clock):paint(),50);
+            return s;
+          }}});
+        """)
+        page.goto(static_url,wait_until="domcontentloaded")
+        expect(page.locator(".gc-launch")).to_have_count(23)
+        def launch(slot):
+            page.locator(".ggiq-upload-card").filter(has=page.locator("#"+slot)).locator(".gc-launch").click()
+        launch("front_full")
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        page.wait_for_timeout(1250)
+        expect(page.locator("#gc-use")).to_be_hidden()
+        page.evaluate("scene='full'")
+        expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+        assert page.evaluate("tracks.at(-1).readyState==='ended'")
+        assert page.locator("#front_full").evaluate("el=>el.files.length")==0
+        page.locator("#gc-use").click()
+        expect(page.locator("#ggiq-ready-uploaded")).to_have_text("1 / 23")
+        assert page.locator("#front_full").evaluate("el=>el.files[0].name")=="front_full.jpg"
+        for slot,scene in [("back_closeup","close"),("front_corner_tl","corner"),
+                           ("back_edge_top","edge"),("angled_1","tilt"),("detail","detail")]:
+            page.evaluate("s=>window.scene=s",scene)
+            launch(slot)
+            expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+            assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]")==[800,1000]
+            page.locator("#gc-close").click()
+            assert page.locator("#"+slot).evaluate("el=>el.files.length")==0
+        page.evaluate("scene='corner'")
+        launch("back_corner_br")
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        page.wait_for_timeout(1350)
+        expect(page.locator("#gc-use")).to_be_hidden()
+        page.locator("#gc-shoot").click()
+        page.locator("#gc-again").click()
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        page.keyboard.press("Escape")
+        assert page.evaluate("tracks.every(t=>t.readyState==='ended')")
+        page.evaluate("scene='deny'")
+        launch("front_full")
+        expect(page.locator("#gc-status")).to_contain_text("Camera unavailable")
+        page.locator("#gc-close").click()
+        assert page.locator("#front_full").evaluate("el=>el.files.length")==1
+    finally:
+        context.close()
