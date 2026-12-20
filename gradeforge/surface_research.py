@@ -42,27 +42,38 @@ def solve_surface(images, valid):
         z[:]=0
     else:
         z=np.clip(z/scale,-1,1)
-    return {"status":"evaluated","height":[[round(float(z[y,x]),4) if valid[y,x] else None for x in range(z.shape[1])] for y in range(z.shape[0])],
+    # Do not differentiate across holes or unobserved boundaries.
+    interior=cv2.erode(valid.astype(np.uint8),np.ones((3,3),np.uint8),
+                       borderType=cv2.BORDER_CONSTANT,borderValue=0)>0
+    curvature=(np.gradient(p,axis=1)+np.gradient(q,axis=0))/2
+    def grid(field,mask):
+        return np.where(mask,np.round(field,5).astype(object),None).tolist()
+    maps={"curvature":grid(curvature,interior),"diffuse_response":grid(n,valid),
+          "fit_residual":grid(err,valid),
+          "normals":[grid(component/np.maximum(n,1e-8),valid) for component in g]}
+    return {"status":"evaluated","maps":maps,"height":[[round(float(z[y,x]),4) if valid[y,x] else None for x in range(z.shape[1])] for y in range(z.shape[0])],
             "coverage":float(valid.mean()),"relative_residual":float(np.median(err[valid])),
             "note":"Normalized relative relief under calibrated diffuse lighting assumptions. Not physical depth, confirmed damage or a grading result."}
 
 def reconstruct(photos):
     if len(photos)!=4:
         raise ValueError("Four directional-light photographs required")
+    if len(set(photos))!=4:
+        return {"status":"unavailable","reason":"Use four distinct exposures with different lighting directions."}
     frames=[_card(b,640) for b in photos]
     base,mask=frames[0]
     valid=mask>0
     aligned=[base]
     h,w=mask.shape
     for img,m in frames[1:]:
-        r=register_ecc(base,img,mask)
+        r=register_ecc(base,img,mask,m)
         if not r.get("ok"):
             return {"status":"unavailable","reason":"Lighting views did not align reliably"}
         support=cv2.warpAffine(m,r["warp3"][:2],(w,h),flags=cv2.INTER_NEAREST|cv2.WARP_INVERSE_MAP)
         valid &= (support>0)&(r["valid"]>0)
         aligned.append(r["aligned"])
     size=(48,64)
-    mask_small=cv2.resize(valid.astype(np.uint8),size,interpolation=cv2.INTER_AREA)>0
+    mask_small=cv2.resize(valid.astype(np.float32),size,interpolation=cv2.INTER_AREA)>.999
     def linear(image):
         x=cv2.cvtColor(cv2.resize(image,size,interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY).astype(float)/255
         return np.where(x<=.04045,x/12.92,((x+.055)/1.055)**2.4)

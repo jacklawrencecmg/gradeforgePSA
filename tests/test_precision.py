@@ -49,3 +49,39 @@ def test_only_matching_distinct_registered_same_side_signals():
     assert g["views"]["macro1"]["source_box_px"]==[10,20,10,10]
     assert g["grade_effect"] is None
     assert not fuse("back",rows)
+
+
+def test_surface_maps_and_holes():
+    from gradeforge.surface_research import solve_surface, LIGHTS
+    valid=np.ones((64,48),bool)
+    valid[30,30]=False
+    values=np.broadcast_to(LIGHTS[:,2,None,None]*.6,(4,64,48))
+    maps=solve_surface(values,valid)["maps"]
+    assert maps["normals"][2][0][0]==1
+    assert maps["diffuse_response"][30][30] is None
+    assert maps["curvature"][30][31] is None
+    assert abs(maps["curvature"][10][10])<1e-5
+
+
+def test_advisory_profile_selection():
+    from gradeforge.intelligence.profiles import select_profiles
+    assert {"Wave","Mosaic"} <= set(select_profiles(dict(product="Mosaic",parallel="Blue Wave")))
+    assert "Ball foil" in select_profiles(dict(pattern=["Poké Ball"]))
+    assert "Metal" not in select_profiles(dict(autograph="Autograph"))
+
+
+def test_safe_decoding_and_exif():
+    from PIL import Image, ImageCms
+    from io import BytesIO
+    from gradeforge.cv.decode import decode
+    original=Image.new("RGB",(100,200),"green")
+    exif=Image.Exif()
+    exif[274]=6
+    stream=BytesIO()
+    profile=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    original.save(stream,format="JPEG",exif=exif,icc_profile=profile)
+    assert decode(stream.getvalue()).shape==(100,200,3)
+    bad=BytesIO()
+    Image.new("RGB",(17000,10)).save(bad,format="PNG")
+    assert decode(bad.getvalue()) is None
+    assert decode(b"not a photograph") is None

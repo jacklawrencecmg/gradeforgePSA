@@ -28,9 +28,8 @@ class Detection:
 
 
 def decode_image(data: bytes) -> np.ndarray | None:
-    arr = np.frombuffer(data, np.uint8)
-    img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
-    return img
+    from .decode import decode
+    return decode(data)
 
 
 def order_points(pts) -> np.ndarray:
