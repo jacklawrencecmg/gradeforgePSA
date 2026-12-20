@@ -368,15 +368,15 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=20261217-routing"></script>
+    <script src="/static/analysis_progress.js?v=refine1"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=3">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=4">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
-<link rel="stylesheet" href="/static/guided-camera.css?v=2">
-<script defer src="/static/guided-camera.js?v=2"></script>
-<script src="/static/identity.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/guided-camera.css?v=3">
+<script defer src="/static/guided-camera.js?v=3"></script>
+<script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -441,6 +441,7 @@
                         <div><strong id="ggiq-ready-rejected">0</strong><span>Rejected</span></div>
                         <div><strong id="ggiq-ready-checking">0</strong><span>Checking</span></div>
                     </div>
+                    <button class="btn" type="button" id="clear-photos" hidden>Discard selected photos</button>
                     <p id="ggiq-ready-message" role="status" aria-live="polite">Select your required photos to begin.</p>
                 </section>
 
@@ -1411,6 +1412,7 @@
                     </div>
                 </div>
 
+                <p id="photo-brief" role="status"></p>
                 <div class="button-group">
                     <div id="partial-option" hidden>
                         <p id="partial-note">You can inspect the available photos now. Missing views limit the report and may prevent a grade projection. Normal analysis charges apply on paid accounts.</p>
@@ -1585,12 +1587,39 @@
             readinessFields.checking.textContent=checking;
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
             readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
+            const optional=photoInputs.filter(i=>!i.required && valid(i)).length;
+            document.getElementById('photo-brief').textContent=
+                'Required photos: '+ready+' of '+required.length+' · Optional photos: '+optional+' of '+(photoInputs.length-required.length)+
+                (invalid?' · Retake or remove flagged photos':checking?' · Checking photos':complete?' · Ready for analysis':'')+
+                (warnings?' · Review recommended ('+warnings+')':'');
             const go=document.getElementById('go');
             document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
             document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }
         let submitting=false;
+        const clearPhotos=document.getElementById('clear-photos');
+        const warnOnExit=e=>{ e.preventDefault(); e.returnValue=true; };
+        clearPhotos.onclick=()=>{
+            if(submitting || !confirm('Discard all selected photos? Saved reports will stay available.')) return;
+            for(const input of photoInputs) if(input.files.length) {
+                input.value='';
+                input.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+        };
+        analysisForm.addEventListener('change',e=>{
+            if(!uploadStates.has(e.target))return;
+            clearPhotos.hidden=!photoInputs.some(i=>i.files.length);
+            window[clearPhotos.hidden?'removeEventListener':'addEventListener']('beforeunload',warnOnExit);
+        });
+        const viewer=document.createElement('dialog');
+        viewer.id='photo-viewer';
+        viewer.setAttribute('aria-label','Enlarged photo');
+        viewer.innerHTML='<form method="dialog"><button type="button" class="btn" aria-pressed="false">Zoom</button><button class="btn">Close</button></form><div><img alt=""></div>';
+        document.body.append(viewer);
+        const zoom=viewer.querySelector('button'), large=viewer.querySelector('img');
+        zoom.onclick=()=>zoom.setAttribute('aria-pressed',large.classList.toggle('magnified'));
+        viewer.onclose=()=>{large.removeAttribute('src');large.classList.remove('magnified');zoom.setAttribute('aria-pressed','false');};
         function setupPhoto(input) {
             const area = input.closest('.upload-area');
             const host = input.closest('.upload-item-left');
@@ -1614,6 +1643,20 @@
             const img = document.createElement('img');
             img.alt = title + ' photo preview'; img.hidden = true;
             frame.append(placeholder, img);
+            if(viewer.showModal) {
+                img.tabIndex=0;
+                img.setAttribute('role','button');
+                img.setAttribute('aria-label','Enlarge '+title);
+                img.onclick=event=>{
+                    event.preventDefault();
+                    large.alt=img.alt; large.src=img.src;
+                    viewer.showModal();
+                    large.parentElement.scrollTo(0,0);
+                };
+                img.onkeydown=event=>{
+                    if(['Enter',' '].includes(event.key)){event.preventDefault();img.click();}
+                };
+            }
             area.insertBefore(frame, input);
             const status = document.createElement('div');
             status.className = 'photo-status';
@@ -1652,6 +1695,8 @@
             input.addEventListener('change', () => {
                 clearPreview();
                 const file=input.files[0];
+                const captureWarning=input.dataset.captureWarning;
+                delete input.dataset.captureWarning;
                 if (!file) return;
                 const version=state.version;
                 actions.hidden=false; replace.hidden=false; host.classList.add('has-photo');
@@ -1663,10 +1708,10 @@
                     img.hidden=false; placeholder.hidden=true;
                     let warnings=[], score=null;
                     try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
-                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality · '+(score>=85&&!warnings.length?'Excellent':score>=65&&!warnings.length?'Acceptable':'Marginal')+' · '+score+'/100 (uncalibrated)'; gauge.value=score; }
+                    if(captureWarning) warnings.unshift(captureWarning);
+                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
-                    const framing = /(_full|_closeup|angled_[12])$/.test(input.id) ? 'Check that the entire card and all corners are visible, with a little background.' : 'Check that the requested detail fills the frame and is in focus.';
-                    setStatus(warnings.length?'warning':'ready', (warnings.length?'Warning: '+warnings.join(' '):'Basic quality checks passed.')+' '+framing);
+                    setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Ready');
                 };
                 img.onerror=() => {
                     if (version !== state.version) return;
@@ -1703,7 +1748,7 @@
             const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
             const submitBtn=document.getElementById('go');
             const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
-            submitting=true; submitBtn.disabled=true;
+            submitting=true; clearPhotos.disabled=true; submitBtn.disabled=true;
             document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
             try {
@@ -1712,15 +1757,16 @@
                 if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
                 const response=await fetch(url,{method:'POST',body:formData,headers:analysisHeaders(analysisProgressManager.instance)});
                 if (!response.ok) {
-                    let message='HTTP '+response.status;
+                    let message='Please check your photos and try again.';
                     try {
                         const body=await response.json();
-                        message=typeof body.detail==='string'?body.detail:JSON.stringify(body.detail || body);
+                        if(response.status<500 && typeof body.detail==='string' && body.detail.length<180) message=body.detail;
                     } catch (_) {}
-                    throw new Error(message);
+                    throw Object.assign(new Error(message),{safe:true});
                 }
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
+                if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data);
                 offerPhotoMoves(data,submitted);
                 analysisProgressManager.updateStatistics({
@@ -1732,11 +1778,11 @@
                 document.querySelector('[data-tab="psa-data"]').click();
                 analysisProgressManager.onAnalysisComplete();
             } catch (error) {
-                submitError.textContent='Analysis could not finish: '+error.message+' Your photos are retained. Check the error and retry.';
+                submitError.textContent='Analysis could not finish. '+(error.safe?error.message:'Check your connection and try again.')+' Your photos are still here.';
                 submitError.hidden=false;
                 analysisProgressManager.close();
             } finally {
-                submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
+                submitting=false; clearPhotos.disabled=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
 
@@ -1790,16 +1836,47 @@
             const supported = confidence.projection_supported === true;
             const ceilingText = ceiling.conservative != null && ceiling.optimistic != null
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
-            const color = score === null ? '#64748b' : score >= 80 ? '#0d9488' : score >= 60 ? '#b45309' : '#b91c1c';
             const esc = value => escapeHtml(String(value ?? ''));
             const processing=result.processing || {};
             const ledger=result.photo_analysis || {};
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
-            html += '<section class="ggiq-summary"><header class="ggiq-report-brand"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><strong>GemGradeIQ</strong><span>COMPREHENSIVE CARD ANALYSIS</span></header><div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><p class="ggiq-grade">'+(supported && projection.grade != null ? esc(projection.grade) : '—')+'</p><strong>'+esc(supported ? names[projection.grade] || '' : 'Not established')+'</strong><p>'+ceilingText+'</p></div><div><h3>Analysis Confidence Score</h3><div class="ggiq-ring" style="--confidence:'+ (score ?? 0) +'%;--ring-color:'+color+'" role="img" aria-label="'+(score===null?'Confidence unavailable':score+' percent confidence')+'"><div><strong>'+(score===null?'—':score+'%')+'</strong><small>CONFIDENCE</small></div></div><strong style="color:'+color+'">'+esc(confidence.classification || 'Unavailable')+'</strong></div></div>';
+            const projected=supported && projection.grade!=null;
+            const card=result.identification?.identity || {};
+            const headline=[card.year,card.manufacturer,card.product||card.set,card.subject,
+                result.identification?.requires_confirmation?null:card.parallel].filter(Boolean).join(' · ');
+            const reviewed=(gem.characteristics || []);
+            const limits=(gem.reasons_psa9 || []).filter(r=>r.text && ['official_limit','confirmed_defect','near_limit'].includes(r.strength)).slice(0,3);
+            const confidenceLabel=score===null?'Unavailable':!projected?'Limited':confidence.classification;
+            html+='<section class="ggiq-summary"><div class="report-lead">';
+            if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
+            html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
+            if(result.identification?.requires_confirmation) html+=card.subject?
+                '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
+            html+='<div class="ggiq-hero"><div><h3>Projected PSA Grade</h3>'+
+                (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
+                    '<strong>Not established</strong><p>See the evidence below.</p>')+
+                '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
+            html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
+                'The available evidence does not support a single grade. Review the areas below.')+'</p>';
+            html+='<div class="condition-grid">';
+            for(const group of ['centering','corners','edges','surface']) {
+                const items=reviewed.filter(c=>c.group===group);
+                const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
+                    !items.some(c=>c.status==='clear')?'Inconclusive':
+                    items.every(c=>c.status==='clear')?'No issue detected':'Partial coverage';
+                html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
+            }
+            html+='</div><h3>What may be limiting your grade?</h3>';
+            if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
+            else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
+            if(!projected && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
+            if(result.inspection_profile?.review?.length) html+='<p>Compare reflective or textured areas with the original design before treating them as wear.</p>';
+            html+='<h3>Worth submitting?</h3><p>Compare verified sales for this exact card with the raw price, grading, shipping and selling fees. Asking prices alone cannot establish a profit.</p></section>';
+            if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
+            html+='<details id="grade-details"><summary>View detailed analysis</summary><p>'+ceilingText+'</p>';
             html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
             if(confidence.projection_limitations?.length)html+='<p>Partial evidence. Review the available measurements and grade ceilings. Missing or unverified views · '+esc(confidence.projection_limitations.join(', '))+'</p>';
-            if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
             if (supported && validated && typeof probability==='number' && Number.isFinite(probability) && probability>=0 && probability<=1) {
@@ -2088,9 +2165,14 @@
                 html += '</div>';
             }
 
-            html += '</div>';
+            html += '</details></div>';
 
             document.getElementById('analysis-results-container').innerHTML = html;
+            const frontImage=document.getElementById('report-front');
+            if(frontImage) {
+                frontImage.onload=()=>frontImage.hidden=false;
+                frontImage.src='/api/history/'+encodeURIComponent(result.id)+'/image/front';
+            }
             window.GemIdentity?.render(data);
             document.getElementById('return-to-photos')?.addEventListener('click', () => { document.querySelector('[data-tab="single-card"]')?.click(); window.scrollTo(0,0); });
         }

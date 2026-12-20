@@ -19,6 +19,7 @@
       <button type="button" id="gc-shoot" disabled>Take photo now</button>
       <button type="button" id="gc-again" hidden>Retake</button>
       <button type="button" id="gc-use" hidden>Use photo</button>
+      <button type="button" id="gc-switch" hidden>Switch camera</button>
       <button type="button" id="gc-file">Choose file</button>
     </footer>`;
   document.body.append(dialog);
@@ -28,6 +29,30 @@
   const sample=document.createElement('canvas'), ctx=sample.getContext('2d',{willReadFrequently:true});
   let session=0, stream, timer, input, previous, locked, lastTime;
   const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
+
+  const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
+  const rules={holdMs:650, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
+  let lastSample=0, deviceId='';
+  const switcher=el('#gc-switch');
+  async function listCameras(mine) {
+    try {
+      const cameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput' && d.deviceId);
+      if(mine!==session || cameras.length<2) return;
+      const current=stream.getVideoTracks()[0].getSettings().deviceId;
+      switcher.onclick=()=>{
+        deviceId=cameras[(cameras.findIndex(d=>d.deviceId===current)+1)%cameras.length].deviceId;
+        start();
+      };
+      switcher.hidden=false;
+    } catch { /* The default camera still works without a device list. */ }
+  }
+  const near='Too close. Move back slightly.', far='Too far away. Move closer.';
+  function feedback(text) {
+    const state=text===near?'close':text===far?'far':text?'adjust':'ready';
+    dialog.dataset.signal=state;
+    say(text || 'Perfect — hold still.');
+    return state;
+  }
 
   function layout(id,w,h) {
     const corner=id.includes('_corner_'), edge=id.includes('_edge_');
@@ -41,7 +66,7 @@
         const b=vertical?[x*w,(corner && y>.5 ? .06 : .94)*h]:[(corner && x>.5 ? .06 : .94)*w,y*h];
         return [a,b];
       });
-      return {segments,help:corner?'Match the tip and both edges to the L. Include some artwork.':
+      return {segments,sides,help:corner?'Match the tip and both edges to the L. Include some artwork.':
         'Match the '+part+' edge to the line. Center the middle of that edge.'};
     }
     const ratio=detail ? 1 : angle ? .65 : 5/7;
@@ -56,7 +81,7 @@
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
 
-  function outline(guide,ready) {
+  function outline(guide,state) {
     const pen=lines.getContext('2d');
     pen.clearRect(0,0,lines.width,lines.height);
     pen.beginPath();
@@ -64,7 +89,7 @@
     pen.lineCap='round';
     pen.setLineDash([1,6]);
     pen.lineWidth=5; pen.strokeStyle='#182236'; pen.stroke();
-    pen.lineWidth=3; pen.strokeStyle=ready?'#66EBCB':'#76C7FF'; pen.stroke();
+    pen.lineWidth=3; pen.strokeStyle=colors[state] || '#76C7FF'; pen.stroke();
   }
 
   // Search for a coherent boundary along each requested segment. A single
@@ -86,8 +111,11 @@
           const x=a[0]+dx*j/23+nx*delta,y=a[1]+dy*j/23+ny*delta;
           if(x<3||y<3||x>=w-3||y>=h-3) continue;
           const center=at(x,y);
-          const across=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
-          if(across>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10) hits++;
+          // A narrow rim may return to background brightness within two
+          // pixels. Sample both spans at the same location along the guide.
+          const nearSpan=Math.abs(at(x+nx,y+ny)-at(x-nx,y-ny));
+          const wideSpan=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
+          if(nearSpan>24 || (wideSpan>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10)) hits++;
         }
         if(hits>best || (hits===best && Math.abs(d)<Math.abs(offset))) { best=hits; offset=d; }
       }
@@ -95,8 +123,52 @@
     return {hits:best,offset};
   }
 
-  function evaluate(guide,w,h) {
-    ctx.drawImage(video,0,0,w,h);
+  // When the narrow guide misses, estimate the outer silhouette from
+  // several scanlines. Ignore isolated differences and require consensus.
+  function framing(gray,w,h,guide) {
+    function side(vertical,reverse) {
+      const n=vertical?w:h, span=vertical?h:w, offsets=[];
+      for(let j=3;j<=7;j++) {
+        const cross=Math.floor(span*j/10);
+        const pixel=d=>{
+          const i=reverse?n-1-d:d;
+          return gray[vertical?cross*w+i:i*w+cross];
+        };
+        const base=(pixel(0)+pixel(1)+pixel(2))/3;
+        for(let d=3;d<n*.65;d++) {
+          if(Math.abs(pixel(d)-base)>25 && Math.abs(pixel(d+1)-base)>25) {
+            offsets.push(d);break;
+          }
+        }
+      }
+      if(offsets.length<3) return null;
+      offsets.sort((a,b)=>a-b);
+      const mid=offsets[Math.floor(offsets.length/2)];
+      return offsets.filter(d=>Math.abs(d-mid)<n*.08).length>=3?mid:null;
+    }
+    const margin={left:side(true,false), right:side(true,true),top:side(false,false),bottom:side(false,true)};
+    if(guide.sides) {
+      for(const key of guide.sides) {
+        const size=['left','right'].includes(key)?w:h;
+        if(margin[key]===null || margin[key]<size*.15) return near;
+        if(margin[key]>size*.27) return far;
+      }
+      return 'Straighten the card.';
+    }
+    const {left:l,right:r,top:t,bottom:b}=margin;
+    if(Object.values(margin).includes(null)) return 'Show all four edges on a contrasting background.';
+    const [a,c]=guide.segments[0], expectedW=c[0]-a[0], expectedH=h-a[1]-c[1];
+    const x=(w-l-r)/expectedW,y=(h-t-b)/expectedH;
+    if(x>1.1 && y<.88) return 'Straighten the card.';
+    if(x>1.075 || y>1.075 || Math.min(l,r,t,b)<4) return near;
+    if(x<.88 || y<.88) return far;
+    if(Math.abs(l-r)>.09*w) return l>r?'Move left.':'Move right.';
+    if(Math.abs(t-b)>.09*h) return t>b?'Move up.':'Move down.';
+    return guide.angle?'Match the tilted guide.':'Straighten the card.';
+  }
+
+  function evaluate(guide,w,h,source=video) {
+    ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
     let count=0,light=0,glare=0,sharp=0,change=0;
@@ -111,20 +183,29 @@
     }
     const steady=previous && change/count<5;
     previous=gray;
-    if(light/count<38) return 'Add more even lighting.';
-    if(glare/count>.28 || light/count>236) return 'Reduce glare or move away from direct light.';
-    if(sharp/count<.018) return 'Let the camera focus or move slightly farther away.';
+    if(light/count<38) return 'Too dark — add more light.';
+    if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
     if(!guide.detail) {
       const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
-      if(edges.some(e=>e.hits<13)) return 'Line up the card with the dotted guide.';
-      if(edges.length===4 && edges.some((e,i)=>Math.abs(e.offset+edges[(i+2)%4].offset)>Math.min(w,h)*.06))
-        return 'Adjust your distance to fit the outline.';
+      const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
+      if(edges.some(e=>e.hits<minimum) || (edges.length===2 && edges[0].hits+edges[1].hits<28))
+        return framing(gray,w,h,guide);
+      if(edges.length===4) {
+        const sums=[edges[0].offset+edges[2].offset,edges[1].offset+edges[3].offset];
+        if(Math.min(...sums)<-Math.min(w,h)*.06) return near;
+        if(Math.max(...sums)>Math.min(w,h)*.06) return far;
+      }
     }
-    return steady?'':'Hold the camera steady.';
+    const pixels=Math.min(source.videoWidth||source.width,source.videoHeight||source.height);
+    if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
+    if(sharp/count<.018) return 'Image blurry — hold still.';
+    return (source===still || steady)?'':'Hold steady.';
   }
 
   function stop() {
     session++;
+    switcher.hidden=true;
+    delete dialog.dataset.signal;
     clearInterval(timer);
     stream?.getTracks().forEach(t=>t.stop());
     stream=null; video.srcObject=null;
@@ -135,21 +216,33 @@
     if(dialog.open) dialog.close();
   }
   function fail() {
-    stop(); frame.hidden=true; meter.hidden=true; again.hidden=false;
+    deviceId=''; stop(); frame.hidden=true; meter.hidden=true; again.hidden=false;
     shoot.hidden=use.hidden=true;
     say('Camera unavailable. Allow camera access and retry, or choose a photo from your device.');
   }
-  function capture() {
+  function capture(automatic=false) {
     if(!stream || !video.videoWidth || video.readyState<2) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
+    const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still);
+    if(issue && automatic===true) {
+      locked=0; meter.value=0; feedback(issue);
+      return;
+    }
+    still.dataset.warning=issue;
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
-    say('Review the photo. Check the focus and reflections before using it.');
+    say(issue?'Review recommended. '+issue+' Retake or use this photo.':'Photo captured.');
   }
   function tick() {
+    const now=performance.now();
+    if(now-lastSample>rules.maxGap) {
+      previous=null; locked=0; meter.value=0;
+      if(lastSample) { outline(layout(input.id,lines.width,lines.height),false); feedback('Hold steady.'); }
+    }
     if(!stream || video.readyState<2 || !video.videoWidth || video.currentTime===lastTime) return;
+    lastSample=now;
     lastTime=video.currentTime;
     const k=320/Math.max(video.videoWidth,video.videoHeight);
     const w=Math.round(video.videoWidth*k), h=Math.round(video.videoHeight*k);
@@ -162,16 +255,15 @@
     frame.hidden=false; shoot.disabled=false;
     const guide=layout(input.id,w,h);
     const hint=evaluate(guide,w,h);
-    outline(guide,!hint || hint==='Hold the camera steady.');
-    locked=hint?0:locked+1;
-    meter.value=locked/8;
-    say(hint || 'Aligned. Hold still for automatic capture…');
-    if(locked>=8) capture();
+    outline(guide,feedback(hint));
+    locked=hint?0:(locked || now);
+    meter.value=locked?Math.min(1,(now-locked)/rules.holdMs):0;
+    if(meter.value===1) capture(true);
   }
   async function start() {
     stop();
     const mine=session;
-    still.width=0; lastTime=-1;
+    still.width=0; lastTime=-1; lastSample=0;
     // Keep the inline video visible during startup on mobile Safari.
     frame.hidden=false;
     frame.style.aspectRatio='3/4';
@@ -184,11 +276,12 @@
     say('Allow camera access to begin. Live video stays on this device.');
     try {
       const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{
-        facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}});
+        ...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}}),width:{ideal:2560},height:{ideal:1920}}});
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
       await video.play();
+      if(session===mine) listCameras(mine);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
     } catch { if(session===mine) fail(); }
   }
@@ -214,6 +307,7 @@
         const files=new DataTransfer();
         files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
         target.files=files.files;
+        target.dataset.captureWarning=still.dataset.warning;
         target.dispatchEvent(new Event('change',{bubbles:true}));
         close();
       } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }

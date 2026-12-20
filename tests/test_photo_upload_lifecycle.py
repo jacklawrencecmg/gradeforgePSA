@@ -150,6 +150,15 @@ def test_photo_lifecycle(chromium, static_url, width):
         expect(first.locator(".photo-quality-gauge")).to_be_visible()
         button = first.get_by_role("button", name="Remove Front Full photo")
         expect(button).to_be_visible()
+        preview = first.locator(".upload-frame img")
+        preview.click()
+        viewer = page.locator("#photo-viewer")
+        expect(viewer).to_be_visible()
+        viewer.get_by_text("Zoom").click()
+        expect(viewer.locator("img")).to_have_class("magnified")
+        page.keyboard.press("Escape")
+        expect(viewer).to_be_hidden()
+        expect(page.locator("#photo-brief")).to_contain_text("Required photos: 2 of 13")
         frame_box = first.locator(".upload-frame").bounding_box()
         assert button.bounding_box()["y"] >= frame_box["y"] + frame_box["height"]
         button.click()
@@ -168,6 +177,10 @@ def test_photo_lifecycle(chromium, static_url, width):
         front.set_input_files(photo)
         expect(first.locator(".upload-frame img")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.locator("#clear-photos").click()
+        expect(page.locator("#ggiq-ready-uploaded")).to_have_text("0 / 23")
+        expect(page.locator("#clear-photos")).to_be_hidden()
         assert not errors, errors
     finally:
         page.close()
@@ -206,6 +219,8 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
         page.locator("#go").click()
         expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
         expect(page.get_by_text("Analysis Confidence Score", exact=True)).to_be_visible()
+        expect(page.locator(".report-lead .ggiq-grade")).to_have_text("9")
+        expect(page.locator(".report-lead")).not_to_contain_text("80%")
         assert len(requests) == 1
         assert requests[0].count(b'filename="test-card.png"') == 23
         assert b'name="shot__front__edge_left"' in requests[0]
@@ -311,6 +326,11 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert saved["photo_analysis"] == ledger
         expect(page.locator("#psa-data")).to_be_visible()
         expect(page.locator(".photo-inspection")).to_have_count(23)
+        expect(page.locator(".condition-grid > div")).to_have_count(4)
+        expect(page.get_by_text("What may be limiting your grade?")).to_be_visible()
+        details = page.locator("#grade-details")
+        assert not details.evaluate("d=>d.open")
+        details.get_by_text("View detailed analysis",exact=True).click()
         methods = page.locator(".research-methods")
         expect(methods.locator("summary")).to_contain_text("of 25 evaluated")
         methods.locator("summary").click()
@@ -331,6 +351,8 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         signal.click()
         page.get_by_role("button",name="Inspect original").first.click()
         expect(page.locator("#ci-result canvas").first).to_be_visible()
+        page.get_by_role("button",name="Hide marker").first.click()
+        page.get_by_role("button",name="Show marker").first.click()
         signal.click()
         outcome = page.locator("#ci-result summary",has_text="Record an actual PSA grade")
         outcome.click()
@@ -476,6 +498,8 @@ def test_front_only_real_report_retains_upload(chromium, app_url):
         report = response.value.json()
         assert report["photo_analysis"]["photos_used"] == 1
         assert not report["analysis_confidence"]["projection_supported"]
+        expect(page.locator(".report-lead")).to_contain_text("Not established")
+        expect(page.locator(".report-lead .ggiq-grade")).to_have_count(0)
         assert page.locator("#front_full").evaluate("el=>el.files.length") == 1
     finally:
         context.close()
@@ -498,10 +522,21 @@ def test_guided_camera_streams_and_review(chromium, static_url):
             function paint(){
               g.fillStyle='#393738';g.fillRect(0,0,800,1000);
               if(scene==='blank')return;
+              if(scene==='dark'||scene==='glare'){
+                g.fillStyle=scene==='dark'?'#111':'white';g.fillRect(0,0,800,1000);return;
+              }
               g.save();
+              if(window.edgeFlip){g.translate(800,0);g.scale(-1,1);}
+              if(window.edgeVertical){
+                g.translate(168,0);g.transform(0,1,1,0,-210,0);g.scale(1.4,1);
+              }
               if(scene==='rotated'){g.translate(400,500);g.rotate(.035);g.translate(-400,-500);}
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
+                near:[[58,20],[742,20],[742,980],[58,980]],
+                far:[[200,220],[600,220],[600,780],[200,780]],
+                shifted:[[200,100],[772,100],[772,900],[200,900]],
+                sideways:[[30,235],[770,235],[770,765],[30,765]],
                 full:[[114,100],[686,100],[686,900],[114,900]],
                 close:[[68,35],[732,35],[732,965],[68,965]],
                 corner:[[168,210],[900,210],[900,1100],[168,1100]],
@@ -512,7 +547,7 @@ def test_guided_camera_streams_and_review(chromium, static_url):
               g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();
               g.fillStyle='#e0cb94';g.fill();g.clip();
               g.fillStyle='#17466a';
-              for(let j=0;j<38;j++)for(let i=0;i<30;i++)
+              if(scene!=='blur') for(let j=0;j<38;j++)for(let i=0;i<30;i++)
                 g.fillRect(18*i+140,18*j+158,9,9);
               g.restore();
             }
@@ -538,6 +573,19 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1250)
         expect(page.locator("#gc-use")).to_be_hidden()
+        for scene, hint in [("near","Too close."),("far","Too far away."),("shifted","Move left."),
+                            ("sideways","Straighten"),("dark","Too dark"),("glare","Glare detected"),
+                            ("blur","Image blurry")]:
+            page.evaluate("v=>scene=v",scene)
+            expect(page.locator("#gc-status")).to_contain_text(hint,timeout=3000)
+            expect(page.locator("#gc-use")).to_be_hidden()
+        page.evaluate("scene='full'")
+        expect(page.locator("#gc-status")).to_have_text("Perfect — hold still.")
+        expect(page.locator("#guided-camera")).to_have_attribute("data-signal","ready")
+        page.evaluate("scene='near'")
+        expect(page.locator("#gc-status")).to_contain_text("Too close.")
+        page.wait_for_timeout(800)
+        expect(page.locator("#gc-use")).to_be_hidden()
         page.evaluate("scene='full'")
         expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
         assert page.evaluate("tracks.at(-1).readyState==='ended'")
@@ -557,7 +605,13 @@ def test_guided_camera_streams_and_review(chromium, static_url):
             assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]")==[800,1000]
             page.locator("#gc-close").click()
             assert page.locator("#"+slot).evaluate("el=>el.files.length")==0
-        page.evaluate("scene='corner'")
+        # A slim rim beside a printed pattern can be lost at preview scale.
+        for slot in ("front_edge_left","back_edge_right"):
+            page.evaluate("right=>{scene='edge';window.edgeVertical=true;window.edgeFlip=right}",slot.endswith("right"))
+            launch(slot)
+            expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+            page.locator("#gc-close").click()
+        page.evaluate("window.edgeVertical=false; window.edgeFlip=false; scene='corner'")
         launch("back_corner_br")
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1350)
@@ -605,3 +659,28 @@ def test_catalog_search_and_fill(chromium, app_url, width):
         expect(form.get_by_role("status")).to_contain_text("No matches")
     finally:
         context.close()
+
+
+def test_report_economics_requires_matching_grade_prices(chromium, static_url):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.route("**/api/history/abcdef123456", lambda route: route.fulfill(json={"result": {
+            "analysis_confidence": {"projection_supported": True}, "gem": {"most_likely": {"grade": 9}}}}))
+        page.goto(static_url.replace("index.html", "profitability-calc.html#report=abcdef123456"))
+        expect(page.locator("#grade")).to_have_value("9")
+        expect(page.locator("#rawValue")).to_have_value("")
+        expect(page.locator("#gradedValue")).to_have_value("")
+        expect(page.locator("#scenarioGrid article")).to_have_count(0)
+        page.locator("#rawValue").fill("100")
+        page.locator("#gradedValue").fill("350")
+        expect(page.locator("#summaryText")).to_contain_text("profit")
+        page.locator("#grade").select_option("10")
+        expect(page.locator("#gradedValue")).to_have_value("")
+        page.locator("#gradedValue").fill("80")
+        expect(page.locator("#summaryText")).to_contain_text("loss")
+        expect(page.locator("#scenarioGrid article")).to_have_count(2)
+        page.locator("#grade").select_option("9")
+        expect(page.locator("#gradedValue")).to_have_value("350")
+    finally:
+        page.close()

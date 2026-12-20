@@ -162,7 +162,21 @@ class AnalysisProgressManager {
         this.updateStages(progress.stages);
 
         // Update message
-        this.updateStatusMessage(progress.current_stage || 'Starting analysis...');
+        const messages={
+            'Photo Validation':'Reviewing your photographs',
+            'Image Optimization':'Inspecting card details and comparing photographs',
+            'Card identification':'Identifying your card',
+            'Centering Analysis':'Checking centering',
+            'Corner Analysis':'Reviewing corners',
+            'Edge Analysis':'Reviewing edges',
+            'Surface Analysis':'Reviewing the surface',
+            'Structural Integrity':'Checking card structure',
+            'Additional Defect Detection':'Reviewing possible damage',
+            'Projected PSA Grade Calculation':'Calculating your predicted grade',
+            'Confidence Score Calculation':'Checking how much evidence is available',
+            'Generating Comprehensive Report':'Preparing your results'
+        };
+        this.updateStatusMessage(messages[progress.current_stage] || 'Reviewing your photographs');
     }
 
     /**
@@ -286,7 +300,7 @@ class AnalysisProgressManager {
 
         if (errorContainer) {
             stageEl.textContent = `Failed: ${stage}`;
-            messageEl.textContent = message;
+            messageEl.textContent = 'Check your photos and try again.';
             referenceEl.textContent = `Error Code: ${errorCode} | Analysis ID: ${this.analysisId}`;
             errorContainer.style.display = 'block';
 

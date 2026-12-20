@@ -51,3 +51,7 @@
   #form #go:enabled {padding:11px 23px}
 }
 #guided-camera #gc-lines {pointer-events:none;z-index:1}
+#guided-camera[data-signal="ready"] #gc-status {color:#13613b;font-weight:700}
+#guided-camera[data-signal="ready"] #gc-status::before {content:"✓ "}
+#guided-camera[data-signal="close"] #gc-status {color:var(--gf-danger)}
+#guided-camera[data-signal="far"] #gc-status {color:#875000}

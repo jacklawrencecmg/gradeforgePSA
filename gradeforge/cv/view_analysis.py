@@ -92,6 +92,15 @@ def _native_block_ratios(image, mask=None, quad=None):
     return out
 
 
+def _luminance_percentiles(hist):
+    """Linear sample quantiles via the already required 8-bit entropy histogram."""
+    cumulative = hist.cumsum()
+    positions = (cumulative[-1] - 1) * np.array([.1, .5, .9])
+    low = np.searchsorted(cumulative, np.floor(positions), side="right")
+    high = np.searchsorted(cumulative, np.ceil(positions), side="right")
+    return low + (high - low) * (positions % 1)
+
+
 def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     if img is None or not img.size:
         row["requests"].append("Retake: file could not be decoded.")
@@ -112,15 +121,16 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
         return row
     row["status"] = "evaluated"
     row["region_verified"] = mask is not None
-    lum = gray[valid].astype(np.float32)
-    p10,p50,p90 = np.percentile(lum, [10,50,90])
+    pixels = gray[valid]
+    hist = np.bincount(pixels, minlength=256).astype(float)
+    lum = pixels.astype(np.float32)
+    p10,p50,p90 = _luminance_percentiles(hist)
     clipped = cv2.countNonZero(cv2.inRange(sample, (250,250,250), (255,255,255))[valid]) / lum.size
-    shadows = (lum < 16).mean()
+    shadows = hist[:16].sum() / lum.size
     lap = cv2.Laplacian(gray, cv2.CV_32F)[valid]
     dx = cv2.Sobel(gray, cv2.CV_32F, 1, 0)[valid]
     dy = cv2.Sobel(gray, cv2.CV_32F, 0, 1)[valid]
     grad = np.hypot(dx,dy)
-    hist = np.bincount(gray[valid], minlength=256).astype(float)
     prob = hist[hist>0]/hist.sum()
     lab = cv2.cvtColor(sample,cv2.COLOR_BGR2LAB)[valid].astype(np.float32)
     chroma = np.hypot(lab[:,1]-128,lab[:,2]-128)
@@ -132,7 +142,7 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
     metrics = {
         "luminance_mean": lum.mean(), "luminance_std": lum.std(),
         "luminance_p10": p10,"luminance_p50":p50,"luminance_p90":p90,"contrast_range":p90-p10,
-        "highlight_fraction":clipped,"shadow_fraction":shadows,"dark_fraction":(lum<40).mean(),
+        "highlight_fraction":clipped,"shadow_fraction":shadows,"dark_fraction":hist[:40].sum()/lum.size,
         "chroma_mean":chroma.mean(),"chroma_std":chroma.std(),"saturation_mean":saturation.mean(),
         "saturation_std":saturation.std(),"laplacian_variance":lap.var(),"laplacian_abs_mean":np.abs(lap).mean(),
         "sobel_x_energy":np.mean(dx**2),"sobel_y_energy":np.mean(dy**2),"gradient_mean":grad.mean(),

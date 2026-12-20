@@ -94,3 +94,29 @@ def test_bounded_parallel_macro_order(monkeypatch):
     for setting in ("0","1"):
         monkeypatch.setenv("GRADEFORGE_PARALLEL_MACROS",setting)
         assert list(_macro_jobs(items,lambda i:i))==list(range(5))
+
+
+def test_luminance_histogram_equivalence():
+    from gradeforge.cv.view_analysis import _luminance_percentiles
+    rng = np.random.default_rng(121)
+    for n in (1, 2, 10, 251, 80000):
+        pixels = rng.integers(0, 256, n, dtype=np.uint8)
+        assert _luminance_percentiles(np.bincount(pixels, minlength=256)) == pytest.approx(
+            np.percentile(pixels.astype(float), [10, 50, 90]))
+
+
+def test_clipping_cannot_be_hidden_by_downsampling():
+    image = np.full((768, 768, 3), 105, dtype=np.uint8)
+    image[::2, ::2] = 255
+    assert not texture(image, np.ones(image.shape[:2], bool))
+
+
+def test_shared_finding_cannot_trigger_multiple_site_ceiling():
+    from gradeforge.gem import _flaw_sites
+    first = dict(group="corners", side="front", findings=["tip"], finding_states={"tip":"confirmed"})
+    other = dict(first, group="edges")
+    assert _flaw_sites([first, other], True) == 1
+    assert _flaw_sites([first, dict(other, side="back")], False) == 2
+    possible = dict(other, findings=["chip"], finding_states={"chip":"candidate"})
+    assert _flaw_sites([first, possible], True) == 2
+    assert _flaw_sites([first, possible], False) == 1
