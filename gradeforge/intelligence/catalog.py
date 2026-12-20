@@ -156,7 +156,9 @@ def _snapshot_before_upgrade(db, connection, version):
     if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='ci_versions'").fetchone():
         return
     if connection.execute("SELECT 1 FROM ci_versions WHERE version=?", (version,)).fetchone():
-        return
+        if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ci_visual_vectors'").fetchone():
+            return
+        version += "-precision-schema"
     folder = Path(db).parent / "backups"
     folder.mkdir(mode=0o700, exist_ok=True)
     target = folder / ("before-" + digest(version)[:16] + ".sqlite3")

@@ -28,6 +28,8 @@ RUN mkdir -p /data
 
 # Set data directory
 ENV GRADEFORGE_DATA_DIR=/data
+# Parallelize by card side, avoiding nested BLAS/OpenMP thread pools.
+ENV OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1
 
 # Expose port
 EXPOSE 8000

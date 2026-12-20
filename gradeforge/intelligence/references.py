@@ -13,6 +13,35 @@ import numpy as np
 from .catalog import digest, manifest
 
 
+VECTOR_VERSION="luma-dct-63-v1"
+
+
+def descriptor(image):
+    """L2-normalized low-frequency coefficients, excluding mean brightness."""
+    gray=cv2.cvtColor(cv2.resize(image,(32,32),interpolation=cv2.INTER_AREA),cv2.COLOR_BGR2GRAY)
+    v=cv2.dct(gray.astype(np.float32))[:8,:8].flatten()[1:]
+    length=np.linalg.norm(v)
+    return (v/length).astype("<f4") if length>1e-4 else None
+
+
+def compare(db,variant,side,vector):
+    """Exact variant and side first, bounded cosine scan second. No grade effect."""
+    if vector is None or not variant:
+        return None
+    with sqlite3.connect(db) as c:
+        rows=c.execute("""SELECT vector FROM ci_visual_vectors
+            WHERE variant=? AND side=? AND method=? AND usage='identity'
+            ORDER BY source LIMIT 64""",(variant,side,VECTOR_VERSION))
+        matches=[np.frombuffer(r[0],dtype="<f4") for r in rows if len(r[0])==252]
+    if not matches:
+        return None
+    cosine=np.stack(matches)@vector
+    if not np.isfinite(cosine).all():
+        return None
+    return dict(method=VECTOR_VERSION,variant_id=variant,references_compared=len(matches),
+                max_cosine=round(float(np.clip(cosine.max(),-1,1)),5),calibrated=False)
+
+
 def fingerprint(rect):
     gray = cv2.cvtColor(rect,cv2.COLOR_BGR2GRAY)
     small = cv2.resize(gray,(9,8),interpolation=cv2.INTER_AREA)
@@ -40,7 +69,10 @@ def load(db, manifest_csv, root):
             raw=image.read_bytes()
             if sha256(raw).hexdigest()!=row["sha256"]:
                 raise ValueError("Image hash mismatch")
-            rect=cv2.imdecode(np.frombuffer(raw,np.uint8),cv2.IMREAD_COLOR)
+            from ..cv.decode import decode
+            rect=decode(raw)
+            if row.get("usage","identity")!="identity":
+                raise ValueError("Reference requires identity matching rights")
             if rect is None or min(rect.shape[:2])<350 or np.std(rect)<8:
                 raise ValueError("Insufficient image evidence")
             value=fingerprint(rect)
@@ -51,6 +83,11 @@ def load(db, manifest_csv, root):
                       (source,row["source_url"],row["sha256"],"licensed",date.today().isoformat()))
             source=c.execute("SELECT id FROM ci_sources WHERE url=? AND digest=?",
                              (row["source_url"],row["sha256"])).fetchone()[0]
+            vector=descriptor(rect)
+            if vector is not None:
+                c.execute("INSERT OR IGNORE INTO ci_visual_vectors VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (key,side,source,VECTOR_VERSION,vector.tobytes(),rect.shape[1],rect.shape[0],
+                     row["rights"],"identity",row.get("lighting","unknown")[:80]))
             added+=c.execute("INSERT OR IGNORE INTO ci_references VALUES(?,?,?,?)",
                              (key,source,side,value)).rowcount
     return added

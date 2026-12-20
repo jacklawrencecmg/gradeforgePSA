@@ -26,6 +26,25 @@ jobs:
         python -m playwright install --with-deps chromium
         sudo apt-get install -y tesseract-ocr-eng tesseract-ocr
 
+    - name: Check precision modules and private file exclusions
+      run: |
+        python -m compileall -q gradeforge
+        python -m pip check
+        python - <<'PY'
+        import pathlib, subprocess
+        for name in subprocess.check_output(['git','ls-files','-z']).decode().split(chr(0)):
+            path = pathlib.Path(name)
+            if path.name in {'.env','gradeforge.env'} or path.suffix in {'.sqlite','.sqlite3','.db','.pem','.key'}:
+                raise SystemExit("Private file type tracked in Git")
+        PY
+
+    - name: Audit runtime dependencies
+      timeout-minutes: 5
+      run: |
+        python -m venv "$RUNNER_TEMP/precision-audit"
+        "$RUNNER_TEMP/precision-audit/bin/pip" install pip-audit==2.10.1
+        "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt
+
     - name: Run tests
       run: |
         python -m pytest tests -q --tb=short

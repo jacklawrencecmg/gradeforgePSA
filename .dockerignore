@@ -6,3 +6,7 @@ gradeforge.env
 **/*.key
 **/__pycache__
 .pytest_cache
+**/*.db
+**/*.pem
+**/.env*
+**/gradeforge.env

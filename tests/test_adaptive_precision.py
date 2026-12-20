@@ -65,3 +65,31 @@ def test_feedback_owner_and_withdrawal(tmp_path):
     assert dashboard(store)["consented"]==0
     assert owner.get("/api/history/"+aid).status_code==200
     assert len(owner.get("/api/precision/v2/registry").json()["diagnostics"])==24
+
+
+def test_same_catalog_schema_backup_restore_and_hosted_gate(tmp_path):
+    from gradeforge.storage import Store
+    from gradeforge.intelligence.catalog import migrate
+    import sqlite3
+    store=Store(tmp_path)
+    with store._conn() as c:
+        c.execute("DROP TABLE ci_visual_vectors")
+        c.execute("INSERT INTO analyses VALUES ('original',1,'existing','{}')")
+    migrate(store.db)
+    migrate(store.db)
+    backup,=(tmp_path/"backups").glob("*.sqlite3")
+    with sqlite3.connect(backup) as src,sqlite3.connect(":memory:") as target:
+        src.backup(target)
+        assert target.execute("PRAGMA integrity_check").fetchone()==("ok",)
+        assert target.execute("SELECT id FROM analyses").fetchone()==("original",)
+    with store._conn() as c:
+        assert not c.execute("PRAGMA foreign_key_check").fetchall()
+    store.registry_only=True
+    assert not store.train_model()["trained"]
+    (tmp_path/"models"/"gem_model.json").write_text(json.dumps({"trained":True}))
+    assert store.load_model() is None
+
+
+def test_reject_disguised_document(client):
+    response=client.post("/api/photo/validate",files={"photo":("x.jpg",b"text","text/html")})
+    assert response.status_code==415

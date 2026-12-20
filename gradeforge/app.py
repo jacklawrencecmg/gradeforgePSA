@@ -106,12 +106,15 @@ class Outcome(BaseModel):
     exclude_reason: str = Field(default="", max_length=200)
 
 
-async def _read(upload: UploadFile | None) -> bytes | None:
+async def _read(upload: UploadFile | None, *, archive=False) -> bytes | None:
     if upload is None or not upload.filename:
         return None
+    mime=(upload.content_type or "").lower().split(";")[0]
+    if not archive and mime and not (mime.startswith("image/") or mime=="application/octet-stream"):
+        raise HTTPException(415,"Choose a supported photo file.")
     data = await upload.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
-        raise HTTPException(413, f"{upload.filename} exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB")
+        raise HTTPException(413, f"File exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB")
     return data or None
 
 
@@ -502,7 +505,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.post("/api/batch")
     async def batch(request: Request, response: Response, archive: UploadFile = File(...)):
-        data = await _read(archive)
+        data = await _read(archive,archive=True)
         if not data:
             raise HTTPException(400, "Upload a .zip containing <card>_front.jpg and <card>_back.jpg files.")
         try:
