@@ -1,7 +1,10 @@
 #form button.gc-library, #form button.gc-launch, #guided-camera button {
   display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:9px 15px;
-  font:inherit; color:#182236; background:#f3f7ff; border:1px solid #76c7ff; border-radius:12px;
+  font:inherit; background:#f3f7ff;
   cursor:pointer; white-space:normal; line-height:1.25;
+}
+#form button.gc-library, #form button.gc-launch, #guided-camera button, #form #go:enabled {
+  color:#182236; border:1px solid #76c7ff; border-radius:12px;
 }
 #form button.gc-library, #form button.gc-launch { width:100%; margin-top:10px; }
 #guided-camera {
@@ -24,7 +27,7 @@
 #guided-camera #gc-frame {margin:auto;position:relative;width:min(100%,calc(48vh * var(--gc-ratio)));width:min(100%,calc(48dvh * var(--gc-ratio)));overflow:hidden;border-radius:12px}
 #guided-camera video,#guided-camera canvas {position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:fill}
 #guided-camera #gc-use,#guided-camera #gc-shoot,#form button.gc-launch:hover {background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%)}
-#guided-camera button:focus-visible,#form button.gc-launch:focus-visible {outline:3px solid #182236;outline-offset:2px}
+#guided-camera button:focus-visible,#form button.gc-launch:focus-visible,#form #go:enabled:focus-visible {outline:3px solid #182236;outline-offset:2px}
 #guided-camera button:disabled {cursor:wait;opacity:.65}
 @media (orientation:landscape) and (max-height:520px) {
   #guided-camera:has(#gc-frame:not([hidden])) {width:94vw;display:grid;grid-template-columns:48% 1fr;column-gap:14px;padding:10px}
@@ -38,5 +41,13 @@
   #guided-camera #gc-frame {width:min(100%,calc(40dvh * var(--gc-ratio)))}
   #guided-camera p {margin:4px 0}
 }
-#form button.gc-launch {background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%);font-weight:600}
+#form button.gc-launch, #form #go:enabled {
+  background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%);
+}
+#form button.gc-launch {font-weight:600}
+/* Keep the original .btn footprint when adding the 1px camera border. */
+#form #go:enabled {padding:13px 31px; box-shadow:none; transform:none; transition:all 0s}
+@media (max-width:768px) {
+  #form #go:enabled {padding:11px 23px}
+}
 #guided-camera #gc-lines {pointer-events:none;z-index:1}
