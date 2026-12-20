@@ -237,3 +237,13 @@
 #photo-viewer img.magnified {width:240%;max-width:none;max-height:none}
 #form .upload-frame img[role=button] {cursor:zoom-in}
 #photo-brief {font-size:14px;color:var(--gg-ink);line-height:1.6}
+.report-lead,.condition-grid {display:grid;gap:12px;align-items:center}
+.report-lead {grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere}
+.report-lead div:only-child,.report-lead img[hidden]+div {grid-column:1/-1}
+.condition-grid {grid-template-columns:repeat(auto-fit,minmax(min(100%,148px),1fr));margin:16px 0}
+.condition-grid>div {background:var(--gf-frost-white);border-radius:12px;padding:12px}
+#grade-details>summary {padding:16px 0;font-weight:700;cursor:pointer}
+@media(max-width:600px) {
+  .report-lead {display:block}
+  .report-lead img {margin:0 auto 10px}
+}

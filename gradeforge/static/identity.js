@@ -317,8 +317,21 @@
               const scale=Math.min(5,150/Math.max(w,h));
               ctx.clearRect(0,0,320,240);
               ctx.drawImage(bitmap,160-(x+w/2)*scale,120-(y+h/2)*scale,bitmap.width*scale,bitmap.height*scale);
-              ctx.strokeStyle='#66EBCB';ctx.lineWidth=2;
-              ctx.strokeRect(157-w*scale/2,117-h*scale/2,w*scale+6,h*scale+6);
+              const original=ctx.getImageData(0,0,320,240);
+              const toggle=button('Hide marker',()=>{
+                const show=toggle.getAttribute('aria-pressed')!=='true';
+                ctx.putImageData(original,0,0);
+                if(show) mark();
+                toggle.setAttribute('aria-pressed',String(show));
+                toggle.textContent=show?'Hide marker':'Show marker';
+              });
+              function mark(){
+                ctx.strokeStyle='#66EBCB';ctx.lineWidth=2;
+                ctx.strokeRect(157-w*scale/2,117-h*scale/2,w*scale+6,h*scale+6);
+              }
+              mark();
+              toggle.setAttribute('aria-pressed','true');
+              figure.append(toggle);
               canvas.hidden=false;
               load.hidden=true;
             }finally{bitmap.close();}
@@ -348,8 +361,9 @@
     const heading = node('h3', confirmed ? 'Card confirmed by you' : (uncertain ? 'Check the card identity' : 'Identified card'));
     heading.tabIndex = -1;
     host.append(heading,node('p',selected.subject ? title(selected) : 'No reliable checklist match. Add the card details below or try clearer photos of both sides.'));
+    const infoLabel=document.createDocumentFragment();
     const score=rec.confidence.identity;
-    if (typeof score==='number') host.append(node('p','Identification evidence · ' + rec.status + ' · ' + score + '/100. This is not a probability.'));
+    if (typeof score==='number') infoLabel.append(node('p','Identification evidence · ' + rec.status + ' · ' + score + '/100. This is not a probability.'));
     if (uncertain) host.append(node('p','Needs review · ' + rec.unresolved.map(pretty).join(', ')));
     const info = node('dl');
     for (const key of ['manufacturer','year','product','set','number','parallel','finish','rarity','language','insert','edition','tier','autograph','memorabilia']) {
@@ -358,9 +372,9 @@
       info.append(node('dt',fields[key]),node('dd',value(selected[key]) || 'Unknown'));
     }
     info.append(node('dt','Serial numbering'),node('dd',selected.print_run ? (selected.serial_number || '?')+'/'+selected.print_run : 'Unknown'));
-    host.append(info);
+
     const evidence = details('Evidence and inspection profile');
-    evidence.append(node('p',rec.methodology),node('p', 'Inspection · '+data.inspection_profile.profiles.join(' · ')));
+    evidence.append(infoLabel,info,node('p',rec.methodology),node('p', 'Inspection · '+data.inspection_profile.profiles.join(' · ')));
     for (const text of data.inspection_profile.instructions) evidence.append(node('p',text));
     if (data.inspection_profile.review.length) evidence.append(node('p',data.inspection_profile.review.length+' finding(s) need comparison with the manufactured design. No defect has been discarded.'));
     const scores = node('dl');
