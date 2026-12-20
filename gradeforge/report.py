@@ -59,6 +59,12 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
                   Paragraph(escape("Inspection profile · " + ", ".join(res["inspection_profile"]["profiles"])), small)]
         if rec["requires_confirmation"]:
             story.append(Paragraph(escape("Confirm before valuation · " + ", ".join(rec["unresolved"])), small))
+    precision=res.get("precision")
+    if precision:
+        story.append(Paragraph("Precision evidence v"+escape(str(precision["schema"])),h2))
+        story.append(Paragraph(f'{precision["measured"]} of {precision["additional_checks"]} additional diagnostics measured. '
+                               f'{len(precision["matched_signals"])} repeated optical signals. '
+                               'Repeated contrast alone does not establish damage or a PSA probability.', body))
     ledger = res.get("photo_analysis") or {}
     confidence = res.get("analysis_confidence") or {}
     counts = ledger.get("counts", {})

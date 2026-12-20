@@ -1,0 +1,67 @@
+import json
+import numpy as np
+import pytest
+from gradeforge.ordinal import GRADES, agreement, calibration, evaluate
+
+
+def test_metrics_and_calibration_denominators():
+    m=agreement([9,10,8,8],[10,10,9,8])
+    assert m["ten_precision"]["rate"]==.5
+    assert m["ten_false_positive_rate"]["n"]==3
+    assert m["ten_recall"]["rate"]==1
+    p=np.eye(len(GRADES))
+    assert calibration(list(GRADES),p)["brier"]==0
+    with pytest.raises(ValueError):
+        calibration(list(GRADES),p*.8)
+
+
+def test_offline_partition_control_and_abstention():
+    # Arithmetic fixture only. No images or real-world accuracy estimates.
+    rows=[dict(physical_card=str(i),photos=[str(i)],grader="PSA",consent=True,card_match_verified=True,
+        professionally_verified=True,frozen_before_submission=True,partition=["train","calibration","test"][i//40],
+        predicted=8,actual=7+i%3,evidence_score=70) for i in range(120)]
+    assert evaluate(rows[:81])["status"]=="insufficient_evidence"
+    outcome=evaluate(rows)
+    assert outcome["coverage"]==1 and not outcome["promoted"]
+    with pytest.raises(ValueError):
+        evaluate([dict(r,synthetic=True) for r in rows])
+    rows[-1]["photos"]=rows[0]["photos"]
+    with pytest.raises(ValueError):
+        evaluate(rows)
+
+
+def test_feedback_owner_and_withdrawal(tmp_path):
+    from fastapi.testclient import TestClient
+    from gradeforge.app import create_app
+    from gradeforge.config import Settings
+    from gradeforge.learning import dashboard
+    from gradeforge.storage import Store
+    from tests.synth import comprehensive_photos
+    app=create_app(tmp_path,Settings(paywall=False,trust_proxy=True))
+    owner=TestClient(app,base_url="https://example.org")
+    other=TestClient(app,base_url="https://example.org")
+    photo=comprehensive_photos()["front_full"]
+    result=owner.post("/api/analyze",files={"front":("front.jpg",photo,"image/jpeg")})
+    assert result.status_code==200
+    aid=result.json()["id"]
+    path=f"/api/history/{aid}/psa-feedback"
+    body=dict(grade=8.5,consent=False,certificate="12345678")
+    assert other.post(path,json=body).status_code==404
+    assert owner.post(path,json=dict(body,grade=9.5)).status_code==422
+    response=owner.post(path,json=body)
+    assert response.status_code==200 and "12345678" not in response.text
+    assert response.json()["verification"]=="user_reported"
+    assert owner.post(path,json=body).status_code==409
+    store=Store(tmp_path)
+    assert dashboard(store)["consented"]==0
+    body.update(consent=True,revision=response.json()["revision"])
+    assert owner.post(path,json=body).status_code==200
+    assert dashboard(store)["consented"]==1
+    assert not store.training_rows()[0]
+    assert owner.get("/api/admin/precision").status_code==403
+    assert other.post(path+"/withdraw").status_code==404
+    assert owner.post(path+"/withdraw").status_code==200
+    assert not owner.get(path).json()["recorded"]
+    assert dashboard(store)["consented"]==0
+    assert owner.get("/api/history/"+aid).status_code==200
+    assert len(owner.get("/api/precision/v2/registry").json()["diagnostics"])==24
