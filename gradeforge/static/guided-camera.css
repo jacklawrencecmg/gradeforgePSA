@@ -1,9 +1,9 @@
-#form button.gc-launch, #guided-camera button {
+#form button.gc-library, #form button.gc-launch, #guided-camera button {
   display:inline-flex; justify-content:center; align-items:center; min-height:44px; padding:9px 15px;
   font:inherit; color:#182236; background:#f3f7ff; border:1px solid #76c7ff; border-radius:12px;
   cursor:pointer; white-space:normal; line-height:1.25;
 }
-#form button.gc-launch { width:100%; margin-top:10px; }
+#form button.gc-library, #form button.gc-launch { width:100%; margin-top:10px; }
 #guided-camera {
   width:min(94vw,580px); max-width:94vw; max-height:95vh; max-height:95dvh; margin:auto;
   box-sizing:border-box; padding:16px; border:2px solid #c19aff; border-radius:20px;
@@ -38,3 +38,5 @@
   #guided-camera #gc-frame {width:min(100%,calc(40dvh * var(--gc-ratio)))}
   #guided-camera p {margin:4px 0}
 }
+#form button.gc-launch {background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%);font-weight:600}
+#guided-camera #gc-lines {pointer-events:none;z-index:1}
