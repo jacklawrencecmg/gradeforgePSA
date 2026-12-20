@@ -522,6 +522,10 @@ def test_guided_camera_streams_and_review(chromium, static_url):
                 g.fillStyle=scene==='dark'?'#111':'white';g.fillRect(0,0,800,1000);return;
               }
               g.save();
+              if(window.edgeFlip){g.translate(800,0);g.scale(-1,1);}
+              if(window.edgeVertical){
+                g.translate(168,0);g.transform(0,1,1,0,-210,0);g.scale(1.4,1);
+              }
               if(scene==='rotated'){g.translate(400,500);g.rotate(.035);g.translate(-400,-500);}
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
@@ -597,7 +601,13 @@ def test_guided_camera_streams_and_review(chromium, static_url):
             assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]")==[800,1000]
             page.locator("#gc-close").click()
             assert page.locator("#"+slot).evaluate("el=>el.files.length")==0
-        page.evaluate("scene='corner'")
+        # A slim rim beside a printed pattern can be lost at preview scale.
+        for slot in ("front_edge_left","back_edge_right"):
+            page.evaluate("right=>{scene='edge';window.edgeVertical=true;window.edgeFlip=right}",slot.endswith("right"))
+            launch(slot)
+            expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+            page.locator("#gc-close").click()
+        page.evaluate("window.edgeVertical=false; window.edgeFlip=false; scene='corner'")
         launch("back_corner_br")
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1350)

@@ -111,8 +111,11 @@
           const x=a[0]+dx*j/23+nx*delta,y=a[1]+dy*j/23+ny*delta;
           if(x<3||y<3||x>=w-3||y>=h-3) continue;
           const center=at(x,y);
-          const across=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
-          if(across>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10) hits++;
+          // A narrow rim may return to background brightness within two
+          // pixels. Sample both spans at the same location along the guide.
+          const nearSpan=Math.abs(at(x+nx,y+ny)-at(x-nx,y-ny));
+          const wideSpan=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
+          if(nearSpan>24 || (wideSpan>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10)) hits++;
         }
         if(hits>best || (hits===best && Math.abs(d)<Math.abs(offset))) { best=hits; offset=d; }
       }
