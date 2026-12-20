@@ -150,6 +150,15 @@ def test_photo_lifecycle(chromium, static_url, width):
         expect(first.locator(".photo-quality-gauge")).to_be_visible()
         button = first.get_by_role("button", name="Remove Front Full photo")
         expect(button).to_be_visible()
+        preview = first.locator(".upload-frame img")
+        preview.click()
+        viewer = page.locator("#photo-viewer")
+        expect(viewer).to_be_visible()
+        viewer.get_by_text("Zoom").click()
+        expect(viewer.locator("img")).to_have_class("magnified")
+        page.keyboard.press("Escape")
+        expect(viewer).to_be_hidden()
+        expect(page.locator("#photo-brief")).to_contain_text("Required photos: 2 of 13")
         frame_box = first.locator(".upload-frame").bounding_box()
         assert button.bounding_box()["y"] >= frame_box["y"] + frame_box["height"]
         button.click()
@@ -498,10 +507,17 @@ def test_guided_camera_streams_and_review(chromium, static_url):
             function paint(){
               g.fillStyle='#393738';g.fillRect(0,0,800,1000);
               if(scene==='blank')return;
+              if(scene==='dark'||scene==='glare'){
+                g.fillStyle=scene==='dark'?'#111':'white';g.fillRect(0,0,800,1000);return;
+              }
               g.save();
               if(scene==='rotated'){g.translate(400,500);g.rotate(.035);g.translate(-400,-500);}
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
+                near:[[58,20],[742,20],[742,980],[58,980]],
+                far:[[200,220],[600,220],[600,780],[200,780]],
+                shifted:[[200,100],[772,100],[772,900],[200,900]],
+                sideways:[[30,235],[770,235],[770,765],[30,765]],
                 full:[[114,100],[686,100],[686,900],[114,900]],
                 close:[[68,35],[732,35],[732,965],[68,965]],
                 corner:[[168,210],[900,210],[900,1100],[168,1100]],
@@ -512,7 +528,7 @@ def test_guided_camera_streams_and_review(chromium, static_url):
               g.beginPath();points.forEach(([x,y])=>g.lineTo(x,y));g.closePath();
               g.fillStyle='#e0cb94';g.fill();g.clip();
               g.fillStyle='#17466a';
-              for(let j=0;j<38;j++)for(let i=0;i<30;i++)
+              if(scene!=='blur') for(let j=0;j<38;j++)for(let i=0;i<30;i++)
                 g.fillRect(18*i+140,18*j+158,9,9);
               g.restore();
             }
@@ -537,6 +553,19 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         assert page.locator("#gc-lines").evaluate("c=>c.getContext('2d').getLineDash()") == [1,6]
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1250)
+        expect(page.locator("#gc-use")).to_be_hidden()
+        for scene, hint in [("near","Too close."),("far","Too far away."),("shifted","Move left."),
+                            ("sideways","Straighten"),("dark","Too dark"),("glare","Glare detected"),
+                            ("blur","Image blurry")]:
+            page.evaluate("v=>scene=v",scene)
+            expect(page.locator("#gc-status")).to_contain_text(hint,timeout=3000)
+            expect(page.locator("#gc-use")).to_be_hidden()
+        page.evaluate("scene='full'")
+        expect(page.locator("#gc-status")).to_have_text("Perfect — hold still.")
+        expect(page.locator("#guided-camera")).to_have_attribute("data-signal","ready")
+        page.evaluate("scene='near'")
+        expect(page.locator("#gc-status")).to_contain_text("Too close.")
+        page.wait_for_timeout(800)
         expect(page.locator("#gc-use")).to_be_hidden()
         page.evaluate("scene='full'")
         expect(page.locator("#gc-use")).to_be_visible(timeout=8000)

@@ -1411,6 +1411,7 @@
                     </div>
                 </div>
 
+                <p id="photo-brief" role="status"></p>
                 <div class="button-group">
                     <div id="partial-option" hidden>
                         <p id="partial-note">You can inspect the available photos now. Missing views limit the report and may prevent a grade projection. Normal analysis charges apply on paid accounts.</p>
@@ -1585,12 +1586,25 @@
             readinessFields.checking.textContent=checking;
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
             readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
+            const optional=photoInputs.filter(i=>!i.required && valid(i)).length;
+            document.getElementById('photo-brief').textContent=
+                'Required photos: '+ready+' of '+required.length+' · Optional photos: '+optional+' of '+(photoInputs.length-required.length)+
+                (invalid?' · Retake or remove flagged photos':checking?' · Checking photos':complete?' · Ready for analysis':'')+
+                (warnings?' · Review recommended ('+warnings+')':'');
             const go=document.getElementById('go');
             document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
             document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }
         let submitting=false;
+        const viewer=document.createElement('dialog');
+        viewer.id='photo-viewer';
+        viewer.setAttribute('aria-label','Enlarged photo');
+        viewer.innerHTML='<form method="dialog"><button type="button" class="btn" aria-pressed="false">Zoom</button><button class="btn">Close</button></form><div><img alt=""></div>';
+        document.body.append(viewer);
+        const zoom=viewer.querySelector('button'), large=viewer.querySelector('img');
+        zoom.onclick=()=>zoom.setAttribute('aria-pressed',large.classList.toggle('magnified'));
+        viewer.onclose=()=>{large.removeAttribute('src');large.classList.remove('magnified');zoom.setAttribute('aria-pressed','false');};
         function setupPhoto(input) {
             const area = input.closest('.upload-area');
             const host = input.closest('.upload-item-left');
@@ -1614,6 +1628,20 @@
             const img = document.createElement('img');
             img.alt = title + ' photo preview'; img.hidden = true;
             frame.append(placeholder, img);
+            if(viewer.showModal) {
+                img.tabIndex=0;
+                img.setAttribute('role','button');
+                img.setAttribute('aria-label','Enlarge '+title);
+                img.onclick=event=>{
+                    event.preventDefault();
+                    large.alt=img.alt; large.src=img.src;
+                    viewer.showModal();
+                    large.parentElement.scrollTo(0,0);
+                };
+                img.onkeydown=event=>{
+                    if(['Enter',' '].includes(event.key)){event.preventDefault();img.click();}
+                };
+            }
             area.insertBefore(frame, input);
             const status = document.createElement('div');
             status.className = 'photo-status';
@@ -1663,10 +1691,9 @@
                     img.hidden=false; placeholder.hidden=true;
                     let warnings=[], score=null;
                     try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
-                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality · '+(score>=85&&!warnings.length?'Excellent':score>=65&&!warnings.length?'Acceptable':'Marginal')+' · '+score+'/100 (uncalibrated)'; gauge.value=score; }
+                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
-                    const framing = /(_full|_closeup|angled_[12])$/.test(input.id) ? 'Check that the entire card and all corners are visible, with a little background.' : 'Check that the requested detail fills the frame and is in focus.';
-                    setStatus(warnings.length?'warning':'ready', (warnings.length?'Warning: '+warnings.join(' '):'Basic quality checks passed.')+' '+framing);
+                    setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Ready');
                 };
                 img.onerror=() => {
                     if (version !== state.version) return;
@@ -1712,12 +1739,12 @@
                 if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
                 const response=await fetch(url,{method:'POST',body:formData,headers:analysisHeaders(analysisProgressManager.instance)});
                 if (!response.ok) {
-                    let message='HTTP '+response.status;
+                    let message='Please check your photos and try again.';
                     try {
                         const body=await response.json();
-                        message=typeof body.detail==='string'?body.detail:JSON.stringify(body.detail || body);
+                        if(response.status<500 && typeof body.detail==='string' && body.detail.length<180) message=body.detail;
                     } catch (_) {}
-                    throw new Error(message);
+                    throw Object.assign(new Error(message),{safe:true});
                 }
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
@@ -1732,7 +1759,7 @@
                 document.querySelector('[data-tab="psa-data"]').click();
                 analysisProgressManager.onAnalysisComplete();
             } catch (error) {
-                submitError.textContent='Analysis could not finish: '+error.message+' Your photos are retained. Check the error and retry.';
+                submitError.textContent='Analysis could not finish. '+(error.safe?error.message:'Check your connection and try again.')+' Your photos are still here.';
                 submitError.hidden=false;
                 analysisProgressManager.close();
             } finally {
