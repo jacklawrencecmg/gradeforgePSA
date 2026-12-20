@@ -456,7 +456,7 @@
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
-<script src="/static/identity.js?v=1" defer></script>
+<script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="economics-page gg-card-page gg-page gg-profitability-calc">
   <!-- Header -->
@@ -926,7 +926,16 @@ Graded Value > Raw Value + All Costs
     const fields = [...document.querySelectorAll('#economics-tool input[type="number"]')];
     const money = cents => currency.format(cents / 100);
     const cents = id => Math.round(get(id).valueAsNumber * 100);
-    let customSale = false;
+    const fromReport=/^[a-f0-9]{12}$/.test(new URLSearchParams(location.hash.slice(1)).get('report')||'');
+    const sales=new Map();
+    const saleKey=grade=>get('company').value+'/'+grade;
+    let customSale = fromReport;
+    if(fromReport){
+      get('rawValue').value=get('gradedValue').value='';
+      get('gradedValue').closest('.input-wrapper').querySelector('.input-hint').textContent=
+        'Enter an estimate from matching completed sales. Each grade keeps its own price while this page is open.';
+      document.querySelector('.scenarios-section p').textContent='Compare only the prices you enter for this grading company. Results are estimates.';
+    }
 
     function updatePrices() {
       get('baseFee').value = companyPrices[get('company').value][get('service').value].toFixed(2);
@@ -949,6 +958,10 @@ Graded Value > Raw Value + All Costs
         !Number.isSafeInteger(Math.round(field.valueAsNumber * 100) * quantity * 10));
       if (invalid) {
         document.querySelectorAll('.result-value, .breakdown-value').forEach(node => node.textContent = '—');
+        if(fromReport && invalid.validity.valueMissing && ['rawValue','gradedValue'].includes(invalid.id)){
+          get('summaryText').textContent='Enter raw proceeds and a graded sale price to compare grading with selling raw.';
+          return;
+        }
         get('summaryText').textContent = !get('quantity').validity.valid
           ? 'Enter a whole number of cards from 1 to 1,000.'
           : 'Enter a valid nonnegative amount in dollars and cents for ' + invalid.labels[0].textContent + '.';
@@ -985,7 +998,8 @@ Graded Value > Raw Value + All Costs
 
       for (const option of get('grade').options) {
         const selected = option.value === grade;
-        const price = selected ? graded : estimate(option.value);
+        if(fromReport && !selected && !sales.has(saleKey(option.value))) continue;
+        const price = selected ? graded : fromReport ? Math.round(Number(sales.get(saleKey(option.value)))*100) : estimate(option.value);
         const result = profitAt(price);
         const card = document.createElement('article');
         card.className = 'scenario-card';
@@ -1006,11 +1020,22 @@ Graded Value > Raw Value + All Costs
 
     for (const field of fields) {
       field.addEventListener('input', () => {
-        if (field.id === 'gradedValue') customSale = true;
+        if (field.id === 'gradedValue') {
+          customSale = true;
+          const key=saleKey(get('grade').value);
+          if(field.validity.valid) sales.set(key,field.value);
+          else sales.delete(key);
+        }
         recalculate();
       });
     }
-    get('grade').addEventListener('change', () => { customSale = false; recalculate(); });
+    function selectSale() {
+      customSale=fromReport;
+      if(fromReport) get('gradedValue').value=sales.get(saleKey(get('grade').value)) || '';
+      recalculate();
+    }
+    get('grade').addEventListener('change',selectSale);
+    if(fromReport) get('company').addEventListener('change',selectSale);
     get('company').addEventListener('change', updatePrices);
     get('service').addEventListener('change', updatePrices);
     updatePrices();

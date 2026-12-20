@@ -177,6 +177,10 @@ def test_photo_lifecycle(chromium, static_url, width):
         front.set_input_files(photo)
         expect(first.locator(".upload-frame img")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.locator("#clear-photos").click()
+        expect(page.locator("#ggiq-ready-uploaded")).to_have_text("0 / 23")
+        expect(page.locator("#clear-photos")).to_be_hidden()
         assert not errors, errors
     finally:
         page.close()
@@ -641,3 +645,28 @@ def test_catalog_search_and_fill(chromium, app_url, width):
         expect(form.get_by_role("status")).to_contain_text("No matches")
     finally:
         context.close()
+
+
+def test_report_economics_requires_matching_grade_prices(chromium, static_url):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.route("**/api/history/abcdef123456", lambda route: route.fulfill(json={"result": {
+            "analysis_confidence": {"projection_supported": True}, "gem": {"most_likely": {"grade": 9}}}}))
+        page.goto(static_url.replace("index.html", "profitability-calc.html#report=abcdef123456"))
+        expect(page.locator("#grade")).to_have_value("9")
+        expect(page.locator("#rawValue")).to_have_value("")
+        expect(page.locator("#gradedValue")).to_have_value("")
+        expect(page.locator("#scenarioGrid article")).to_have_count(0)
+        page.locator("#rawValue").fill("100")
+        page.locator("#gradedValue").fill("350")
+        expect(page.locator("#summaryText")).to_contain_text("profit")
+        page.locator("#grade").select_option("10")
+        expect(page.locator("#gradedValue")).to_have_value("")
+        page.locator("#gradedValue").fill("80")
+        expect(page.locator("#summaryText")).to_contain_text("loss")
+        expect(page.locator("#scenarioGrid article")).to_have_count(2)
+        page.locator("#grade").select_option("9")
+        expect(page.locator("#gradedValue")).to_have_value("350")
+    finally:
+        page.close()

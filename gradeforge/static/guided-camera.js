@@ -226,6 +226,7 @@
       locked=0; meter.value=0; feedback(issue);
       return;
     }
+    still.dataset.warning=issue;
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
@@ -303,6 +304,7 @@
         const files=new DataTransfer();
         files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
         target.files=files.files;
+        target.dataset.captureWarning=still.dataset.warning;
         target.dispatchEvent(new Event('change',{bubbles:true}));
         close();
       } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }

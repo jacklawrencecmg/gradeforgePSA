@@ -368,15 +368,15 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=20261217-routing"></script>
+    <script src="/static/analysis_progress.js?v=refine1"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=3">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=4">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
-<link rel="stylesheet" href="/static/guided-camera.css?v=2">
-<script defer src="/static/guided-camera.js?v=2"></script>
-<script src="/static/identity.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/guided-camera.css?v=3">
+<script defer src="/static/guided-camera.js?v=3"></script>
+<script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -441,6 +441,7 @@
                         <div><strong id="ggiq-ready-rejected">0</strong><span>Rejected</span></div>
                         <div><strong id="ggiq-ready-checking">0</strong><span>Checking</span></div>
                     </div>
+                    <button class="btn" type="button" id="clear-photos" hidden>Discard selected photos</button>
                     <p id="ggiq-ready-message" role="status" aria-live="polite">Select your required photos to begin.</p>
                 </section>
 
@@ -1597,6 +1598,20 @@
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
         }
         let submitting=false;
+        const clearPhotos=document.getElementById('clear-photos');
+        const warnOnExit=e=>{ e.preventDefault(); e.returnValue=true; };
+        clearPhotos.onclick=()=>{
+            if(submitting || !confirm('Discard all selected photos? Saved reports will stay available.')) return;
+            for(const input of photoInputs) if(input.files.length) {
+                input.value='';
+                input.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+        };
+        analysisForm.addEventListener('change',e=>{
+            if(!uploadStates.has(e.target))return;
+            clearPhotos.hidden=!photoInputs.some(i=>i.files.length);
+            window[clearPhotos.hidden?'removeEventListener':'addEventListener']('beforeunload',warnOnExit);
+        });
         const viewer=document.createElement('dialog');
         viewer.id='photo-viewer';
         viewer.setAttribute('aria-label','Enlarged photo');
@@ -1680,6 +1695,8 @@
             input.addEventListener('change', () => {
                 clearPreview();
                 const file=input.files[0];
+                const captureWarning=input.dataset.captureWarning;
+                delete input.dataset.captureWarning;
                 if (!file) return;
                 const version=state.version;
                 actions.hidden=false; replace.hidden=false; host.classList.add('has-photo');
@@ -1691,6 +1708,7 @@
                     img.hidden=false; placeholder.hidden=true;
                     let warnings=[], score=null;
                     try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
+                    if(captureWarning) warnings.unshift(captureWarning);
                     if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
                     setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Ready');
@@ -1730,7 +1748,7 @@
             const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
             const submitBtn=document.getElementById('go');
             const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
-            submitting=true; submitBtn.disabled=true;
+            submitting=true; clearPhotos.disabled=true; submitBtn.disabled=true;
             document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
             try {
@@ -1748,6 +1766,7 @@
                 }
                 const data=await response.json();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
+                if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data);
                 offerPhotoMoves(data,submitted);
                 analysisProgressManager.updateStatistics({
@@ -1763,7 +1782,7 @@
                 submitError.hidden=false;
                 analysisProgressManager.close();
             } finally {
-                submitting=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
+                submitting=false; clearPhotos.disabled=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
 

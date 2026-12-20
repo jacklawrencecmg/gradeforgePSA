@@ -463,9 +463,20 @@
     const id=params.get('report'), instance=params.get('instance');
     if (!/^[a-f0-9]{12}$/.test(id||'')) return;
     panel.hidden=false;
+    document.getElementById('grade').addEventListener('change',e=>e.target.dataset.edited='yes');
     record({id,analysis_instance:instance})('').then(r=>{
       const data={...r.result,id,analysis_instance:instance};
-      panel.append(node('h3',title(data.identification.identity)),node('p','Live offers are for research only. Enter your own sale assumptions below.'));
+      const grade=data.analysis_confidence?.projection_supported && data.gem?.most_likely?.grade;
+      panel.append(node('h3',title(data.identification?.identity || {}) || 'Saved analysis'),
+        node('p',grade?'Projected PSA grade: '+grade+'.':'No single grade established. Compare your own scenarios.'),
+        node('p','Asking prices are not sales. Check matching completed sales and subtract selling fees from raw proceeds.'));
+      const select=document.getElementById('grade');
+      if(grade && [...select.options].some(o=>o.value===String(grade)) &&
+          !document.getElementById('gradedValue').value && document.getElementById('company').value==='psa' && !select.dataset.edited){
+        select.value=String(grade);
+        select.dispatchEvent(new Event('change'));
+      }
+      if(!data.identification) return;
       offers(panel,data,true);
     }).catch(()=>{panel.textContent='Reopen the saved report to load its card details.';});
   }
