@@ -85,3 +85,12 @@ def test_safe_decoding_and_exif():
     Image.new("RGB",(17000,10)).save(bad,format="PNG")
     assert decode(bad.getvalue()) is None
     assert decode(b"not a photograph") is None
+
+
+def test_bounded_parallel_macro_order(monkeypatch):
+    from gradeforge.cv.pipeline import _macro_jobs
+    from tests.synth import encode
+    items=[encode(np.full((110,130,3),i,dtype=np.uint8)) for i in range(5)]
+    for setting in ("0","1"):
+        monkeypatch.setenv("GRADEFORGE_PARALLEL_MACROS",setting)
+        assert list(_macro_jobs(items,lambda i:i))==list(range(5))

@@ -4,7 +4,7 @@ from datetime import date
 import hashlib
 import json
 import secrets
-import sqlite3
+import statistics
 import time
 from typing import Literal
 
@@ -52,6 +52,8 @@ def freeze(db,aid,result):
         identity=card.get("variant_id"),profiles=result.get("inspection_profile",{}).get("profiles",[]),
         standards=result.get("standards_version"),model=result["assessment"].get("model_version"),
         predicted=(gem.get("most_likely") or {}).get("grade"),ceiling=gem.get("grade_ceiling"),
+        seconds=result.get("processing",{}).get("total_pipeline_seconds"),
+        measurements=result["precision"].get("measured"),
         evidence=confidence.get("score"),ambiguous=identity.get("requires_confirmation",True),
         photos=sorted({row["sha256"] for row in result["photo_analysis"]["photos"]}))
     db.execute("INSERT INTO precision_predictions VALUES (?,?,?)",(aid,time.time(),json.dumps(snapshot)))
@@ -125,6 +127,7 @@ def dashboard(store):
         db.execute("BEGIN")
         total=db.execute("SELECT COUNT(*) FROM precision_feedback WHERE consent=1").fetchone()[0]
         rows=list(candidates(db))
+        recent=[json.loads(r[0]) for r in db.execute("SELECT snapshot FROM precision_predictions ORDER BY rowid DESC LIMIT 100")]
         submitted=db.execute("SELECT COUNT(*) FROM precision_predictions").fetchone()[0]
     known=Counter(tuple(f["profiles"]) for _,f in rows)
     queue=[]
@@ -139,7 +142,12 @@ def dashboard(store):
                            profile_frequency=known[tuple(f["profiles"])],ambiguous=f["ambiguous"],
                            evidence_band=int((f["evidence"] or 0)//20)*20))
     queue.sort(key=lambda x:(x["profile_frequency"],not x["ambiguous"],x["evidence_band"]))
-    return dict(engine=__version__,schema=VERSION,locked=submitted,consented=total,quarantined=total-len(rows),
+    def median(key):
+        values=[r[key] for r in recent if r.get(key) is not None]
+        return round(statistics.median(values),2) if len(values)>=20 else None
+    return dict(engine=__version__,schema=VERSION,catalog=store.intelligence.catalog.version,
+                model=(store.load_model() or {}).get("version"),median_seconds=median("seconds"),
+                median_evidence=median("evidence"),median_diagnostics=median("measurements"),locked=submitted,consented=total,quarantined=total-len(rows),
                 stages=Counter(LEVELS[r["stage"]] for r,_ in rows),review_queue=queue[:50],
                 paired=len(actual),descriptive_accuracy=grade_accuracy(actual,predicted) if len(actual)>=20 else None,
                 note="Opt-in outcomes only. Descriptive, not independent test accuracy. No automatic training.")

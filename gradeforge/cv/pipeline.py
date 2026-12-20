@@ -407,12 +407,47 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     return row, meta, data
 
 
+def _macro_jobs(macros, inspect):
+    """One optional helper per side. Bound speculation to a pair of small images."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    from io import BytesIO
+    from PIL import Image
+
+    def small(item):
+        data=item[1] if isinstance(item,tuple) else item
+        try:
+            with Image.open(BytesIO(data)) as photo:
+                return photo.width*photo.height<=3_000_000
+        except (OSError,TypeError,ValueError,Image.DecompressionBombError):
+            return False
+
+    parallel=os.getenv("GRADEFORGE_PARALLEL_MACROS","0")=="1" and len(macros)>1
+    with ThreadPoolExecutor(max_workers=1) as helper:
+        i=0
+        while i<len(macros):
+            if parallel and i+1<len(macros) and small(macros[i]) and small(macros[i+1]):
+                pending=helper.submit(inspect,i+1)
+                yield inspect(i)
+                yield pending.result()
+                i+=2
+            else:
+                yield inspect(i)
+                i+=1
+
+
 def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
+    from threading import Lock
     features = {}
+    lock = Lock()
 
     def get_features(method):
+        with lock:
+            return cached(method)
+
+    def cached(method):
         if method not in features:
             extract = artwork_features if method == "sift" else orb_features
             features[method] = extract(rect)
@@ -428,9 +463,11 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         originals[role] = data
         rows.append(row)
         report(row)
-    for i, item in enumerate(macros or []):
+    def inspect(i):
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key)
+
+    for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"
-        row, meta, data = _inspect_macro(item, i, side, rect, mask, get_features, role in duplicates, reuse_key)
         closeups.append(meta)
         originals[role] = data
         rows.append(row)
