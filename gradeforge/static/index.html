@@ -368,7 +368,7 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=refine1"></script>
+    <script src="/static/analysis_progress.js?v=evidence2"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=4">
   <link rel="stylesheet" href="/static/site.css">
@@ -436,7 +436,7 @@
                     <p class="ggiq-ready-progress-label">Required photo quality checks</p>
                     <progress id="ggiq-ready-progress" class="ggiq-ready-progress" value="0" max="1" aria-label="Required photo readiness"></progress>
                     <div class="ggiq-ready-stats">
-                        <div><strong id="ggiq-ready-accepted">0</strong><span>Photos accepted</span></div>
+                        <div><strong id="ggiq-ready-accepted">0</strong><span>Previews checked</span></div>
                         <div><strong id="ggiq-ready-warnings">0</strong><span>Warnings</span></div>
                         <div><strong id="ggiq-ready-rejected">0</strong><span>Rejected</span></div>
                         <div><strong id="ggiq-ready-checking">0</strong><span>Checking</span></div>
@@ -1586,11 +1586,11 @@
             readinessFields.rejected.textContent=invalid;
             readinessFields.checking.textContent=checking;
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
-            readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'All required photos accepted. Complete the card details to analyze.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
+            readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'Required previews checked. Matching and grading checks run after submission.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
             const optional=photoInputs.filter(i=>!i.required && valid(i)).length;
             document.getElementById('photo-brief').textContent=
                 'Required photos: '+ready+' of '+required.length+' · Optional photos: '+optional+' of '+(photoInputs.length-required.length)+
-                (invalid?' · Retake or remove flagged photos':checking?' · Checking photos':complete?' · Ready for analysis':'')+
+                (invalid?' · Retake or remove flagged photos':checking?' · Checking photos':complete?' · Ready to submit':'')+
                 (warnings?' · Review recommended ('+warnings+')':'');
             const go=document.getElementById('go');
             document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
@@ -1711,7 +1711,7 @@
                     if(captureWarning) warnings.unshift(captureWarning);
                     if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
-                    setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Ready');
+                    setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Preview checked. Card details are verified during analysis.');
                 };
                 img.onerror=() => {
                     if (version !== state.version) return;
@@ -1776,7 +1776,8 @@
                     features_evaluated: data.photo_analysis?.unique_checks_evaluated,
                 });
                 document.querySelector('[data-tab="psa-data"]').click();
-                analysisProgressManager.onAnalysisComplete();
+                if(data.final_stages) analysisProgressManager.updateStages(data.final_stages);
+                analysisProgressManager.onAnalysisComplete(data.analysis_confidence?.grading_status);
             } catch (error) {
                 submitError.textContent='Analysis could not finish. '+(error.safe?error.message:'Check your connection and try again.')+' Your photos are still here.';
                 submitError.hidden=false;
@@ -1859,10 +1860,12 @@
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
             html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
                 'The available evidence does not support a single grade. Review the areas below.')+'</p>';
+            if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
                 const items=reviewed.filter(c=>c.group===group);
                 const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
+                    items.some(c=>c.roi_state==='partial')?'Partial coverage':
                     !items.some(c=>c.status==='clear')?'Inconclusive':
                     items.every(c=>c.status==='clear')?'No issue detected':'Partial coverage';
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
@@ -1872,6 +1875,16 @@
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
             if(!projected && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
             if(result.inspection_profile?.review?.length) html+='<p>Compare reflective or textured areas with the original design before treating them as wear.</p>';
+            for(const side of ['front','back']){
+                const view=result[side];
+                if(!view) continue;
+                const title=side==='front'?'Front':'Back';
+                if(!view.ok) html+='<p>'+title+' full photo: '+esc(view.reason || 'Card not located.')+'</p>';
+                else if(view.wear && [...(view.wear.corners||[]),...(view.wear.edges||[])].some(item=>item.outline_only))
+                    html+='<p>'+title+': outline measurements are available. The light or indistinct border prevents a reliable whitening check.</p>';
+                const unmatched=(view.registration?.macros || []).filter(m=>!m.registered || m.slot_valid===false);
+                if(unmatched.length) html+='<p>'+title+': '+unmatched.length+' close-up(s) could not be verified for the selected area. See the photo-by-photo inspection below.</p>';
+            }
             html+='<h3>Worth submitting?</h3><p>Compare verified sales for this exact card with the raw price, grading, shipping and selling fees. Asking prices alone cannot establish a profit.</p></section>';
             if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             html+='<details id="grade-details"><summary>View detailed analysis</summary><p>'+ceilingText+'</p>';

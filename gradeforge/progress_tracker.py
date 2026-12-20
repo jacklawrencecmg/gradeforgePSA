@@ -41,7 +41,8 @@ class AnalysisProgress:
     stages: list[StageProgress] = field(default_factory=list)
     overall_progress: float = 0.0  # 0-100
     current_stage: Optional[str] = None
-    is_complete: bool = False
+    is_complete: bool = False  # job persisted, independent of evidence sufficiency
+    grading_status: Optional[str] = None
     is_failed: bool = False
     error_message: Optional[str] = None
 
@@ -60,6 +61,7 @@ class AnalysisProgress:
             "overall_progress": round(self.overall_progress, 1),
             "current_stage": self.current_stage,
             "is_complete": self.is_complete,
+            "grading_status": self.grading_status,
             "is_failed": self.is_failed,
             "error_message": self.error_message,
         }
@@ -125,7 +127,7 @@ class ProgressTracker:
         prog.current_stage = stage_name
         self._update_progress(analysis_id)
 
-    def complete_stage(self, analysis_id: str, stage_name: str, message: str = ""):
+    def complete_stage(self, analysis_id: str, stage_name: str, message: str = "", *, status: str = "completed"):
         """Mark a stage as completed."""
         prog = self._progress_map.get(analysis_id)
         if not prog:
@@ -133,7 +135,7 @@ class ProgressTracker:
 
         for s in prog.stages:
             if s.name == stage_name:
-                s.status = "completed"
+                s.status = status
                 s.completed_at = time.time()
                 s.message = message
                 break
@@ -179,10 +181,10 @@ class ProgressTracker:
         prog.is_complete = True
         prog.overall_progress = 100.0
 
-        # Mark any pending stages as completed
+        # A persisted report does not certify an unfinished measurement.
         for s in prog.stages:
             if s.status == "processing":
-                s.status = "completed"
+                s.status = "unable_to_assess"
                 s.completed_at = time.time()
 
     def _update_progress(self, analysis_id: str):
@@ -193,7 +195,7 @@ class ProgressTracker:
 
         if not prog.stages:
             return
-        completed = sum(1 for s in prog.stages if s.status == "completed")
+        completed = sum(1 for s in prog.stages if s.status in ("completed", "warning", "unable_to_assess"))
         # Inspections dominate elapsed time. Count measured captures as they
         # finish, leaving the last portion for grading and persistence.
         fraction = prog.photos_processed / max(1, prog.total_photos)
