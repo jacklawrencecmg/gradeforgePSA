@@ -34,11 +34,20 @@
   const rules={holdMs:650, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
   let lastSample=0, deviceId='';
   const switcher=el('#gc-switch');
-  async function listCameras(mine) {
+  async function listCameras(mine, preferred) {
     try {
       const cameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput' && d.deviceId);
       if(mine!==session || cameras.length<2) return;
-      const current=stream.getVideoTracks()[0].getSettings().deviceId;
+      const track=stream.getVideoTracks()[0];
+      const current=track.getSettings().deviceId;
+      // Only override an explicitly identified auxiliary lens. Respect manual selection.
+      const auxiliary=/ultra[ -]?wide|telephoto|macro|0[.,]5[x×]/i;
+      const standard=cameras.find(d=>d.deviceId!==current && /rear|back|environment/i.test(d.label)
+        && !auxiliary.test(d.label) && !/dual|triple|depth/i.test(d.label));
+      if(!deviceId && !preferred && auxiliary.test(track.label) && standard && !lastSample) {
+        start(standard.deviceId);
+        return;
+      }
       switcher.onclick=()=>{
         deviceId=cameras[(cameras.findIndex(d=>d.deviceId===current)+1)%cameras.length].deviceId;
         start();
@@ -220,8 +229,28 @@
     shoot.hidden=use.hidden=true;
     say('Camera unavailable. Allow camera access and retry, or choose a photo from your device.');
   }
+  // The sampled grid is rounded for speed. It must never set the display ratio.
+  let nativeWidth=0, nativeHeight=0;
+  function syncFrame() {
+    const w=video.videoWidth, h=video.videoHeight;
+    if(!stream || !w || !h || (nativeWidth===w && nativeHeight===h)) return;
+    nativeWidth=w; nativeHeight=h;
+    frame.style.aspectRatio=w+'/'+h;
+    frame.style.setProperty('--gc-ratio',w/h);
+    const k=320/Math.max(w,h);
+    sample.width=lines.width=Math.max(1,Math.round(w*k));
+    sample.height=lines.height=Math.max(1,Math.round(h*k));
+    previous=null; locked=0; lastTime=-1; meter.value=0;
+    feedback('Hold steady.');
+    outline(layout(input.id,sample.width,sample.height),false);
+    return true;
+  }
+  video.addEventListener('loadedmetadata',syncFrame);
+  video.addEventListener('resize',syncFrame);
+
   function capture(automatic=false) {
     if(!stream || !video.videoWidth || video.readyState<2) return;
+    if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
     const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still);
@@ -241,17 +270,12 @@
       previous=null; locked=0; meter.value=0;
       if(lastSample) { outline(layout(input.id,lines.width,lines.height),false); feedback('Hold steady.'); }
     }
-    if(!stream || video.readyState<2 || !video.videoWidth || video.currentTime===lastTime) return;
+    if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
+    syncFrame();
+    if(video.currentTime===lastTime) return;
     lastSample=now;
     lastTime=video.currentTime;
-    const k=320/Math.max(video.videoWidth,video.videoHeight);
-    const w=Math.round(video.videoWidth*k), h=Math.round(video.videoHeight*k);
-    if(sample.width!==w || sample.height!==h) {
-      sample.width=lines.width=w; sample.height=lines.height=h;
-      previous=null; locked=0;
-      frame.style.aspectRatio=w+'/'+h;
-      frame.style.setProperty('--gc-ratio',w/h);
-    }
+    const w=sample.width, h=sample.height;
     frame.hidden=false; shoot.disabled=false;
     const guide=layout(input.id,w,h);
     const hint=evaluate(guide,w,h);
@@ -260,10 +284,10 @@
     meter.value=locked?Math.min(1,(now-locked)/rules.holdMs):0;
     if(meter.value===1) capture(true);
   }
-  async function start() {
+  async function start(preferred='') {
     stop();
     const mine=session;
-    still.width=0; lastTime=-1; lastSample=0;
+    nativeWidth=nativeHeight=0; still.width=0; lastTime=-1; lastSample=0;
     // Keep the inline video visible during startup on mobile Safari.
     frame.hidden=false;
     frame.style.aspectRatio='3/4';
@@ -276,16 +300,20 @@
     say('Allow camera access to begin. Live video stays on this device.');
     try {
       const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{
-        ...(deviceId?{deviceId:{exact:deviceId}}:{facingMode:{ideal:'environment'}}),width:{ideal:2560},height:{ideal:1920}}});
+        ...(deviceId ? {deviceId:{exact:deviceId}} : {
+          facingMode:{ideal:'environment'},
+          ...(preferred ? {deviceId:{ideal:preferred}} : {})
+        }),
+        width:{ideal:2560},height:{ideal:1920}}});
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
       await video.play();
-      if(session===mine) listCameras(mine);
+      if(session===mine) listCameras(mine,preferred);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
     } catch { if(session===mine) fail(); }
   }
-  shoot.onclick=capture; again.onclick=start;
+  shoot.onclick=capture; again.onclick=()=>start();
   el('#gc-close').onclick=close;
   let fileTarget=null;
   function chooseFile(target) {
