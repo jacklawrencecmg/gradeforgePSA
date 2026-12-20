@@ -2,7 +2,7 @@
 import cv2
 import numpy as np
 
-VERSION = "2.0.0"
+VERSION = "2.0.1"
 # Units, lower/upper bounds and operational definitions. None denotes an open limit.
 TEXTURE = {
     "pair_contrast": ("levels²",0,225,"Mean squared difference at one pixel in 16-level co-occurrence matrix"),
@@ -60,12 +60,15 @@ def texture(sample, valid):
     h,w=valid.shape
     if min(h,w)<32:
         return {}
+    # Exclude clipped inputs before area averaging can hide glare.
+    native = cv2.cvtColor(sample,cv2.COLOR_BGR2GRAY)
+    valid = valid & (native>4) & (native<251)
     if max(h,w)>384:
         size=(round(w*384/max(w,h)),round(h*384/max(w,h)))
         sample=cv2.resize(sample,size,interpolation=cv2.INTER_AREA)
         valid=cv2.resize(valid.astype(np.float32),size,interpolation=cv2.INTER_AREA)>.9999
-    gray=cv2.cvtColor(sample,cv2.COLOR_BGR2GRAY)
-    mask=cv2.erode((valid & (gray>4) & (gray<251)).astype('uint8'),np.ones((15,15),'uint8'),
+    gray=cv2.cvtColor(sample,cv2.COLOR_BGR2GRAY) if max(h,w)>384 else native
+    mask=cv2.erode(valid.astype('uint8'),np.ones((15,15),'uint8'),
                    borderType=cv2.BORDER_CONSTANT,borderValue=0)>0
     if mask.sum()<256:
         return {}
