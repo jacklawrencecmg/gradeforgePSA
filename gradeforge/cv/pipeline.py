@@ -117,6 +117,9 @@ def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, s
 
 
 def _geometry(row, det, cen=None, quality=None):
+    from .precision import measure, geometry, GEOMETRY
+    if det and det.ok:
+        measure(row, GEOMETRY, geometry, det, cen, row.get("source_resolution"))
     record(row, "card_detected", bool(det and det.ok))
     if det and det.ok:
         record(row, "card_width_px", det.card_width_px)
@@ -202,6 +205,9 @@ def _full_view(data, side, role, img, det, cw, name=None):
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
     row["source_resolution"] = list(img.shape[:2][::-1])
+    row["source_to_view"] = transform.tolist()
+    if role == "primary":
+        row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
     outline = _alteration_indicators(det, side, cw, rect.shape[0])
     record(row, "alteration_indicator", len(outline) if outline is not None else None,
@@ -230,6 +236,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
         match = register_ecc(rect, moving, mask, moving_mask)
         if match["ok"]:
             valid = (mask > 0) & (match["valid"] > 0)
+            row["view_to_card"] = match["to_template"].tolist()
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
@@ -282,6 +289,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
                 row = _view(data, side, role, img, mask=native)
                 valid = (match["valid"] > 0) & (mask > 0)
                 record(row, "registered_region_comparison", match["cc"])
+                row["view_to_card"] = H.tolist()
                 _comparison(row, rect, match["aligned"], valid)
                 _finish_view(row, True, None)
                 if row["usable"]:
@@ -358,6 +366,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                         raise ValueError("Insufficient card overlap")
                     ppm = match["scale"] * w / CARD_W_MM
                     row = _view(data, side, role, img, slot, name, native, ppm)
+                    row["view_to_card"] = H.tolist()
                     row["footprint"] = match["footprint"]
                     record(row, "registered_region_comparison", match["inliers"])
                     aligned = cv2.warpPerspective(img, H, (w, h))
@@ -398,12 +407,47 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     return row, meta, data
 
 
+def _macro_jobs(macros, inspect):
+    """One optional helper per side. Bound speculation to a pair of small images."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    from io import BytesIO
+    from PIL import Image
+
+    def small(item):
+        data=item[1] if isinstance(item,tuple) else item
+        try:
+            with Image.open(BytesIO(data)) as photo:
+                return photo.width*photo.height<=3_000_000
+        except (OSError,TypeError,ValueError,Image.DecompressionBombError):
+            return False
+
+    parallel=os.getenv("GRADEFORGE_PARALLEL_MACROS","0")=="1" and len(macros)>1
+    with ThreadPoolExecutor(max_workers=1) as helper:
+        i=0
+        while i<len(macros):
+            if parallel and i+1<len(macros) and small(macros[i]) and small(macros[i+1]):
+                pending=helper.submit(inspect,i+1)
+                yield inspect(i)
+                yield pending.result()
+                i+=2
+            else:
+                yield inspect(i)
+                i+=1
+
+
 def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
+    from threading import Lock
     features = {}
+    lock = Lock()
 
     def get_features(method):
+        with lock:
+            return cached(method)
+
+    def cached(method):
         if method not in features:
             extract = artwork_features if method == "sift" else orb_features
             features[method] = extract(rect)
@@ -419,9 +463,11 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         originals[role] = data
         rows.append(row)
         report(row)
-    for i, item in enumerate(macros or []):
+    def inspect(i):
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key)
+
+    for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"
-        row, meta, data = _inspect_macro(item, i, side, rect, mask, get_features, role in duplicates, reuse_key)
         closeups.append(meta)
         originals[role] = data
         rows.append(row)

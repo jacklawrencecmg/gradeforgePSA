@@ -106,12 +106,15 @@ class Outcome(BaseModel):
     exclude_reason: str = Field(default="", max_length=200)
 
 
-async def _read(upload: UploadFile | None) -> bytes | None:
+async def _read(upload: UploadFile | None, *, archive=False) -> bytes | None:
     if upload is None or not upload.filename:
         return None
+    mime=(upload.content_type or "").lower().split(";")[0]
+    if not archive and mime and not (mime.startswith("image/") or mime=="application/octet-stream"):
+        raise HTTPException(415,"Choose a supported photo file.")
     data = await upload.read(MAX_FILE_BYTES + 1)
     if len(data) > MAX_FILE_BYTES:
-        raise HTTPException(413, f"{upload.filename} exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB")
+        raise HTTPException(413, f"File exceeds {MAX_FILE_BYTES // (1024 * 1024)} MB")
     return data or None
 
 
@@ -131,6 +134,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     store = Store(Path(data_dir) if data_dir else None)
     cfg = settings or Settings.from_env()
     acct = acc_mod.Accounts(store.dir, cfg) if cfg.paywall else None
+    from . import learning
+    store.registry_only = bool(cfg.paywall or cfg.trust_proxy or os.getenv("FLY_APP_NAME") or os.getenv("GRADEFORGE_HOSTED")=="1")
+    learning.mount(app,store,acct)
     intelligence_api.mount(app, store, acct)
     privacy_guard.install(app, store, acct, cfg, ADMIN_ONLY)
     storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
@@ -342,6 +348,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             raise HTTPException(400, "Photo file is required or too large.")
         try:
             result = await run_in_threadpool(validate_photo, photo_bytes, photo_type)
+            score = result["quality_score"]
+            result["quality_class"] = ("Unusable" if not result["metrics"] or score<35 else
+                                       "Excellent" if score>=85 else "Acceptable" if score>=65 else "Marginal")
             return result
         except Exception as e:
             error_msg = "Photo validation failed."
@@ -496,7 +505,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.post("/api/batch")
     async def batch(request: Request, response: Response, archive: UploadFile = File(...)):
-        data = await _read(archive)
+        data = await _read(archive,archive=True)
         if not data:
             raise HTTPException(400, "Upload a .zip containing <card>_front.jpg and <card>_back.jpg files.")
         try:
@@ -574,7 +583,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                                  pre_submission_photos=body.pre_submission_photos, submitted_on=body.submitted_on,
                                  service=body.service, cert=body.cert, excluded=body.excluded, exclude_reason=body.exclude_reason):
             raise HTTPException(404, "Unknown analysis id")
-        return {"ok": True, "counts_for_training": bool(body.pre_submission_photos and not body.excluded)}
+        return {"ok": True, "counts_for_training": bool(not store.registry_only and body.pre_submission_photos and not body.excluded)}
 
     @app.get("/api/gem/reliability")
     def gem_reliability():

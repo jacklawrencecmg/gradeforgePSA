@@ -170,6 +170,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     confidence_started = perf_counter()
     result["analysis_confidence"] = calculate_confidence(result)
     attach_confidence(result)
+    from .precision import summarize
+    result["precision"] = summarize(result)
     confidence_seconds = perf_counter() - confidence_started
     if tracker:
         tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")

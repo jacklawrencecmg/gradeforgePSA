@@ -1,0 +1,96 @@
+from types import SimpleNamespace
+
+import cv2
+import numpy as np
+import pytest
+from gradeforge.cv.precision import geometry, texture, EXTRA, measure, TEXTURE
+from gradeforge.precision import fuse, registry
+
+
+def test_optical_controls():
+    rng=np.random.default_rng(17)
+    x=rng.integers(35,220,(128,192),dtype=np.uint8)
+    image=np.stack([np.roll(x,-1,1),x,np.roll(x,2,1)],axis=2)
+    mask=np.ones_like(x,bool)
+    raw=texture(image,mask)
+    assert set(raw)==set(TEXTURE)
+    assert raw["red_green_edge_shift"]==2 and raw["blue_green_edge_shift"]==-1
+    blur=texture(cv2.GaussianBlur(image,(13,13),2),mask)
+    for k in ("pair_contrast","ridge_response_p95","haar_detail_mad"):
+        assert raw[k]>blur[k]
+    assert not texture(image,~mask)
+    assert not texture(image*0,mask)
+    assert "pair_correlation" not in texture(np.full_like(image,120),mask)
+    assert {r["id"] for r in registry()}==set(EXTRA)
+    row={}
+    measure(row,TEXTURE,texture,image,mask)
+    assert all(x["status"]=="measured" for x in row["diagnostics"].values())
+
+
+def test_projection_and_unmeasurable_centering():
+    det=SimpleNamespace(quad=[[0,0],[50,0],[50,100],[0,100]])
+    g=geometry(det,{"measurable":False},[100,200])
+    assert g["card_frame_fraction"]==.25
+    assert g["max_angle_error"]==0 and g["opposite_width_ratio"]==1
+    assert "border_top" not in g
+
+
+def test_only_matching_distinct_registered_same_side_signals():
+    def view(role,dx=0,**kw):
+        return dict(role=role, usable=True,side="front",resolution=[100,100],
+                    quality_index=.9,sha256=role,
+                    view_to_card=[[1,0,dx],[0,1,0],[0,0,1]],
+                    local_inspection={"candidates":[dict(box_normalized=[.2-dx/100,.2,.1,.1],
+                        response=.6,kind="dark",linear_shape=True)]},**kw)
+    rows=[view("primary"),view("macro1",10),view("light1",-2),view("light2",duplicate_of="primary"),
+          dict(view("other"),side="back"),dict(view("wrong"),usable=False),dict(view("copy"),sha256="primary")]
+    g,=fuse("front",rows)
+    assert set(g["views"])=={"primary","macro1","light1"}
+    assert g["views"]["macro1"]["source_box_px"]==[10,20,10,10]
+    assert g["grade_effect"] is None
+    assert not fuse("back",rows)
+
+
+def test_surface_maps_and_holes():
+    from gradeforge.surface_research import solve_surface, LIGHTS
+    valid=np.ones((64,48),bool)
+    valid[30,30]=False
+    values=np.broadcast_to(LIGHTS[:,2,None,None]*.6,(4,64,48))
+    maps=solve_surface(values,valid)["maps"]
+    assert maps["normals"][2][0][0]==1
+    assert maps["diffuse_response"][30][30] is None
+    assert maps["curvature"][30][31] is None
+    assert abs(maps["curvature"][10][10])<1e-5
+
+
+def test_advisory_profile_selection():
+    from gradeforge.intelligence.profiles import select_profiles
+    assert {"Wave","Mosaic"} <= set(select_profiles(dict(product="Mosaic",parallel="Blue Wave")))
+    assert "Ball foil" in select_profiles(dict(pattern=["Poké Ball"]))
+    assert "Metal" not in select_profiles(dict(autograph="Autograph"))
+
+
+def test_safe_decoding_and_exif():
+    from PIL import Image, ImageCms
+    from io import BytesIO
+    from gradeforge.cv.decode import decode
+    original=Image.new("RGB",(100,200),"green")
+    exif=Image.Exif()
+    exif[274]=6
+    stream=BytesIO()
+    profile=ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    original.save(stream,format="JPEG",exif=exif,icc_profile=profile)
+    assert decode(stream.getvalue()).shape==(100,200,3)
+    bad=BytesIO()
+    Image.new("RGB",(17000,10)).save(bad,format="PNG")
+    assert decode(bad.getvalue()) is None
+    assert decode(b"not a photograph") is None
+
+
+def test_bounded_parallel_macro_order(monkeypatch):
+    from gradeforge.cv.pipeline import _macro_jobs
+    from tests.synth import encode
+    items=[encode(np.full((110,130,3),i,dtype=np.uint8)) for i in range(5)]
+    for setting in ("0","1"):
+        monkeypatch.setenv("GRADEFORGE_PARALLEL_MACROS",setting)
+        assert list(_macro_jobs(items,lambda i:i))==list(range(5))

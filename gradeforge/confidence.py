@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-VERSION = "evidence-confidence-1.1"
+VERSION = "evidence-confidence-1.2"
 WEIGHTS = {
     "image_quality": 25, "photo_completeness": 15, "feature_completion": 20,
     "measurement_reliability": 15, "cross_image_consistency": 15,
@@ -290,6 +290,19 @@ def calculate_confidence(result):
         "confidence": pct(mean(unit((s.get("detection") or {}).get("rectangularity")) * _quality(s)
                                for s in sides.values())),
         "condition_score": None, "note": "Outline geometry only; internal structure requires physical inspection."}
+    for side_name,side in sides.items():
+        eligible=[v for v in views if v.get("side")==side_name and v.get("role")=="primary"
+                  and evidence.get((side_name,"primary"),{}).get("usable")]
+        glare=(side.get("surface") or {}).get("glare") or {}
+        clipped=glare.get("clipped_fraction")
+        optical=(_photo_quality(eligible[0]) if eligible else None)
+        categories[side_name+"_surface"]={
+            "confidence":pct(min(_quality(side),optical,1-unit(clipped))) if optical is not None and clipped is not None else None,
+            "evaluated":int(optical is not None and clipped is not None),
+            "note":"Primary photographic support limited by clipping and source quality, not defect probability."}
+        categories[side_name+"_geometry"]={
+            "confidence":pct(min(_quality(side),unit((side.get("detection") or {}).get("rectangularity")))) if eligible else None,
+            "evaluated":int(bool(eligible)),"note":"Projected outline consistency, not calibrated segmentation accuracy."}
     recommendations = []
     for name, s in sides.items():
         if not s.get("ok"):
@@ -321,7 +334,8 @@ def calculate_confidence(result):
     return {
         "version": VERSION, "score": score, "classification": classify(score), "calibrated": False,
         "meaning": "Weighted internal evidence reliability; not the probability of receiving a PSA grade.",
-        "projection_supported": score >= 60 and bool(completed) and all(s.get("ok") for s in sides.values())
+        "projection_limitations": [r["photo"] for r in required if not r["usable"]],
+        "projection_supported": all(r["usable"] for r in required) and score >= 60 and bool(completed) and all(s.get("ok") for s in sides.values())
                                 and all(_measurement(s) > 0 and (s.get("quality") or {}).get("sufficient_for", {}).get("centering")
                                         for s in sides.values())
                                 and all((s.get("centering") or {}).get("measurable") for s in sides.values()),

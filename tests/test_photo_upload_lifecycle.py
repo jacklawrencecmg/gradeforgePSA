@@ -323,6 +323,24 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert saved["identification"]["revision"] == 1
         assert saved["processing"]["identification_seconds"] >= 0
         expect(page.locator("#ci-result")).to_be_visible()
+        assert result["precision"]["additional_checks"] == 24
+        assert result["precision"]["measured"] >= 20
+        assert not result["precision"]["failed_sides"]
+        assert result["precision"]["distribution"] is None
+        signal = page.locator("#ci-result summary",has_text="Precision evidence")
+        signal.click()
+        page.get_by_role("button",name="Inspect original").first.click()
+        expect(page.locator("#ci-result canvas").first).to_be_visible()
+        signal.click()
+        outcome = page.locator("#ci-result summary",has_text="Record an actual PSA grade")
+        outcome.click()
+        page.get_by_label("PSA grade (1–10",exact=False).fill("8.5")
+        page.get_by_role("button",name="Save actual grade").click()
+        expect(page.locator("#ci-result")).to_contain_text("user reported · private")
+        page.once("dialog",lambda d:d.accept())
+        page.get_by_role("button",name="Withdraw and delete outcome").click()
+        expect(page.locator("#ci-result")).to_contain_text("No grade recorded")
+        outcome.click()
         page.get_by_text("Correct card details",exact=True).click()
         for key, val in {"subject":"Shohei Ohtani","manufacturer":"Topps","year":"2024",
                          "product":"Chrome","number":"1","parallel":"Gold Wave","finish":"Chrome"}.items():

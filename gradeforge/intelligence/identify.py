@@ -8,7 +8,7 @@ import cv2
 
 from ..card_intelligence import read_rect
 from .catalog import FIELDS
-from .references import fingerprint
+from .references import fingerprint, descriptor, compare
 from .recognition import contains, extract, number_in, numkey
 from .taxonomy import norm
 
@@ -199,6 +199,7 @@ def inspect(side, rect):
     if not info["usable"]:
         info["ocr"]="insufficient quality"
         return "",info
+    info["_descriptor"]=descriptor(rect)
     response = read_rect(rect)
     info["ocr"]=response["status"]
     return "\n".join(response.get("recognized_lines",[])),info
@@ -215,7 +216,14 @@ def identify(catalog, jobs, label=""):
             texts[key], visual[key] = jobs[key].result()
         except (ValueError, cv2.error, OSError, RuntimeError):
             visual[key] = {"usable":False, "ocr":"unavailable"}
+    vectors={key:info.pop("_descriptor",None) for key,info in visual.items()}
     result = rank(catalog, texts, visual)
+    variant=(result.get("identity") or {}).get("variant_id")
+    if variant and getattr(catalog,"references",None):
+        for side,vector in vectors.items():
+            match=compare(catalog.db,variant,side,vector)
+            if match:
+                visual[side]["licensed_reference_comparison"]=match
     # Only time on the critical path, excluding work already overlapped with CV.
     result["latency_ms"] = round((time.perf_counter()-start)*1000, 2)
     return result

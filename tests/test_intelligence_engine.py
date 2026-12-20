@@ -280,6 +280,11 @@ def test_reference_image_import_index_and_rollback(tmp_path,catalog):
     source.write_text(header+row)
     assert load(db,source,tmp_path)==1 and load(db,source,tmp_path)==0
     index=Catalog(db)
+    from gradeforge.intelligence.references import descriptor, compare
+    vector=descriptor(image)
+    assert compare(db,key,"front",vector)["max_cosine"] == 1
+    assert compare(db,key,"back",vector) is None
+    assert compare(db,"other","front",vector) is None
     value=int(fingerprint(image),16)
     assert index.reference_matches({"front":hex(value^31)})=={key}
     assert not index.reference_matches({"front":hex(value^63)})

@@ -62,3 +62,13 @@ CREATE TABLE IF NOT EXISTS ci_release_options (
  PRIMARY KEY(release_id,subset,parallel));
 CREATE INDEX IF NOT EXISTS ci_variant_identity ON ci_variants(identity);
 CREATE INDEX IF NOT EXISTS ci_release_number ON ci_identities(number,id);
+
+-- Optional licensed references. No image payloads or customer vectors.
+CREATE TABLE IF NOT EXISTS ci_visual_vectors (
+ variant TEXT NOT NULL REFERENCES ci_variants(id),
+ side TEXT NOT NULL CHECK(side IN ('front','back')),
+ source TEXT NOT NULL REFERENCES ci_sources,
+ method TEXT NOT NULL, vector BLOB NOT NULL,
+ width INTEGER NOT NULL, height INTEGER NOT NULL,
+ rights TEXT NOT NULL, usage TEXT NOT NULL, lighting TEXT,
+ PRIMARY KEY(variant,side,source,method));

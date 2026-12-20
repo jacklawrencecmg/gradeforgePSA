@@ -51,6 +51,9 @@ def select_profiles(card):
         "Vintage": card.get("year") and int(card["year"]) < 1980,
         "Specialty materials": any(t in material for t in ("emboss","deboss","canvas","leather","wood","fabric","metal","lenticular")),
     }
+    label = " " + " ".join((product, parallel, material, words("memorabilia"))) + " "
+    for name,(terms,_,_) in SPECIAL.items():
+        tests[name] = any(" "+term+" " in label for term in terms.split("|"))
     return [k for k,active in tests.items() if active] or ["Standard paper"]
 
 
@@ -77,6 +80,32 @@ def apply_profiles(result):
             if conflicts:
                 f["profile_review"] = conflicts
                 reviews.append({"side":side, "finding":f["id"], "profiles":conflicts})
-    result["inspection_profile"] = {"profiles":names, "origin":"identity" if active else "submitted or default",
+    result["inspection_profile"] = {"version":"2.0.0","profiles":names, "origin":"identity" if active else "submitted or default",
         "review":reviews,"instructions":[PROFILES[k][1] for k in names],
         "note":"Check manufacturing features against an equivalent print. Candidate defects remain available for review."}
+
+
+# Context only. Reuse detector groups instead of defining a second grading rule.
+SPECIAL = {
+    "Mosaic":("mosaic",SURFACE,"Compare each tessellated facet under both lighting directions."),
+    "Optic":("optic",SURFACE,"Inspect clear coating separately from printed contours."),
+    "Sapphire":("sapphire",SURFACE,"Compare fractured background facets against the same parallel."),
+    "Reverse holographic":("reverse holo",SURFACE,"Compare foil outside the artwork window separately."),
+    "Ball foil":("poke ball|master ball",SURFACE,"Verify repeated ball symbols against the correct language and edition."),
+    "Cracked Ice":("cracked ice",SURFACE,"Check apparent breaks across changes in facet orientation."),
+    "Atomic":("atomic",SURFACE,"Compare repeating angular refractor cells across fields."),
+    "Superfractor":("superfractor",SURFACE,"Compare concentric gold swirls under alternate lighting."),
+    "Gold Vinyl":("gold vinyl",SURFACE,"Separate concentric printing from isolated grooves."),
+    "Animal print":("zebra|tiger|elephant|peacock|snake skin",SURFACE,"Compare motifs with a matching reference before calling discoloration."),
+    "Shimmer":("shimmer",SURFACE,"Inspect persistent lines across two reflection angles."),
+    "Wave":("wave|raywave",SURFACE,"Check for interruptions crossing the repeated wave direction."),
+    "Speckle":("speckle",SURFACE,"Distinguish repeated flecks from isolated contamination."),
+    "Canvas":("canvas",SURFACE,"Compare weave pitch with adjacent undisturbed regions."),
+    "Metal":("metal",OUTLINE,"Inspect burrs in an edge view. Paper fiber tests do not establish metal wear."),
+    "Lenticular":("lenticular",SURFACE,"Compare grooves at the same angle before assessing print shifts."),
+    "Embossed":("embossed|embossing",RELIEF,"Compare raised outlines against the intended design."),
+    "Debossed":("debossed|debossing",RELIEF,"Compare recessed outlines with a matching printing."),
+    "Booklet":("booklet",OUTLINE,"Review hinge and leaf edges separately. Flat-card dimensions may not apply."),
+    "Patch":("patch",RELIEF,"Inspect patch-window corners separately from fabric texture."),
+}
+PROFILES.update({name:(checks,note) for name,(_,checks,note) in SPECIAL.items()})

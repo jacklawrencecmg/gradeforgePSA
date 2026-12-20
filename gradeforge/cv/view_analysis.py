@@ -12,6 +12,7 @@ import numpy as np
 from ..deep_photo_analysis import deep_photo_analysis
 from .prep import sha256
 from .optical import OPTICAL_CHECKS, optical_metrics
+from .precision import measure, texture as texture_metrics, TEXTURE
 from .local_inspection import LOCAL_CHECKS, inspect_local
 
 PIXEL_CHECKS = (
@@ -174,6 +175,7 @@ def inspect_pixels(row, img, *, mask=None, ppm=None, source=None, quad=None):
                     row["checks"][key] = {"status":"failed","reason":type(exc).__name__}
     if mask is not None:
         try:
+            measure(row, TEXTURE, texture_metrics, sample, valid)
             local = inspect_local(img, mask)
             if local:
                 for key,value in local["measurements"].items():

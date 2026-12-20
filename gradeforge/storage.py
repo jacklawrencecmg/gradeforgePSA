@@ -54,6 +54,9 @@ class Store:
 
         self.db.chmod(0o600)
         self.intelligence = Intelligence(self.db)
+        from .learning import migrate
+        migrate(self)
+        self.registry_only = False
 
     def _conn(self):
         conn = sqlite3.connect(self.db)
@@ -119,6 +122,8 @@ class Store:
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
             with self._conn() as c:
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                from .learning import freeze
+                freeze(c,aid,result)
                 self._record_identity(c,aid,result)
                 if editor:
                     c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
@@ -336,6 +341,8 @@ class Store:
 
     def training_rows(self) -> tuple[list[dict], int, dict]:
         """Eligible rows (frozen features, pre-submission photos, not excluded, current feature version)."""
+        if self.registry_only:
+            return [], 0, {"User reports are excluded. Use the verified registry.": 0}
         rows, total, why = [], 0, {}
         with self._conn() as c:
             data = c.execute("""SELECT o.analysis_id, o.psa_grade, o.recorded, m.pre_submission_photos AS pre, m.excluded, m.exclude_reason,
@@ -370,9 +377,14 @@ class Store:
         champ = self.dir / "models" / "champion.json"
         try:
             if champ.exists():
-                return json.loads(champ.read_text())
+                champion=json.loads(champ.read_text())
+                if self.registry_only and (champion.get("validated") is not True or champion.get("synthetic")):
+                    return None
+                return champion
         except (OSError, ValueError):
             pass
+        if self.registry_only:
+            return None
         p = self._model_file()
         try:
             return json.loads(p.read_text()) if p.exists() else None
@@ -381,6 +393,8 @@ class Store:
 
     def train_model(self) -> dict:
         rows, total, why = self.training_rows()
+        if self.registry_only:
+            return {"trained":False, "reason":"Use the verified dataset registry."}
         model = gem_model.train_model(rows)
         if model.get("trained"):
             stamp = time.strftime("%Y%m%d%H%M%S")

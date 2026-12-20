@@ -64,3 +64,10 @@ htmlcov/
 /data/
 /gradeforge.env
 *.sqlite3-*
+
+# Private data and signing material
+*.db
+*.pem
+*.key
+.env.*
+!.env.example

@@ -5,6 +5,7 @@ import json
 import math
 from pathlib import Path
 from .evaluation import grade_accuracy
+from .ordinal import agreement, calibration
 
 
 def audit(rows):
@@ -35,6 +36,9 @@ def audit(rows):
             if type(score) not in (float,int) or not 1<=score<=10 or score*2%1:
                 raise ValueError("Unsupported grade")
         groups[grader,"overall","all"].append(row)
+        for name in ("manufacturer","product","parallel","material","quality","model_version"):
+            if row.get(name):
+                groups[grader,name,str(row[name])].append(row)
         for name in ("finish","era","card_type"):
             groups[grader,name,str(row.get(name) or "unknown")].append(row)
         confidence=row["evidence_score"]
@@ -49,7 +53,10 @@ def audit(rows):
         if len(predictions)>=20:
             actual=[r["actual"] for r in predictions]
             predicted=[r["predicted"] for r in predictions]
-            result["accuracy"]=grade_accuracy(actual,predicted)
+            result["accuracy"]=grade_accuracy([r["actual"] for r in items],[r["predicted"] for r in items])
+            result["agreement"]=agreement(actual,predicted)
+            if grader=="PSA" and all(r.get("probabilities") is not None for r in predictions):
+                result["calibration"]=calibration(actual,[r["probabilities"] for r in predictions])
             result["false_tens"]=sum(a<10 and p==10 for a,p in zip(actual,predicted))
             result["missed_tens"]=sum(a==10 and p<10 for a,p in zip(actual,predicted))
         else:

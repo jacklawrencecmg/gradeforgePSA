@@ -197,6 +197,147 @@
       document.getElementById('ci-name').focus();
     },'Fill card details');
   }
+  async function precisionDashboard(){
+    if(location.pathname!=='/admin'||!catalog)return;
+    const response=await fetch('/api/admin/precision',{cache:'no-store'});
+    if(!response.ok)return;
+    const report=await response.json();
+    const panel=node('section',undefined,'form-section ggiq-intel');
+    panel.append(node('h3','Precision monitoring'),node('p',report.note));
+    const list=node('dl');
+    for(const [name,stat] of Object.entries({
+      'Engine':report.engine,'Registry':report.schema,'Catalog':report.catalog,
+      'Grade model':report.model||'Rules only','Locked reports':report.locked,
+      'Consented outcomes':report.consented,'Duplicate conflicts':report.quarantined,
+      'Reviewed numerical pairs':report.paired,'Review queue shown':report.review_queue.length,
+      'Recent median pipeline seconds':report.median_seconds??'Unavailable',
+      'Recent median evidence index':report.median_evidence??'Unavailable',
+      'Exact grade, reviewed pairs':report.descriptive_accuracy?.exact?.rate??'Insufficient evidence',
+      ...report.stages
+    })) list.append(node('dt',pretty(name)),node('dd',String(stat)));
+    panel.append(list);
+    catalog.before(panel);
+  }
+  precisionDashboard().catch(()=>{});
+  function outcomePanel(data) {
+    const panel=details('Record an actual PSA grade');
+    const status=node('p','Open to check for a saved outcome.');
+    status.setAttribute('role','status');
+    const form=node('form');
+    form.hidden=true;
+    const fields=node('div',undefined,'ggiq-intel-fields');
+    function input(label,type) {
+      const wrap=node('label',label);
+      const item=node('input');
+      item.type=type;
+      wrap.append(item);
+      fields.append(wrap);
+      return item;
+    }
+    const grade=input('PSA grade (1–10, half grades through 8.5)','number');
+    Object.assign(grade,{required:true,min:'1',max:'10',step:'0.5'});
+    const date=input('Grading date (optional)','date');
+    const cert=input('PSA certificate number (optional)','text');
+    Object.assign(cert,{inputMode:'numeric',pattern:'[0-9]{5,16}',maxLength:16,autocomplete:'off'});
+    const opt=node('label',' Allow review of this grade and original prediction for accuracy evaluation. No photo training.');
+    const consent=node('input');
+    consent.type='checkbox';
+    opt.prepend(consent);
+    const save=node('button','Save actual grade','btn btn-primary');
+    save.type='submit';
+    const request=record(data);
+    const path='/psa-feedback';
+    const remove=button('Withdraw and delete outcome',()=>{
+      if(confirm('Delete your reported outcome? Your grading report will stay available.')) update('/withdraw',{});
+    });
+    form.append(fields,node('p','A certificate is stored as a digest for duplicate checks. It does not verify the card. Editing resets review and replaces the certificate.'),opt,
+      node('br'),save,remove);
+    panel.append(status,form);
+    let revision=null, busy=false, loaded=false;
+    async function update(suffix='',body) {
+      if(busy)return;
+      busy=true;
+      save.disabled=remove.disabled=true;
+      try {
+        const r=await request(path+suffix,body);
+        revision=r.revision||null;
+        grade.value=r.grade??'';
+        date.value=r.graded_on||'';
+        cert.value='';
+        consent.checked=!!r.consent;
+        remove.hidden=!r.recorded;
+        status.textContent=r.recorded?'PSA '+r.grade+' · '+pretty(r.verification)+(r.consent?' · review allowed':' · private'):
+          'No grade recorded. Leave blank for a no-grade or pending submission.';
+        form.hidden=false;
+        loaded=true;
+      } catch(e){status.textContent=e.message;}
+      finally{busy=false;save.disabled=remove.disabled=false;}
+    }
+    panel.addEventListener('toggle',()=>{if(panel.open&&!loaded)update();});
+    form.onsubmit=e=>{
+      e.preventDefault();
+      update('',{grade:Number(grade.value),certificate:cert.value,graded_on:date.value||null,consent:consent.checked,revision});
+    };
+    return panel;
+  }
+
+  function precisionPanel(data) {
+    const p=data.precision;
+    const panel=details('Precision evidence · '+p.matched_signals.length+' repeated optical signals');
+    panel.append(node('p',p.measured+' of '+p.additional_checks+' additional diagnostics measured. '+p.limitation),
+      node('p','Engine '+p.engine+' · diagnostics '+p.schema+' · grading standards '+p.standards));
+    if(p.failed_sides.length)panel.append(node('p','Matching failed for '+p.failed_sides.join(', ')));
+    const select=node('select');
+    select.setAttribute('aria-label','Repeated signal');
+    const images=node('div');
+    const rows=data.photo_analysis.photos;
+    function display(){
+      images.replaceChildren();
+      const signal=p.matched_signals[Number(select.value)];
+      for(const [role,obs] of Object.entries(signal.views)){
+        const row=rows.find(v=>v.role===role && v.side===signal.side);
+        if(!row)continue;
+        const [x,y,w,h]=obs.source_box_px;
+        const label=role.replaceAll('_',' ')+' · '+row.quality_class;
+        const figure=node('figure');
+        const canvas=node('canvas');
+        canvas.width=320;canvas.height=240;
+        canvas.style.cssText='width:100%;max-width:320px;height:auto';
+        canvas.setAttribute('aria-label','Magnified '+label+' signal with location box');
+        const caption=node('figcaption',label+' · '+w+' × '+h+' source pixels');
+        const load=button('Inspect original',async()=>{
+          load.disabled=true;
+          try{
+            const response=await fetch('/api/history/'+encodeURIComponent(data.id)+'/original/'+signal.side+'/'+encodeURIComponent(role),
+              {headers:/^[a-f0-9]{14}$/.test(data.analysis_instance||'')?{'Fly-Force-Instance-Id':data.analysis_instance}:{}});
+            if(!response.ok)throw new Error();
+            const bitmap=await createImageBitmap(await response.blob());
+            try{
+              const ctx=canvas.getContext('2d');
+              const scale=Math.min(5,150/Math.max(w,h));
+              ctx.clearRect(0,0,320,240);
+              ctx.drawImage(bitmap,160-(x+w/2)*scale,120-(y+h/2)*scale,bitmap.width*scale,bitmap.height*scale);
+              ctx.strokeStyle='#66EBCB';ctx.lineWidth=2;
+              ctx.strokeRect(157-w*scale/2,117-h*scale/2,w*scale+6,h*scale+6);
+              canvas.hidden=false;
+              load.hidden=true;
+            }finally{bitmap.close();}
+          }catch{load.textContent='Original unavailable. Retry';load.disabled=false;}
+        });
+        canvas.hidden=true;
+        figure.append(caption,canvas,load);
+        images.append(figure);
+      }
+    }
+    p.matched_signals.forEach((g,i)=>select.add(new Option(g.id+' · '+g.signal+' · '+Object.keys(g.views).length+' photos',i)));
+    if(p.matched_signals.length){
+      select.style.maxWidth='100%';
+      select.onchange=display;
+      panel.append(select,images);
+      display();
+    }
+    return panel;
+  }
   function render(data) {
     const host = document.getElementById('ci-result');
     const rec = data.identification;
@@ -295,6 +436,10 @@
     };
     edit.append(form);
     host.append(edit,status);
+    if(data.precision){
+      host.append(precisionPanel(data));
+      if(data.id)host.append(outcomePanel(data));
+    }
     offers(host,data,false);
   }
   window.GemIdentity={render};
