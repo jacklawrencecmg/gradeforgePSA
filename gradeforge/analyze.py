@@ -104,47 +104,20 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
 
         cv_seconds = perf_counter() - cv_started
         if tracker:
-            tracker.complete_stage(progress_id, "Image Optimization", "Image processing pipeline returned")
+            rows = [v for side in sides.values() if side for v in side.get("view_analysis", [])]
+            decoded = sum(v.get("decoded", False) for v in rows)
+            tracker.complete_stage(progress_id, "Image Optimization", f"{decoded} of {total_photos} decoded",
+                                   status="completed" if decoded == total_photos else "warning" if decoded else "unable_to_assess")
         if intelligence:
             if tracker:
                 tracker.start_stage(progress_id, "Card identification")
             identification = intelligence.analyze(ocr_jobs, label)
             if tracker:
-                tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed")
+                tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed",
+                                       status="completed" if identification and identification.get("identity") else "unable_to_assess")
 
-    # Centering Analysis - Measured on all photos
-    if tracker:
-        tracker.start_stage(progress_id, "Centering Analysis")
-    if tracker:
-        tracker.complete_stage(progress_id, "Centering Analysis", "Centering results available where measurable")
-
-    # Corner Analysis - Examined on all photos
-    if tracker:
-        tracker.start_stage(progress_id, "Corner Analysis")
-    if tracker:
-        tracker.complete_stage(progress_id, "Corner Analysis", "Corner assessment results available")
-
-    # Edge Analysis - Examined on all photos
-    if tracker:
-        tracker.start_stage(progress_id, "Edge Analysis")
-    if tracker:
-        tracker.complete_stage(progress_id, "Edge Analysis", "Edge assessment results available")
-
-    # Surface Analysis - All photos examined for surface texture
-    if tracker:
-        tracker.start_stage(progress_id, "Surface Analysis")
-    if tracker:
-        tracker.complete_stage(progress_id, "Surface Analysis", "Surface assessment results available")
-
-    # Structural Integrity - Cross-checked across all photos
-    if tracker:
-        tracker.start_stage(progress_id, "Structural Integrity")
-    if tracker:
-        tracker.complete_stage(progress_id, "Structural Integrity", "Structural indicators assessed where supported")
-
-    # Additional Defect Detection - All features evaluated on all photos
-    if tracker:
-        tracker.start_stage(progress_id, "Additional Defect Detection")
+    # CV ran in the side workers. Finalize the stage outcomes only once
+    # the evidence ledger distinguishes measurements from unavailable views.
     result = {"front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
     if identification:
@@ -153,16 +126,10 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     result["assessment"] = assess_card(sides["front"], sides["back"], std)
     result["photo_analysis"] = summarize_views([row for side in sides.values() if side for row in side.get("view_analysis", [])])
     if tracker:
-        tracker.complete_stage(progress_id, "Additional Defect Detection", "Defect assessment completed")
-
-    # Projected PSA Grade Calculation - Combining all photo analyses
-    if tracker:
         tracker.start_stage(progress_id, "Projected PSA Grade Calculation")
     grade_started = perf_counter()
     result["gem"] = evaluate_gem(result, std, model, reliability)
     grade_seconds = perf_counter() - grade_started
-    if tracker:
-        tracker.complete_stage(progress_id, "Projected PSA Grade Calculation", "Evidence-based grade assessment returned")
 
     # Score distinct usable evidence, independent of grade or upload count.
     if tracker:
@@ -174,6 +141,32 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     result["precision"] = summarize(result)
     confidence_seconds = perf_counter() - confidence_started
     if tracker:
+        confidence = result["analysis_confidence"]
+        features = confidence["features"]
+        progress.grading_status = confidence["grading_status"]
+        projection = progress.grading_status == "projected"
+        for label, category in (("Centering Analysis", "centering"), ("Corner Analysis", "corners"),
+                                ("Edge Analysis", "edges"), ("Surface Analysis", "surface")):
+            checks = [f for f in features if f["category"] == category]
+            count = sum(f["execution_status"] == "evaluated" for f in checks)
+            partial = any(f["assessment_scope"] == "partial" for f in checks)
+            status = ("completed" if count and count == len(checks) and not partial else
+                      "warning" if count or partial else "unable_to_assess")
+            tracker.complete_stage(progress_id, label, f"{count} of {len(checks)} evaluated", status=status)
+        views = result["photo_analysis"]["photos"]
+        structural = any(v["usable"] and v["checks"]["alteration_indicator"]["status"] == "evaluated"
+                         for v in views)
+        tracker.complete_stage(progress_id, "Structural Integrity", "Outline only" if structural else "No verified outline",
+                               status="warning" if structural else "unable_to_assess")
+        defect_checks = [f for f in features if f["category"] != "centering"]
+        inspected = sum(f["execution_status"] == "evaluated" for f in defect_checks)
+        evidence = inspected or any(f["imperfections"] or f["measurement"] for f in defect_checks)
+        tracker.complete_stage(progress_id, "Additional Defect Detection", "Review individual inspection results",
+                               status="completed" if inspected and inspected == len(defect_checks)
+                               else "warning" if evidence else "unable_to_assess")
+        tracker.complete_stage(progress_id, "Projected PSA Grade Calculation",
+                               "Estimate available" if projection else "No supported grade",
+                               status="completed" if projection else "unable_to_assess")
         tracker.complete_stage(progress_id, "Confidence Score Calculation", "Weighted evidence confidence calculated")
         tracker.update_metrics(progress_id, features_evaluated=result["photo_analysis"]["unique_checks_evaluated"])
 

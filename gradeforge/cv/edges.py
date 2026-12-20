@@ -89,7 +89,7 @@ def analyze_edges(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None, c
             resid = first[has] - np.polyval(coef, idx)
             resid_full[has] = resid
             rms = float(np.sqrt(np.mean(resid ** 2)) / ppm)
-        prof[name] = {"rms": rms, "resid": resid_full, "sl": sl}
+        prof[name] = {"rms": rms, "fit": idx.size > 20, "resid": resid_full, "sl": sl}
     rms_all = {n: p["rms"] for n, p in prof.items()}
 
     edges, findings = [], []
@@ -117,7 +117,7 @@ def analyze_edges(ctx: Ctx, side: str, lights: list[np.ndarray] | None = None, c
 
         level = 0
         e = {"id": name, "whitening_fraction": frac, "longest_whitening_run_mm": run_mm,
-             "outline_irregular": False, "max_notch_mm": 0.0, "roughness_rms_mm": prof[name]["rms"],
+             "outline_irregular": False, "max_notch_mm": 0.0, "roughness_rms_mm": prof[name]["rms"] if prof[name]["fit"] else None,
              "layer_anomaly_windows": 0, "status": "not_measurable", "notes": [],
              "box": _box(name, a0, sl.stop, d, w, h)}
 

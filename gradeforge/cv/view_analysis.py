@@ -270,7 +270,8 @@ def summarize_views(rows):
                                      for status in counts}
     return {
         "unique_checks_evaluated": len(measured), "registered_checks": len(CHECKS),
-        "photo_count": len(rows), "photos_with_measurements": sum(r["status"] == "evaluated" for r in rows),
+        "photo_count": len(rows), "photos_decoded": sum(bool(r.get("decoded")) for r in rows),
+        "photos_with_measurements": sum(r["status"] == "evaluated" for r in rows),
         "photos_used": sum(bool(r["usable"]) for r in rows),
         "checks_total": len(rows)*len(CHECKS), "counts": counts, "photos": rows,
         "note": ("Each photo is checked for what it can show. Whole-card geometry and joint lighting "

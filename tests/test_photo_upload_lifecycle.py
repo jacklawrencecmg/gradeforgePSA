@@ -684,3 +684,26 @@ def test_report_economics_requires_matching_grade_prices(chromium, static_url):
         expect(page.locator("#gradedValue")).to_have_value("350")
     finally:
         page.close()
+
+
+def test_preview_cannot_certify_borderless_grading(chromium, app_url):
+    from playwright.sync_api import expect
+    from . import synth
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.goto(app_url)
+        photo = synth.encode(synth.photograph(*synth.make_card(lr=(2, 2), tb=(2, 2))))
+        page.locator("#front_full").set_input_files(dict(name="test.jpg", mimeType="image/jpeg", buffer=photo))
+        expect(page.locator("#partial-analysis")).to_be_visible()
+        expect(page.locator(".has-photo .photo-status")).not_to_have_text("Ready")
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
+        page.locator("#partial-analysis").click()
+        expect(page.locator(".report-lead")).to_contain_text("Not established", timeout=90000)
+        expect(page.locator(".ggiq-summary").filter(has=page.locator(".report-lead"))).to_contain_text(
+            "outline measurements are available")
+        expect(page.locator(".condition-grid")).to_contain_text("Partial coverage")
+        expect(page.locator('[data-stage="Corner Analysis"] .stage-status')).to_have_text("Partial")
+        expect(page.locator('[data-stage="Projected PSA Grade Calculation"] .stage-status')).to_have_text("Unable to Assess")
+    finally:
+        page.close()

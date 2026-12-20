@@ -490,9 +490,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         if acct:
             anon = request.cookies.get(acc_mod.COOKIE_ANON) or (None if user else uuid.uuid4().hex)
             acct.set_owner(aid, ticket, anon, user)
-            measured = any(result.get(sd) and result[sd].get("ok") for sd in ("front", "back"))
+            # Preserve intentional front-only submissions. A failed requested
+            # side or zero assessed card characteristics cannot consume a grade.
+            assessed = result["analysis_confidence"]["assessed_sides"]
+            measured = "front" in assessed and (not bb or "back" in assessed)
             if not measured:
-                acct.refund(ticket)          # no card could be found in the photos: this attempt does not use up a grade
+                acct.refund(ticket)
             if measured:
                 acct.log_grade(aid, {"free": "free", "credit": "credit"}.get(ticket["kind"]) or ("admin" if user and user["is_admin"] else "subscriber"), request, user)
             if not user:
@@ -500,7 +503,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if measured:
                     set_cookie(request, response, acc_mod.COOKIE_FREE, "1")
         if progress_id:
-            get_progress_tracker().complete_analysis(progress_id)
+            tracker = get_progress_tracker()
+            tracker.complete_analysis(progress_id)
+            progress = tracker.get_progress(progress_id)
+            if progress:
+                result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
         return {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}
 
     @app.post("/api/batch")

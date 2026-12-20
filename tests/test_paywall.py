@@ -503,3 +503,49 @@ def test_admin_reset_revokes_existing_session(tmp_path):
     assert browser.get("/api/dataset/summary").status_code == 200
     assert client(app).post("/api/auth/reset-password", json=credentials).status_code == 200
     assert browser.get("/api/dataset/summary").status_code == 401
+
+
+def test_borderless_photo_partial_outline_is_not_a_paid_grade(tmp_path):
+    app, fake = make_app(tmp_path)
+    c = client(app)
+    signup(c)
+    uid = _uid(app, "a@x.com")
+    fake.session = {"id": "cs_borderless", "mode": "payment", "payment_status": "paid",
+                    "client_reference_id": uid, "metadata": {"kind": "credits", "qty": "1"}}
+    assert c.post("/api/billing/confirm", params={"session_id": "cs_borderless"}).json()["credits"] == 1
+    image = synth.encode(synth.photograph(*synth.make_card(lr=(2, 2), tb=(2, 2))))
+    tracker = c.post("/api/analyze/start?total_photos=1").json()["analysis_id"]
+    response = c.post("/api/analyze", params={"progress_id": tracker}, files={"front": ("card.jpg", image, "image/jpeg")})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["front"]["ok"] and not data["front"]["centering"]["measurable"]
+    assert data["processing"]["photos_received"] == data["photo_analysis"]["photos_decoded"] == 1
+    assert data["photo_analysis"]["counts"]["evaluated"] > 0
+    conf = data["analysis_confidence"]
+    assert not conf["projection_supported"] and not conf["assessed_sides"]
+    assert conf["features_evaluated"] == 0 and conf["grading_status"] == "insufficient_evidence"
+    outlines = [f for f in conf["features"] if f["side"] == "front" and f["category"] in ("corners", "edges")]
+    assert len(outlines) == 8
+    for f in outlines:
+        assert f["assessment_scope"] == "partial" and f["grade_ceiling"] is None
+        assert f["measurement"]["radius_mm" if f["category"] == "corners" else "roughness_rms_mm"] >= 0
+    progress = c.get(f"/api/analyze/{tracker}/progress").json()
+    assert progress["is_complete"] and progress["grading_status"] == "insufficient_evidence"
+    states = {stage["name"]: stage["status"] for stage in progress["stages"]}
+    assert states["Corner Analysis"] == states["Edge Analysis"] == "warning"
+    assert states["Centering Analysis"] == states["Projected PSA Grade Calculation"] == "unable_to_assess"
+    assert c.get("/api/me").json()["user"]["credits"] == 1
+    assert c.get("/api/history/" + data["id"]).json()["result"]["analysis_confidence"] == conf
+    assert c.get(f"/api/history/{data['id']}/original/front/primary").content == image
+
+
+def test_failed_requested_front_cannot_be_billed_from_back_only(tmp_path, photo):
+    app, _ = make_app(tmp_path)
+    c = client(app)
+    blank = cv2.imencode(".jpg", np.full((600, 800, 3), 128, np.uint8))[1].tobytes()
+    data = c.post("/api/analyze", files={"front": ("blank.jpg", blank, "image/jpeg"),
+                                         "back": ("back.jpg", photo, "image/jpeg")}).json()
+    assert not data["front"]["ok"] and data["back"]["ok"]
+    assert data["analysis_confidence"]["assessed_sides"] == ["back"]
+    assert data["analysis_confidence"]["grading_status"] == "partial"
+    assert c.get("/api/me").json()["free_available"] is True

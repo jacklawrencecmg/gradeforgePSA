@@ -132,7 +132,7 @@ class AnalysisProgressManager {
 
             // Check if complete or failed
             if (progress.is_complete) {
-                this.onAnalysisComplete();
+                this.onAnalysisComplete(progress.grading_status);
             } else if (progress.is_failed) {
                 this.showError(progress.current_stage, progress.error_message, 'ANALYSIS_FAILED');
             }
@@ -244,9 +244,11 @@ class AnalysisProgressManager {
                 iconEl.textContent = 'x';
             } else if (stage.status === 'processing') {
                 iconEl.textContent = '';
+            } else if (stage.status === 'unable_to_assess') {
+                iconEl.textContent = '—';
             } else if (stage.status === 'warning') {
                 iconEl.textContent = '!';
-            }
+            } else iconEl.textContent = '';
 
             // Update status text
             statusEl.className = 'stage-status ' + stage.status + '-text';
@@ -271,7 +273,7 @@ class AnalysisProgressManager {
             'completed': 'Complete',
             'failed': 'Failed',
             'unable_to_assess': 'Unable to Assess',
-            'warning': 'Warning',
+            'warning': 'Partial',
         };
         return statusMap[status] || status;
     }
@@ -311,14 +313,15 @@ class AnalysisProgressManager {
     /**
      * Handle analysis completion
      */
-    onAnalysisComplete() {
+    onAnalysisComplete(gradingStatus) {
         this.stopPolling();
         this.updateCircularProgress(100);
 
         // Show completion message
         const messageEl = document.getElementById('progress-message-text');
         if (messageEl) {
-            messageEl.textContent = 'Analysis complete! Preparing results...';
+            messageEl.textContent = gradingStatus==='insufficient_evidence'?'Report saved. Insufficient grading evidence.':
+                gradingStatus==='partial'?'Partial report saved. No single grade established.':'Report saved. Preparing results…';
         }
 
         // Brief delay before closing progress view

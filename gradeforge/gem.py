@@ -275,12 +275,21 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
             else:
                 observed = {"clear": "No finding at adequate coverage.", "limited": "No finding, but coverage is incomplete.",
                             "not_assessable": "Not assessable from the supplied photos."}.get(st, "See notes.")
+            detail = None
+            if group in ("corners", "edges") and roi == "partial":
+                key_name = "radius_mm" if group == "corners" else "roughness_rms_mm"
+                item = next((i for i in (s.get("wear") or {}).get(group, [])
+                             if key == group[:-1] + "_" + i["id"]), None)
+                if item and item.get("outline_only") and item.get(key_name) is not None:
+                    detail = {key_name: item[key_name], "scope": "Outline only, estimated from image scale"}
+                    if not ids:
+                        observed = "Outline measured. Whitening remains uncertain."
             states = {f["id"]: finding_state(f) for f in fs if f["id"] in ids}
             chars.append({"id": cid, "label": label, "group": group, "side": name,
                           "basis": {"corners": "official", "edges": "secondary"}.get(group, "model"),
                           "finding_states": states,
                           "human_required": human, "status": st, "impact": imp, "grade_cap": cap, "findings": ids,
-                          "observed": observed, "notes": notes, "detail": None, "roi_state": roi})
+                          "observed": observed, "notes": notes, "detail": detail, "roi_state": roi})
 
         for c in CORNERS:
             build(f"{name}_corner_{c}", f"{name.capitalize()} {c.upper()} corner", "corners", (f"corner_{c}",), False,
