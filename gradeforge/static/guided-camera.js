@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const slots = document.querySelectorAll('#form .upload-area input[type=file]');
-  if (!slots.length || !window.HTMLDialogElement) return;
+  if (!slots.length || !window.HTMLDialogElement?.prototype.showModal) return;
   const dialog = document.createElement('dialog');
   dialog.id = 'guided-camera';
   dialog.setAttribute('aria-labelledby','gc-title');
@@ -62,8 +62,9 @@
     pen.beginPath();
     for (const [a,b] of guide.segments) { pen.moveTo(...a); pen.lineTo(...b); }
     pen.lineCap='round';
-    pen.lineWidth=4; pen.strokeStyle='#182236'; pen.stroke();
-    pen.lineWidth=2; pen.strokeStyle=ready?'#66EBCB':'#76C7FF'; pen.stroke();
+    pen.setLineDash([1,6]);
+    pen.lineWidth=5; pen.strokeStyle='#182236'; pen.stroke();
+    pen.lineWidth=3; pen.strokeStyle=ready?'#66EBCB':'#76C7FF'; pen.stroke();
   }
 
   // Search for a coherent boundary along each requested segment. A single
@@ -74,16 +75,22 @@
     const at=(x,y)=>gray[Math.round(y)*w+Math.round(x)];
     let best=0, offset=0;
     const radius=Math.max(3,Math.round(Math.min(w,h)*.04));
-    for(let d=-radius;d<=radius;d++) {
-      let hits=0;
-      for(let j=1;j<=22;j++) {
-        const x=a[0]+dx*j/23+nx*d,y=a[1]+dy*j/23+ny*d;
-        if(x<3||y<3||x>=w-3||y>=h-3) continue;
-        const center=at(x,y);
-        const across=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
-        if(across>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10) hits++;
+    // Search a shallow fan of lines so a slightly rotated card can still
+    // match each side without requiring its edges to be pixel-parallel.
+    const drift=Math.min(radius, len*.035);
+    for(const slope of [0, -drift/2, drift/2, -drift, drift]) {
+      for(let d=-radius;d<=radius;d++) {
+        let hits=0;
+        for(let j=1;j<=22;j++) {
+          const delta=d+slope*(2*j/23-1);
+          const x=a[0]+dx*j/23+nx*delta,y=a[1]+dy*j/23+ny*delta;
+          if(x<3||y<3||x>=w-3||y>=h-3) continue;
+          const center=at(x,y);
+          const across=Math.abs(at(x+nx*2,y+ny*2)-at(x-nx*2,y-ny*2));
+          if(across>24 && Math.max(Math.abs(center-at(x+nx,y+ny)),Math.abs(center-at(x-nx,y-ny)))>10) hits++;
+        }
+        if(hits>best || (hits===best && Math.abs(d)<Math.abs(offset))) { best=hits; offset=d; }
       }
-      if(hits>best) { best=hits; offset=d; }
     }
     return {hits:best,offset};
   }
@@ -109,7 +116,7 @@
     if(sharp/count<.018) return 'Let the camera focus or move slightly farther away.';
     if(!guide.detail) {
       const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
-      if(edges.some(e=>e.hits<13)) return 'Line up the card with the blue guide.';
+      if(edges.some(e=>e.hits<13)) return 'Line up the card with the dotted guide.';
       if(edges.length===4 && edges.some((e,i)=>Math.abs(e.offset+edges[(i+2)%4].offset)>Math.min(w,h)*.06))
         return 'Adjust your distance to fit the outline.';
     }
@@ -155,7 +162,7 @@
     frame.hidden=false; shoot.disabled=false;
     const guide=layout(input.id,w,h);
     const hint=evaluate(guide,w,h);
-    outline(guide,!hint);
+    outline(guide,!hint || hint==='Hold the camera steady.');
     locked=hint?0:locked+1;
     meter.value=locked/8;
     say(hint || 'Aligned. Hold still for automatic capture…');
@@ -165,7 +172,13 @@
     stop();
     const mine=session;
     still.width=0; lastTime=-1;
-    frame.hidden=again.hidden=use.hidden=still.hidden=true;
+    // Keep the inline video visible during startup on mobile Safari.
+    frame.hidden=false;
+    frame.style.aspectRatio='3/4';
+    frame.style.setProperty('--gc-ratio',.75);
+    lines.width=240; lines.height=320;
+    outline(layout(input.id,240,320),false);
+    again.hidden=use.hidden=still.hidden=true;
     lines.hidden=video.hidden=shoot.hidden=meter.hidden=false;
     use.disabled=false;
     say('Allow camera access to begin. Live video stays on this device.');
@@ -173,7 +186,7 @@
       const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{
         facingMode:{ideal:'environment'},width:{ideal:2560},height:{ideal:1920}}});
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
-      stream=s; video.srcObject=s;
+      stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
       await video.play();
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
@@ -181,7 +194,12 @@
   }
   shoot.onclick=capture; again.onclick=start;
   el('#gc-close').onclick=close;
-  el('#gc-file').onclick=()=>{ const target=input; close(); target.click(); };
+  let fileTarget=null;
+  function chooseFile(target) {
+    fileTarget=target;
+    try { target.click(); } finally { fileTarget=null; }
+  }
+  el('#gc-file').onclick=()=>{ const target=input; close(); chooseFile(target); };
   dialog.oncancel=e=>{e.preventDefault(); close();};
   window.addEventListener('pagehide',close);
   document.addEventListener('visibilitychange',()=>{if(document.hidden && dialog.open) close();});
@@ -204,16 +222,31 @@
   for(const target of slots) {
     const launch=document.createElement('button');
     launch.type='button'; launch.className='gc-launch';
-    launch.textContent='Guided camera';
+    launch.textContent='Take a photo';
     const title=target.getAttribute('aria-label') || target.id.replaceAll('_',' ');
-    launch.setAttribute('aria-label','Guided camera — '+title);
+    launch.setAttribute('aria-label','Take a photo — '+title);
     launch.onclick=()=>{
       input=target;
       el('#gc-title').textContent=title;
-      el('#gc-help').textContent=layout(input.id,1,1).help;
+      el('#gc-help').textContent=layout(input.id,1,1).help+' Hold still for auto capture.';
       dialog.showModal();
       start();
     };
-    target.closest('.upload-item-left').append(launch);
+    // Label taps, keyboard activation and Replace Photo all activate the
+    // original input. Only an explicit file choice opens the OS picker.
+    target.addEventListener('click', event=>{
+      if(fileTarget===target) return;
+      event.preventDefault();
+      launch.click();
+    });
+    const area=target.closest('.upload-area');
+    area.querySelector('.upload-placeholder span').textContent='Fit the card to the dotted guide';
+    area.querySelector('.upload-instruction').textContent='Automatic capture';
+    const library=document.createElement('button');
+    library.type='button'; library.className='gc-library';
+    library.textContent='Choose from library';
+    library.setAttribute('aria-label','Choose from library — '+title);
+    library.onclick=()=>chooseFile(target);
+    target.closest('.upload-item-left').append(launch,library);
   }
 })();

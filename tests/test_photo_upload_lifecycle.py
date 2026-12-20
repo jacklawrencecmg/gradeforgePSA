@@ -481,6 +481,7 @@ def test_guided_camera_streams_and_review(chromium, static_url):
               g.fillStyle='#393738';g.fillRect(0,0,800,1000);
               if(scene==='blank')return;
               g.save();
+              if(scene==='rotated'){g.translate(400,500);g.rotate(.035);g.translate(-400,-500);}
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
                 full:[[114,100],[686,100],[686,900],[114,900]],
@@ -508,7 +509,14 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         expect(page.locator(".gc-launch")).to_have_count(23)
         def launch(slot):
             page.locator(".ggiq-upload-card").filter(has=page.locator("#"+slot)).locator(".gc-launch").click()
-        launch("front_full")
+        first = page.locator(".ggiq-upload-card").filter(has=page.locator("#front_full"))
+        expect(page.locator(".gc-library")).to_have_count(23)
+        with page.expect_file_chooser() as files:
+            first.locator(".gc-library").click()
+        assert files.value.element.get_attribute("id") == "front_full"
+        first.locator(".upload-frame").click()
+        expect(page.locator("#gc-lines")).to_be_visible()
+        assert page.locator("#gc-lines").evaluate("c=>c.getContext('2d').getLineDash()") == [1,6]
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1250)
         expect(page.locator("#gc-use")).to_be_hidden()
@@ -519,6 +527,10 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         page.locator("#gc-use").click()
         expect(page.locator("#ggiq-ready-uploaded")).to_have_text("1 / 23")
         assert page.locator("#front_full").evaluate("el=>el.files[0].name")=="front_full.jpg"
+        page.evaluate("scene='rotated'")
+        first.get_by_role("button", name="Replace Photo", exact=False).click()
+        expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+        page.locator("#gc-close").click()
         for slot,scene in [("back_closeup","close"),("front_corner_tl","corner"),
                            ("back_edge_top","edge"),("angled_1","tilt"),("detail","detail")]:
             page.evaluate("s=>window.scene=s",scene)

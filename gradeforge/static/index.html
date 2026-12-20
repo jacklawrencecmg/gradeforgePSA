@@ -374,8 +374,8 @@
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
-<link rel="stylesheet" href="/static/guided-camera.css">
-<script defer src="/static/guided-camera.js"></script>
+<link rel="stylesheet" href="/static/guided-camera.css?v=2">
+<script defer src="/static/guided-camera.js?v=2"></script>
 <script src="/static/identity.js?v=2" defer></script>
 </head>
 <body class="gg-analysis">
@@ -1643,7 +1643,7 @@
                 img.removeAttribute('src'); img.hidden=true;
                 if (state.url) URL.revokeObjectURL(state.url);
                 state.url=null; placeholder.hidden=false; actions.hidden=true; quality.hidden=true; replace.hidden=true; host.classList.remove('has-photo');
-                instruction.textContent='Click to upload photo';
+                instruction.textContent=host.querySelector('.gc-launch')?'Automatic capture':'Click to upload photo';
                 setStatus('empty','');
                 input.setCustomValidity('');
             }
