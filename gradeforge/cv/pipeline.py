@@ -117,6 +117,9 @@ def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, s
 
 
 def _geometry(row, det, cen=None, quality=None):
+    from .precision import measure, geometry, GEOMETRY
+    if det and det.ok:
+        measure(row, GEOMETRY, geometry, det, cen, row.get("source_resolution"))
     record(row, "card_detected", bool(det and det.ok))
     if det and det.ok:
         record(row, "card_width_px", det.card_width_px)
@@ -202,6 +205,9 @@ def _full_view(data, side, role, img, det, cw, name=None):
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
     row["source_resolution"] = list(img.shape[:2][::-1])
+    row["source_to_view"] = transform.tolist()
+    if role == "primary":
+        row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
     outline = _alteration_indicators(det, side, cw, rect.shape[0])
     record(row, "alteration_indicator", len(outline) if outline is not None else None,
@@ -230,6 +236,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
         match = register_ecc(rect, moving, mask, moving_mask)
         if match["ok"]:
             valid = (mask > 0) & (match["valid"] > 0)
+            row["view_to_card"] = match["to_template"].tolist()
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
@@ -282,6 +289,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
                 row = _view(data, side, role, img, mask=native)
                 valid = (match["valid"] > 0) & (mask > 0)
                 record(row, "registered_region_comparison", match["cc"])
+                row["view_to_card"] = H.tolist()
                 _comparison(row, rect, match["aligned"], valid)
                 _finish_view(row, True, None)
                 if row["usable"]:
@@ -358,6 +366,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                         raise ValueError("Insufficient card overlap")
                     ppm = match["scale"] * w / CARD_W_MM
                     row = _view(data, side, role, img, slot, name, native, ppm)
+                    row["view_to_card"] = H.tolist()
                     row["footprint"] = match["footprint"]
                     record(row, "registered_region_comparison", match["inliers"])
                     aligned = cv2.warpPerspective(img, H, (w, h))

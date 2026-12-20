@@ -1,0 +1,121 @@
+"""Versioned review evidence. Optical matches never vote in grade or probability."""
+from collections import Counter
+from datetime import datetime, timezone
+
+import cv2
+import numpy as np
+
+from . import __version__
+from .cv.precision import EXTRA, GEOMETRY, VERSION
+from .cv.view_analysis import CHECKS
+from .confidence import _photo_quality
+
+
+def registry():
+    for key,(unit,lo,hi,method) in EXTRA.items():
+        geometry = key in GEOMETRY
+        yield dict(id=key, name=key.replace("_"," ").title(), version=VERSION,
+                   category="geometry" if geometry else "optical texture",
+                   required="detected full card and measurable borders for border metrics" if geometry
+                   else "verified card region with unclipped neighbourhoods",
+                   source="gradeforge.cv.precision."+("geometry" if geometry else "texture"),
+                   method=method, unit=unit, bounds=[lo,hi], profiles="all, descriptive only",
+                   confidence="uncalibrated", missing="abstain", grade_effect=None,
+                   validation="synthetic controls only", tests="tests/test_precision.py")
+
+
+def quality(row):
+    if row.get("status")!="evaluated":
+        return "Unusable", None
+    score=_photo_quality(row)
+    # Evidence triage only. Missing registration isn't an image quality defect.
+    return ("Excellent" if score>=.85 else "Acceptable" if score>=.65 else "Marginal"), round(score,3)
+
+
+def project(box, size, transform):
+    x,y,w,h=box
+    pts=np.array([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],float)*size
+    mapped=cv2.perspectiveTransform(pts[None],transform)[0]
+    if not np.isfinite(mapped).all():
+        return None
+    low,high=mapped.min(0),mapped.max(0)
+    if np.any(high<=low):
+        return None
+    return np.r_[low,high-low]
+
+
+def overlap(a,b):
+    common=max(0,min(a[0]+a[2],b[0]+b[2])-max(a[0],b[0]))*max(
+        0,min(a[1]+a[3],b[1]+b[3])-max(a[1],b[1]))
+    return common/(a[2]*a[3]+b[2]*b[3]-common)
+
+
+def fuse(side, rows):
+    """Conservative greedy matching to an immutable anchor, never across sides."""
+    groups=[]
+    seen=set()
+    for row in rows:
+        if (not row.get("usable") or row.get("duplicate_of") or row["sha256"] in seen
+                or row.get("side")!=side or "view_to_card" not in row):
+            continue
+        seen.add(row["sha256"])
+        matrix=np.asarray(row["view_to_card"],float)
+        source=np.linalg.inv(np.asarray(row.get("source_to_view",np.eye(3)),float))
+        for candidate in row.get("local_inspection",{}).get("candidates",[]):
+            box=candidate["box_normalized"]
+            canonical=project(box,row["resolution"],matrix)
+            original=project(box,row["resolution"],source)
+            if canonical is None or original is None:
+                continue
+            shape="linear" if candidate["linear_shape"] else "spot"
+            kind=candidate["kind"]+" "+shape
+            matches=[(overlap(canonical,g["box_px"]),i) for i,g in enumerate(groups)
+                     if g["signal"]==kind and row["role"] not in g["views"]]
+            iou,index=max(matches,default=(0,None))
+            if iou<.4:
+                group=dict(id=f"{side}-{len(groups)+1}",side=side,signal=kind,
+                           box_px=canonical.round(3).tolist(),views={},
+                           severity="uncertain",grade_effect=None)
+                groups.append(group)
+            else:
+                group=groups[index]
+            group["views"][row["role"]]=dict(source_box_px=original.round(2).tolist(),
+                box_normalized=box,response=candidate["response"],quality=row["quality_index"],
+                anchor_iou=round(iou,3) if iou>=.4 else None)
+    repeated=[g for g in groups if len(g["views"])>1]
+    for g in repeated:
+        g["best_view"]=max(g["views"],key=lambda role:g["views"][role]["quality"] or 0)
+    return sorted(repeated,key=lambda g:-len(g["views"]))
+
+
+def summarize(result):
+    rows=result["photo_analysis"]["photos"]
+    measured=set()
+    counts=Counter()
+    for row in rows:
+        row["quality_class"],row["quality_index"]=quality(row)
+        checks=row.setdefault("diagnostics",{})
+        for key in EXTRA:
+            if key not in checks:
+                checks[key]={"status":"not_applicable" if key in GEOMETRY and row.get("slot")
+                             else "insufficient_evidence"}
+            status=checks[key]["status"]
+            counts[status]+=1
+            if status=="measured":
+                measured.add(key)
+    repeated=[]
+    failures=[]
+    for side in ("front","back"):
+        try:
+            repeated.extend(fuse(side,rows))
+        except (KeyError,ValueError,TypeError,cv2.error,np.linalg.LinAlgError,ArithmeticError):
+            failures.append(side)
+    catalog=(result.get("identification") or {}).get("catalog_version")
+    return dict(schema=VERSION,engine=__version__,created=datetime.now(timezone.utc).isoformat(),
+                catalog=catalog,standards=result.get("standards_version"),
+                rules=result["assessment"].get("model_version"),profile_version=VERSION,
+                checks=len(CHECKS),additional_checks=len(EXTRA),measured=len(measured),
+                diagnostic_counts=dict(counts),matched_signals=repeated,failed_sides=failures,
+                coordinate_space="rectified card pixels and EXIF-oriented source pixels, x y width height",
+                distribution=None,calibration=None,
+                limitation="Repeated contrast can be print, reflections or wear. No grade deduction or PSA probability is inferred.")
