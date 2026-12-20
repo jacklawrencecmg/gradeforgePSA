@@ -1851,9 +1851,11 @@
             html+='<section class="ggiq-summary"><div class="report-lead">';
             if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
             html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
-            if(result.identification?.requires_confirmation) html+='<p>Possible match · check the identity below.</p>';
-            html+='<div class="ggiq-hero"><div><h3>Projected PSA Grade</h3><strong class="ggiq-grade">'+
-                (projected?esc(projection.grade):'—')+'</strong> '+esc(projected?names[projection.grade]||'':'Not established')+
+            if(result.identification?.requires_confirmation) html+=card.subject?
+                '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
+            html+='<div class="ggiq-hero"><div><h3>Projected PSA Grade</h3>'+
+                (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
+                    '<strong>Not established</strong><p>See the evidence below.</p>')+
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
             html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
                 'The available evidence does not support a single grade. Review the areas below.')+'</p>';

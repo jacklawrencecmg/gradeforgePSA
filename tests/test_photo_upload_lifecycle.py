@@ -219,6 +219,8 @@ def test_analysis_submission_includes_every_photo(chromium, static_url):
         page.locator("#go").click()
         expect(page.get_by_text("Projected PSA Grade", exact=True)).to_be_visible()
         expect(page.get_by_text("Analysis Confidence Score", exact=True)).to_be_visible()
+        expect(page.locator(".report-lead .ggiq-grade")).to_have_text("9")
+        expect(page.locator(".report-lead")).not_to_contain_text("80%")
         assert len(requests) == 1
         assert requests[0].count(b'filename="test-card.png"') == 23
         assert b'name="shot__front__edge_left"' in requests[0]
@@ -496,6 +498,8 @@ def test_front_only_real_report_retains_upload(chromium, app_url):
         report = response.value.json()
         assert report["photo_analysis"]["photos_used"] == 1
         assert not report["analysis_confidence"]["projection_supported"]
+        expect(page.locator(".report-lead")).to_contain_text("Not established")
+        expect(page.locator(".report-lead .ggiq-grade")).to_have_count(0)
         assert page.locator("#front_full").evaluate("el=>el.files.length") == 1
     finally:
         context.close()
