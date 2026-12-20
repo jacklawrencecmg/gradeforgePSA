@@ -94,6 +94,7 @@ def _safe_decode(data):
 
 def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, source=None, quad=None):
     row = new_view(data, side, role, slot, name)
+    row["decoded"] = img is not None and bool(img.size)
     started = perf_counter()
     try:
         inspect_pixels(row, img, mask=mask, ppm=ppm, source=source, quad=quad)
@@ -553,13 +554,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
     corners, cfind, excl = analyze_corners(ctx, side, perimeter)
     edges, efind = analyze_edges(ctx, side, perimeter, excl)
-    if not cen_ok:
-        for c in corners:
-            c["status"] = "not_measurable"
-            c["notes"] = ["Border could not be measured, so whitening cannot be judged."]
-        for e in edges:
-            e["status"] = "not_measurable"
-            e["notes"] = ["Border could not be measured, so whitening cannot be judged."]
+    # The detectors already withhold whitening for light/unmeasured borders.
+    # Preserve independent outline candidates and their original notes.
     wear = {"corners": corners, "edges": edges, "border_is_light": bool(ctx.light_border)}
 
     stack = build_stack(rect, mask, light_dicts, ppm)

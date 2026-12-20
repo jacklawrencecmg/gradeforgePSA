@@ -213,7 +213,7 @@ def _feature(c, sides, finding_index):
         "confidence": pct(reliability) if available else 0.,
         # A ceiling is not an independently measured condition score.
         "condition_score": None, "grade_ceiling": c.get("grade_cap") if available else None,
-        "measurement": c.get("detail") if available else None,
+        "measurement": c.get("detail") if available or (scope == "partial" and group in ("corners", "edges")) else None,
         "imperfections": [{"id": f.get("id"), "severity": f.get("severity"),
                            "classification": f.get("classification"), "measurement": f.get("measurements"),
                            "evidence": f.get("evidence")} for f in findings],
@@ -232,6 +232,10 @@ def calculate_confidence(result):
     indexed = {f.get("id"): f for f in findings if f.get("id")}
     features = [_feature(c, sides, indexed) for c in gem.get("characteristics", [])]
     completed = [f for f in features if f["execution_status"] == "evaluated"]
+    # Photo statistics and card detection alone are not condition assessments.
+    # Keep the sides separate so a usable back cannot stand in for a failed front.
+    assessed_sides = sorted({f["side"] for f in completed if f["side"] in SIDES and
+                             f["category"] in ("centering", "corners", "edges", "surface", "print")})
     required = _required_photo_evidence(evidence)
     # Required captures already have explicit coverage penalties. Exclude
     # rejected optional extras from the agreement and quality denominators.
@@ -244,7 +248,7 @@ def calculate_confidence(result):
                             if p["side"] == side and "agreement" in p and relevant(p)) for side in SIDES)
     # Region inspectability measures the ability to detect defects, independent of actual defect count.
     defect = mean(
-        mean({"yes": 1., "partial": .5, "no": 0.}.get(r.get("inspectable"), 0.)
+        mean(0. if r.get("outline_only") else {"yes": 1., "partial": .5, "no": 0.}.get(r.get("inspectable"), 0.)
              for r in (s.get("completeness") or {}).get("rois", []))
         if s.get("ok") else 0. for s in sides.values()
     )
@@ -331,15 +335,20 @@ def calculate_confidence(result):
             recommendations.append(f"{label}: {request}")
     if not completed:
         recommendations.append("No grading characteristics could be evaluated reliably.")
+    supported = (all(r["usable"] for r in required) and score >= 60 and set(assessed_sides) == set(SIDES)
+                 and all(s.get("ok") for s in sides.values())
+                 and all(_measurement(s) > 0 and (s.get("quality") or {}).get("sufficient_for", {}).get("centering")
+                         for s in sides.values())
+                 and all((s.get("centering") or {}).get("measurable") for s in sides.values()))
+    projected = supported and (gem.get("most_likely") or {}).get("grade") is not None
     return {
         "version": VERSION, "score": score, "classification": classify(score), "calibrated": False,
         "meaning": "Weighted internal evidence reliability; not the probability of receiving a PSA grade.",
         "projection_limitations": [r["photo"] for r in required if not r["usable"]],
-        "projection_supported": all(r["usable"] for r in required) and score >= 60 and bool(completed) and all(s.get("ok") for s in sides.values())
-                                and all(_measurement(s) > 0 and (s.get("quality") or {}).get("sufficient_for", {}).get("centering")
-                                        for s in sides.values())
-                                and all((s.get("centering") or {}).get("measurable") for s in sides.values()),
+        "projection_supported": supported,
+        "grading_status": "projected" if projected else "partial" if assessed_sides else "insufficient_evidence",
         "breakdown": breakdown, "categories": categories, "features": features,
+        "assessed_sides": assessed_sides,
         "features_evaluated": len(completed), "features_total": len(features),
         "photo_evidence": list(evidence.values()),
         "required_photos": required, "required_photos_usable": sum(r["usable"] for r in required),

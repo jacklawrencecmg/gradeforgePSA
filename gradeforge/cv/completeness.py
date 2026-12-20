@@ -39,6 +39,22 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
                 state = "no"
                 reasons.append("Photo resolution is too low for this inspection.")
                 requests.append("Retake with the card at least 1200 px wide.")
+            elif getattr(ctx, "light_border", False) and (
+                    it.get("radius_mm" if kind == "corner" else "roughness_rms_mm") is not None):
+                # Only claim the silhouette where the detector actually fitted it.
+                if quality.get("sharpness_var", 0) < 20:
+                    state = "no"
+                    reasons.append("Insufficient sharpness for outline inspection.")
+                    requests.append("Refocus on the card perimeter.")
+                elif _glare_frac(primary_clip, it["box"]) > 0.5:
+                    state = "no"
+                    reasons.append("Glare obscures the outline.")
+                    requests.append("Use diffuse light to show this region.")
+                else:
+                    state = "partial"
+                    it["macro_covered"] = macro_cover(it["box"])
+                    it["outline_only"] = True
+                    reasons.append("Outline measured. Whitening cannot be separated from a light or unmeasured border.")
             elif it["status"] == "not_measurable":
                 # A sharp tip can have no arc to fit on the primary. A verified
                 # close-up can still show two edges, but cannot clear all wear.
@@ -73,6 +89,8 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
                                "Whitening and wear remain uncertain.")
                 requests[:] = [f"For {it['id'].upper()} corner wear, include the tip and both edges in diffuse light."]
             add(f"{kind}_{it['id']}", f"{kind.capitalize()} {it['id'].upper() if kind == 'corner' else it['id']}", state, reasons, requests)
+            if it.get("outline_only"):
+                rois[-1]["outline_only"] = True
 
     # centering
     cen_ok = suff["centering"]
