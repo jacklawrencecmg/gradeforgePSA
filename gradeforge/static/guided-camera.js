@@ -26,7 +26,7 @@
   const el = selector => dialog.querySelector(selector);
   const video=el('video'), frame=el('#gc-frame'), lines=el('#gc-lines'), still=el('#gc-still');
   const shoot=el('#gc-shoot'), again=el('#gc-again'), use=el('#gc-use'), meter=el('progress');
-  const sample=document.createElement('canvas'), ctx=sample.getContext('2d',{willReadFrequently:true});
+  const sample=document.createElement('canvas'), liveContext=sample.getContext('2d',{willReadFrequently:true});
   let session=0, stream, timer, input, previous, locked, lastTime;
   const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
 
@@ -176,7 +176,7 @@
     return guide.angle?'Match the tilted guide.':'Straighten the card.';
   }
 
-  function evaluate(guide,w,h,source=video) {
+  function evaluate(guide,w,h,source=video,ctx=liveContext) {
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
@@ -188,10 +188,10 @@
       count++; light+=v;
       if(v>=251) glare++;
       if(Math.abs(v-gray[i-1])+Math.abs(v-gray[i-w])>28) sharp++;
-      if(previous) change+=Math.abs(v-previous[i]);
+      if(source===video && previous) change+=Math.abs(v-previous[i]);
     }
     const steady=previous && change/count<5;
-    previous=gray;
+    if(source===video) previous=gray;
     if(light/count<38) return 'Too dark — add more light.';
     if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
     if(!guide.detail) {
@@ -205,11 +205,21 @@
         if(Math.max(...sums)>Math.min(w,h)*.06) return far;
       }
     }
-    const pixels=Math.min(source.videoWidth||source.width,source.videoHeight||source.height);
+    const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);
     if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
     if(sharp/count<.018) return 'Image blurry — hold still.';
-    return (source===still || steady)?'':'Hold steady.';
+    return (source!==video || steady)?'':'Hold steady.';
   }
+
+  // Library previews use the same slot geometry, without touching the live stability sample.
+  window.checkPhotoRegion=(id,img)=>{
+    const canvas=document.createElement('canvas');
+    const scale=320/Math.max(img.naturalWidth,img.naturalHeight);
+    const w=canvas.width=Math.round(img.naturalWidth*scale);
+    const h=canvas.height=Math.round(img.naturalHeight*scale);
+    if(Math.min(w,h)<16) return 'Include more of the surrounding area.';
+    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d'));
+  };
 
   function stop() {
     session++;
@@ -259,6 +269,7 @@
       return;
     }
     still.dataset.warning=issue;
+    still.dataset.method=automatic===true?'automatic':'manual';
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
@@ -336,6 +347,7 @@
         files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
         target.files=files.files;
         target.dataset.captureWarning=still.dataset.warning;
+        target.dataset.method=still.dataset.method;
         target.dispatchEvent(new Event('change',{bubbles:true}));
         close();
       } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }
