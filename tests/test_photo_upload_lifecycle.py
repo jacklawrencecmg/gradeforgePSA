@@ -266,7 +266,8 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
         page.close()
 
 
-def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
+@pytest.mark.parametrize("width", [390, 1440])
+def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, width):
     """No API stubs. Check ordering, evidence and persistence through the actual mobile form."""
     from playwright.sync_api import expect
     from .synth import comprehensive_photos
@@ -274,7 +275,7 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
 
     machine = "0123456789abcd"
     monkeypatch.setenv("FLY_MACHINE_ID", machine)
-    context = chromium.new_context(base_url=app_url, viewport={"width": 390, "height": 844})
+    context = chromium.new_context(base_url=app_url, viewport={"width": width, "height": 844})
     try:
         page = context.new_page()
         errors = []
@@ -285,8 +286,11 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         page.goto(app_url, wait_until="domcontentloaded")
         for field, data in comprehensive_photos().items():
             page.locator("#" + field).set_input_files({"name": field + ".jpg", "mimeType": "image/jpeg", "buffer": data})
-        page.locator("#card_description").select_option(index=1)
-        page.locator("#card_condition").select_option(index=1)
+        if width == 390:
+            page.locator("#card_description").select_option(index=1)
+            page.locator("#card_condition").select_option(index=1)
+        else:
+            assert not page.locator("#form select:required").count()
         expect(page.locator("#go")).to_be_enabled()
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.locator("#go").click()
@@ -978,11 +982,12 @@ def test_smart_preview_interruption_and_retake(chromium, app_url):
         context.close()
 
 
-def test_smart_directional_lighting_to_supported_report(chromium, app_url):
+@pytest.mark.parametrize("width", [390, 1440])
+def test_smart_directional_lighting_to_supported_report(chromium, app_url, width):
     """Deliberately off-centre synthetic artwork. Tests rule execution, not PSA accuracy."""
     from playwright.sync_api import expect
     from .synth import encode, lit, photograph, textured_side, reverse_exposure
-    context = chromium.new_context(base_url=app_url, viewport={"width":390,"height":844})
+    context = chromium.new_context(base_url=app_url, viewport={"width":width,"height":844})
     try:
         page = context.new_page()
         page.set_default_timeout(30000)
@@ -1147,5 +1152,133 @@ def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypat
         expect(page.locator('.upload-item input[type="file"][required]')).to_have_count(13)
         page.reload()
         expect(page.locator("#mode-smart")).to_have_attribute("aria-pressed", "true")
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_comprehensive_without_details_and_lost_response(chromium, app_url, width):
+    """Real grading. Lose the first response after saving, then replay the identical request."""
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos, reverse_exposure
+    context = chromium.new_context(base_url=app_url, viewport={"width": width, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.click("#smart-more")
+        page.locator("#back_light_1").set_input_files(
+            {"name":"reverse.jpg", "mimeType":"image/jpeg", "buffer":reverse_exposure()})
+        page.click("#mode-comprehensive")
+        for slot, photo in comprehensive_photos(offset_front=True).items():
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photo})
+        expect(page.locator("#go")).to_be_enabled()
+        assert not page.locator("#form select:required").count()
+        # Reproduce a disconnect after the real server has committed a report.
+        attempts = []
+        def deliver(route):
+            attempts.append(route.request.headers["idempotency-key"])
+            if len(attempts) == 1 and width == 390:
+                saved = route.fetch(timeout=120000)
+                assert saved.ok, saved.status
+                route.abort()
+            else:
+                route.continue_()
+        page.route("**/api/analyze?*", deliver)
+        if width == 390:
+            page.click("#go")
+            expect(page.locator(".analysis-submit-error")).to_contain_text("still here", timeout=130000)
+            assert page.evaluate("photoInputs.filter(i=>i.files.length).length") == 24
+            expect(page.locator("#go")).to_be_enabled()
+        with page.expect_response("**/api/analyze?*", timeout=120000) as response:
+            page.click("#go")
+        assert response.value.ok
+        result = response.value.json()
+        assert len(attempts) == (2 if width == 390 else 1)
+        assert len(set(attempts)) == 1
+        assert result["integrity"]["requested"] == "comprehensive"
+        assert result["processing"]["photos_received"] == result["processing"]["photos_processed"] == 24
+        assert result["integrity"]["missing_core"] == []
+        assert result["analysis_confidence"]["projection_supported"]
+        assert result["gem"]["most_likely"]["grade"] == 6
+        expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        items = page.request.get("/api/history").json()["items"]
+        assert [item["id"] for item in items] == [result["id"]]
+    finally:
+        context.close()
+
+
+def test_analyze_feedback_and_tracking_failure(chromium, app_url):
+    """An unavailable progress service cannot swallow a valid submission."""
+    from playwright.sync_api import expect
+    context = chromium.new_context(base_url=app_url)
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        expect(page.locator("#submission-status")).to_contain_text("Add the required photo")
+        page.evaluate("""() => {
+            const real=window.fetch;
+            window.sent=[];
+            window.fetch=(url, options)=>{
+                const path=new URL(url,location.href).pathname;
+                if(path==='/api/analyze/start')return new Promise((_,reject)=>{
+                    window.disconnect=()=>reject(new Error('offline'));
+                });
+                if(path==='/api/analyze'){
+                    sent.push(options.headers['Idempotency-Key']);
+                    return Promise.resolve(new Response('',{status:503}));
+                }
+                return real(url,options);
+            };
+        }""")
+        for field in page.locator('#form input[type=file]:required').all():
+            field.set_input_files(make_photo())
+        expect(page.locator("#go")).to_be_enabled()
+        page.evaluate("""() => {
+            document.querySelector('#go').click();
+            document.querySelector('#form').requestSubmit();
+        }""")
+        expect(page.locator("#go")).to_have_text("Analyzing…")
+        expect(page.locator("#go")).to_be_disabled()
+        expect(page.locator("#submission-status")).to_contain_text("already in progress")
+        page.wait_for_function("!!window.disconnect")
+        page.evaluate("disconnect()")
+        expect(page.locator(".analysis-submit-error")).to_contain_text("still here")
+        expect(page.locator("#go")).to_be_enabled()
+        assert page.evaluate("sent.length") == 1
+        assert page.evaluate("photoInputs.filter(i=>i.files.length).length") == 13
+    finally:
+        context.close()
+
+
+def test_smart_stalled_check_can_retry_beside_analyze(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(base_url=app_url, viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.evaluate("""() => {
+            const send=window.fetch, timer=window.setTimeout;
+            window.originalTimeout=timer;
+            window.fetch=(url, options)=>{
+                if(url!=='/api/smart/check')return send(url,options);
+                window.fetch=send;
+                return new Promise(()=>{}); // even abort cannot settle this test transport
+            };
+            window.setTimeout=(f,ms,...args)=>timer(f,ms===60000?100:ms,...args);
+        }""")
+        photos = comprehensive_photos()
+        for slot in ("front_full", "back_full"):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photos[slot]})
+        expect(page.locator("#retry-assessment")).to_be_visible()
+        expect(page.locator("#submission-status")).to_contain_text("Retry")
+        expect(page.locator("#go")).to_be_disabled()
+        page.evaluate("window.setTimeout=window.originalTimeout")
+        page.click("#retry-assessment")
+        expect(page.locator("#go")).to_be_enabled(timeout=30000)
+        expect(page.locator("#retry-assessment")).to_be_hidden()
+        assert page.evaluate("photoInputs.filter(i=>i.files.length).length") == 2
     finally:
         context.close()

@@ -43,9 +43,11 @@ class AnalysisProgressManager {
         this.updateStatusMessage('Preparing photos…');
         const error = document.getElementById('progress-error');
         if (error) error.style.display = 'none';
-        // Start the analysis and get ID
+        // Bound tracking setup separately from the grading transaction.
+        const abort=new AbortController();
+        const timer=setTimeout(()=>abort.abort(),10000);
         try {
-            const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST', headers: analysisHeaders(instance) });
+            const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST', headers: analysisHeaders(instance), signal: abort.signal });
             if (!response.ok) throw new Error('Failed to start analysis tracking');
             const result = await response.json();
             this.analysisId = result.analysis_id;
@@ -60,15 +62,17 @@ class AnalysisProgressManager {
         } catch (error) {
             console.error('Error starting analysis progress:', error);
             this.close(); // Tracking unavailable; the actual analysis request can still proceed.
-        }
+        } finally {clearTimeout(timer);}
     }
 
     /**
      * Load the progress HTML component
      */
     async loadProgressHTML() {
+        const abort=new AbortController();
+        const timer=setTimeout(()=>abort.abort(),5000);
         try {
-            const response = await fetch('/static/analysis_progress.html');
+            const response = await fetch('/static/analysis_progress.html',{signal:abort.signal});
             if (!response.ok) throw new Error('Failed to load progress HTML');
             const html = await response.text();
             const container = document.createElement('div');
@@ -78,7 +82,7 @@ class AnalysisProgressManager {
             console.error('Error loading progress HTML:', error);
             // Fallback: create inline container
             this.createFallbackProgressContainer();
-        }
+        } finally {clearTimeout(timer);}
     }
 
     /**
@@ -349,15 +353,8 @@ class AnalysisProgressManager {
         // Reset and close
         this.close();
 
-        // Re-enable analyze button
-        const submitBtn = document.getElementById('go');
-        if (submitBtn) {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Analyze Card';
-        }
-
-        // Allow user to retry
-        document.getElementById('form')?.requestSubmit();
+        // The form owns request locking and readiness, including partial submissions.
+        if(!submitting) document.getElementById('form')?.requestSubmit();
     }
 }
 

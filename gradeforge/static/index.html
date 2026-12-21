@@ -368,7 +368,7 @@
         }
     </style>
 
-    <script src="/static/analysis_progress.js?v=evidence3"></script>
+    <script src="/static/analysis_progress.js?v=evidence4"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
 <link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=4">
   <link rel="stylesheet" href="/static/site.css">
@@ -378,7 +378,7 @@
 <script defer src="/static/guided-camera.js?v=8"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
 <script defer src="/static/capture-draft.js?v=1"></script>
-<script defer src="/static/smart-capture.js?v=5"></script>
+<script defer src="/static/smart-capture.js?v=6"></script>
 <script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
@@ -408,7 +408,7 @@
 
         <!-- Tab Content: Single Card Analysis -->
         <div class="tab-content active" id="single-card">
-            <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
+            <form id="form" novalidate method="POST" enctype="multipart/form-data" action="/api/analyze">
                 <input type="hidden" id="ci-analysis-label" name="label" value="">
                 <section id="capture-modes" hidden aria-label="Analysis experience">
                     <div class="capture-switch">
@@ -977,9 +977,9 @@
                 <div class="form-section">
                     <div class="section-title">Card Information</div>
                     <div class="form-group">
-                        <label for="card_description">Card Description <span class="required">*</span></label>
-                        <select name="card_description" id="card_description" required>
-                            <option value="">Select card finish...</option>
+                        <label for="card_description">Card Finish (optional)</label>
+                        <select name="card_description" id="card_description">
+                            <option value="">Assess from photos when possible</option>
                             <option value="base">Base</option>
                             <optgroup label="Topps - Base">
                                 <option value="topps-base">Base</option>
@@ -1431,9 +1431,9 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="card_condition">Card Condition <span class="required">*</span></label>
-                        <select name="card_condition" id="card_condition" required>
-                            <option value="">Select card condition...</option>
+                        <label for="card_condition">Card Condition (optional)</label>
+                        <select name="card_condition" id="card_condition">
+                            <option value="">Assess from photos when possible</option>
                             <option value="near-mint-or-better">Near Mint or Better</option>
                             <option value="excellent">Excellent</option>
                             <option value="very-good">Very Good</option>
@@ -1442,13 +1442,15 @@
                     </div>
                 </div>
 
+                <p id="submission-status" role="status" aria-live="polite"></p>
+                <button type="button" class="btn" id="retry-assessment" hidden>Retry photo check</button>
                 <p id="photo-brief" role="status"></p>
                 <div class="button-group">
                     <div id="partial-option" hidden>
                         <p id="partial-note">You can inspect the available photos now. Missing views limit the report and may prevent a grade projection. Normal analysis charges apply on paid accounts.</p>
                         <button type="submit" formnovalidate id="partial-analysis" aria-describedby="partial-note" class="btn">Analyze available photos</button>
                     </div>
-                    <button type="submit" id="go" class="btn btn-primary">Analyze Card</button>
+                    <button type="submit" id="go" aria-describedby="submission-status" class="btn btn-primary">Analyze Card</button>
                 </div>
             </form>
         </div>
@@ -1595,6 +1597,18 @@
 
         const readiness=document.getElementById('photo-readiness');
         const readinessFields=Object.fromEntries(['count','progress','accepted','warnings','rejected','checking','message','uploaded','required-uploaded','optional-uploaded'].map(key=>[key,document.getElementById('ggiq-ready-'+key)]));
+        const submitStatus=document.getElementById('submission-status');
+        const retryCheck=document.getElementById('retry-assessment');
+        retryCheck.onclick=()=>document.getElementById('smart-retry').click();
+        function photoBlock(partial=false) {
+            const selected=photoInputs.filter(i=>i.files.length);
+            const bad=selected.find(i=>uploadStates.get(i)?.status==='error');
+            if(bad)return 'Replace or remove the unreadable photo — '+bad.getAttribute('aria-label')+'.';
+            if(selected.some(i=>!['ready','warning'].includes(uploadStates.get(i)?.status)))
+                return 'Checking your selected photos. Please wait.';
+            const missing=photoInputs.find(i=>(partial?i.id==='front_full':i.required) && !i.files.length);
+            return missing?'Add the required photo — '+missing.getAttribute('aria-label')+'.':'';
+        }
         function updateReadiness() {
             const required=photoInputs.filter(input=>input.required);
             const valid=input=>['ready','warning'].includes(uploadStates.get(input)?.status);
@@ -1617,7 +1631,7 @@
             readinessFields.rejected.textContent=invalid;
             readinessFields.checking.textContent=checking;
             readiness.dataset.state=invalid?'rejected':checking?'checking':complete?'complete':'incomplete';
-            readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings, then complete the card details.':'Required previews checked. Matching and grading checks run after submission.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
+            readinessFields.message.textContent=invalid?'Replace rejected photos before analyzing.':checking?'Checking photo quality…':complete?(warnings?'Required photos checked. Review any warnings before analyzing.':'Required previews checked. Matching and grading checks run after submission.'):(required.length-ready)+' required photo'+(required.length-ready===1?'':'s')+' remaining. Optional views can improve inspection coverage.';
             const optional=photoInputs.filter(i=>!i.required && valid(i)).length;
             document.getElementById('photo-brief').textContent=
                 'Required photos: '+ready+' of '+required.length+' · Optional photos: '+optional+' of '+(photoInputs.length-required.length)+
@@ -1626,7 +1640,12 @@
             const go=document.getElementById('go');
             document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
             document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
-            if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
+            retryCheck.hidden=true;
+            if (!submitting) {
+                const reason=photoBlock();
+                go.disabled=!!reason;
+                submitStatus.textContent=reason;
+            }
             window.smartCapture?.refresh();
         }
         let submitting=false;
@@ -1712,7 +1731,16 @@
             replace.style.marginTop='10px';
             const state = {url:null, version:0, status:'empty'};
             uploadStates.set(input, state);
-            const setStatus = (kind, message) => { state.status=kind; status.dataset.state=kind; status.textContent=message; updateReadiness(); };
+            const setStatus = (kind, message) => {
+                clearTimeout(state.timer);
+                if(kind==='pending')state.timer=setTimeout(()=>{
+                    if(state.status!=='pending')return;
+                    const message='Photo check timed out. Replace this photo to retry.';
+                    input.setCustomValidity(message);
+                    setStatus('error',message);
+                },25000);
+                else if(kind==='ready'||kind==='warning') input.setCustomValidity('');
+                state.status=kind; status.dataset.state=kind; status.textContent=message; updateReadiness(); };
             function clearPreview() {
                 state.version++;
                 img.onload=null; img.onerror=null;
@@ -1772,50 +1800,54 @@
         let pendingRequest;
         analysisForm.addEventListener('submit', async function(e) {
             e.preventDefault();
-            if (submitting) return;
+            if (submitting) {
+                submitStatus.textContent='Analyzing… Your request is already in progress.';
+                return;
+            }
             submitError.hidden=true;
             const smart=window.smartCapture?.active;
-            if(smart && document.getElementById('go').disabled) return;
-            const partial = !smart && e.submitter?.id === 'partial-analysis';
-            if (partial) {
-                for (const field of this.elements) {
-                    if (field.type === 'file' && field.name !== 'front' && !field.files.length) continue;
-                    if (field.willValidate && !field.reportValidity()) return;
-                }
-                if (!photoInputs.every(input => !input.files.length || ['ready','warning'].includes(uploadStates.get(input)?.status))) return;
-            } else if (!this.reportValidity()) return;
-            if (photoInputs.some(input => uploadStates.get(input).status === 'pending')) {
-                submitError.textContent='Please allow the selected photos to finish their quality checks.';
-                submitError.hidden=false; return;
+            const partial=!smart && e.submitter?.id==='partial-analysis';
+            const reason=photoBlock(partial) || (smart && window.smartCapture.blockReason());
+            if(reason){
+                submitStatus.textContent=reason;
+                submitStatus.scrollIntoView({block:'nearest'});
+                return;
             }
-            const formData = new FormData(this);
-            const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
             const submitBtn=document.getElementById('go');
-            const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
-            const inventory=Object.fromEntries(photoInputs.filter(i=>i.files.length)
-                .map(i=>[i.id,captureMethods.get(i.files[0]) || 'library']));
-            formData.set('capture_inventory',JSON.stringify(inventory));
-            formData.set('analysis_mode',smart?'smart':partial?'partial':'comprehensive');
-            if(smart) window.smartCapture.prepare(formData);
-            const fields=JSON.stringify([...formData].filter(([,v])=>typeof v==='string'));
-            if(!pendingRequest || pendingRequest.fields!==fields ||
-               photoInputs.some(i=>pendingRequest.submitted.get(i.id)!==i.files[0])) {
-                const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-                pendingRequest={key,submitted,fields};
-            }
-            const attempt=pendingRequest;
             submitting=true; clearPhotos.disabled=true; submitBtn.disabled=true;
             document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
+            submitStatus.textContent='Analyzing… Preparing your photos.';
+            const progress=typeof analysisProgressManager==='undefined'?null:analysisProgressManager;
+            const abort=new AbortController();
+            const timeout=setTimeout(()=>abort.abort(),300000);
             try {
+                const formData = new FormData(this);
+                const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
+                const submitted = new Map(photoInputs.map(input=>[input.id,input.files[0]]));
+                const inventory=Object.fromEntries(photoInputs.filter(i=>i.files.length)
+                    .map(i=>[i.id,captureMethods.get(i.files[0]) || 'library']));
+                formData.set('capture_inventory',JSON.stringify(inventory));
+                formData.set('analysis_mode',smart?'smart':partial?'partial':'comprehensive');
+                if(smart) window.smartCapture.prepare(formData);
+                const fields=JSON.stringify([...formData].filter(([,v])=>typeof v==='string'));
+                if(!pendingRequest || pendingRequest.fields!==fields ||
+                   photoInputs.some(i=>pendingRequest.submitted.get(i.id)!==i.files[0])) {
+                    const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+                    pendingRequest={key,submitted,fields};
+                }
+                const attempt=pendingRequest;
                 window.smartCapture?.draft?.attempt(attempt);
-                await analysisProgressManager.show(totalPhotos,attempt.instance);
+                // Progress tracking is optional. A missing widget must not prevent grading.
+                try { await progress?.show(totalPhotos,attempt.instance); }
+                catch { progress?.close(); }
+                submitStatus.textContent='Analyzing… Reviewing your photos.';
                 const url=new URL('/api/analyze',window.location.origin);
-                if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
-                attempt.instance ||= analysisProgressManager.instance;
+                if (progress?.analysisId) url.searchParams.set('progress_id',progress.analysisId);
+                attempt.instance ||= progress?.instance;
                 window.smartCapture?.draft?.attempt(attempt);
-                const response=await fetch(url,{method:'POST',body:formData,headers:{
-                    ...analysisHeaders(attempt.instance),...window.smartCapture?.metrics(),'Idempotency-Key':attempt.key
+                const response=await fetch(url,{method:'POST',body:formData,signal:abort.signal,headers:{
+                    ...(typeof analysisHeaders==='function'?analysisHeaders(attempt.instance):{}),...window.smartCapture?.metrics(),'Idempotency-Key':attempt.key
                 }});
                 if (!response.ok) {
                     let message='Please check your photos and try again.';
@@ -1831,21 +1863,23 @@
                 if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data,submitted);
                 offerPhotoMoves(data,submitted);
-                if(!smart || data.integrity?.outcome==='recoverable_failure') pendingRequest=null;
-                analysisProgressManager.updateStatistics({
+                if(data.integrity?.outcome==='recoverable_failure') pendingRequest=null;
+                progress?.updateStatistics({
                     total_photos: data.processing?.photos_received,
                     photos_processed: data.processing?.photos_processed,
                     total_features: data.photo_analysis?.registered_checks,
                     features_evaluated: data.photo_analysis?.unique_checks_evaluated,
                 });
                 document.querySelector('[data-tab="psa-data"]').click();
-                if(data.final_stages) analysisProgressManager.updateStages(data.final_stages);
-                analysisProgressManager.onAnalysisComplete(data.analysis_confidence?.grading_status);
+                if(data.final_stages) progress?.updateStages(data.final_stages);
+                progress?.onAnalysisComplete(data.analysis_confidence?.grading_status);
             } catch (error) {
                 submitError.textContent='Analysis could not finish. '+(error.safe?error.message:'Check your connection and try again.')+' Your photos are still here.';
                 submitError.hidden=false;
-                analysisProgressManager.close();
+                progress?.close();
+                submitError.scrollIntoView({block:'nearest'});
             } finally {
+                clearTimeout(timeout);
                 submitting=false; clearPhotos.disabled=false; submitBtn.disabled=false; submitBtn.textContent='Analyze Card'; updateReadiness();
             }
         });
