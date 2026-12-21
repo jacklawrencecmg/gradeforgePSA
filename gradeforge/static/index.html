@@ -1929,13 +1929,21 @@
                 'The available evidence does not support a single grade. Review the areas below.')+'</p>';
             if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             const integrity=result.integrity;
+            const followup=integrity?.next_photo;
+            const canContinue=followup && submitted && window.smartCapture?.active &&
+                photoInputs.every(p=>p.files[0]===submitted.get(p.id));
             const target=photoInputs.find(i=>i.id===integrity?.retake && submitted?.get(i.id)===i.files[0] && i.files.length);
             if(integrity?.outcome==='partial') html+=confidence.projection_supported?
                 '<p>Partial assessment. The measured areas support a condition review, but a single grade remains uncertain.</p>':
                 '<p>Partial assessment. Some areas could not be checked reliably.</p>';
             if(integrity?.outcome==='recoverable_failure') html+='<p>Processing was interrupted. Retry with your existing photos.</p>';
             if(integrity?.outcome==='complete_with_limitations') html+='<p>Some checks were limited. See the detailed analysis.</p>';
-            if(target && integrity.outcome!=='recoverable_failure') {
+            if(followup) {
+                html+='<p>'+esc(followup.message)+'</p>';
+                if(canContinue)html+='<button type="button" id="continue-view" class="btn btn-secondary">'+
+                    (followup.replace?'Replace photo':'Add recommended photo')+'</button>'+
+                    '<p>Checking photos is free. Submitting a new analysis may use a credit.</p>';
+            } else if(target && integrity.outcome!=='recoverable_failure') {
                 const tip=target.id.endsWith('_full')?'Include all four edges against a contrasting background.':
                     target.id.startsWith('angled_')?'Adjust the light to reduce glare.':'Include surrounding artwork to help match this view.';
                 html+='<p>'+tip+'</p><button type="button" id="retry-view" class="btn btn-secondary">Retake '+
@@ -1953,7 +1961,10 @@
             html+='</div><h3>What may be limiting your grade?</h3>';
             if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
-            if(!projected && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
+            if(!projected && !followup && !supported && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
+            if(!projected && supported && ceiling.conservative!==ceiling.optimistic){
+                html+='<p>'+ceilingText+'. These are upper limits. Measurement uncertainty prevents a single estimate.</p>';
+            }
             if(result.inspection_profile?.review?.length) html+='<p>Compare reflective or textured areas with the original design before treating them as wear.</p>';
             for(const side of ['front','back']){
                 const view=result[side];
@@ -2266,6 +2277,11 @@
                 frontImage.onload=()=>frontImage.hidden=false;
                 frontImage.src='/api/history/'+encodeURIComponent(result.id)+'/image/front';
             }
+            document.getElementById('continue-view')?.addEventListener('click',()=>{
+                document.querySelector('[data-tab="single-card"]').click();
+                if(window.smartCapture?.active && photoInputs.every(p=>p.files[0]===submitted.get(p.id)))
+                    window.smartCapture.offer(followup.slot);
+            });
             document.getElementById('retry-view')?.addEventListener('click',()=>{
                 document.querySelector('[data-tab="single-card"]').click();
                 if(target.files[0]!==submitted.get(target.id)) return;

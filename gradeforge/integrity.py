@@ -86,6 +86,20 @@ def verify(result):
         front = result.get("front") or {}
         if front.get("ok") and (front.get("surface") or {}).get("glare", {}).get("clipped_fraction", 0) > .04:
             action = "angled_1"
+    followup = None
+    if result.get("requested_mode") == "smart" and outcome in ("partial", "insufficient_evidence") and not supported:
+        from .smart_capture import advise
+        supplied = {row["container"] for row in photos["photos"]}
+        profiles = (result.get("inspection_profile") or {}).get("profiles", [])
+        options = [item for side in ("front", "back")
+                   for item in advise(side, result.get(side) or {}, supplied, profiles)["suggestions"]]
+        if options:
+            choice = max(options, key=lambda item: item["priority"])
+            followup = dict(slot=choice["slot"], message=choice["message"],
+                            replace=choice["slot"] in supplied)
+            action = choice["slot"] if followup["replace"] else None
     result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
                                verified_photos=verified, retake=action, recovered=recoveries,
                                requested=result.get("requested_mode", "unspecified"))
+    if followup:
+        result["integrity"]["next_photo"] = followup

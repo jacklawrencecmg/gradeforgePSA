@@ -242,6 +242,15 @@
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
     window.smartCapture={draft,
         get active(){return active;},refresh,
+        offer(slot){
+            if(slot==='back_light_1')reverseLight(true);
+            const target=el(slot);
+            if(!active || !photoInputs.includes(target))return;
+            if(!expanded && !foundation.includes(slot))more.click();
+            target.closest('.upload-item').scrollIntoView({block:'center'});
+            if(window.guidedSession)window.guidedSession(target);
+            else target.click();
+        },
         get instruction(){return next?.message || '';},
         async advance(target){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)

@@ -878,6 +878,11 @@ def test_smart_library_and_report(chromium, app_url):
         expect(page.locator(".condition-grid > div")).to_have_count(4)
         page.locator("#grade-details summary").first.click()
         assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
+        assert result["integrity"]["next_photo"]["slot"]=="back_light_1"
+        page.click("#continue-view")
+        expect(page.locator("#gc-title")).to_contain_text("Back · side lighting")
+        page.click("#gc-close")
+        assert page.evaluate("photoInputs.filter(p=>p.files.length).length===3")
     finally:
         context.close()
 
