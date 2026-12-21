@@ -18,6 +18,7 @@
     const smart='Start with the front and back of your card. GemGradeIQ will guide you through any additional photographs needed for a reliable grading assessment.';
     const evidence=el('smart-evidence');
     let active=false, expanded=false, next=null, revision=0, busy=false, pending=Promise.resolve();
+    let assessed=new Map();
     let advice={}, controller, baseline=[], confirmed='', profiles=[];
     // Count trusted controls only, without recording text or photo contents.
     let began=null, actions=0, requests=0;
@@ -31,6 +32,7 @@
     const statuses=['centering','corners','edges','surface'];
     let draft;
     function refresh(){
+        evidence.setAttribute("aria-busy",String(active && busy));
         draft?.render();
         if(!active)return;
         for(const p of photoInputs){
@@ -110,8 +112,13 @@
     async function check(current,changed){
         const request=new FormData();
         const pair=foundation.map(file);
-        const both=changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
-        for(const p of selected()) if(both || side(p.id)===side(changed)) request.set(p.id,file(p.id));
+        const inventory=new Map(selected().map(p=>[p.id,file(p.id)]));
+        // A side-only check may retain advice only for an unchanged opposite side.
+        const otherChanged=changed && [...new Set([...inventory.keys(),...assessed.keys()])]
+            .some(id=>side(id)!==side(changed) && inventory.get(id)!==assessed.get(id));
+        const both=otherChanged || changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
+        const slots=[...inventory.keys()].filter(id=>both || side(id)===side(changed)).sort();
+        for(const id of slots)request.set(id,inventory.get(id));
         request.set('identify',both?'1':'0');
         request.set('finish',el('card_description').value);
         request.set('profiles',profiles.join('|'));
@@ -128,6 +135,14 @@
             if(!response.ok)throw Error();
             const result=await response.json();
             if(current!==revision || !active)return;
+            if(selected().length!==inventory.size || selected().some(p=>inventory.get(p.id)!==file(p.id))){
+                schedule();
+                return;
+            }
+            const expectedSides=both?['back','front']:[side(changed)];
+            if(JSON.stringify(result.slots)!==JSON.stringify(slots) ||
+               JSON.stringify(Object.keys(result.sides).sort())!==JSON.stringify(expectedSides))
+                throw Error('Incomplete photo check');
             if(both){
                 if(pair.some((v,i)=>v!==baseline[i]) || changed?.endsWith("_closeup")){
                     const userName=el('smart-name').value;
@@ -142,11 +157,12 @@
                 profiles=result.profiles || [];
                 baseline=pair;
             }
+            assessed=inventory;
             Object.assign(advice,result.sides);
             display();
         }catch{
             if(current!==revision)return;
-            advice={}; baseline=[]; next=null;
+            assessed.clear(); advice={}; baseline=[]; next=null;
             evidence.replaceChildren();
             guide.textContent='Check interrupted. Your photos are here. Retry the check before submitting a grading request.';
             el('smart-retry').hidden=false;
@@ -167,7 +183,7 @@
         const missing=foundation.find(id=>!file(id));
         if(missing){
             reverseLight(expanded);
-            advice={};baseline=[];
+            assessed.clear(); advice={};baseline=[];
             guide.textContent=missing==='front_full'?'Photograph the front of your card.':'Flip the card over and photograph the back.';
             refresh();return;
         }
@@ -207,7 +223,7 @@
         }
         for(const id of ['card_description','card_condition'])el(id).required=!on;
         el('card_description').closest('.form-section').classList.toggle('smart-fold',on);
-        if(!on){reverseLight(false);advice={}; baseline=[]; resetIdentity();}
+        if(!on){reverseLight(false);assessed.clear(); advice={}; baseline=[]; resetIdentity();}
         schedule();
         updateReadiness();
     }
@@ -259,7 +275,9 @@
             if(!active)return;
             const missing=foundation.find(id=>!file(id));
             if(missing)return el(missing);
+            const current=revision;
             await pending;
+            if(current!==revision)return;
             if(active && next && !file(next.slot))return el(next.slot);
         },
         metrics(){

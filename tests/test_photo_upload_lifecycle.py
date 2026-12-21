@@ -971,15 +971,34 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url):
         card[:,92:972] = card[:,60:940].copy()
         card[:,:92] = 30
         def add(slot, data):
-            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":data})
+            def upload():
+                page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":data})
+            if slot == "front_full":
+                upload()
+                return
+            with page.expect_response("**/api/smart/check") as check:
+                upload()
+            assert check.value.ok
+            result = check.value.json()
+            # The response can arrive before the browser commits the new recommendation.
+            page.wait_for_function("""document.querySelector('#smart-evidence')
+                .getAttribute('aria-busy') === 'false'""")
+            expect(page.locator("#smart-retry")).to_be_hidden()
+            return result
         add("front_full", encode(photograph(card, mask, scale=1., seed=3)))
-        add("back_full", encode(photograph(*textured_side(8), scale=1., seed=8)))
+        initial = add("back_full", encode(photograph(*textured_side(8), scale=1., seed=8)))
         expect(page.locator("#smart-evidence div")).to_have_count(4)
+        assert initial["slots"] == ["back_full", "front_full"]
+        assert any(s["slot"] == "back_light_1" for s in initial["sides"]["back"]["suggestions"])
         add("angled_1", encode(photograph(lit(card,ramp=(-.14,0)),mask,scale=1.,angle=2,seed=2)))
         expect(page.locator("#smart-evidence div")).to_have_count(4)
-        add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
+        front = add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
+        assert front["slots"] == ["angled_1", "angled_2", "front_full"]
+        assert set(front["sides"]) == {"front"}
+        assert not front["sides"]["front"]["suggestions"]
         expect(page.locator("#back_light_1")).to_have_count(1)
-        add("back_light_1", reverse_exposure())
+        back = add("back_light_1", reverse_exposure())
+        assert back["slots"] == ["back_full", "back_light_1"]
         expect(page.locator("#go")).to_be_enabled()
         with page.expect_response("**/api/analyze?*",timeout=90000) as response:
             page.click("#go")
@@ -1021,5 +1040,59 @@ def test_smart_resume_after_reload(chromium, app_url):
             page.click("#smart-discard")
         assert removal.value.ok
         assert page.evaluate("!front_full.files.length")
+    finally:
+        context.close()
+
+
+def test_smart_rejects_stale_and_incomplete_assessments(chromium, app_url):
+    """Deliver responses out of order even if the client aborted the old fetch."""
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.evaluate("""() => {
+            const original = window.fetch;
+            window.checks = [];
+            window.fetch = (url, options) => {
+                if (url !== '/api/smart/check') return original(url, options);
+                return new Promise(resolve => {
+                    const slots = [...options.body.keys()].filter(k => options.body.get(k) instanceof File).sort();
+                    checks.push((recommend, incomplete=false) => {
+                        const ready = {centering:true, corners:true, edges:true, surface:!recommend};
+                        const front = {ready, suggestions:[]};
+                        const back = {ready, suggestions:recommend ? [
+                            {slot:'back_light_1', category:'surface', priority:74, message:'Check reverse light'}
+                        ] : []};
+                        resolve(Response.json({slots:incomplete ? slots.slice(1) : slots, sides:{front, back}}));
+                    });
+                });
+            };
+        }""")
+        photos = comprehensive_photos()
+        for index, slot in enumerate(("front_full", "back_full", "angled_1", "angled_2")):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg", "mimeType":"image/jpeg",
+                                                     "buffer":photos[slot]})
+            if index:
+                page.wait_for_function(f"checks.length === {index}")
+                expect(page.locator("#go")).to_be_disabled()
+            if index == 2:
+                page.evaluate("checks[1](true)")
+                expect(page.locator("#back_light_1")).to_have_count(1)
+                page.evaluate("checks[0](false)")
+                page.wait_for_function("document.querySelector('#smart-evidence').getAttribute('aria-busy')==='false'")
+                expect(page.locator("#smart-guidance")).to_contain_text("Check reverse light")
+        page.evaluate("checks[2](false,true)")
+        expect(page.locator("#smart-retry")).to_be_visible()
+        expect(page.locator("#go")).to_be_disabled()
+        expect(page.locator("#smart-evidence div")).to_have_count(0)
+        page.click("#smart-retry")
+        page.wait_for_function("checks.length===4")
+        page.evaluate("checks[3](true)")
+        expect(page.locator("#back_light_1")).to_have_count(1)
+        expect(page.locator("#smart-guidance")).to_contain_text("Check reverse light")
+        assert page.evaluate("photoInputs.filter(p=>p.files.length).length") == 4
     finally:
         context.close()
