@@ -3,9 +3,12 @@
     'use strict';
     const el=id=>document.getElementById(id);
     if(!el('capture-modes')) return;
+    let settings;
     try {
         const response=await fetch('/api/smart',{cache:'no-store'});
-        if(!response.ok || !(await response.json()).enabled) return;
+        if(!response.ok) return;
+        settings=await response.json();
+        if(!settings.enabled) return;
     } catch { return; }
 
     const form=el('form'), start=el('smart-start'), more=el('smart-more'), guide=el('smart-guidance');
@@ -290,5 +293,8 @@
             if(name && name!==confirmed.slice(0,120))body.set('label',name);
         }
     };
+    // A late configuration response must not submit already selected files for preview.
+    if(settings.default && !selected().length && !submitting &&
+       !el('card_description').value && !el('card_condition').value) mode(true);
     el('capture-modes').hidden=false;
 })();

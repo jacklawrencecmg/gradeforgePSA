@@ -325,7 +325,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/smart")
     def smart_available():
-        return {"enabled": cfg.smart_capture}
+        return {"enabled": cfg.smart_capture, "default": cfg.smart_capture and cfg.smart_default}
 
     from threading import BoundedSemaphore
     preview_capacity = BoundedSemaphore(1)

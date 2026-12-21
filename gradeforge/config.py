@@ -47,12 +47,14 @@ class Settings:
     stripe_price_id: str = ""
     base_url: str = ""                   # public https URL of the site, used for Stripe return links
 
-    smart_capture: bool = True  # Opt-in pilot, never selected automatically.
+    smart_capture: bool = True
+    smart_default: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
         e = os.environ
         return cls(
+            smart_default=_flag("GRADEFORGE_SMART_DEFAULT"),
             smart_capture=_flag("GRADEFORGE_SMART_CAPTURE", not e.get("FLY_APP_NAME") and not _flag("GRADEFORGE_PAYWALL")),
             paywall=_flag("GRADEFORGE_PAYWALL"),
             free_grades=int(e.get("GRADEFORGE_FREE_GRADES", "1")),
