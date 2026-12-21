@@ -1096,3 +1096,35 @@ def test_smart_rejects_stale_and_incomplete_assessments(chromium, app_url):
         assert page.evaluate("photoInputs.filter(p=>p.files.length).length") == 4
     finally:
         context.close()
+
+
+def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypatch, tmp_path):
+    import tomllib
+    from pathlib import Path
+    from fastapi.testclient import TestClient
+    from playwright.sync_api import expect
+    from gradeforge.app import create_app
+    from gradeforge.config import Settings
+
+    env = tomllib.loads((Path(__file__).parents[1] / "fly.toml").read_text())["env"]
+    monkeypatch.setenv("FLY_APP_NAME", "gradeforgepsa")
+    for flag in ("GRADEFORGE_SMART_CAPTURE", "GRADEFORGE_SMART_DEFAULT"):
+        monkeypatch.setenv(flag, env[flag])
+    with TestClient(create_app(tmp_path, Settings.from_env())) as api:
+        settings = api.get("/api/smart").json()
+    assert settings == {"enabled": True, "default": True}
+    context = chromium.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.route("**/api/smart", lambda route: route.fulfill(json=settings))
+        page.goto(app_url)
+        expect(page.locator("#mode-smart")).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".upload-item:visible")).to_have_count(2)
+        expect(page.locator("#front_full, #back_full")).to_have_count(2)
+        page.click("#mode-comprehensive")
+        expect(page.locator(".upload-item:visible")).to_have_count(23)
+        expect(page.locator('.upload-item input[type="file"][required]')).to_have_count(13)
+        page.reload()
+        expect(page.locator("#mode-smart")).to_have_attribute("aria-pressed", "true")
+    finally:
+        context.close()

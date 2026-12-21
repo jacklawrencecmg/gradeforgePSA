@@ -1,6 +1,9 @@
 # Smart Analysis pilot
 
-Comprehensive remains selected on load. Local unpaid sessions expose an opt-in beta.
+Fly selects Smart Analysis on fresh visits by explicit release decision.
+This changes the starting workflow only. Paired physical validation remains outstanding.
+Set `GRADEFORGE_SMART_DEFAULT=0` and redeploy to restore Comprehensive as the
+starting workflow. Local unpaid sessions expose an opt-in beta.
 Fly and metered deployments using environment settings require explicit
 `GRADEFORGE_SMART_CAPTURE=1`. Restrict testing to an isolated deployment and test
 entitlements. Disable with `GRADEFORGE_SMART_CAPTURE=0` and restart. Refresh clients.
