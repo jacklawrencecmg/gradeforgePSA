@@ -1,0 +1,48 @@
+"""Synthetic fault injection. No customer photographs or professional labels."""
+import pytest
+from gradeforge.analyze import analyze_card
+from gradeforge.cv import pipeline
+from gradeforge.integrity import reconcile
+from tests import synth
+
+
+def test_inventory_rejects_missing_and_changed_bytes():
+    with pytest.raises(ValueError):
+        reconcile({"front": (b"original", [], [])}, [])
+    with pytest.raises(ValueError):
+        reconcile({"front": (b"original", [], [])}, [
+            dict(side="front", role="primary", sha256="wrong")])
+
+
+def test_interrupted_border_keeps_independent_evidence(monkeypatch):
+    def fail(*args):
+        raise RuntimeError("private diagnostic")
+    monkeypatch.setattr(pipeline, "measure_centering", fail)
+    data = synth.encode(synth.photograph(*synth.make_card()))
+    result, _ = analyze_card(data, None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["checks"]["centering_horizontal"]["status"] == "failed"
+    assert result["front"]["wear"]["edges"]
+    assert not result["analysis_confidence"]["projection_supported"]
+    assert result["integrity"]["outcome"] not in ("complete", "complete_with_limitations")
+    assert "private diagnostic" not in str(result)
+
+
+def test_surface_failure_preserves_centering(monkeypatch):
+    def fail(*args):
+        raise RuntimeError()
+    monkeypatch.setattr(pipeline.surf, "detect_ring", fail)
+    result, _ = analyze_card(synth.encode(synth.photograph(*synth.make_card())), None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["checks"]["surface_stain"]["status"] == "failed"
+    assert view["checks"]["centering_horizontal"]["status"] == "evaluated"
+    assert not result["front"]["surface"]["ring"]["assessed"]
+
+
+def test_second_angle_cannot_replace_required_first():
+    photos = synth.comprehensive_photos()
+    result, _ = analyze_card(photos["front_full"], None, [photos["angled_2"]],
+                             submission={"second_only": True})
+    row = result["photo_analysis"]["photos"][1]
+    assert row["container"] == "angled_2" and not row["required"]
+    assert not result["analysis_confidence"]["required_photos"][-1]["usable"]

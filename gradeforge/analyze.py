@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from .cv.pipeline import analyze_side, duplicate_roles, to_py
 from .cv.view_analysis import CHECKS, summarize_views
+from .integrity import reconcile, verify
 from .plain import plain_summary
 from .engine import assess_card
 from .intelligence.profiles import apply_profiles
@@ -35,7 +36,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
                  front_lighting: list[bytes] | None = None, back_lighting: list[bytes] | None = None,
                  front_macros: list | None = None, back_macros: list | None = None,
                  standards_version: str | None = None, traits: dict | None = None,
-                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None, intelligence=None, label="", reuse_scope=None):
+                 model: dict | None = None, reliability: dict | None = None, progress_id: str | None = None, intelligence=None, label="", reuse_scope=None, submission=None):
     """Returns (result_dict, {"front": artifacts|None, "back": artifacts|None}).
     artifacts = {rect, evidence{filename: png bytes}, originals{role: bytes}}."""
     tracker = get_progress_tracker() if progress_id else None
@@ -64,10 +65,6 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     # Photo Validation - ALL photos examined
     if tracker:
         tracker.start_stage(progress_id, "Photo Validation")
-    if tracker:
-        tracker.complete_stage(progress_id, "Photo Validation", f"Received {total_photos} photos for validation")
-        # The two side workers report measured photos as they finish.
-
     # Image Optimization - ALL photos processed
     if tracker:
         tracker.start_stage(progress_id, "Image Optimization")
@@ -91,6 +88,7 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     # Tesseract also has a process-wide semaphore. No photo cache crosses users.
     ocr_jobs = {}
     identification = None
+    failures = []
     with ThreadPoolExecutor(max_workers=4 if intelligence else 2) as executor:
         def on_primary(side, rect, quality, checks):
             ocr_jobs[side] = executor.submit(intelligence.inspect_primary, rect, quality, checks)
@@ -103,15 +101,24 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
             sides[side], arts[side] = job.result()
 
         cv_seconds = perf_counter() - cv_started
+        rows = [v for side in sides.values() if side for v in side.get("view_analysis", [])]
+        reconcile(inputs, rows, submission)
+        failures.extend(dict(side=v["side"], role=v["role"], **err)
+                        for v in rows for err in v.get("detector_failures", []))
         if tracker:
-            rows = [v for side in sides.values() if side for v in side.get("view_analysis", [])]
+            usable = sum(bool(v.get("usable")) for v in rows)
+            tracker.complete_stage(progress_id, "Photo Validation", f"{usable} of {total_photos} usable views",
+                                   status="completed" if usable == total_photos else "warning" if usable else "unable_to_assess")
             decoded = sum(v.get("decoded", False) for v in rows)
             tracker.complete_stage(progress_id, "Image Optimization", f"{decoded} of {total_photos} decoded",
                                    status="completed" if decoded == total_photos else "warning" if decoded else "unable_to_assess")
         if intelligence:
             if tracker:
                 tracker.start_stage(progress_id, "Card identification")
-            identification = intelligence.analyze(ocr_jobs, label)
+            try:
+                identification = intelligence.analyze(ocr_jobs, label)
+            except Exception as exc:
+                failures.append(dict(component="identification", error=type(exc).__name__))
             if tracker:
                 tracker.complete_stage(progress_id, "Card identification", "Identity evidence reviewed",
                                        status="completed" if identification and identification.get("identity") else "unable_to_assess")
@@ -120,6 +127,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     # the evidence ledger distinguishes measurements from unavailable views.
     result = {"front": sides["front"], "back": sides["back"],
               "standards_version": standards_version, "card_traits": traits or {}}
+    result["processing_failures"] = failures
+    result["requested_mode"] = (submission or {}).get("mode", "unspecified")
     if identification:
         result["identification"] = identification
         apply_profiles(result)
@@ -136,6 +145,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         tracker.start_stage(progress_id, "Confidence Score Calculation")
     confidence_started = perf_counter()
     result["analysis_confidence"] = calculate_confidence(result)
+    if "requested_mode" in result:
+        verify(result)
     attach_confidence(result)
     from .precision import summarize
     result["precision"] = summarize(result)
@@ -188,7 +199,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         "total_pipeline_seconds": round(perf_counter() - started, 3),
     }
     if tracker:
-        tracker.complete_stage(progress_id, "Generating Comprehensive Report", "Report generated from available evidence")
+        tracker.complete_stage(progress_id, "Generating Comprehensive Report", "Report generated from available evidence",
+                               status="completed" if result["integrity"]["outcome"] == "complete" else "warning")
         tracker.update_metrics(progress_id, photos_processed=processed)
         # HTTP caller completes progress only after the report is saved.
     
@@ -203,6 +215,8 @@ def reassess(result: dict, model: dict | None = None, reliability: dict | None =
     result["assessment"] = assess_card(result.get("front"), result.get("back"), std)
     result["gem"] = evaluate_gem(result, std, model, reliability)
     result["analysis_confidence"] = calculate_confidence(result)
+    if "requested_mode" in result:
+        verify(result)
     attach_confidence(result)
     result["plain"] = plain_summary(result)
     # Update in place: callers persist the original result object after review.

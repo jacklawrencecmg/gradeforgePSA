@@ -129,6 +129,7 @@ def _photo_evidence(sides, views):
         reason = "Duplicate photograph" if duplicate else meta.get("reason") or (
             "Usable evidence" if used else "Missing or unusable photograph")
         photo = {"side": name, "role": role, "slot": meta.get("slot"), "usable": used, "reason": reason}
+        photo["container"] = view.get("container")
         if role != "primary":
             agreement = _agreement(meta, view, by_role.get((name, "primary"), {}), diversity) if used else 0.
             photo["agreement"] = pct(agreement)
@@ -166,7 +167,8 @@ def _required_photo_evidence(evidence):
             label = slot.replace("_", " ").upper() if slot else "Close-up"
             match = next((m for m in macros if m["slot"] == slot), {})
             add(title + " " + label, match)
-    add("Angled Photo 1", evidence.get(("front", "light1"), {}))
+    first = evidence.get(("front", "light1"), {})
+    add("Angled Photo 1", {} if first.get("container") == "angled_2" else first)
     return rows
 
 

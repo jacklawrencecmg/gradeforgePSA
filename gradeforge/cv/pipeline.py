@@ -196,7 +196,11 @@ def _full_view(data, side, role, img, det, cw, name=None):
     """Inspect this capture on its own, before any registration to another image."""
     rect, mask, transform = rectify(img, det, cw, with_transform=True)
     ppm = cw / CARD_W_MM
-    cen = measure_centering(rect)
+    try:
+        cen = measure_centering(rect)
+    except PHOTO_ERRORS as exc:
+        cen = {"measurable": False, "reason": "Border measurement interrupted.",
+               "failure": type(exc).__name__}
     ring = surf.build_ring(mask, cen, ppm) if cen.get("measurable") else None
     if ring is not None and not ring.any():
         ring = None
@@ -210,6 +214,10 @@ def _full_view(data, side, role, img, det, cw, name=None):
     if role == "primary":
         row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
+    if cen.get("failure"):
+        row["detector_failures"] = [{"component": "centering", "error": cen["failure"]}]
+        for key in ("centering_horizontal", "centering_vertical", "centering_uncertainty"):
+            row["checks"][key] = {"status": "failed", "reason": cen["failure"]}
     outline = _alteration_indicators(det, side, cw, rect.shape[0])
     record(row, "alteration_indicator", len(outline) if outline is not None else None,
            "Retake square-on with all four edges clearly visible.")
@@ -562,16 +570,29 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     sfind = []
     ring_assessed = False
     if ring is not None and quality["sufficient_for"]["ring_surface"]:
-        ring_assessed = True
-        imgs = [rect] + aligned
-        resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
-        rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
-        sfind += rf
-    else:
+        try:
+            imgs = [rect] + aligned
+            resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
+            rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
+            sfind += rf
+            ring_assessed = True
+        except PHOTO_ERRORS as exc:
+            quality["sufficient_for"]["ring_surface"] = False
+            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": type(exc).__name__})
+            for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
+                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
+    if not ring_assessed:
         taken = [np.zeros((h, w), np.uint8)]
     compared = set()
     if stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"]:
-        differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+        try:
+            differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+        except PHOTO_ERRORS as exc:
+            differential = []
+            compared.clear()
+            primary.setdefault("detector_failures", []).append({"component": "multi_light", "error": type(exc).__name__})
+            for key in surf.DIFFERENTIAL_CHECKS:
+                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
         sfind += differential
         # These are joint results. Account for each once, on the reference view,
         # without treating the other light angles as additional independent detections.
