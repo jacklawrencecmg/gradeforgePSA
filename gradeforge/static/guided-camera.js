@@ -31,7 +31,7 @@
   const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
 
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
-  const rules={holdMs:650, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
+  const rules={holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
   let lastSample=0, deviceId='';
   const switcher=el('#gc-switch');
   async function listCameras(mine, preferred) {
@@ -108,7 +108,7 @@
     const nx=-dy/len,ny=dx/len;
     const at=(x,y)=>gray[Math.round(y)*w+Math.round(x)];
     let best=0, offset=0;
-    const radius=Math.max(3,Math.round(Math.min(w,h)*.04));
+    const radius=Math.max(3,Math.round(Math.min(w,h)*.065));
     // Search a shallow fan of lines so a slightly rotated card can still
     // match each side without requiring its edges to be pixel-parallel.
     const drift=Math.min(radius, len*.035);
@@ -176,11 +176,32 @@
     return guide.angle?'Match the tilted guide.':'Straighten the card.';
   }
 
-  function evaluate(guide,w,h,source=video,ctx=liveContext) {
+  // Match a single small displacement on the preview grid only. Compare to
+  // the start of the hold so a slow pan cannot accumulate into a valid shot.
+  function steadyFrame(gray,w,h,mean) {
+    if(!previous || previous.gray.length!==gray.length) return false;
+    const exposure=mean-previous.mean;
+    if(Math.abs(exposure)>15) return false;
+    const patch=(g,i)=>g[i-w-1]+g[i-w]+g[i-w+1]+g[i-1]+g[i]+g[i+1]+g[i+w-1]+g[i+w]+g[i+w+1];
+    const radius=Math.min(2,Math.floor(Math.min(w,h)/90));
+    const step=Math.max(4,Math.floor(Math.min(w,h)/36));
+    for(let dy=-radius;dy<=radius;dy++) for(let dx=-radius;dx<=radius;dx++) {
+      let error=0, samples=0;
+      for(let y=4;y<h-4;y+=step) for(let x=4;x<w-4;x+=step) {
+        const i=y*w+x;
+        error+=Math.abs(patch(gray,i)-patch(previous.gray,i+dy*w+dx)-9*exposure);
+        samples++;
+      }
+      if(samples && error<9*8*samples) return true;
+    }
+    return false;
+  }
+
+  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video) {
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
-    let count=0,light=0,glare=0,sharp=0,change=0;
+    let count=0,light=0,glare=0,sharp=0;
     for(let i=0;i<gray.length;i++) {
       const p=4*i,v=gray[i]=(rgba[p]*3+rgba[p+1]*6+rgba[p+2])/10;
       const x=i%w,y=Math.floor(i/w);
@@ -188,10 +209,9 @@
       count++; light+=v;
       if(v>=251) glare++;
       if(Math.abs(v-gray[i-1])+Math.abs(v-gray[i-w])>28) sharp++;
-      if(source===video && previous) change+=Math.abs(v-previous[i]);
     }
-    const steady=previous && change/count<5;
-    if(source===video) previous=gray;
+    const steady=!checkMotion || steadyFrame(gray,w,h,light/count);
+    if(source===video && (!locked || !steady)) previous={gray,mean:light/count};
     // Compare the central artwork on every frame, even after an intervening hand.
     if(continuous) {
       signature=[];
@@ -215,14 +235,17 @@
         return framing(gray,w,h,guide);
       if(edges.length===4) {
         const sums=[edges[0].offset+edges[2].offset,edges[1].offset+edges[3].offset];
-        if(Math.min(...sums)<-Math.min(w,h)*.06) return near;
-        if(Math.max(...sums)>Math.min(w,h)*.06) return far;
+        // Compare each pair against its own guide span, including portrait video.
+        const spans=[guide.segments[1][1][1]-guide.segments[1][0][1],
+                     guide.segments[0][1][0]-guide.segments[0][0][0]];
+        if(sums.some((sum,i)=>sum < -spans[i]*.075)) return near;
+        if(sums.some((sum,i)=>sum > spans[i]*.105)) return far;
       }
     }
     const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);
     if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
     if(sharp/count<.018) return 'Image blurry — hold still.';
-    return (source!==video || steady)?'':'Hold steady.';
+    return steady?'':'Hold steady.';
   }
 
   // Match cv.quality.MIN_PX_FINE for a whole card fitted to this guide.
@@ -322,7 +345,7 @@
     if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
-    const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still);
+    const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still,liveContext,automatic===true);
     if(issue && automatic===true) {
       locked=0; meter.value=0; feedback(issue);
       return;

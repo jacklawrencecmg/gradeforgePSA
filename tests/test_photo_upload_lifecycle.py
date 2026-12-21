@@ -535,6 +535,13 @@ def test_guided_camera_streams_and_review(chromium, static_url):
                 g.translate(168,0);g.transform(0,1,1,0,-210,0);g.scale(1.4,1);
               }
               if(scene==='rotated'){g.translate(400,500);g.rotate(.035);g.translate(-400,-500);}
+              if(scene==='handheld' || scene==='sway'){
+                const direction=Math.floor(performance.now()/165)%2 ? 1 : -1;
+                g.translate(direction*(scene==='handheld'?2:22),0);
+              }
+              if(scene==='inset'){
+                g.translate(400,500);g.scale(.92,.92);g.translate(-400,-500);
+              }
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
                 near:[[58,20],[742,20],[742,980],[58,980]],
@@ -597,6 +604,20 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         page.locator("#gc-use").click()
         expect(page.locator("#ggiq-ready-uploaded")).to_have_text("1 / 23")
         assert page.locator("#front_full").evaluate("el=>el.files[0].name")=="front_full.jpg"
+        page.evaluate("scene='sway'")
+        launch("back_full")
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        page.wait_for_timeout(1500)
+        expect(page.locator("#gc-use")).to_be_hidden()
+        for scene in ("handheld", "inset"):
+            if scene == "inset":
+                launch("back_full")
+            page.evaluate("s=>scene=s", scene)
+            expect(page.locator("#guided-camera")).to_have_attribute("data-signal", "ready")
+            expect(page.locator("#gc-use")).to_be_visible()
+            expect(page.locator("#gc-still")).to_have_attribute("data-method", "automatic")
+            page.evaluate("scene='blank'")
+            page.locator("#gc-close").click()
         page.evaluate("scene='rotated'")
         first.get_by_role("button", name="Replace Photo", exact=False).click()
         expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
