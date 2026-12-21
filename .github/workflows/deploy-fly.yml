@@ -20,12 +20,21 @@ jobs:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/photo-regression.yml
   deploy:
-    if: github.ref == 'refs/heads/main'
     needs: [full-suite, regression-and-docker]
+    if: >-
+      success() && github.ref == 'refs/heads/main' &&
+      needs.full-suite.result == 'success' &&
+      needs.regression-and-docker.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Require the tested commit to still be main
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
       - name: Check deployment credential
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
