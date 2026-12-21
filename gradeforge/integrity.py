@@ -55,6 +55,7 @@ def verify(result):
     supported = confidence["projection_supported"] and not (set(missing) - {"back_surface"})
     recoveries = sum(step["status"] == "recovered" for row in photos["photos"]
                      for step in row.get("region_execution", {}).values())
+    recoveries += sum(bool(row.get("outline_recovery")) for row in photos["photos"])
     if not supported:
         confidence["projection_supported"] = False
         if confidence["grading_status"] == "projected":

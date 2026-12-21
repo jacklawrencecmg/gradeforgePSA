@@ -164,6 +164,9 @@ class Store:
         g = result.get("gem") or {}
         pred = ((g.get("reliability") or {}).get("model_prediction")) or {}
         mp = (g.get("most_likely") or {}).get("grade")
+        if not result.get("analysis_confidence", {}).get("projection_supported", True):
+            mp = None
+            pred = {}
         thr = ((g.get("reliability") or {}).get("model") or {}).get("threshold")
         model_version = model_version or ((g.get("reliability") or {}).get("model") or {}).get("version")
         with self._conn() as c:

@@ -121,6 +121,8 @@ def _geometry(row, det, cen=None, quality=None):
     from .precision import measure, geometry, GEOMETRY
     if det and det.ok:
         measure(row, GEOMETRY, geometry, det, cen, row.get("source_resolution"))
+    if getattr(det, "recovered", False):
+        row["outline_recovery"] = "grabcut_watershed"
     record(row, "card_detected", bool(det and det.ok))
     if det and det.ok:
         record(row, "card_width_px", det.card_width_px)

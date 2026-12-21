@@ -75,3 +75,18 @@ def test_retry_without_failed_lighting(monkeypatch):
     assert result["front"]["wear"]["edges"]
     assert all(r["inspectable"] != "yes" for r in result["front"]["completeness"]["rois"]
                if r["id"].startswith("edge_"))
+
+
+def test_recover_camera_frame_bleed_without_inventing_an_outline(monkeypatch):
+    import cv2
+    import numpy as np
+    from gradeforge.cv import detect
+
+    image = np.full((820, 600, 3), (58, 74, 96), np.uint8)
+    cv2.rectangle(image, (22, 18), (578, 800), (195, 182, 168), -1)
+    # Force the initial segmentation to include the whole camera frame.
+    monkeypatch.setattr(detect, "_foreground", lambda img: np.full(img.shape[:2], 255, np.uint8))
+    card = detect.detect_card(image)
+    assert card.ok and card.recovered
+    assert abs(card.card_width_px - 556) < 4
+    assert not detect.detect_card(np.full_like(image, 90)).ok
