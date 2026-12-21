@@ -25,7 +25,7 @@
 #guided-camera #gc-status {min-height:2.7em}
 #guided-camera progress {width:100%;display:block;margin:0 0 12px;accent-color:#182236}
 #guided-camera #gc-frame {margin:auto;position:relative;width:min(100%,calc(48vh * var(--gc-ratio)));width:min(100%,calc(48dvh * var(--gc-ratio)));overflow:hidden;border-radius:12px}
-#guided-camera video,#guided-camera canvas {position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:fill}
+#guided-camera video,#guided-camera canvas {position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;object-position:center;transform:none}
 #guided-camera #gc-use,#guided-camera #gc-shoot,#form button.gc-launch:hover {background:linear-gradient(135deg,#66ebcb 0%,#76c7ff 48%,#c19aff 100%)}
 #guided-camera button:focus-visible,#form button.gc-launch:focus-visible,#form #go:enabled:focus-visible {outline:3px solid #182236;outline-offset:2px}
 #guided-camera button:disabled {cursor:wait;opacity:.65}

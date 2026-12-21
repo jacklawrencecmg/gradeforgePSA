@@ -707,3 +707,111 @@ def test_preview_cannot_certify_borderless_grading(chromium, app_url):
         expect(page.locator('[data-stage="Projected PSA Grade Calculation"] .stage-status')).to_have_text("Unable to Assess")
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("width,height,vw,vh,automatic", [
+    (720, 1280, 390, 844, True),
+    (1280, 720, 844, 390, False),
+    (1280, 854, 1280, 900, False),
+])
+def test_camera_native_geometry(chromium, static_url, width, height, vw, vh, automatic):
+    """A 5:7 reference through a real stream, rendered preview, form and backend decoder."""
+    import base64
+    from gradeforge.cv.decode import decode
+    from playwright.sync_api import expect
+
+    context = chromium.new_context(viewport={"width": vw, "height": vh})
+    try:
+        page = context.new_page()
+        page.goto(static_url, wait_until="domcontentloaded")
+        page.evaluate("""([w,h])=>{
+          const c=document.createElement('canvas'), g=c.getContext('2d');
+          c.width=w; c.height=h;
+          const unit=Math.round(Math.min(w/5,h/7)*.8/2)*2;
+          const x=(w-unit*5)/2,y=(h-unit*7)/2;
+          function paint(){
+            g.fillStyle='#222';g.fillRect(0,0,w,h);
+            g.fillStyle='#ddd';g.fillRect(x,y,5*unit,7*unit);
+            g.fillStyle='#345';
+            for(let i=20;i<5*unit-20;i+=22)
+              for(let j=20;j<7*unit-20;j+=22)g.fillRect(x+i,y+j,10,10);
+            g.fillStyle='red';g.fillRect(0,0,24,24);
+          }
+          paint();setInterval(paint,50);
+          navigator.mediaDevices.getUserMedia=async()=>c.captureStream(20);
+        }""", [width, height])
+        page.locator(".gc-launch").first.click()
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        video = page.locator("#gc-frame video")
+        assert video.evaluate("v=>[v.videoWidth,v.videoHeight]") == [width, height]
+        for element in (video, page.locator("#gc-lines")):
+            box = element.bounding_box()
+            assert abs(box["width"] - box["height"] * width / height) < .1
+            assert element.evaluate("e=>getComputedStyle(e).objectFit") == "contain"
+        if automatic:
+            expect(page.locator("#gc-status")).to_have_text("Perfect — hold still.")
+        else:
+            page.locator("#gc-shoot").click()
+        expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+        assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]") == [width, height]
+        page.locator("#gc-use").click()
+        expect(page.locator("#ggiq-ready-uploaded")).to_have_text("1 / 23")
+        encoded = page.evaluate("""async()=>{
+          const file=new FormData(document.querySelector('#form')).get('front');
+          const reader=new FileReader();
+          return new Promise(resolve=>{
+            reader.onload=()=>resolve(reader.result.split(',')[1]);
+            reader.readAsDataURL(file);
+          });
+        }""")
+        image = decode(base64.b64decode(encoded))
+        assert image.shape == (height, width, 3)
+        assert image[12, 12, 2] > 220  # asymmetric marker survives without mirroring
+        ys, xs = (image.min(axis=2) > 170).nonzero()
+        assert abs((xs.max()-xs.min()+1)/(ys.max()-ys.min()+1) - 5/7) < .003
+    finally:
+        context.close()
+
+
+def test_camera_lens_and_live_rotation(chromium, static_url):
+    from playwright.sync_api import expect
+
+    context = chromium.new_context(viewport={"width": 390, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto(static_url, wait_until="domcontentloaded")
+        page.evaluate("""()=>{
+          window.requests=[];
+          const devices=['Back Ultra Wide Camera','Back Camera','Front Camera']
+            .map((label,i)=>({kind:'videoinput',label,deviceId:String(i)}));
+          navigator.mediaDevices.enumerateDevices=async()=>devices;
+          navigator.mediaDevices.getUserMedia=async({video})=>{
+            requests.push(video);
+            const c=window.sensor=document.createElement('canvas');
+            c.width=720;c.height=960;
+            const g=c.getContext('2d');
+            g.fillRect(0,0,c.width,c.height);
+            const stream=c.captureStream(20), track=stream.getVideoTracks()[0];
+            const id=video.deviceId?.ideal || '0';
+            Object.defineProperty(track,'label',{value:devices[id].label});
+            track.getSettings=()=>({deviceId:id});
+            const clock=setInterval(()=>track.readyState==='ended'?clearInterval(clock):
+              g.fillRect(0,0,c.width,c.height),50);
+            return stream;
+          };
+        }""")
+        page.locator(".gc-launch").first.click()
+        page.wait_for_function("requests.length===2")
+        expect(page.locator("#gc-shoot")).to_be_enabled()
+        assert page.evaluate("requests[1].deviceId.ideal") == "1"
+        assert page.evaluate("requests.every(v=>v.facingMode.ideal==='environment' && !('zoom' in v))")
+        page.set_viewport_size({"width": 844, "height": 390})
+        page.evaluate("sensor.width=960; sensor.height=720")
+        page.wait_for_function("document.querySelector('#gc-lines').width===320")
+        frame = page.locator("#gc-frame").bounding_box()
+        assert abs(frame["width"]/frame["height"] - 4/3) < .001
+        assert page.locator("#gc-lines").bounding_box() == page.locator("#gc-frame video").bounding_box()
+        page.locator("#gc-shoot").click()
+        assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]") == [960, 720]
+    finally:
+        context.close()
