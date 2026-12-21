@@ -514,6 +514,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     digest.update(hashlib.sha256(data or b"").digest())
                 previous = store.claim_attempt(token, digest.hexdigest())
                 if previous is not None:
+                    print(json.dumps(dict(event="analysis_retry", state="saved" if previous else "conflict")), flush=True)
                     if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
                         saved = store.get(previous)
                         if saved:
@@ -539,6 +540,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                                   measured=ledger["photos_with_measurements"], failed=ledger["counts"]["failed"],
                                   verified=result["integrity"]["verified_photos"],
                                   outcome=result["integrity"]["outcome"],
+                                  recovered=result["integrity"]["recovered"],
+                                  duplicates=sum(bool(v.get("duplicate_of")) for v in ledger["photos"]),
+                                  rejected_views=sum(v["role"]!="primary" and not v["verified_evidence"]
+                                                     for v in ledger["photos"]),
+                                  missing=result["integrity"]["missing_core"],
                                   failures=[f["component"] for f in result["processing_failures"]],
                                   seconds=result["processing"]["total_pipeline_seconds"])), flush=True)
             store.log_prediction(aid, result)

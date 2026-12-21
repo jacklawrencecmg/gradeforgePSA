@@ -90,3 +90,20 @@ def test_recover_camera_frame_bleed_without_inventing_an_outline(monkeypatch):
     assert card.ok and card.recovered
     assert abs(card.card_width_px - 556) < 4
     assert not detect.detect_card(np.full_like(image, 90)).ok
+
+
+def test_invalid_inventory_rejected_before_analysis(client):
+    files = {"front": ("test.jpg", b"test", "image/jpeg")}
+    assert client.post("/api/analyze", files=files,
+                       data={"capture_inventory": '{"back_full":"library"}'}).status_code == 400
+    files["shot__front__unknown"] = ("extra.jpg", b"test", "image/jpeg")
+    assert client.post("/api/analyze", files=files).status_code == 400
+
+
+def test_pending_attempt_excludes_another_worker(tmp_path):
+    from gradeforge.storage import Store
+    first, second = Store(tmp_path), Store(tmp_path)
+    assert first.claim_attempt("key", "same") is None
+    assert second.claim_attempt("key", "same") is False
+    first.release_attempt("key")
+    assert second.claim_attempt("key", "same") is None

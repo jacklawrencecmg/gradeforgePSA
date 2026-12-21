@@ -27,6 +27,9 @@ def reconcile(inputs, rows, submission=None):
     methods = submission.get("methods", {})
     for row in rows:
         slot, data = expected.pop((row["side"], row["role"]))
+        if row.get("slot") and slot != ("detail" if row["side"] == "front" and row["slot"] == "surface"
+                                        else row["side"]+"_"+row["slot"]):
+            raise ValueError("Photo region mismatch")
         if row["sha256"] != sha256(data):
             raise ValueError("Photo content mismatch")
         row.update(container=slot, required=slot in REQUIRED, capture_method=methods.get(slot, "unknown"))
@@ -43,6 +46,11 @@ def verify(result):
         row["verified_evidence"] = bool(source.get("usable"))
         if not row["verified_evidence"]:
             row["limitation"] = source.get("reason") or "No verified match"
+        row["verification"] = ("duplicate" if row.get("duplicate_of") else
+                               "undecodable" if not row.get("decoded") else
+                               "primary" if row["verified_evidence"] and row["role"] == "primary" else
+                               "registered" if row["verified_evidence"] else
+                               "independent" if row["status"] == "evaluated" else "unusable")
     verified = sum(r["verified_evidence"] for r in photos["photos"])
     features = confidence["features"]
     missing = [f"{side}_{group}" for side in ("front", "back") for group in CORE
@@ -74,6 +82,10 @@ def verify(result):
         if row.get("required") and not row["verified_evidence"]:
             action = row["container"]
             break
+    if not action and outcome == "partial" and "front_surface" in missing:
+        front = result.get("front") or {}
+        if front.get("ok") and (front.get("surface") or {}).get("glare", {}).get("clipped_fraction", 0) > .04:
+            action = "angled_1"
     result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
                                verified_photos=verified, retake=action, recovered=recoveries,
                                requested=result.get("requested_mode", "unspecified"))

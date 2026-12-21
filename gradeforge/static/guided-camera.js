@@ -211,6 +211,14 @@
     return (source!==video || steady)?'':'Hold steady.';
   }
 
+  // Match cv.quality.MIN_PX_FINE for a whole card fitted to this guide.
+  // A lower-resolution photo can still support a partial inspection.
+  function resolutionHint(id,w,h) {
+    if(!id.endsWith('_full')) return '';
+    const [a,b]=layout(id,w,h).segments[0];
+    return b[0]-a[0]<900?'Use a higher resolution image for fine corner and edge detail.':'';
+  }
+
   // Library previews use the same slot geometry, without touching the live stability sample.
   window.checkPhotoRegion=(id,img)=>{
     const canvas=document.createElement('canvas');
@@ -218,7 +226,7 @@
     const w=canvas.width=Math.round(img.naturalWidth*scale);
     const h=canvas.height=Math.round(img.naturalHeight*scale);
     if(Math.min(w,h)<16) return 'Include more of the surrounding area.';
-    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d'));
+    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d')) || resolutionHint(id,img.naturalWidth,img.naturalHeight);
   };
 
   function stop() {
@@ -268,12 +276,12 @@
       locked=0; meter.value=0; feedback(issue);
       return;
     }
-    still.dataset.warning=issue;
+    still.dataset.warning=issue || resolutionHint(input.id,still.width,still.height);
     still.dataset.method=automatic===true?'automatic':'manual';
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
-    say(issue?'Review recommended. '+issue+' Retake or use this photo.':'Photo captured.');
+    say(still.dataset.warning?'Review recommended. '+still.dataset.warning+' Retake or use this photo.':'Photo captured.');
   }
   function tick() {
     const now=performance.now();
