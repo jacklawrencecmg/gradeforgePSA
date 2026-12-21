@@ -70,7 +70,7 @@ def install(app, store, accounts, settings, admin_paths):
             size = request.headers.get("content-length","0")
             if not size.isdecimal() or len(size)>10 or int(size)>256*1024*1024:
                 return deny(413,"Upload exceeds the request limit.")
-            if hosted and path in ("/api/analyze","/api/batch","/api/card/surface"):
+            if hosted and path in ("/api/analyze","/api/smart/check","/api/batch","/api/card/surface"):
                 now = monotonic()
                 while recent and recent[0] <= now-60:
                     recent.popleft()

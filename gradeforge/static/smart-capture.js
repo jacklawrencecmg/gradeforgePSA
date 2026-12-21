@@ -19,6 +19,13 @@
     const evidence=el('smart-evidence');
     let active=false, expanded=false, next=null, revision=0, busy=false, pending=Promise.resolve();
     let advice={}, controller, baseline=[], confirmed='';
+    // Count trusted controls only, without recording text or photo contents.
+    let began=null, actions=0, requests=0;
+    document.addEventListener('click',event=>{
+        if(!event.isTrusted || !event.target.closest('#form button,#guided-camera button,#form .upload-area'))return;
+        began??=performance.now();
+        actions++;
+    },true);
     const selected=()=>photoInputs.filter(p=>p.files.length);
     const valid=p=>['ready','warning'].includes(uploadStates.get(p).status);
     const statuses=['centering','corners','edges','surface'];
@@ -31,17 +38,18 @@
         for(const section of form.querySelectorAll('.photo-section'))
             section.classList.toggle('smart-fold',!section.querySelector('.upload-item:not(.smart-fold)'));
         const done=foundation.every(id=>valid(el(id))) && selected().every(valid);
-        el('go').disabled=submitting || !done || busy || next?.priority===100;
+        el('go').disabled=submitting || !done || busy || next?.priority===100 || !el('smart-retry').hidden;
         el('smart-discard').hidden=!selected().length;
         el('smart-discard').disabled=submitting;
         start.disabled=busy || submitting;
-        start.hidden=!window.guidedSession || (done && !next && !busy);
+        start.hidden=!window.guidedSession || (!nextSlot() && !busy);
         start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Start guided capture';
     }
     function display(){
         evidence.replaceChildren();
         const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
         next=suggestions[0]||null;
+        if(next)requests++;
         for(const key of statuses){
             const tile=document.createElement('div'), label=document.createElement('strong');
             label.textContent=key[0].toUpperCase()+key.slice(1);
@@ -77,7 +85,13 @@
         const abort=controller=new AbortController();
         const timeout=setTimeout(()=>abort.abort(),60000);
         try{
-            const response=await fetch('/api/smart/check',{method:'POST',body:request,signal:abort.signal});
+            let response;
+            for(const delay of [0,800,1800]){
+                if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+                if(current!==revision)return;
+                response=await fetch('/api/smart/check',{method:'POST',body:request,signal:abort.signal});
+                if(response.status!==429)break;
+            }
             if(!response.ok)throw Error();
             const result=await response.json();
             if(current!==revision || !active)return;
@@ -91,7 +105,7 @@
             if(current!==revision)return;
             advice={}; baseline=[]; next=null;
             evidence.replaceChildren();
-            guide.textContent='Preview check interrupted. Your photos are here. Retry or submit for a full inspection.';
+            guide.textContent='Check interrupted. Your photos are here. Retry the check before submitting a grading request.';
             el('smart-retry').hidden=false;
         }finally{
             clearTimeout(timeout);
@@ -167,6 +181,10 @@
     };
     el('smart-discard').onclick=()=>el('clear-photos').click();
     form.addEventListener('change',e=>{
+        if(photoInputs.includes(e.target)){
+            if(!selected().length){began=null;actions=requests=0;}
+            else began??=performance.now();
+        }
         if(!active)return;
         if(photoInputs.includes(e.target)) schedule(busy?null:e.target.id);
         if(e.target.id==='card_description')schedule();
@@ -178,6 +196,7 @@
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
     window.smartCapture={
         get active(){return active;},refresh,
+        get instruction(){return next?.message || '';},
         async advance(target){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
                 await new Promise(resolve=>setTimeout(resolve,60));
@@ -187,6 +206,10 @@
             if(missing)return el(missing);
             await pending;
             if(active && next && !file(next.slot))return el(next.slot);
+        },
+        metrics(){
+            if(began===null)return {};
+            return {'X-Capture-Summary':[Math.round((performance.now()-began)/1000),actions,requests].join(',')};
         },
         prepare(body){
             // Do not feed auto-generated matches back into the OCR evidence.

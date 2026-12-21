@@ -60,3 +60,22 @@ bound on increased false tens below one point. Missing denominators, inadequate
 power or any stratum failing a gate block rollout. Investigate every lost photo,
 unsupported projection or duplicate charge. No probability calibration claim
 is possible from internal evidence scores.
+
+## Pilot diagnostics
+
+When the selector is available, the client supplies optional integer counters
+on final submission. These describe wall time from first tracked interaction
+to submission (including idle time), trusted control clicks and prompts shown
+(including repeats). Counters span mode switches until the photos are cleared.
+Treat them as untrusted session proxies. They do not measure hand movements,
+camera-only duration or abandonment. They have no effect on request identity,
+billing or grading. No event contents or image metadata are included.
+
+Three runs of the same synthetic pair selected the same three photographs and
+gave the same partial outcomes. Times in seconds follow.
+
+| Run | Preliminary | Smart final | Smart total | Comprehensive |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 5.675 | 3.594 | 9.269 | 16.157 |
+| 2 | 5.678 | 3.546 | 9.224 | 13.898 |
+| 3 | 5.253 | 3.350 | 8.603 | 12.870 |

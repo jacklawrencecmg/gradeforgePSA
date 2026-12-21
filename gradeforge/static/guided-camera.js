@@ -285,13 +285,13 @@
   video.addEventListener('resize',syncFrame);
 
   function attach(target,blob) {
-        if(!blob) throw new Error();
-        const files=new DataTransfer();
-        files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
-        target.files=files.files;
-        target.dataset.captureWarning=still.dataset.warning;
-        target.dataset.method=still.dataset.method;
-        target.dispatchEvent(new Event('change',{bubbles:true}));
+    if(!blob) throw new Error();
+    const files=new DataTransfer();
+    files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
+    target.files=files.files;
+    target.dataset.captureWarning=still.dataset.warning;
+    target.dataset.method=still.dataset.method;
+    target.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function advance(){
     const mine=session,target=input;
@@ -308,7 +308,7 @@
         if(!next)return close();
         input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
-        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':'')+layout(input.id,1,1).help;
+        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(input.id,1,1).help;
         previous=null; lastTime=-1; lastSample=0;
         outline(layout(input.id,lines.width,lines.height),false);
         waiting=switcher.disabled=false;

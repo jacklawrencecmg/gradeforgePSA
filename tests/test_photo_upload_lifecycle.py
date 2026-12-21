@@ -920,3 +920,33 @@ def test_smart_continuous(chromium, app_url):
         assert page.evaluate("tracks.length===1 && tracks[0].readyState==='ended'")
     finally:
         context.close()
+
+
+def test_smart_preview_interruption_and_retake(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(viewport={"width": 375, "height": 812})
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.route("**/api/smart/check", lambda route: route.abort(), times=1)
+        photos = comprehensive_photos()
+        for slot in ("front_full", "back_full"):
+            page.locator("#"+slot).set_input_files({"name":"same.jpg","mimeType":"image/jpeg",
+                                                     "buffer":photos["front_full"]})
+        expect(page.locator("#smart-retry")).to_be_visible()
+        expect(page.locator("#go")).to_be_disabled()
+        page.click("#smart-retry")
+        expect(page.locator("#smart-guidance")).to_contain_text("Retake the back",timeout=30000)
+        expect(page.locator("#go")).to_be_disabled()
+        page.locator("#back_full").set_input_files({"name":"back.jpg","mimeType":"image/jpeg",
+                                                    "buffer":photos["back_full"]})
+        expect(page.locator("#go")).to_be_enabled(timeout=30000)
+        assert page.evaluate("front_full.files[0].name==='same.jpg'")
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.click("#smart-discard")
+        assert page.evaluate("photoInputs.every(p=>!p.files.length)")
+        expect(page.locator("#go")).to_be_disabled()
+    finally:
+        context.close()

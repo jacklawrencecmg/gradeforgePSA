@@ -584,7 +584,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
             aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
             ledger = result["photo_analysis"]
-            print(json.dumps(dict(event="analysis_integrity", reference=aid, version=__version__, mode=submission["mode"],
+            # Untrusted pilot diagnostics stay outside billing, request identity and grading.
+            metrics = request.headers.get("X-Capture-Summary", "")
+            capture = None
+            if re.fullmatch(r"[0-9]{1,5},[0-9]{1,4},[0-9]{1,4}", metrics):
+                capture = dict(zip(("elapsed_s", "control_clicks", "prompts"), map(int, metrics.split(","))))
+            print(json.dumps(dict(event="analysis_integrity", capture=capture, reference=aid, version=__version__, mode=submission["mode"],
                                   received=received, decoded=ledger["photos_decoded"],
                                   measured=ledger["photos_with_measurements"], failed=ledger["counts"]["failed"],
                                   verified=result["integrity"]["verified_photos"],

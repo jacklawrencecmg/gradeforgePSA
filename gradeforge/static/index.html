@@ -1806,7 +1806,7 @@
                 if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
                 attempt.instance ||= analysisProgressManager.instance;
                 const response=await fetch(url,{method:'POST',body:formData,headers:{
-                    ...analysisHeaders(attempt.instance),'Idempotency-Key':attempt.key
+                    ...analysisHeaders(attempt.instance),...window.smartCapture?.metrics(),'Idempotency-Key':attempt.key
                 }});
                 if (!response.ok) {
                     let message='Please check your photos and try again.';
