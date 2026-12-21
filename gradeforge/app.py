@@ -321,6 +321,38 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         result = storage_mgr.cleanup_old_evidence(force=True)
         return {"status": "cleaned", "details": result}
 
+    @app.get("/api/smart")
+    def smart_available():
+        return {"enabled": cfg.smart_capture}
+
+    @app.post("/api/smart/check")
+    async def smart_check(request: Request):
+        from .smart_capture import SLOTS, preview
+        if not cfg.smart_capture:
+            raise HTTPException(404, "Smart capture is disabled.")
+        files = {}
+        async with request.form(max_files=23, max_fields=3) as form:
+            for key, upload in form.multi_items():
+                if key in ("finish", "identify") and isinstance(upload, str):
+                    continue
+                if key not in SLOTS or key in files or not hasattr(upload, "read"):
+                    raise HTTPException(400, "Check the selected views.")
+                data = await _read(upload)
+                if not data:
+                    raise HTTPException(400, "Empty photo.")
+                files[key] = data
+            for key in files:
+                side = "back" if key.startswith("back_") else "front"
+                if side+"_full" not in files:
+                    raise HTTPException(400, "Include the full photo for this side.")
+            if not files:
+                raise HTTPException(400, "Choose a photo.")
+            advice = await run_in_threadpool(preview, files, store.intelligence,
+                                            str(form.get("finish", ""))[:80], form.get("identify") == "1")
+        print(json.dumps(dict(event="smart_check", photos=len(files), seconds=advice["seconds"],
+                              suggestions=sum(len(v["suggestions"]) for v in advice["sides"].values()))), flush=True)
+        return JSONResponse(advice, headers={"Cache-Control": "private, no-store"})
+
     @app.post("/api/analyze/start")
     async def analyze_start(request: Request, response: Response, total_photos: int = 2):
         """Create a new analysis progress tracker."""
@@ -499,6 +531,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     raise HTTPException(400, "Photo selection changed. Check your photos and resubmit.")
                 submission = {"methods": inventory, "second_only": "angled_2" in inventory and "angled_1" not in inventory,
                               "mode": "partial" if form.get("analysis_mode") == "partial" else "comprehensive"}
+            if form.get("analysis_mode") == "smart":
+                if not cfg.smart_capture or not bb or not submission["methods"]:
+                    raise HTTPException(400, "Smart Analysis needs the front and back.")
+                submission["mode"] = "smart"
             editor = None if acct else intelligence_api.editor(request,response)
             key = request.headers.get("Idempotency-Key")
             if key:
@@ -535,7 +571,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
             aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
             ledger = result["photo_analysis"]
-            print(json.dumps(dict(event="analysis_integrity", reference=aid, version=__version__,
+            print(json.dumps(dict(event="analysis_integrity", reference=aid, version=__version__, mode=submission["mode"],
                                   received=received, decoded=ledger["photos_decoded"],
                                   measured=ledger["photos_with_measurements"], failed=ledger["counts"]["failed"],
                                   verified=result["integrity"]["verified_photos"],

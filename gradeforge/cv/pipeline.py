@@ -505,7 +505,7 @@ def duplicate_roles(inputs):
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
-                 *, duplicates=None, on_photo=None, on_primary=None, reuse_scope=None):
+                 *, duplicates=None, on_photo=None, on_primary=None, reuse_scope=None, preview_only=False):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
     if duplicates is None:
         duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
@@ -644,7 +644,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     assign_ids(findings, side)
 
-    evidence_files = write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
+    evidence_files = {} if preview_only else write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
                                      if m.get("registered") and m.get("slot_valid")], sources)
 
