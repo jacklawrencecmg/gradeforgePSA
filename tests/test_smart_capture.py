@@ -173,3 +173,28 @@ def test_construction_aware_advice_and_unusable_region_replacement():
     result=advise("front", data, ["front_edge_top"], ["Thick cardstock"])
     assert "Retake" in result["suggestions"][0]["message"]
     assert not result["ready"]["edges"]
+
+
+def test_centering_reuse_requires_identical_pixels_and_scope():
+    import numpy as np
+    from gradeforge.cv.reuse import centering
+    calls = []
+
+    def detector(frame):
+        calls.append(1)
+        return {"measurable": bool(frame.any()), "lr_split": [48, 52]}
+
+    frame = np.ones((32, 25, 3), np.uint8)
+    result, hit = centering("a", "front", frame, detector)
+    assert not hit
+    result["lr_split"].clear()
+    result, hit = centering("a", "front", frame.copy(), detector)
+    assert hit and result["lr_split"] == [48, 52]
+    assert not centering("b", "front", frame, detector)[1]
+    assert not centering("a", "back", frame, detector)[1]
+    frame[0, 0] = 2
+    assert not centering("a", "front", frame, detector)[1]
+    frame.fill(0)
+    for _ in range(2):
+        assert not centering("a", "front", frame, detector)[1]
+    assert len(calls) == 6

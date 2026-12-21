@@ -7,7 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
-from .reuse import alignment, perimeter_key, perimeter as reuse_perimeter
+from .reuse import centering as reuse_centering, alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
 import numpy as np
 
@@ -194,12 +194,13 @@ def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
 PHOTO_ERRORS = (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError, KeyError, TypeError, RuntimeError)
 
 
-def _full_view(data, side, role, img, det, cw, name=None):
+def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     """Inspect this capture on its own, before any registration to another image."""
     rect, mask, transform = rectify(img, det, cw, with_transform=True)
     ppm = cw / CARD_W_MM
+    reused = False
     try:
-        cen = measure_centering(rect)
+        cen, reused = reuse_centering(reuse_scope, side, rect, measure_centering)
     except PHOTO_ERRORS as exc:
         cen = {"measurable": False, "reason": "Border measurement interrupted.",
                "failure": type(exc).__name__}
@@ -211,6 +212,8 @@ def _full_view(data, side, role, img, det, cw, name=None):
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
+    if reused:
+        row["centering_reused"] = True
     row["source_resolution"] = list(img.shape[:2][::-1])
     row["source_to_view"] = transform.tolist()
     if role == "primary":
@@ -262,7 +265,7 @@ def _finish_view(row, used, reason):
         row["requests"].append(reason or "Retake this view with more of the card visible.")
 
 
-def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
+def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None):
     img = _safe_decode(data)
     row = None
     info = {"role": role, "ok": False, "sha256": sha256(data)}
@@ -271,7 +274,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
         det = detect_card(img) if img is not None else None
         if det and det.ok:
             cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
-            row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw)
+            row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, reuse_scope=reuse_scope)
             if rect is None:
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
@@ -336,7 +339,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
             det = detect_card(img) if not slot else None
             if det and det.ok and det.rectangularity >= .93 and not det.warnings:
                 cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
-                row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name)
+                row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name, reuse_key[0] if reuse_key else None)
                 if rect is not None:
                     match = _match_full(row, rect, mask, moving, moving_mask, False)
                     if match["ok"]:
@@ -470,7 +473,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
 
     for i, data in enumerate(lighting or []):
         role = f"light{i + 1}"
-        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features)
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None)
         registration.append(info)
         if match:
             lights.append(match)
@@ -540,7 +543,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                       "registration": {"lighting": reg_info, "macros": macro_out}}), None
 
     cw = choose_canvas_width(det)
-    primary, rect, mask, M, cen, ring, glare, quality, afind = _full_view(data, side, "primary", img, det, cw)
+    primary, rect, mask, M, cen, ring, glare, quality, afind = _full_view(data, side, "primary", img, det, cw, reuse_scope=reuse_scope)
     h, w = rect.shape[:2]
     ppm = cw / CARD_W_MM
     src_ppm = det.card_width_px / CARD_W_MM

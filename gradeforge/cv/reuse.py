@@ -50,6 +50,21 @@ def perimeter_key(scope, side, digest, rect, mask, lights, centering, src_ppm):
 
 
 def perimeter(key, compute):
+    return measurement(key, compute, lambda v: len(v[0]) == 4 and len(v[1]) <= 64)
+
+
+def centering(scope, side, rect, detector):
+    """Border measurement depends only on rectified pixels, never on other views."""
+    from hashlib import sha256
+    import numpy as np
+    from .. import __version__
+    key = (scope, __version__, "centering-v1", detector, side, rect.shape,
+           rect.dtype.str, sha256(np.ascontiguousarray(rect)).digest()) if scope else None
+    return measurement(key, lambda: detector(rect),
+                       lambda v: v.get("measurable") and not v.get("failure"))
+
+
+def measurement(key, compute, valid):
     if key is None:
         return compute(), False
     with _lock:
@@ -60,7 +75,7 @@ def perimeter(key, compute):
             return deepcopy(_regions[key][1]), True
     values = compute()
     # Only store complete sets with a bounded number of findings.
-    if len(values[0]) == 4 and len(values[1]) <= 64:
+    if valid(values):
         with _lock:
             _regions.pop(key, None)
             _regions[key] = (monotonic()+120, deepcopy(values))
