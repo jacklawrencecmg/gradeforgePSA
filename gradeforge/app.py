@@ -330,23 +330,30 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     from threading import BoundedSemaphore
     preview_capacity = BoundedSemaphore(1)
 
+    def inspection_scope(request, response, existing=None):
+        # Keep cache keys distinct from tokens used to authorize report access.
+        browser = existing or intelligence_api.editor(request, response)
+        session = request.cookies.get(acc_mod.COOKIE_SESSION, "")
+        user = acct.from_request(request) if acct else None
+        return hashlib.sha256(f"inspection:{id(store)}:{browser}:{session}:{user and user['id']}".encode()).digest()
+
     @app.post("/api/smart/check")
-    async def smart_check(request: Request):
+    async def smart_check(request: Request, response: Response):
         from .smart_capture import PREVIEW_SLOTS, preview
         if not cfg.smart_capture:
             raise HTTPException(404, "Smart capture is disabled.")
         if not preview_capacity.acquire(blocking=False):
             raise HTTPException(429, "Photo check busy. Retry shortly.")
         try:
-            return await check_photos(request, PREVIEW_SLOTS, preview)
+            return await check_photos(request, PREVIEW_SLOTS, preview, inspection_scope(request,response))
         finally:
             preview_capacity.release()
 
-    async def check_photos(request, slots, preview):
+    async def check_photos(request, slots, preview, scope):
         files = {}
         async with request.form(max_files=len(slots), max_fields=3) as form:
             for key, upload in form.multi_items():
-                if key in ("finish", "identify") and isinstance(upload, str):
+                if key in ("finish", "identify", "profiles") and isinstance(upload, str):
                     continue
                 if key not in slots or key in files or not hasattr(upload, "read"):
                     raise HTTPException(400, "Check the selected views.")
@@ -363,10 +370,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             if not files:
                 raise HTTPException(400, "Choose a photo.")
             advice = await run_in_threadpool(preview, files, store.intelligence,
-                                            str(form.get("finish", ""))[:80], form.get("identify") == "1")
-        print(json.dumps(dict(event="smart_check", photos=len(files), seconds=advice["seconds"],
+                                            str(form.get("finish", ""))[:80], form.get("identify") == "1", scope,
+                                            str(form.get("profiles", ""))[:512].split("|"))
+        print(json.dumps(dict(event="smart_check", photos=len(files), seconds=advice["seconds"], reused=advice["reused"],
                               suggestions=sum(len(v["suggestions"]) for v in advice["sides"].values()))), flush=True)
-        return JSONResponse(advice, headers={"Cache-Control": "private, no-store"})
+        return advice
 
     @app.post("/api/analyze/start")
     async def analyze_start(request: Request, response: Response, total_photos: int = 2):
@@ -553,6 +561,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     raise HTTPException(400, "Smart Analysis needs the front and back.")
                 submission["mode"] = "smart"
             editor = None if acct else intelligence_api.editor(request,response)
+            reuse = inspection_scope(request, response, editor) if submission["mode"] == "smart" else editor
             key = request.headers.get("Idempotency-Key")
             if key:
                 if not re.fullmatch(r"[a-zA-Z0-9_-]{24,96}", key):
@@ -580,7 +589,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor, submission)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, reuse, submission)
             result["photos"] = shots.build_inventory(result, uploads)
             if progress_id:
                 progress = get_progress_tracker().get_progress(progress_id)

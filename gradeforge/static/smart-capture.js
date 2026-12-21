@@ -18,7 +18,7 @@
     const smart='Start with the front and back of your card. GemGradeIQ will guide you through any additional photographs needed for a reliable grading assessment.';
     const evidence=el('smart-evidence');
     let active=false, expanded=false, next=null, revision=0, busy=false, pending=Promise.resolve();
-    let advice={}, controller, baseline=[], confirmed='';
+    let advice={}, controller, baseline=[], confirmed='', profiles=[];
     // Count trusted controls only, without recording text or photo contents.
     let began=null, actions=0, requests=0;
     document.addEventListener('click',event=>{
@@ -87,10 +87,12 @@
             tile.append(label,suggestions.some(s=>s.category===key)?'Photo recommended':ready?'Ready':'Unable to assess reliably');
             evidence.append(tile);
         }
-        guide.textContent=(next?.message || 'Review your photos or select Analyze Card.')+
+        const limit=Object.values(advice).flatMap(s=>s.limitations || [])[0];
+        guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
     function resetIdentity(){
+        profiles=[];
         el('smart-name').value=confirmed='';
         el('smart-options').replaceChildren();
         el('smart-match').textContent='';
@@ -111,7 +113,8 @@
         const both=pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
         for(const p of selected()) if(both || side(p.id)===side(changed)) request.set(p.id,file(p.id));
         request.set('identify',both?'1':'0');
-        request.set('finish',el('card_description').value+' '+confirmed);
+        request.set('finish',el('card_description').value);
+        request.set('profiles',profiles.join('|'));
         const abort=controller=new AbortController();
         const timeout=setTimeout(()=>abort.abort(),60000);
         try{
@@ -127,6 +130,7 @@
             if(current!==revision || !active)return;
             if(both){
                 if(pair.some((v,i)=>v!==baseline[i]))identify(result);
+                profiles=result.profiles || [];
                 baseline=pair;
             }
             Object.assign(advice,result.sides);

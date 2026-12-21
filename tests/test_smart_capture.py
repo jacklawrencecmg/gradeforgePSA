@@ -141,3 +141,35 @@ def test_snapshot_expiration(monkeypatch):
         state.read("owner",key)
     state.expire(key)
     assert not state.entries
+
+
+def test_perimeter_reuse_rechecks_lighting_and_isolates_sessions(client):
+    from fastapi.testclient import TestClient
+    photos = comprehensive_photos()
+    def inspect(session, *keys):
+        response = session.post("/api/smart/check", files={
+            k:(k+".jpg",photos[k],"image/jpeg") for k in ("front_full",*keys)})
+        assert response.status_code == 200
+        return response.json()
+    assert not inspect(client)["reused"]
+    assert inspect(client,"front_corner_tl")["reused"] == 2
+    assert not inspect(TestClient(client.app))["reused"]
+    assert not inspect(client,"angled_1")["reused"]
+    assert inspect(client,"angled_1","front_edge_top")["reused"] == 2
+
+
+def test_construction_aware_advice_and_unusable_region_replacement():
+    data = dict(ok=True, quality=dict(sharpness_var=80, card_width_px=1300,
+                perspective_skew=.01, sufficient_for=dict(centering=False)),
+                surface={"glare":{"clipped_fraction":.1}}, findings=[{"target":"edge_top"}],
+                completeness={"rois":[]})
+    def guide(profile):
+        return advise("front",data,[],[profile])
+    assert "raised texture" in guide("Textured foil")["suggestions"][0]["message"]
+    assert "transparent" in guide("Acetate")["suggestions"][0]["message"]
+    assert "reference" in guide("Borderless")["limitations"][0]
+    assert "layers" in guide("Thick cardstock")["suggestions"][0]["message"]
+    data["registration"]={"macros":[{"slot":"edge_top","registered":True,"slot_valid":False}]}
+    result=advise("front", data, ["front_edge_top"], ["Thick cardstock"])
+    assert "Retake" in result["suggestions"][0]["message"]
+    assert not result["ready"]["edges"]

@@ -7,7 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
-from .reuse import alignment
+from .reuse import alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
 import numpy as np
 
@@ -564,12 +564,15 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
     # Retry a failed multi-view inspection once on the primary. Without
     # corroborating exposures, coverage must stay limited even if it succeeds.
+    region_key = perimeter_key(reuse_scope, side, primary["sha256"], rect, mask, perimeter, cen, src_ppm)
     def inspect_region(component, detector, *extra):
         started = perf_counter()
         attempted = []
+        reused = False
         for exposures in ([perimeter, []] if perimeter else [[]]):
             try:
-                values = detector(ctx, side, exposures, *extra)
+                key = (region_key, component, detector, repr(extra)) if region_key and not attempted else None
+                values, reused = reuse_perimeter(key, lambda: detector(ctx, side, exposures, *extra))
                 status = "recovered" if attempted else "evaluated"
                 break
             except PHOTO_ERRORS as exc:
@@ -582,7 +585,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                 if key.startswith(component[:-1]+"_"):
                     primary["checks"][key] = {"status": "failed", "reason": attempted[-1]}
         primary.setdefault("region_execution", {})[component] = {
-            "status": status, "errors": attempted,
+            "status": status, "errors": attempted, "reused": reused,
             "duration_ms": round((perf_counter()-started)*1000, 2),
             "regions_returned": len(values[0]), "lighting_views": len(exposures)}
         return values
