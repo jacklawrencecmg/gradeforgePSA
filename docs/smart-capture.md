@@ -27,9 +27,20 @@ submission. An ambiguous network failure should be retried unchanged.
 Priorities are heuristics. Invalid outlines and unusable primaries come first,
 then glare or difficult finishes, possible localized findings and remaining
 inspection gaps. A suggested view is never marked verified just because supplied.
-The reverse ring is only a visible surface check. There is no dedicated reverse
-lighting input. The existing projection gate still requires all core views and
-the grading engine can abstain even then. Do not recommend this mode as a
+Smart can request one supplemental reverse lighting exposure using the existing
+back_light channel. Switching modes retains a supplied exposure. The 23 original
+positions and Comprehensive requirements remain unchanged.
+
+Smart checks eleven regions per face plus primary usability and lighting.
+Both sides require distinct registered lighting, adequate primary sharpness,
+limited skew, measurable centering, full perimeter measurements, assessed
+border and relief. Outline-only regions cannot clear the check. The confidence
+coverage contribution is bounded by the weaker side's measured region fraction,
+optical quality and strongest lighting agreement. The score remains uncalibrated.
+The existing confidence threshold, independent core checks and final grade rules
+remain in force. Even full evidence does not imply that a single grade exists.
+Repeated optical candidates are anchored to the highest-quality verified view.
+Ambiguous matches do not corroborate either candidate and never add deductions. Do not recommend this mode as a
 replacement for comprehensive grading. Capture timing, real lens behavior,
 optical false positives and paired grading performance remain unverified.
 
@@ -37,12 +48,13 @@ optical false positives and paired grading performance remain unverified.
 
 Run `python -m tests.benchmark_smart` on the generated fixture. This isolates
 photo processing without OCR, serialization, networking or human capture.
-The selection loop stops on a required retake or unavailable view. One local
-CPU run during other tests selected front, back and first angle. Preliminary
-checks took 5.675 s and final processing took 3.594 s versus 16.157 s for all
-23 views. Both verified all submitted files, evaluated 20 characteristics and
-returned partial reports missing back surface. Neither gave a single grade.
-One synthetic example cannot establish latency percentiles or accuracy.
+The selection loop stops on a required retake or unavailable view. A local synthetic run selected front, back and a lighting exposure for each side.
+The standard 23-view case lacks reverse lighting. A third arm includes the same
+supplemental reverse exposure for comparison. Timings are illustrative CPU
+observations under variable load. No human speed or accuracy can be inferred.
+A separate browser regression exercises an intentionally offset synthetic design
+with five exposures. Its centering ceilings coincide at 6. This tests deterministic
+rule application and provides no professional label.
 
 Before any default change, collect consented independent physical card pairs,
 randomize order within device and lighting conditions, and freeze engine versions.
@@ -71,11 +83,5 @@ Treat them as untrusted session proxies. They do not measure hand movements,
 camera-only duration or abandonment. They have no effect on request identity,
 billing or grading. No event contents or image metadata are included.
 
-Three runs of the same synthetic pair selected the same three photographs and
-gave the same partial outcomes. Times in seconds follow.
-
-| Run | Preliminary | Smart final | Smart total | Comprehensive |
-| --- | ---: | ---: | ---: | ---: |
-| 1 | 5.675 | 3.594 | 9.269 | 16.157 |
-| 2 | 5.678 | 3.546 | 9.224 | 13.898 |
-| 3 | 5.253 | 3.350 | 8.603 | 12.870 |
+The earlier pilot's three-photo timings are superseded by the current
+reverse-light assessment. Rerun the benchmark for current timing and coverage.
