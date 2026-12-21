@@ -9,6 +9,8 @@ from .surface_research import reconstruct
 from .vision_runtime import readiness as vision_readiness
 
 import io
+import hashlib
+import json
 import os
 import cv2
 import re
@@ -320,8 +322,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         return {"status": "cleaned", "details": result}
 
     @app.post("/api/analyze/start")
-    async def analyze_start(total_photos: int = 2):
+    async def analyze_start(request: Request, response: Response, total_photos: int = 2):
         """Create a new analysis progress tracker."""
+        if not acct:
+            intelligence_api.editor(request, response)
+        elif not request.cookies.get(acc_mod.COOKIE_ANON) and not acct.from_request(request):
+            set_cookie(request, response, acc_mod.COOKIE_ANON, uuid.uuid4().hex)
         progress_tracker = get_progress_tracker()
         analysis_id = progress_tracker.create_progress(total_photos=max(1, min(100, total_photos)))
         return {"analysis_id": analysis_id, "total_features": progress_tracker.get_progress(analysis_id).total_features,
@@ -419,13 +425,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         if fb is None:
             raise HTTPException(400, "A front image is required.")
         bb = await _read(back)
-        ticket = user = None
-        if acct:
-            try:
-                ticket = acct.reserve(request)
-            except acc_mod.Paywall as e:
-                deny(e.code, e.message)
-            user = acct.from_request(request)
+        ticket = claim = None
+        user = acct.from_request(request) if acct else None
         try:
             async def many(files, cap):
                 got = []
@@ -467,15 +468,85 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             # Get progress ID from query params if provided
             progress_id = request.query_params.get("progress_id")
             
+            # Count the actual multipart uploads before accepting a reservation.
+            files = [(k, v) for k, v in form.multi_items() if getattr(v, "filename", None)]
+            received = 1 + bool(bb) + len(fl) + len(bl) + len(fm) + len(bm)
+            if len(files) != received:
+                raise HTTPException(400, "A photo is empty, duplicated in a slot or unsupported. Check your selection.")
+            submission = {"mode": "unspecified", "methods": {}}
+            if "capture_inventory" in form:
+                try:
+                    inventory = json.loads(form["capture_inventory"])
+                    if not isinstance(inventory, dict) or len(inventory) != received:
+                        raise ValueError()
+                    fields = []
+                    for slot, method in inventory.items():
+                        if method not in ("automatic", "manual", "library", "unknown"):
+                            raise ValueError()
+                        if slot in ("angled_1", "angled_2"):
+                            fields.append("front_light")
+                        elif slot == "detail":
+                            fields.append("shot__front__surface")
+                        elif re.fullmatch(r"(front|back)_(full|closeup|corner_(tl|tr|bl|br)|edge_(top|bottom|left|right))", slot):
+                            side, part = slot.split("_", 1)
+                            fields.append(side if part == "full" else side+"_macro" if part == "closeup"
+                                          else f"shot__{side}__{part}")
+                        else:
+                            raise ValueError()
+                    if sorted(fields) != sorted(k for k, _ in files):
+                        raise ValueError()
+                except (TypeError, ValueError, RecursionError):
+                    raise HTTPException(400, "Photo selection changed. Check your photos and resubmit.")
+                submission = {"methods": inventory, "second_only": "angled_2" in inventory and "angled_1" not in inventory,
+                              "mode": "partial" if form.get("analysis_mode") == "partial" else "comprehensive"}
             editor = None if acct else intelligence_api.editor(request,response)
+            key = request.headers.get("Idempotency-Key")
+            if key:
+                if not re.fullmatch(r"[a-zA-Z0-9_-]{24,96}", key):
+                    raise HTTPException(400, "Invalid retry reference.")
+                token = hashlib.sha256(key.encode()).hexdigest()
+                parts = [("front", fb), ("back", bb)] + [("front_light", d) for d in fl] + [("back_light", d) for d in bl]
+                for side, items in per_side.items():
+                    parts.extend((side+"_"+(item[2] if len(item)>2 else "macro"), item[1]) for item in items)
+                digest = hashlib.sha256(json.dumps([submission, label, traits], sort_keys=True).encode())
+                for slot, data in parts:
+                    digest.update(slot.encode())
+                    digest.update(hashlib.sha256(data or b"").digest())
+                previous = store.claim_attempt(token, digest.hexdigest())
+                if previous is not None:
+                    if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
+                        saved = store.get(previous)
+                        if saved:
+                            return {"id":previous, "label":saved["label"], **saved["result"], **_analysis_route()}
+                    raise HTTPException(409, "This request is already in progress or unavailable. Check saved reports before retrying.")
+                claim = token
+            if acct:
+                try:
+                    ticket = acct.reserve(request)
+                except acc_mod.Paywall as e:
+                    deny(e.code, e.message)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor, submission)
             result["photos"] = shots.build_inventory(result, uploads)
-            aid = store.save(label.strip()[:120], result, arts, editor)
+            if progress_id:
+                progress = get_progress_tracker().get_progress(progress_id)
+                if progress:
+                    result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
+            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
+            ledger = result["photo_analysis"]
+            print(json.dumps(dict(event="analysis_integrity", reference=aid, version=__version__,
+                                  received=received, decoded=ledger["photos_decoded"],
+                                  measured=ledger["photos_with_measurements"], failed=ledger["counts"]["failed"],
+                                  verified=result["integrity"]["verified_photos"],
+                                  outcome=result["integrity"]["outcome"],
+                                  failures=[f["component"] for f in result["processing_failures"]],
+                                  seconds=result["processing"]["total_pipeline_seconds"])), flush=True)
             store.log_prediction(aid, result)
         except Exception as e:
             if acct:
                 acct.refund(ticket)
+            if claim:
+                store.release_attempt(claim)
             progress_id = request.query_params.get("progress_id")
             reference = uuid.uuid4().hex[:12]
             tracker = get_progress_tracker()

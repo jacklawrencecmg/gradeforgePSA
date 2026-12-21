@@ -36,6 +36,8 @@ class Store:
             directory.chmod(0o700)
         self.db = self.dir / "gradeforge.sqlite3"
         with self._conn() as c:
+            c.execute("""CREATE TABLE IF NOT EXISTS analysis_attempts(
+                token TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, started REAL NOT NULL, aid TEXT)""")
             c.execute("""CREATE TABLE IF NOT EXISTS analyses(
                 id TEXT PRIMARY KEY, created REAL, label TEXT, result_json TEXT)""")
             c.execute("""CREATE TABLE IF NOT EXISTS outcomes(
@@ -92,7 +94,27 @@ class Store:
                       (json.dumps(gem_model.snapshot(result["gem"], result)),time.time(),aid))
         return {"id":aid,"label":rec["label"],**result}
 
-    def save(self, label: str, result: dict, arts: dict, editor=None) -> str:
+    def claim_attempt(self, token, fingerprint):
+        """SQLite serializes competing workers. Never reopen another owner's result."""
+        with self._conn() as c:
+            c.execute("DELETE FROM analysis_attempts WHERE started < ?", (time.time()-86400,))
+            inserted = c.execute("INSERT OR IGNORE INTO analysis_attempts VALUES (?,?,?,NULL)",
+                                 (token, fingerprint, time.time()))
+            if inserted.rowcount:
+                return None
+            row = c.execute("SELECT fingerprint,aid FROM analysis_attempts WHERE token=?", (token,)).fetchone()
+            return row["aid"] if row["fingerprint"] == fingerprint and row["aid"] else False
+
+    def release_attempt(self, token):
+        with self._conn() as c:
+            c.execute("DELETE FROM analysis_attempts WHERE token=? AND aid IS NULL", (token,))
+
+    def guest_owns(self, aid, digest):
+        with self._conn() as c:
+            return c.execute("SELECT 1 FROM ci_editors WHERE analysis_id=? AND capability_digest=?",
+                             (aid, digest)).fetchone() is not None
+
+    def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None) -> str:
         aid = uuid.uuid4().hex[:12]
         # Only roll back files created by this request. Never overwrite an existing artifact.
         with ExitStack() as pending:
@@ -122,6 +144,10 @@ class Store:
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
             with self._conn() as c:
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                if attempt:
+                    if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
+                                     (aid, attempt)).rowcount:
+                        raise ValueError("Analysis request expired")
                 from .learning import freeze
                 freeze(c,aid,result)
                 self._record_identity(c,aid,result)

@@ -549,3 +549,22 @@ def test_failed_requested_front_cannot_be_billed_from_back_only(tmp_path, photo)
     assert data["analysis_confidence"]["assessed_sides"] == ["back"]
     assert data["analysis_confidence"]["grading_status"] == "partial"
     assert c.get("/api/me").json()["free_available"] is True
+
+
+def test_retry_same_analysis_is_owner_only_and_costs_one_credit(tmp_path, photo):
+    app, fake = make_app(tmp_path)
+    c = client(app)
+    signup(c)
+    uid = _uid(app, "a@x.com")
+    fake.session = {"id": "cs_retry", "mode": "payment", "payment_status": "paid",
+                    "client_reference_id": uid, "metadata": {"kind": "credits", "qty": "2"}}
+    c.post("/api/billing/confirm", params={"session_id": "cs_retry"})
+    headers = {"Idempotency-Key": "a"*32}
+    def post(browser, data):
+        return browser.post("/api/analyze", files={"front": ("f.jpg", data, "image/jpeg")}, headers=headers)
+    first = post(c, photo)
+    assert first.status_code == 200
+    assert post(c, photo).json()["id"] == first.json()["id"]
+    assert post(client(app), photo).status_code == 409
+    assert post(c, photo+b"changed").status_code == 409
+    assert c.get("/api/me").json()["user"]["credits"] == 1
