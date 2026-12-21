@@ -475,16 +475,16 @@
         <div>
           <div class="front-only-label">Front of card only · Required</div>
           <div class="upload-controls">
-            <button class="upload-area" id="uploadArea" type="button" aria-describedby="photoHelp">
+            <div class="upload-area" id="uploadArea" aria-describedby="photoHelp">
               <span class="upload-icon" aria-hidden="true">📸</span>
-              <span class="upload-title">Upload front photo</span>
-              <span class="upload-hint">Choose a photo or drag and drop</span>
-            </button>
+              <span class="upload-title">Add a front photograph</span>
+              <span class="upload-hint">Keep all four corners visible.</span>
+            </div>
             <input type="file" id="fileInput" accept="image/*" hidden aria-label="Choose front photo">
             <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden aria-label="Capture front photo">
             <div class="upload-buttons">
-              <button class="btn btn-primary" type="button" id="captureBtn">Take front photo</button>
-              <button class="btn btn-secondary" type="button" id="chooseBtn">Choose photo</button>
+              <button class="btn btn-primary" type="button" id="captureBtn">Take a Photo</button>
+              <button class="btn btn-secondary" type="button" id="chooseBtn">Choose from Library</button>
               <button class="btn btn-secondary remove-photo" type="button" id="removeBtn" hidden>Remove photo</button>
             </div>
             <p id="photoHelp" class="text-secondary">Use a clear, upright front photo. Card backs and unverified photos cannot be measured.</p>
@@ -500,7 +500,7 @@
             <div class="image-controls">
               <button class="btn btn-secondary" type="button" id="rotateBtn" hidden>↻ Rotate</button>
               <button class="btn btn-secondary" type="button" id="clearBtn" hidden>Clear guides</button>
-              <button class="btn btn-primary" type="button" id="calculateBtn" disabled>Calculate Centering</button>
+              <button class="btn btn-primary" type="button" id="calculateBtn" disabled>Analyze Centering</button>
             </div>
           </div>
         </div>
@@ -743,7 +743,7 @@ Total = 100% ✓
     image = null;
     fileInput.value = ''; cameraInput.value = '';
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    canvas.hidden = true; $('emptyState').hidden = false;
+    canvas.hidden = true; $('emptyState').hidden = false; uploadArea.hidden = false; $('chooseBtn').textContent = 'Choose from Library';
     $('removeBtn').hidden = true;
     setStatus('empty','No photo selected.');
     resetGuides();
@@ -766,7 +766,7 @@ Total = 100% ✓
       if (file.size > 30 * 1024 * 1024) throw new Error('Photo exceeds 30 MB');
       const decoded = await decode(file);
       if (ticket !== generation) return;
-      image = decoded; canvas.hidden = false; $('emptyState').hidden = true;
+      image = decoded; canvas.hidden = false; $('emptyState').hidden = true; uploadArea.hidden = true; $('chooseBtn').textContent = 'Replace from Library';
       resizeCanvas(); redraw();
       const request = new AbortController(); activeRequest = request;
       const data = new FormData(); data.append('photo',file);
@@ -787,7 +787,6 @@ Total = 100% ✓
   }
   const choose = () => { fileInput.value = ''; fileInput.click(); };
   const capture = () => { cameraInput.value = ''; cameraInput.click(); };
-  uploadArea.addEventListener('click',choose);
   $('chooseBtn').addEventListener('click',choose);
   $('captureBtn').addEventListener('click',capture);
   $('removeBtn').addEventListener('click',clearPhoto);
