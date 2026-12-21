@@ -93,8 +93,13 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
         def on_primary(side, rect, quality, checks):
             ocr_jobs[side] = executor.submit(intelligence.inspect_primary, rect, quality, checks)
 
+        def on_closeup(key, rect):
+            from .intelligence.identify import read_closeup
+            ocr_jobs[key] = executor.submit(read_closeup, rect)
+
         jobs = {side: executor.submit(analyze_side, data, side, lights, macros,
                                       duplicates=duplicates[side], on_photo=on_photo, reuse_scope=reuse_scope,
+                                      on_closeup=on_closeup if intelligence and (submission or {}).get("mode")=="smart" else None,
                                       on_primary=on_primary if intelligence else None)
                 for side, (data, lights, macros) in inputs.items() if data or lights or macros}
         for side, job in jobs.items():

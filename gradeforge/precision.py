@@ -54,8 +54,11 @@ def fuse(side, rows):
     """Conservative greedy matching to an immutable anchor, never across sides."""
     groups=[]
     seen=set()
-    for row in rows:
-        if (not row.get("usable") or row.get("duplicate_of") or row["sha256"] in seen
+    # Anchor to the strongest verified view. Unregistered observations remain
+    # local, and a chain of overlapping boxes cannot move the anchor.
+    ordered = sorted(rows, key=lambda r: (-(r.get("quality_index") or 0), r["role"] != "primary"))
+    for row in ordered:
+        if (not row.get("usable") or row.get("region_verified") is False or row.get("duplicate_of") or row["sha256"] in seen
                 or row.get("side")!=side or "view_to_card" not in row):
             continue
         seen.add(row["sha256"])
@@ -71,8 +74,12 @@ def fuse(side, rows):
             kind=candidate["kind"]+" "+shape
             matches=[(overlap(canonical,g["box_px"]),i) for i,g in enumerate(groups)
                      if g["signal"]==kind and row["role"] not in g["views"]]
-            iou,index=max(matches,default=(0,None))
-            if iou<.4:
+            # Ambiguous correspondence cannot confirm either nearby signal.
+            plausible = [(iou, i) for iou, i in matches if iou >= .4]
+            if len(plausible) > 1:
+                continue
+            iou, index = plausible[0] if plausible else (0, None)
+            if index is None:
                 group=dict(id=f"{side}-{len(groups)+1}",side=side,signal=kind,
                            box_px=canonical.round(3).tolist(),views={},
                            severity="uncertain",grade_effect=None)
@@ -111,7 +118,7 @@ def summarize(result):
         except (KeyError,ValueError,TypeError,cv2.error,np.linalg.LinAlgError,ArithmeticError):
             failures.append(side)
     catalog=(result.get("identification") or {}).get("catalog_version")
-    return dict(schema=VERSION,engine=__version__,created=datetime.now(timezone.utc).isoformat(),
+    return dict(schema=VERSION,fusion_version="quality-anchor-2",engine=__version__,created=datetime.now(timezone.utc).isoformat(),
                 catalog=catalog,standards=result.get("standards_version"),
                 rules=result["assessment"].get("model_version"),profile_version=VERSION,
                 checks=len(CHECKS),additional_checks=len(EXTRA),measured=len(measured),

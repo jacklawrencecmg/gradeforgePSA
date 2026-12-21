@@ -141,6 +141,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     learning.mount(app,store,acct)
     intelligence_api.mount(app, store, acct)
     privacy_guard.install(app, store, acct, cfg, ADMIN_ONLY)
+    from . import capture_drafts
+    capture_drafts.mount(app, cfg, acct, _read, _analysis_route)
     storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
     pay = stripe or billing.Stripe(cfg.stripe_secret, cfg.stripe_price_id, cfg.price_cents, cfg.currency, per_grade_cents=cfg.per_grade_cents)
 
@@ -321,6 +323,59 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         result = storage_mgr.cleanup_old_evidence(force=True)
         return {"status": "cleaned", "details": result}
 
+    @app.get("/api/smart")
+    def smart_available():
+        return {"enabled": cfg.smart_capture}
+
+    from threading import BoundedSemaphore
+    preview_capacity = BoundedSemaphore(1)
+
+    def inspection_scope(request, response, existing=None):
+        # Keep cache keys distinct from tokens used to authorize report access.
+        browser = existing or intelligence_api.editor(request, response)
+        session = request.cookies.get(acc_mod.COOKIE_SESSION, "")
+        user = acct.from_request(request) if acct else None
+        return hashlib.sha256(f"inspection:{id(store)}:{browser}:{session}:{user and user['id']}".encode()).digest()
+
+    @app.post("/api/smart/check")
+    async def smart_check(request: Request, response: Response):
+        from .smart_capture import PREVIEW_SLOTS, preview
+        if not cfg.smart_capture:
+            raise HTTPException(404, "Smart capture is disabled.")
+        if not preview_capacity.acquire(blocking=False):
+            raise HTTPException(429, "Photo check busy. Retry shortly.")
+        try:
+            return await check_photos(request, PREVIEW_SLOTS, preview, inspection_scope(request,response))
+        finally:
+            preview_capacity.release()
+
+    async def check_photos(request, slots, preview, scope):
+        files = {}
+        async with request.form(max_files=len(slots), max_fields=3) as form:
+            for key, upload in form.multi_items():
+                if key in ("finish", "identify", "profiles") and isinstance(upload, str):
+                    continue
+                if key not in slots or key in files or not hasattr(upload, "read"):
+                    raise HTTPException(400, "Check the selected views.")
+                data = await _read(upload)
+                if not data:
+                    raise HTTPException(400, "Empty photo.")
+                if sum(map(len, files.values())) + len(data) > 180 * 1024 * 1024:
+                    raise HTTPException(413, "Photo set exceeds preview capacity.")
+                files[key] = data
+            for key in files:
+                side = "back" if key.startswith("back_") else "front"
+                if side+"_full" not in files:
+                    raise HTTPException(400, "Include the full photo for this side.")
+            if not files:
+                raise HTTPException(400, "Choose a photo.")
+            advice = await run_in_threadpool(preview, files, store.intelligence,
+                                            str(form.get("finish", ""))[:80], form.get("identify") == "1", scope,
+                                            str(form.get("profiles", ""))[:512].split("|"))
+        print(json.dumps(dict(event="smart_check", photos=len(files), seconds=advice["seconds"], reused=advice["reused"],
+                              suggestions=sum(len(v["suggestions"]) for v in advice["sides"].values()))), flush=True)
+        return advice
+
     @app.post("/api/analyze/start")
     async def analyze_start(request: Request, response: Response, total_photos: int = 2):
         """Create a new analysis progress tracker."""
@@ -485,6 +540,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                             raise ValueError()
                         if slot in ("angled_1", "angled_2"):
                             fields.append("front_light")
+                        elif slot == "back_light_1":
+                            fields.append("back_light")
                         elif slot == "detail":
                             fields.append("shot__front__surface")
                         elif re.fullmatch(r"(front|back)_(full|closeup|corner_(tl|tr|bl|br)|edge_(top|bottom|left|right))", slot):
@@ -499,7 +556,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     raise HTTPException(400, "Photo selection changed. Check your photos and resubmit.")
                 submission = {"methods": inventory, "second_only": "angled_2" in inventory and "angled_1" not in inventory,
                               "mode": "partial" if form.get("analysis_mode") == "partial" else "comprehensive"}
+            if form.get("analysis_mode") == "smart":
+                if not cfg.smart_capture or not bb or not submission["methods"]:
+                    raise HTTPException(400, "Smart Analysis needs the front and back.")
+                submission["mode"] = "smart"
             editor = None if acct else intelligence_api.editor(request,response)
+            reuse = inspection_scope(request, response, editor) if submission["mode"] == "smart" else editor
             key = request.headers.get("Idempotency-Key")
             if key:
                 if not re.fullmatch(r"[a-zA-Z0-9_-]{24,96}", key):
@@ -527,7 +589,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, editor, submission)
+                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, reuse, submission)
             result["photos"] = shots.build_inventory(result, uploads)
             if progress_id:
                 progress = get_progress_tracker().get_progress(progress_id)
@@ -535,7 +597,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
             aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
             ledger = result["photo_analysis"]
-            print(json.dumps(dict(event="analysis_integrity", reference=aid, version=__version__,
+            # Untrusted pilot diagnostics stay outside billing, request identity and grading.
+            metrics = request.headers.get("X-Capture-Summary", "")
+            capture = None
+            if re.fullmatch(r"[0-9]{1,5},[0-9]{1,4},[0-9]{1,4}", metrics):
+                capture = dict(zip(("elapsed_s", "control_clicks", "prompts"), map(int, metrics.split(","))))
+            print(json.dumps(dict(event="analysis_integrity", capture=capture, reference=aid, version=__version__, mode=submission["mode"],
                                   received=received, decoded=ledger["photos_decoded"],
                                   measured=ledger["photos_with_measurements"], failed=ledger["counts"]["failed"],
                                   verified=result["integrity"]["verified_photos"],

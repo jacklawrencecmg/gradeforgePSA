@@ -844,3 +844,182 @@ def test_failed_outline_can_reopen_one_camera_without_clearing_files(chromium, a
         assert page.locator("#front_full").evaluate("i=>i.files.length") == 1
     finally:
         page.close()
+
+
+def test_smart_library_and_report(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(base_url=app_url, viewport={"width":375,"height":812})
+    try:
+        page = context.new_page()
+        page.set_default_timeout(12000)
+        page.on("pageerror", lambda error: print(str(error)[:170]))
+        page.goto(app_url)
+        page.click("#mode-smart")
+        expect(page.locator(".upload-item:visible")).to_have_count(2)
+        photos = comprehensive_photos()
+        for key in ("front_full","back_full","angled_1"):
+            page.locator("#"+key).set_input_files({"name":key+".jpg","mimeType":"image/jpeg","buffer":photos[key]})
+            if key != "front_full":
+                expect(page.locator("#smart-evidence div")).to_have_count(4, timeout=30000)
+        page.click("#mode-comprehensive")
+        expect(page.locator(".upload-item:visible")).to_have_count(23)
+        assert page.locator('#form input[type=file]:required').count()==13
+        page.click("#mode-smart")
+        expect(page.locator("#go")).to_be_enabled(timeout=30000)
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+        with page.expect_response("**/api/analyze?*",timeout=60000) as resp:
+            page.click("#go")
+        assert resp.value.ok,resp.value.text()[:200]
+        result=resp.value.json()
+        assert result["integrity"]["requested"]=="smart"
+        assert result["photo_analysis"]["photo_count"]==3
+        assert result["integrity"]["outcome"]=="partial"
+        expect(page.locator(".condition-grid > div")).to_have_count(4)
+        page.locator("#grade-details summary").first.click()
+        assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
+        assert result["integrity"]["next_photo"]["slot"]=="back_light_1"
+        page.click("#continue-view")
+        expect(page.locator("#gc-title")).to_contain_text("Back · side lighting")
+        page.click("#gc-close")
+        assert page.evaluate("photoInputs.filter(p=>p.files.length).length===3")
+    finally:
+        context.close()
+
+
+def test_smart_continuous(chromium, app_url):
+    from playwright.sync_api import expect
+    context=chromium.new_context(viewport={"width":390,"height":844})
+    try:
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror",lambda error:print(str(error)[:170]))
+        page.add_init_script("""
+        window.tracks=[];
+        Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+          const c=document.createElement('canvas'); c.width=800;c.height=1000;
+          const g=c.getContext('2d');
+          const s=c.captureStream(20),t=s.getVideoTracks()[0];tracks.push(t);
+          const clock=setInterval(()=>{
+            if(t.readyState==='ended')return clearInterval(clock);
+            g.fillStyle='#393738';g.fillRect(0,0,800,1000);
+            g.fillStyle='#e0cb94';g.fillRect(114,100,572,800);
+            g.fillStyle='#17466a';
+            if(window.flipped)g.fillRect(160,200,460,290);
+            for(let j=0;j<38;j++)for(let i=0;i<30;i++)g.fillRect(18*i+140,18*j+158,9,9);
+          },50);
+          return s;
+        }}});
+        """)
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.click("#smart-start")
+        page.wait_for_function("front_full.files.length===1")
+        page.wait_for_timeout(1400)
+        assert page.evaluate("!back_full.files.length && tracks.length===1 && tracks[0].readyState==='live'")
+        page.evaluate("window.flipped=true")
+        page.wait_for_function("back_full.files.length===1")
+        expect(page.locator("#smart-evidence div")).to_have_count(4,timeout=30000)
+        if page.is_visible("#gc-close"):
+            page.click("#gc-close")
+        assert page.evaluate("tracks.length===1 && tracks[0].readyState==='ended'")
+    finally:
+        context.close()
+
+
+def test_smart_preview_interruption_and_retake(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(viewport={"width": 375, "height": 812})
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.route("**/api/smart/check", lambda route: route.abort(), times=1)
+        photos = comprehensive_photos()
+        for slot in ("front_full", "back_full"):
+            page.locator("#"+slot).set_input_files({"name":"same.jpg","mimeType":"image/jpeg",
+                                                     "buffer":photos["front_full"]})
+        expect(page.locator("#smart-retry")).to_be_visible()
+        expect(page.locator("#go")).to_be_disabled()
+        page.click("#smart-retry")
+        expect(page.locator("#smart-guidance")).to_contain_text("Retake the back",timeout=30000)
+        expect(page.locator("#go")).to_be_disabled()
+        page.locator("#back_full").set_input_files({"name":"back.jpg","mimeType":"image/jpeg",
+                                                    "buffer":photos["back_full"]})
+        expect(page.locator("#go")).to_be_enabled(timeout=30000)
+        assert page.evaluate("front_full.files[0].name==='same.jpg'")
+        page.on("dialog", lambda dialog: dialog.accept())
+        page.click("#smart-discard")
+        assert page.evaluate("photoInputs.every(p=>!p.files.length)")
+        expect(page.locator("#go")).to_be_disabled()
+    finally:
+        context.close()
+
+
+def test_smart_directional_lighting_to_supported_report(chromium, app_url):
+    """Deliberately off-centre synthetic artwork. Tests rule execution, not PSA accuracy."""
+    from playwright.sync_api import expect
+    from .synth import encode, lit, photograph, textured_side, reverse_exposure
+    context = chromium.new_context(base_url=app_url, viewport={"width":390,"height":844})
+    try:
+        page = context.new_page()
+        page.set_default_timeout(30000)
+        page.goto(app_url)
+        page.click("#mode-smart")
+        card, mask = textured_side(3)
+        card[:,92:972] = card[:,60:940].copy()
+        card[:,:92] = 30
+        def add(slot, data):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":data})
+        add("front_full", encode(photograph(card, mask, scale=1., seed=3)))
+        add("back_full", encode(photograph(*textured_side(8), scale=1., seed=8)))
+        expect(page.locator("#smart-evidence div")).to_have_count(4)
+        add("angled_1", encode(photograph(lit(card,ramp=(-.14,0)),mask,scale=1.,angle=2,seed=2)))
+        expect(page.locator("#smart-evidence div")).to_have_count(4)
+        add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
+        expect(page.locator("#back_light_1")).to_have_count(1)
+        add("back_light_1", reverse_exposure())
+        expect(page.locator("#go")).to_be_enabled()
+        with page.expect_response("**/api/analyze?*",timeout=90000) as response:
+            page.click("#go")
+        assert response.value.ok, response.value.text()[:180]
+        result=response.value.json()
+        assert result["integrity"]["verified_photos"]==5
+        assert result["integrity"]["missing_core"]==[]
+        assert result["analysis_confidence"]["projection_supported"]
+        assert result["back"]["surface"]["artwork_relief_assessed"]
+        assert result["gem"]["most_likely"]["grade"]==6
+        expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
+    finally:
+        context.close()
+
+
+def test_smart_resume_after_reload(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context=chromium.new_context(viewport={"width":375,"height":812})
+    try:
+        page=context.new_page()
+        page.on("pageerror", lambda exc:print(str(exc)[:120]))
+        page.goto(app_url)
+        page.click("#mode-smart")
+        front=comprehensive_photos()["front_full"]
+        page.locator("#front_full").set_input_files({"name":"private.jpg","mimeType":"image/jpeg","buffer":front})
+        page.click("#draft-save")
+        expect(page.locator("#draft-status")).to_contain_text("Photos saved")
+        assert "private.jpg" not in page.evaluate("JSON.stringify(sessionStorage)")
+        page.on("dialog", lambda d:d.accept())
+        page.reload()
+        page.click("#mode-smart")
+        page.click("#draft-resume")
+        expect(page.locator("#draft-status")).to_contain_text("restored")
+        assert page.evaluate("front_full.files[0].size")==len(front)
+        expect(page.locator("#smart-guidance")).to_contain_text("Flip")
+        with page.expect_response(lambda r:r.url.endswith("/api/smart/draft") and r.request.method=="DELETE") as removal:
+            page.click("#smart-discard")
+        assert removal.value.ok
+        assert page.evaluate("!front_full.files.length")
+    finally:
+        context.close()

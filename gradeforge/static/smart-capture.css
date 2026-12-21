@@ -1,0 +1,15 @@
+#capture-modes {padding:16px;border:1px solid var(--gf-ice-blue);border-radius:16px;background:var(--gf-white);color:var(--gf-slate-navy);margin-bottom:18px}
+#capture-modes [hidden],#form[data-smart] :is(.general-instructions,#photo-readiness,#partial-option,#photo-brief,.smart-fold),#capture-modes[hidden] {display:none!important}
+.capture-switch,#smart-evidence {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#capture-modes button,#smart-name {font:inherit;line-height:1.3;white-space:normal;height:auto;min-height:44px;border:1px solid var(--gf-ice-blue);background:var(--gf-frost-white);color:var(--gf-slate-navy);border-radius:12px;padding:10px 12px;cursor:pointer;max-width:100%}
+#capture-modes button[aria-pressed=true],#capture-modes #smart-start {background:var(--gf-holographic-gradient);font-weight:600}
+#capture-modes button:focus-visible {outline:3px solid var(--gf-slate-navy);outline-offset:2px}
+#capture-modes button:disabled {opacity:.65;cursor:wait}
+#capture-modes p {margin:10px 0;line-height:1.5}
+#smart-evidence div {background:var(--gf-frost-white);border-radius:10px;padding:9px;font-size:.875rem;overflow-wrap:anywhere}
+#smart-evidence strong {display:block}
+#smart-panel button {margin:4px 0}
+#smart-name {width:100%;cursor:text}
+#smart-identity {margin-top:12px}
+#form[data-smart] .form-group .required {display:none}
+@media(max-width:420px){#capture-modes{padding:10px}#capture-modes button{padding:9px 6px;font-size:.9rem}#smart-start{width:100%}}

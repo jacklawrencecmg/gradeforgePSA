@@ -7,7 +7,8 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
-from .reuse import alignment
+from .reuse import differential as reuse_differential
+from .reuse import centering as reuse_centering, alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
 import numpy as np
 
@@ -194,12 +195,13 @@ def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
 PHOTO_ERRORS = (cv2.error, ValueError, ArithmeticError, np.linalg.LinAlgError, KeyError, TypeError, RuntimeError)
 
 
-def _full_view(data, side, role, img, det, cw, name=None):
+def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     """Inspect this capture on its own, before any registration to another image."""
     rect, mask, transform = rectify(img, det, cw, with_transform=True)
     ppm = cw / CARD_W_MM
+    reused = False
     try:
-        cen = measure_centering(rect)
+        cen, reused = reuse_centering(reuse_scope, side, rect, measure_centering)
     except PHOTO_ERRORS as exc:
         cen = {"measurable": False, "reason": "Border measurement interrupted.",
                "failure": type(exc).__name__}
@@ -211,6 +213,8 @@ def _full_view(data, side, role, img, det, cw, name=None):
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
+    if reused:
+        row["centering_reused"] = True
     row["source_resolution"] = list(img.shape[:2][::-1])
     row["source_to_view"] = transform.tolist()
     if role == "primary":
@@ -262,7 +266,7 @@ def _finish_view(row, used, reason):
         row["requests"].append(reason or "Retake this view with more of the card visible.")
 
 
-def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
+def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None):
     img = _safe_decode(data)
     row = None
     info = {"role": role, "ok": False, "sha256": sha256(data)}
@@ -271,7 +275,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
         det = detect_card(img) if img is not None else None
         if det and det.ok:
             cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
-            row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw)
+            row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, reuse_scope=reuse_scope)
             if rect is None:
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
@@ -318,7 +322,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
     return row, info, None, None
 
 
-def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None):
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None):
     role = f"macro{index + 1}"
     name, data, *rest = item if isinstance(item, tuple) else (role, item)
     slot = rest[0] if rest else None
@@ -336,7 +340,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
             det = detect_card(img) if not slot else None
             if det and det.ok and det.rectangularity >= .93 and not det.warnings:
                 cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
-                row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name)
+                row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name, reuse_key[0] if reuse_key else None)
                 if rect is not None:
                     match = _match_full(row, rect, mask, moving, moving_mask, False)
                     if match["ok"]:
@@ -415,6 +419,10 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
         except PHOTO_ERRORS:
             row["requests"].append("Local corner outline unavailable.")
     _finish_view(row, meta["registered"] and meta.get("slot_valid", False), meta.get("reason"))
+    # Only use a registered, full-card close-up. Partial crops and corner or
+    # edge matches have no authority to supply a card-level identifier.
+    if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
+        on_closeup(side+"_closeup", moving)
     return row, meta, data
 
 
@@ -447,7 +455,7 @@ def _macro_jobs(macros, inspect):
                 i+=1
 
 
-def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None):
+def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None, on_closeup=None):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
     from threading import Lock
@@ -466,7 +474,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
 
     for i, data in enumerate(lighting or []):
         role = f"light{i + 1}"
-        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features)
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None)
         registration.append(info)
         if match:
             lights.append(match)
@@ -475,7 +483,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         rows.append(row)
         report(row)
     def inspect(i):
-        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key)
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup)
 
     for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"
@@ -505,7 +513,7 @@ def duplicate_roles(inputs):
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
-                 *, duplicates=None, on_photo=None, on_primary=None, reuse_scope=None):
+                 *, duplicates=None, on_photo=None, on_primary=None, on_closeup=None, reuse_scope=None, preview_only=False):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
     if duplicates is None:
         duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
@@ -536,7 +544,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                       "registration": {"lighting": reg_info, "macros": macro_out}}), None
 
     cw = choose_canvas_width(det)
-    primary, rect, mask, M, cen, ring, glare, quality, afind = _full_view(data, side, "primary", img, det, cw)
+    primary, rect, mask, M, cen, ring, glare, quality, afind = _full_view(data, side, "primary", img, det, cw, reuse_scope=reuse_scope)
     h, w = rect.shape[:2]
     ppm = cw / CARD_W_MM
     src_ppm = det.card_width_px / CARD_W_MM
@@ -548,7 +556,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         on_primary(side, rect, quality, primary["checks"].copy())
     extra, light_dicts, evidence_lights, reg_info, macro_out, originals = _supplemental(
         side, lighting, macros, rect, mask, duplicates, report,
-        (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None)
+        (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None, on_closeup)
     views = [primary] + extra
     originals["primary"] = data
     sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]
@@ -564,12 +572,15 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
     # Retry a failed multi-view inspection once on the primary. Without
     # corroborating exposures, coverage must stay limited even if it succeeds.
+    region_key = perimeter_key(reuse_scope, side, primary["sha256"], rect, mask, perimeter, cen, src_ppm)
     def inspect_region(component, detector, *extra):
         started = perf_counter()
         attempted = []
+        reused = False
         for exposures in ([perimeter, []] if perimeter else [[]]):
             try:
-                values = detector(ctx, side, exposures, *extra)
+                key = (region_key, component, detector, repr(extra)) if region_key and not attempted else None
+                values, reused = reuse_perimeter(key, lambda: detector(ctx, side, exposures, *extra))
                 status = "recovered" if attempted else "evaluated"
                 break
             except PHOTO_ERRORS as exc:
@@ -582,7 +593,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                 if key.startswith(component[:-1]+"_"):
                     primary["checks"][key] = {"status": "failed", "reason": attempted[-1]}
         primary.setdefault("region_execution", {})[component] = {
-            "status": status, "errors": attempted,
+            "status": status, "errors": attempted, "reused": reused,
             "duration_ms": round((perf_counter()-started)*1000, 2),
             "regions_returned": len(values[0]), "lighting_views": len(exposures)}
         return values
@@ -613,7 +624,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     compared = set()
     if stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"]:
         try:
-            differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+            (differential, compared), reused = reuse_differential(
+                region_key if not primary.get("detector_failures") else None,
+                aligned, ctx, stack, side, taken[0], surf.detect_differential)
+            if reused:
+                primary["differential_reused"] = True
         except PHOTO_ERRORS as exc:
             differential = []
             compared.clear()
@@ -644,7 +659,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     assign_ids(findings, side)
 
-    evidence_files = write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
+    evidence_files = {} if preview_only else write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
                                      if m.get("registered") and m.get("slot_valid")], sources)
 

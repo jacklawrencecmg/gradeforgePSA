@@ -225,6 +225,29 @@ def _feature(c, sides, finding_index):
     }
 
 
+ADAPTIVE_REGIONS = (*REQUIRED_CORNERS, "edge_top", "edge_bottom", "edge_left", "edge_right",
+                    "centering", "border_surface", "artwork_relief")
+
+
+def adaptive_gaps(sides, evidence):
+    """Alternative support requires measured regions and independent lighting on both faces."""
+    gaps = []
+    for name, side in sides.items():
+        regions = {r["id"]: r for r in (side.get("completeness") or {}).get("rois", [])}
+        quality = side.get("quality") or {}
+        if (not evidence.get((name, "primary"), {}).get("usable") or
+                quality.get("sharpness_var", 0) < 20 or quality.get("perspective_skew", 1) > .08):
+            gaps.append(name + " full photo")
+        if not any(s == name and role.startswith("light") and p["usable"]
+                   for (s, role), p in evidence.items()):
+            gaps.append(name + " lighting")
+        for key in ADAPTIVE_REGIONS:
+            region = regions.get(key, {})
+            if region.get("inspectable") != "yes" or region.get("outline_only"):
+                gaps.append(name + " " + key.replace("_", " "))
+    return gaps
+
+
 def calculate_confidence(result):
     sides = {name: result.get(name) or {} for name in SIDES}
     views = (result.get("photo_analysis") or {}).get("photos", [])
@@ -239,6 +262,8 @@ def calculate_confidence(result):
     assessed_sides = sorted({f["side"] for f in completed if f["side"] in SIDES and
                              f["category"] in ("centering", "corners", "edges", "surface", "print")})
     required = _required_photo_evidence(evidence)
+    smart = result.get("requested_mode") == "smart"
+    gaps = adaptive_gaps(sides, evidence) if smart else []
     # Required captures already have explicit coverage penalties. Exclude
     # rejected optional extras from the agreement and quality denominators.
     def relevant(p):
@@ -262,6 +287,17 @@ def calculate_confidence(result):
         "cross_image_consistency": consistency,
         "defect_detection_reliability": defect,
     }
+    if smart:
+        # Each region gets one vote, even when many crops depict the same area.
+        # Cap support by the weaker face and its best measured registration.
+        support = []
+        for name, side in sides.items():
+            agreement = max((unit(p.get("agreement", 0) / 100)
+                             for (s, role), p in evidence.items()
+                             if s == name and role.startswith("light") and p["usable"]), default=0.)
+            fraction = 1 - sum(g.startswith(name + " ") for g in gaps) / (len(ADAPTIVE_REGIONS) + 2)
+            support.append(min(fraction, _quality(side), agreement))
+        factors["photo_completeness"] = min(support)
     if views:
         quality_scores = []
         measured = failed = 0
@@ -283,6 +319,9 @@ def calculate_confidence(result):
     breakdown = [{"id": k, "label": LABELS[k], "weight": w, "score": pct(factors[k]),
                   "contribution": round(w * factors[k], 3), "deduction": round(w * (1 - factors[k]), 3)}
                  for k, w in WEIGHTS.items()]
+    if smart:
+        next(item for item in breakdown if item["id"] == "photo_completeness")["label"] = (
+            "Verified regions and lighting agreement")
     score = round(sum(WEIGHTS[k] * factors[k] for k in WEIGHTS), 1)
     groups = defaultdict(list)
     for f in features:
@@ -319,7 +358,7 @@ def calculate_confidence(result):
             recommendations.append(f"{name.capitalize()}: {req}")
     # Surface one action per failed registration. The inventory, required
     # slots and per-photo log describe the same capture.
-    for r in required:
+    for r in (() if smart else required):
         if not r["usable"]:
             recommendations.append(f"{r['photo']}: {r['reason'].rstrip('.')}.")
     for name, s in sides.items():
@@ -337,16 +376,19 @@ def calculate_confidence(result):
             recommendations.append(f"{label}: {request}")
     if not completed:
         recommendations.append("No grading characteristics could be evaluated reliably.")
-    supported = (all(r["usable"] for r in required) and score >= 60 and set(assessed_sides) == set(SIDES)
+    coverage_ok = all(r["usable"] for r in required)
+    if smart:
+        coverage_ok = not gaps
+    supported = (coverage_ok and score >= 60 and set(assessed_sides) == set(SIDES)
                  and all(s.get("ok") for s in sides.values())
                  and all(_measurement(s) > 0 and (s.get("quality") or {}).get("sufficient_for", {}).get("centering")
                          for s in sides.values())
                  and all((s.get("centering") or {}).get("measurable") for s in sides.values()))
     projected = supported and (gem.get("most_likely") or {}).get("grade") is not None
     return {
-        "version": VERSION, "score": score, "classification": classify(score), "calibrated": False,
+        "version": VERSION + ("-adaptive-1" if smart else ""), "score": score, "classification": classify(score), "calibrated": False,
         "meaning": "Weighted internal evidence reliability; not the probability of receiving a PSA grade.",
-        "projection_limitations": [r["photo"] for r in required if not r["usable"]],
+        "projection_limitations": gaps if smart else [r["photo"] for r in required if not r["usable"]],
         "projection_supported": supported,
         "grading_status": "projected" if projected else "partial" if assessed_sides else "insufficient_evidence",
         "breakdown": breakdown, "categories": categories, "features": features,

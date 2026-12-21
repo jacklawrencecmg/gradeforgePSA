@@ -122,7 +122,7 @@ def rank(catalog, texts, visual=None, calibration=None):
                 no.update(evidence["conflicts"])
         score = min(100,max(0,sum(WEIGHTS[k] for k in yes)-sum(max(12,WEIGHTS.get(k,0)) for k in no)))
         ranked.append({"identity":card,"score":score,"matched":sorted(yes),"conflicts":sorted(no)})
-    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),r["identity"]["variant_id"]))
+    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),r["identity"]["variant_id"] or ""))
     best = ranked[0] if ranked else {"identity":None,"score":0,"matched":[],"conflicts":[]}
     score = best["score"]
     close = [c["identity"] for c in ranked if score-c["score"]<10]
@@ -205,6 +205,11 @@ def inspect(side, rect):
     return "\n".join(response.get("recognized_lines",[])),info
 
 
+def read_closeup(rect):
+    """Keep supplemental OCR in memory only. No extra detector or network call."""
+    return "\n".join(read_rect(rect).get("recognized_lines", []))[:3000]
+
+
 def identify(catalog, jobs, label=""):
     """Join the two local OCR jobs. A failed OCR attempt must never abort grading."""
     start = time.perf_counter()
@@ -218,6 +223,34 @@ def identify(catalog, jobs, label=""):
             visual[key] = {"usable":False, "ocr":"unavailable"}
     vectors={key:info.pop("_descriptor",None) for key,info in visual.items()}
     result = rank(catalog, texts, visual)
+    supplemental = {}
+    for side in ("front", "back"):
+        job = jobs.get(side+"_closeup")
+        if not job or not visual.get(side, {}).get("usable"):
+            continue
+        try:
+            extra = job.result()
+        except (ValueError, cv2.error, OSError, RuntimeError):
+            continue
+        if extra and norm(extra) != norm(texts.get(side,"")):
+            supplemental[side] = extra
+    if supplemental:
+        combined = dict(texts)
+        for side, extra in supplemental.items():
+            combined[side] = texts.get(side, "")[:2999] + "\n" + extra
+        augmented = rank(catalog, combined, visual)
+        old_id = (result.get("identity") or {}).get("variant_id")
+        new_id = (augmented.get("identity") or {}).get("variant_id")
+        # A possible card found only through close-up text is a suggestion.
+        # Conflicting OCR must also stop an earlier auto-match reaching pricing.
+        if result["requires_confirmation"] or old_id != new_id or augmented["requires_confirmation"]:
+            if augmented.get("identity") or augmented.get("alternatives"):
+                result = augmented
+            result["requires_confirmation"] = True
+            if result["status"] == "high":
+                result["status"] = "moderate"
+            result["unresolved"] = list(dict.fromkeys(result["unresolved"] + ["close-up identifiers"]))
+        result["evidence"]["supplemental_views"] = sorted(s+"_closeup" for s in supplemental)
     variant=(result.get("identity") or {}).get("variant_id")
     if variant and getattr(catalog,"references",None):
         for side,vector in vectors.items():

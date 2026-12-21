@@ -1,0 +1,191 @@
+"""Transient capture advice. Neither the request nor the response authorizes a grade."""
+from concurrent.futures import ThreadPoolExecutor
+from time import perf_counter
+
+from .cv.pipeline import analyze_side, duplicate_roles
+from .cv.quality import MIN_PX_FINE
+from .intelligence.profiles import select_profiles, PROFILES
+from .integrity import REQUIRED
+
+SIDES = ("front", "back")
+SLOTS = REQUIRED | {"angled_2", "detail"} | {
+    side + "_edge_" + pos for side in SIDES for pos in ("left", "right", "top", "bottom")}
+PREVIEW_SLOTS = SLOTS | {"back_light_1"}
+REFLECTIVE = {"Chrome", "Refractor", "Prizm", "Holographic", "Textured foil", "Glossy paper",
+              "Patterned stock", "Acetate", "Specialty materials"}
+
+
+def inputs_for(files, side):
+    keys = ("angled_1", "angled_2") if side == "front" else ("back_light_1",)
+    lights = [files[k] for k in keys if k in files]
+    macros = []
+    for key in sorted(files):
+        if key in keys:
+            continue
+        if key == "detail" and side == "front":
+            macros.append((key, files[key], "surface"))
+        elif key.startswith(side+"_") and key != side+"_full":
+            part = key[len(side)+1:]
+            macros.append((key, files[key], None if part == "closeup" else part))
+    return files[side+"_full"], lights, macros
+
+
+def advise(side, result, supplied, profiles):
+    """Rank avoidable gaps, not predicted grade improvements. One action at a time."""
+    suggestions = []
+    categories = dict.fromkeys(("centering", "corners", "edges", "surface"), False)
+    primary = side+"_full"
+    profiles = set(profiles)
+    layered = bool(profiles & {"Thick cardstock", "Premium memorabilia"})
+    special_outline = bool(profiles & {"Die-cut", "Borderless"})
+    registration = result.get("registration") or {}
+    failed_slots = {side+"_"+m["slot"] for m in registration.get("macros", [])
+                    if m.get("slot") and not (m.get("registered") and m.get("slot_valid", True))}
+
+    def ask(priority, slot, group, message):
+        if slot in failed_slots:
+            message = "Retake this view with more of the surrounding artwork so it can be matched."
+        if slot not in supplied or slot == primary or slot == "back_light_1" or slot in failed_slots:
+            suggestions.append(dict(priority=priority, slot=slot, category=group, message=message))
+
+    def summary():
+        ranked = sorted(suggestions, key=lambda r: -r["priority"])
+        return dict(ready=categories, suggestions=ranked, limitations=limitations)
+
+    limitations = []
+
+    if not result.get("ok"):
+        message = f"Retake the {side} with the entire outline on a contrasting background."
+        if "Duplicate" in result.get("reason", ""):
+            message = f"Retake the {side}. This matches another photograph."
+        elif "Acetate" in profiles:
+            message = f"Retake the {side} on a plain contrasting backing so the transparent edge is visible."
+        ask(100, primary, "centering", message)
+        return summary()
+    quality = result["quality"]
+    if quality["sharpness_var"] < 20 or quality["card_width_px"] < MIN_PX_FINE or quality["perspective_skew"] > .08:
+        ask(95, primary, "centering", f"Retake the {side} in focus, straight above the card. Fill the guide.")
+        return summary()
+    rois = {r["id"]: r for r in result["completeness"]["rois"]}
+    categories["centering"] = bool(quality["sufficient_for"]["centering"])
+    if not categories["centering"]:
+        limitations.append(f"The {side} design has no reliable centering reference." if special_outline else
+                           f"The {side} border could not be measured reliably.")
+    findings = {f.get("target") for f in result["findings"] if f.get("severity") != "info"
+                and f.get("status") != "rejected" and not f.get("classification","").startswith("artifact")}
+    for row in result.get("view_analysis", []):
+        if row.get("suggested_slot") and row.get("slot") and row["slot"] != row["suggested_slot"]:
+            group = "corners" if row["slot"].startswith("corner_") else "edges"
+            ask(94, side+"_"+row["slot"], group, "Check the selected region and include more artwork.")
+    for kind, positions in (("corner", ("tl", "tr", "bl", "br")), ("edge", ("top", "right", "left", "bottom"))):
+        group = kind+"s"
+        ok = True
+        for pos in positions:
+            key = kind+"_"+pos
+            region = rois.get(key, {})
+            flagged = key in findings
+            if region.get("inspectable") != "yes" or flagged:
+                ok = False
+                if not region.get("outline_only") or flagged:
+                    location = {"tl":"upper-left","tr":"upper-right","bl":"lower-left","br":"lower-right"}.get(pos,pos)
+                    priority = 85 if flagged else 60
+                    message = f"Show the {location} {kind} on the {side} with some surrounding artwork."
+                    if layered and kind == "edge":
+                        priority += 7
+                        message = f"Show the {location} edge on the {side} from a slight angle so the stock layers are visible."
+                    elif special_outline:
+                        message = f"Include the full {location} {kind} and nearby design to check the intended outline."
+                    elif "Vintage" in profiles:
+                        message = f"Show the {location} {kind} on the {side} in soft light to check the paper fibers."
+                    ask(priority, side+"_"+key, group, message)
+        categories[group] = ok
+    if side == "front":
+        glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
+        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
+        reflective = bool(REFLECTIVE.intersection(profiles))
+        surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
+        categories["surface"] = relief and not glare and not surface_flag and bool(result["surface"].get("ring", {}).get("assessed"))
+        if not relief or glare or (reflective and surface_flag):
+            slot = "angled_1" if "angled_1" not in supplied else "angled_2"
+            message = ("Tilt the front away from glare to check the reflective finish." if reflective or glare else
+                       "Tilt the front under a different light to check for surface marks.")
+            if "Textured foil" in profiles:
+                message = "Light the front from the side to separate the raised texture from surface marks."
+            elif "Premium memorabilia" in profiles:
+                message = "Tilt the front slightly so the patch window and its edges are visible."
+            elif "Acetate" in profiles:
+                message = "Keep the transparent card on a plain backing and move the light to the side."
+            if slot in supplied and not relief and registration.get("lighting"):
+                # Allow a deliberate retake without automatically repeating the same view.
+                failed = next((i for i, light in enumerate(registration["lighting"]) if not light.get("ok")), 1)
+                suggestions.append(dict(priority=90, slot=f"angled_{failed+1}", category="surface",
+                                        message="Retake the angled front with all four edges visible and move the light sideways."))
+            else:
+                ask(90 if glare or reflective else 75, slot, "surface", message)
+        if surface_flag:
+            ask(70, "detail", "surface", "Show the front surface mark closely in diffuse light.")
+    else:
+        glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
+        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
+        categories["surface"] = relief and not glare and result["surface"]["ring"]["assessed"]
+        if not relief or glare:
+            ask(89 if glare else 74, "back_light_1", "surface",
+                "Review the back lighting photo. Move the light farther to one side." if "back_light_1" in supplied
+                else "Show the whole back again. Keep the camera steady and move the light to one side.")
+    if not categories["surface"] and not any(r["category"]=="surface" for r in suggestions):
+        limitations.append(f"Some {side} surface details remain unclear.")
+    return summary()
+
+
+def preview(files, intelligence, finish="", identify=True, reuse_scope=None, profile_hint=()):
+    started = perf_counter()
+    inputs = {s: inputs_for(files, s) for s in SIDES if s+"_full" in files}
+    duplicates = duplicate_roles(inputs)
+    jobs, sides = {}, {}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        def primary(side, rect, quality, checks):
+            jobs[side] = pool.submit(intelligence.inspect_primary, rect, quality, checks)
+        def closeup(key, rect):
+            from .intelligence.identify import read_closeup
+            jobs[key] = pool.submit(read_closeup, rect)
+        def inspect(side):
+            data, lights, macros = inputs[side]
+            result, _ = analyze_side(data, side, lights, macros, duplicates=duplicates[side],
+                                     on_closeup=closeup if identify and intelligence else None,
+                                     on_primary=primary if identify and intelligence else None,
+                                     preview_only=True, reuse_scope=reuse_scope)
+            return result
+
+        # Only run the two primary inputs concurrently. Supplemental views
+        # already use their own bounded workers and need more image memory.
+        if len(files) == len(inputs) == 2:
+            sides.update(zip(inputs, pool.map(inspect, inputs)))
+        else:
+            for side in inputs:
+                sides[side] = inspect(side)
+        try:
+            match = intelligence.analyze(jobs, "") if jobs else {}
+        except (RuntimeError, ValueError, OSError, KeyError, TypeError):
+            match = {}
+    card = match.get("identity") or {}
+    certain = bool(card and not match.get("requires_confirmation", True))
+    profiles = select_profiles(card) if certain else []
+    if not identify:
+        profiles.extend(p for p in profile_hint if p in PROFILES)
+    if finish:
+        profiles += select_profiles({"finish": finish, "parallel": finish})
+    def label(row):
+        parts = [row.get(k) for k in ("year", "manufacturer", "product", "subject")]
+        if row.get("number"):
+            parts.append("#"+str(row["number"]))
+        parts.extend(row.get(k) for k in ("parallel", "finish", "set"))
+        if row.get("print_run"):
+            parts.append("/"+str(row["print_run"]))
+        return " · ".join(dict.fromkeys(str(v) for v in parts if v))[:120]
+    candidates = ([card] if card else []) + [a["identity"] for a in match.get("alternatives", [])]
+    return {"sides": {s: advise(s, result, files, profiles) for s, result in sides.items()},
+            "profiles": sorted(set(profiles)), "identified": certain, "choices": list(dict.fromkeys(label(c) for c in candidates if label(c)))[:3],
+            "reused": sum(bool(step.get("reused")) for result in sides.values()
+                          for row in result.get("view_analysis", [])
+                          for step in row.get("region_execution", {}).values()),
+            "seconds": round(perf_counter()-started, 3)}

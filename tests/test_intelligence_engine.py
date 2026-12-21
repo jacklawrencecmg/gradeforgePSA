@@ -352,3 +352,35 @@ def test_search_catalog_records(client):
     first, second = search(text="Topps"), search(text="Topps", offset=10)
     assert first["total"] == second["total"] > 10
     assert len({c["variant_id"] for c in first["items"] + second["items"]}) == 20
+
+
+def test_closeup_ocr_can_suggest_but_cannot_verify(catalog):
+    from concurrent.futures import Future
+    from gradeforge.intelligence.identify import identify
+    primary, closeup = Future(), Future()
+    primary.set_result(("", {"usable":True}))
+    closeup.set_result(BASE)
+    result = identify(catalog, {"front":primary, "front_closeup":closeup})
+    assert result["identity"]["subject"] == "Shohei Ohtani"
+    assert result["requires_confirmation"]
+    assert "close-up identifiers" in result["unresolved"]
+    assert result["evidence"]["supplemental_views"] == ["front_closeup"]
+    primary = Future()
+    primary.set_result((BASE, {"usable":True}))
+    failed = Future()
+    failed.set_exception(RuntimeError("OCR interrupted"))
+    assert identify(catalog, {"front":primary,"front_closeup":failed})["identity"]["subject"]=="Shohei Ohtani"
+
+
+def test_only_registered_whole_closeup_reaches_ocr():
+    from tests.synth import comprehensive_photos
+    from gradeforge.cv.pipeline import analyze_side
+    photos = comprehensive_photos()
+    seen = []
+    analyze_side(photos["front_full"], "front", None,
+                 [("whole", photos["front_closeup"], None),("corner",photos["front_corner_tl"],"corner_tl")],
+                 on_closeup=lambda key, image: seen.append(key))
+    assert seen==["front_closeup"]
+    analyze_side(photos["front_full"], "front", None,[("duplicate",photos["front_full"],None)],
+                 on_closeup=lambda key, image: seen.append(key))
+    assert seen==["front_closeup"]

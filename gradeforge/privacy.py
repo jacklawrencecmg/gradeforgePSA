@@ -63,14 +63,14 @@ def install(app, store, accounts, settings, admin_paths):
                     return deny(403,"Use the browser that created this analysis.")
                 return deny(404,"Unknown analysis id")
         if request.method == "POST" and path in (
-                "/api/analyze", "/api/batch", "/api/card/surface", "/api/photo/validate",
+                "/api/analyze", "/api/smart/check", "/api/smart/draft", "/api/batch", "/api/card/surface", "/api/photo/validate",
                 "/api/centering/check-front", "/api/card/identify", "/api/card/compare"):
             if hosted and "content-length" not in request.headers:
                 return deny(411, "Photo uploads require a known request size.")
             size = request.headers.get("content-length","0")
             if not size.isdecimal() or len(size)>10 or int(size)>256*1024*1024:
                 return deny(413,"Upload exceeds the request limit.")
-            if hosted and path in ("/api/analyze","/api/batch","/api/card/surface"):
+            if hosted and path in ("/api/analyze","/api/smart/check", "/api/smart/draft","/api/batch","/api/card/surface"):
                 now = monotonic()
                 while recent and recent[0] <= now-60:
                     recent.popleft()
