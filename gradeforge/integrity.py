@@ -32,7 +32,7 @@ def reconcile(inputs, rows, submission=None):
             raise ValueError("Photo region mismatch")
         if row["sha256"] != sha256(data):
             raise ValueError("Photo content mismatch")
-        row.update(container=slot, required=slot in REQUIRED, capture_method=methods.get(slot, "unknown"))
+        row.update(container=slot, required=(slot in ("front_full", "back_full") if submission.get("mode") == "smart" else slot in REQUIRED), capture_method=methods.get(slot, "unknown"))
     if expected:
         raise ValueError("Missing photo inspection")
 

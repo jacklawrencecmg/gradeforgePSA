@@ -375,7 +375,9 @@
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
 <link rel="stylesheet" href="/static/guided-camera.css?v=4">
-<script defer src="/static/guided-camera.js?v=5"></script>
+<script defer src="/static/guided-camera.js?v=6"></script>
+<link rel="stylesheet" href="/static/smart-capture.css?v=1">
+<script defer src="/static/smart-capture.js?v=1"></script>
 <script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
@@ -407,6 +409,27 @@
         <div class="tab-content active" id="single-card">
             <form id="form" method="POST" enctype="multipart/form-data" action="/api/analyze">
                 <input type="hidden" id="ci-analysis-label" name="label" value="">
+                <section id="capture-modes" hidden aria-label="Analysis experience">
+                    <div class="capture-switch">
+                        <button type="button" id="mode-smart" aria-pressed="false">Smart Analysis · Beta</button>
+                        <button type="button" id="mode-comprehensive" aria-pressed="true">Comprehensive Analysis</button>
+                    </div>
+                    <p id="mode-description">Provide all recommended photographic views for the most thorough evidence collection available.</p>
+                    <div id="smart-panel" hidden>
+                        <p>Selected photos are sent for preliminary checks. Only Analyze Card submits a grading request.</p>
+                        <div id="smart-evidence"></div>
+                        <p id="smart-guidance" role="status"></p>
+                        <button type="button" id="smart-start" class="btn">Start guided capture</button>
+                        <button type="button" id="smart-more" class="btn" aria-expanded="false">Add more photos</button>
+                        <button type="button" id="smart-discard" class="btn" hidden>Discard photos</button>
+                        <div id="smart-identity" hidden>
+                            <label for="smart-name">Card name or number (optional)</label>
+                            <input id="smart-name" maxlength="120" list="smart-options" placeholder="Leave blank if unsure">
+                            <datalist id="smart-options"></datalist>
+                            <p id="smart-match"></p>
+                        </div>
+                    </div>
+                </section>
                 <!-- General Photography Guidelines -->
                 <div class="general-instructions">
                     <h3>General Photography Guidelines</h3>
@@ -1597,6 +1620,7 @@
             document.getElementById('partial-option').hidden = complete || !valid(document.getElementById('front_full'));
             document.getElementById('partial-analysis').disabled = submitting || invalid>0 || checking>0;
             if (go && !submitting) go.disabled=ready!==required.length || invalid>0 || checking>0;
+            window.smartCapture?.refresh();
         }
         let submitting=false;
         const clearPhotos=document.getElementById('clear-photos');
@@ -1610,6 +1634,7 @@
         };
         analysisForm.addEventListener('change',e=>{
             if(!uploadStates.has(e.target))return;
+            if(!submitting && !photoInputs.some(i=>i.files.length)) pendingRequest=null;
             clearPhotos.hidden=!photoInputs.some(i=>i.files.length);
             window[clearPhotos.hidden?'removeEventListener':'addEventListener']('beforeunload',warnOnExit);
         });
@@ -1692,7 +1717,7 @@
                 input.setCustomValidity('');
             }
             replace.addEventListener('click', () => input.click());
-            remove.addEventListener('click', () => { input.value=''; clearPreview(); input.focus(); });
+            remove.addEventListener('click', () => { input.value=''; input.dispatchEvent(new Event('change',{bubbles:true})); input.focus(); });
             input.addEventListener('change', () => {
                 clearPreview();
                 const file=input.files[0];
@@ -1742,7 +1767,9 @@
             e.preventDefault();
             if (submitting) return;
             submitError.hidden=true;
-            const partial = e.submitter?.id === 'partial-analysis';
+            const smart=window.smartCapture?.active;
+            if(smart && document.getElementById('go').disabled) return;
+            const partial = !smart && e.submitter?.id === 'partial-analysis';
             if (partial) {
                 for (const field of this.elements) {
                     if (field.type === 'file' && field.name !== 'front' && !field.files.length) continue;
@@ -1761,7 +1788,8 @@
             const inventory=Object.fromEntries(photoInputs.filter(i=>i.files.length)
                 .map(i=>[i.id,captureMethods.get(i.files[0]) || 'library']));
             formData.set('capture_inventory',JSON.stringify(inventory));
-            formData.set('analysis_mode',partial?'partial':'comprehensive');
+            formData.set('analysis_mode',smart?'smart':partial?'partial':'comprehensive');
+            if(smart) window.smartCapture.prepare(formData);
             const fields=JSON.stringify([...formData].filter(([,v])=>typeof v==='string'));
             if(!pendingRequest || pendingRequest.fields!==fields ||
                photoInputs.some(i=>pendingRequest.submitted.get(i.id)!==i.files[0])) {
@@ -1793,7 +1821,7 @@
                 if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data,submitted);
                 offerPhotoMoves(data,submitted);
-                pendingRequest=null;
+                if(!smart || data.integrity?.outcome==='recoverable_failure') pendingRequest=null;
                 analysisProgressManager.updateStatistics({
                     total_photos: data.processing?.photos_received,
                     photos_processed: data.processing?.photos_processed,

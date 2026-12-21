@@ -192,6 +192,20 @@
     }
     const steady=previous && change/count<5;
     if(source===video) previous=gray;
+    // Compare the central artwork on every frame, even after an intervening hand.
+    if(continuous) {
+      signature=[];
+      for(let y=2;y<14;y++) for(let x=3;x<13;x++) {
+        let sum=0;
+        for(let dy=0;dy<4;dy++) for(let dx=0;dx<4;dx++)
+          sum+=gray[Math.floor((y+dy/4)*h/16)*w+Math.floor((x+dx/4)*w/16)];
+        signature.push(sum/16);
+      }
+      const mean=signature.reduce((a,b)=>a+b)/signature.length;
+      signature=signature.map(v=>v-mean);
+      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<12)
+        return input.id==='back_full'?'Flip your card over.':'Show the next view.';
+    }
     if(light/count<38) return 'Too dark — add more light.';
     if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
     if(!guide.detail) {
@@ -238,11 +252,15 @@
     stream=null; video.srcObject=null;
     previous=null; locked=0; sample.width=0; meter.value=0; shoot.disabled=true;
   }
+  let continuous=false, waiting=false, anchor=null, signature;
   function close() {
+    continuous=waiting=switcher.disabled=false;
+    anchor=null;
     stop(); input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
   function fail() {
+    waiting=switcher.disabled=false;
     deviceId=''; stop(); frame.hidden=true; meter.hidden=true; again.hidden=false;
     shoot.hidden=use.hidden=true;
     say('Camera unavailable. Allow camera access and retry, or choose a photo from your device.');
@@ -266,7 +284,40 @@
   video.addEventListener('loadedmetadata',syncFrame);
   video.addEventListener('resize',syncFrame);
 
+  function attach(target,blob) {
+        if(!blob) throw new Error();
+        const files=new DataTransfer();
+        files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
+        target.files=files.files;
+        target.dataset.captureWarning=still.dataset.warning;
+        target.dataset.method=still.dataset.method;
+        target.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  function advance(){
+    const mine=session,target=input;
+    waiting=shoot.disabled=switcher.disabled=true;
+    locked=meter.value=0;
+    anchor=signature;
+    say('Photo captured. Checking photos…');
+    still.toBlob(async blob=>{
+      if(mine!==session)return;
+      try {
+        attach(target,blob);
+        const next=await window.smartCapture.advance(target);
+        if(mine!==session)return;
+        if(!next)return close();
+        input=next;
+        el('#gc-title').textContent=input.getAttribute('aria-label');
+        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':'')+layout(input.id,1,1).help;
+        previous=null; lastTime=-1; lastSample=0;
+        outline(layout(input.id,lines.width,lines.height),false);
+        waiting=switcher.disabled=false;
+        say('Show the next view.');
+      } catch { if(mine===session)fail(); }
+    },'image/jpeg',.97);
+  }
   function capture(automatic=false) {
+    if(waiting)return;
     if(!stream || !video.videoWidth || video.readyState<2) return;
     if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
@@ -278,12 +329,14 @@
     }
     still.dataset.warning=issue || resolutionHint(input.id,still.width,still.height);
     still.dataset.method=automatic===true?'automatic':'manual';
+    if(continuous && !issue)return advance();
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
     say(still.dataset.warning?'Review recommended. '+still.dataset.warning+' Retake or use this photo.':'Photo captured.');
   }
   function tick() {
+    if(waiting)return;
     const now=performance.now();
     if(now-lastSample>rules.maxGap) {
       previous=null; locked=0; meter.value=0;
@@ -350,16 +403,15 @@
     still.toBlob(blob=>{
       if(mine!==session || !dialog.open) return;
       try {
-        if(!blob) throw new Error();
-        const files=new DataTransfer();
-        files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
-        target.files=files.files;
-        target.dataset.captureWarning=still.dataset.warning;
-        target.dataset.method=still.dataset.method;
-        target.dispatchEvent(new Event('change',{bubbles:true}));
+        attach(target,blob);
         close();
       } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }
     },'image/jpeg',.97);
+  };
+  let guided=false;
+  window.guidedSession=target=>{
+    guided=true;
+    try {target.click();} finally {guided=false;}
   };
   for(const target of slots) {
     const launch=document.createElement('button');
@@ -368,6 +420,7 @@
     const title=target.getAttribute('aria-label') || target.id.replaceAll('_',' ');
     launch.setAttribute('aria-label','Take a photo — '+title);
     launch.onclick=()=>{
+      continuous=guided || (window.smartCapture?.active && !target.files.length && target.id==='front_full');
       input=target;
       el('#gc-title').textContent=title;
       el('#gc-help').textContent=layout(input.id,1,1).help+' Hold still for auto capture.';

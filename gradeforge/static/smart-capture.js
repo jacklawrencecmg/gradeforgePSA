@@ -1,0 +1,198 @@
+/* File inputs stay authoritative in both modes. Only transient advice lives here. */
+(async()=>{
+    'use strict';
+    const el=id=>document.getElementById(id);
+    if(!el('capture-modes')) return;
+    try {
+        const response=await fetch('/api/smart',{cache:'no-store'});
+        if(!response.ok || !(await response.json()).enabled) return;
+    } catch { return; }
+
+    const form=el('form'), start=el('smart-start'), more=el('smart-more'), guide=el('smart-guidance');
+    const required=new Set(photoInputs.filter(p=>p.required));
+    const foundation=['front_full','back_full'];
+    const side=id=>id.startsWith('back_')?'back':'front';
+    const file=id=>el(id).files[0];
+    const title=id=>el(id).getAttribute('aria-label');
+    const comprehensive=el('mode-description').textContent;
+    const smart='Start with the front and back of your card. GemGradeIQ will guide you through any additional photographs needed for a reliable grading assessment.';
+    const evidence=el('smart-evidence');
+    let active=false, expanded=false, next=null, revision=0, busy=false, pending=Promise.resolve();
+    let advice={}, controller, baseline=[], confirmed='';
+    const selected=()=>photoInputs.filter(p=>p.files.length);
+    const valid=p=>['ready','warning'].includes(uploadStates.get(p).status);
+    const statuses=['centering','corners','edges','surface'];
+    function refresh(){
+        if(!active)return;
+        for(const p of photoInputs){
+            const hide=!expanded && !foundation.includes(p.id) && !file(p.id) && next?.slot!==p.id;
+            p.closest('.upload-item').classList.toggle('smart-fold',hide);
+        }
+        for(const section of form.querySelectorAll('.photo-section'))
+            section.classList.toggle('smart-fold',!section.querySelector('.upload-item:not(.smart-fold)'));
+        const done=foundation.every(id=>valid(el(id))) && selected().every(valid);
+        el('go').disabled=submitting || !done || busy || next?.priority===100;
+        el('smart-discard').hidden=!selected().length;
+        el('smart-discard').disabled=submitting;
+        start.disabled=busy || submitting;
+        start.hidden=!window.guidedSession || (done && !next && !busy);
+        start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Start guided capture';
+    }
+    function display(){
+        evidence.replaceChildren();
+        const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
+        next=suggestions[0]||null;
+        for(const key of statuses){
+            const tile=document.createElement('div'), label=document.createElement('strong');
+            label.textContent=key[0].toUpperCase()+key.slice(1);
+            const ready=['front','back'].every(s=>advice[s]?.ready[key]);
+            tile.append(label,suggestions.some(s=>s.category===key)?'Photo recommended':ready?'Ready':'Unable to assess reliably');
+            evidence.append(tile);
+        }
+        guide.textContent=(next?.message || 'Review your photos or select Analyze Card.')+
+            ' Visible areas only. Reverse surface relief remains unverified. A limited report can use a credit. A single grade requires all 13 core views to be verified and may still be withheld.';
+    }
+    function resetIdentity(){
+        el('smart-name').value=confirmed='';
+        el('smart-options').replaceChildren();
+        el('smart-match').textContent='';
+        el('smart-identity').hidden=true;
+    }
+    function identify(result){
+        el('smart-identity').hidden=false;
+        const names=result.choices || [];
+        confirmed=result.identified && names.length?names[0]:'';
+        el('smart-match').textContent=confirmed?'We found your card. Check the match above.':
+            names.length?'Possible matches. Choose a name or leave blank.':'You can continue without a card name.';
+        el('smart-options').replaceChildren(...names.map(name=>new Option(name,name)));
+        if(confirmed) el('smart-name').value=confirmed.slice(0,120);
+    }
+    async function check(current,changed){
+        const request=new FormData();
+        const pair=foundation.map(file);
+        const both=pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
+        for(const p of selected()) if(both || side(p.id)===side(changed)) request.set(p.id,file(p.id));
+        request.set('identify',both?'1':'0');
+        request.set('finish',el('card_description').value+' '+confirmed);
+        const abort=controller=new AbortController();
+        const timeout=setTimeout(()=>abort.abort(),60000);
+        try{
+            const response=await fetch('/api/smart/check',{method:'POST',body:request,signal:abort.signal});
+            if(!response.ok)throw Error();
+            const result=await response.json();
+            if(current!==revision || !active)return;
+            if(both){
+                if(pair.some((v,i)=>v!==baseline[i]))identify(result);
+                baseline=pair;
+            }
+            Object.assign(advice,result.sides);
+            display();
+        }catch{
+            if(current!==revision)return;
+            advice={}; baseline=[]; next=null;
+            evidence.replaceChildren();
+            guide.textContent='Preview check interrupted. Your photos are here. Retry or submit for a full inspection.';
+            el('smart-retry').hidden=false;
+        }finally{
+            clearTimeout(timeout);
+            if(current===revision){busy=false;refresh();}
+        }
+    }
+    function schedule(changed){
+        revision++;
+        controller?.abort();
+        if(!active)return;
+        const current=revision;
+        next=null; busy=false;
+        el('smart-retry').hidden=true;
+        evidence.replaceChildren();
+        if(foundation.some((k,i)=>file(k)!==baseline[i]))resetIdentity();
+        const missing=foundation.find(id=>!file(id));
+        if(missing){
+            advice={};baseline=[];
+            guide.textContent=missing==='front_full'?'Photograph the front of your card.':'Flip the card over and photograph the back.';
+            refresh();return;
+        }
+        // Replace stale checks as one unit when multiple inputs change at once.
+
+        busy=true;guide.textContent='Checking the selected photos…';refresh();
+        pending=(async()=>{
+            await new Promise(resolve=>setTimeout(resolve,180));
+            if(current!==revision)return;
+            const deadline=performance.now()+30000;
+            while(performance.now()<deadline && selected().some(p=>uploadStates.get(p).status==='pending')){
+                await new Promise(resolve=>setTimeout(resolve,60));
+                if(current!==revision)return;
+            }
+            if(!selected().every(valid)){
+                guide.textContent='Replace the unreadable photo to continue.';
+                busy=false;refresh();return;
+            }
+            await check(current,changed);
+        })();
+    }
+    function mode(on){
+        if(submitting || on===active)return;
+        active=on; expanded=false; next=null;
+
+        form.toggleAttribute('data-smart',on);
+        el('smart-panel').hidden=!on;
+        el('mode-smart').setAttribute('aria-pressed',String(on));
+        el('mode-comprehensive').setAttribute('aria-pressed',String(!on));
+        el('mode-description').textContent=on?smart:comprehensive;
+        more.setAttribute('aria-expanded','false');
+        more.textContent='Add more photos';
+        for(const p of photoInputs){
+            p.required=on?foundation.includes(p.id):required.has(p);
+            p.closest('.ggiq-upload-card').querySelector('.upload-hint').textContent=
+                p.required?'Required':on?'Additional view':'Optional';
+        }
+        for(const id of ['card_description','card_condition'])el(id).required=!on;
+        el('card_description').closest('.form-section').classList.toggle('smart-fold',on);
+        if(!on){advice={}; baseline=[]; resetIdentity();}
+        schedule();
+        updateReadiness();
+    }
+    const retry=document.createElement('button');
+    retry.id='smart-retry';retry.type='button';retry.hidden=true;retry.textContent='Retry check';
+    retry.onclick=()=>schedule();guide.after(retry);
+    el('mode-smart').onclick=()=>mode(true);
+    el('mode-comprehensive').onclick=()=>mode(false);
+    more.onclick=()=>{
+        expanded=!expanded;
+        more.setAttribute('aria-expanded',String(expanded));
+        more.textContent=expanded?'Show fewer photos':'Add more photos';
+        el('card_description').closest('.form-section').classList.toggle('smart-fold',!expanded);
+        refresh();
+    };
+    el('smart-discard').onclick=()=>el('clear-photos').click();
+    form.addEventListener('change',e=>{
+        if(!active)return;
+        if(photoInputs.includes(e.target)) schedule(busy?null:e.target.id);
+        if(e.target.id==='card_description')schedule();
+    });
+
+    function nextSlot(){
+        return foundation.find(id=>!file(id)) || next?.slot;
+    }
+    start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
+    window.smartCapture={
+        get active(){return active;},refresh,
+        async advance(target){
+            for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
+                await new Promise(resolve=>setTimeout(resolve,60));
+            if(!valid(target))return;
+            if(!active)return;
+            const missing=foundation.find(id=>!file(id));
+            if(missing)return el(missing);
+            await pending;
+            if(active && next && !file(next.slot))return el(next.slot);
+        },
+        prepare(body){
+            // Do not feed auto-generated matches back into the OCR evidence.
+            const name=el('smart-name').value.trim();
+            if(name && name!==confirmed.slice(0,120))body.set('label',name);
+        }
+    };
+    el('capture-modes').hidden=false;
+})();

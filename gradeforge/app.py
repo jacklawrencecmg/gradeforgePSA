@@ -325,21 +325,34 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def smart_available():
         return {"enabled": cfg.smart_capture}
 
+    from threading import BoundedSemaphore
+    preview_capacity = BoundedSemaphore(1)
+
     @app.post("/api/smart/check")
     async def smart_check(request: Request):
         from .smart_capture import SLOTS, preview
         if not cfg.smart_capture:
             raise HTTPException(404, "Smart capture is disabled.")
+        if not preview_capacity.acquire(blocking=False):
+            raise HTTPException(429, "Photo check busy. Retry shortly.")
+        try:
+            return await check_photos(request, SLOTS, preview)
+        finally:
+            preview_capacity.release()
+
+    async def check_photos(request, slots, preview):
         files = {}
         async with request.form(max_files=23, max_fields=3) as form:
             for key, upload in form.multi_items():
                 if key in ("finish", "identify") and isinstance(upload, str):
                     continue
-                if key not in SLOTS or key in files or not hasattr(upload, "read"):
+                if key not in slots or key in files or not hasattr(upload, "read"):
                     raise HTTPException(400, "Check the selected views.")
                 data = await _read(upload)
                 if not data:
                     raise HTTPException(400, "Empty photo.")
+                if sum(map(len, files.values())) + len(data) > 180 * 1024 * 1024:
+                    raise HTTPException(413, "Photo set exceeds preview capacity.")
                 files[key] = data
             for key in files:
                 side = "back" if key.startswith("back_") else "front"

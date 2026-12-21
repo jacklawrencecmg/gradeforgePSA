@@ -53,7 +53,7 @@ class Settings:
     def from_env(cls) -> "Settings":
         e = os.environ
         return cls(
-            smart_capture=_flag("GRADEFORGE_SMART_CAPTURE", True),
+            smart_capture=_flag("GRADEFORGE_SMART_CAPTURE", not e.get("FLY_APP_NAME") and not _flag("GRADEFORGE_PAYWALL")),
             paywall=_flag("GRADEFORGE_PAYWALL"),
             free_grades=int(e.get("GRADEFORGE_FREE_GRADES", "1")),
             monthly_cap=int(e.get("GRADEFORGE_MONTHLY_CAP", "0")),
