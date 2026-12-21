@@ -145,8 +145,12 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
     with ThreadPoolExecutor(max_workers=2) as pool:
         def primary(side, rect, quality, checks):
             jobs[side] = pool.submit(intelligence.inspect_primary, rect, quality, checks)
+        def closeup(key, rect):
+            from .intelligence.identify import read_closeup
+            jobs[key] = pool.submit(read_closeup, rect)
         for side, (data, lights, macros) in inputs.items():
             sides[side], _ = analyze_side(data, side, lights, macros, duplicates=duplicates[side],
+                                          on_closeup=closeup if identify and intelligence else None,
                                           on_primary=primary if identify and intelligence else None,
                                           preview_only=True, reuse_scope=reuse_scope)
         try:
@@ -161,8 +165,13 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
     if finish:
         profiles += select_profiles({"finish": finish, "parallel": finish})
     def label(row):
-        return " · ".join(str(row[k]) for k in ("year","manufacturer","product","set","subject","number","parallel","finish","print_run")
-                          if row.get(k))[:240]
+        parts = [row.get(k) for k in ("year", "manufacturer", "product", "subject")]
+        if row.get("number"):
+            parts.append("#"+str(row["number"]))
+        parts.extend(row.get(k) for k in ("parallel", "finish", "set"))
+        if row.get("print_run"):
+            parts.append("/"+str(row["print_run"]))
+        return " · ".join(dict.fromkeys(str(v) for v in parts if v))[:120]
     candidates = ([card] if card else []) + [a["identity"] for a in match.get("alternatives", [])]
     return {"sides": {s: advise(s, result, files, profiles) for s, result in sides.items()},
             "profiles": sorted(set(profiles)), "identified": certain, "choices": list(dict.fromkeys(label(c) for c in candidates if label(c)))[:3],

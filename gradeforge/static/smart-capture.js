@@ -110,7 +110,7 @@
     async function check(current,changed){
         const request=new FormData();
         const pair=foundation.map(file);
-        const both=pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
+        const both=changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
         for(const p of selected()) if(both || side(p.id)===side(changed)) request.set(p.id,file(p.id));
         request.set('identify',both?'1':'0');
         request.set('finish',el('card_description').value);
@@ -129,7 +129,16 @@
             const result=await response.json();
             if(current!==revision || !active)return;
             if(both){
-                if(pair.some((v,i)=>v!==baseline[i]))identify(result);
+                if(pair.some((v,i)=>v!==baseline[i]) || changed?.endsWith("_closeup")){
+                    const userName=el('smart-name').value;
+                    const edited=userName && userName!==confirmed;
+                    if(!edited)el('smart-name').value='';
+                    identify(result);
+                    if(edited){
+                        el('smart-name').value=userName;
+                        el('smart-match').textContent='Your entry is kept. Check it against the suggested matches.';
+                    }
+                }
                 profiles=result.profiles || [];
                 baseline=pair;
             }

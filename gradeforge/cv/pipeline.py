@@ -318,7 +318,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features):
     return row, info, None, None
 
 
-def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None):
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None):
     role = f"macro{index + 1}"
     name, data, *rest = item if isinstance(item, tuple) else (role, item)
     slot = rest[0] if rest else None
@@ -415,6 +415,10 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
         except PHOTO_ERRORS:
             row["requests"].append("Local corner outline unavailable.")
     _finish_view(row, meta["registered"] and meta.get("slot_valid", False), meta.get("reason"))
+    # Only use a registered, full-card close-up. Partial crops and corner or
+    # edge matches have no authority to supply a card-level identifier.
+    if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
+        on_closeup(side+"_closeup", moving)
     return row, meta, data
 
 
@@ -447,7 +451,7 @@ def _macro_jobs(macros, inspect):
                 i+=1
 
 
-def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None):
+def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_key=None, on_closeup=None):
     """Process one side in input order and reuse the template only for that side."""
     rows, lights, evidence, registration, closeups, originals = [], [], [], [], [], {}
     from threading import Lock
@@ -475,7 +479,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         rows.append(row)
         report(row)
     def inspect(i):
-        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key)
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup)
 
     for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"
@@ -505,7 +509,7 @@ def duplicate_roles(inputs):
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
-                 *, duplicates=None, on_photo=None, on_primary=None, reuse_scope=None, preview_only=False):
+                 *, duplicates=None, on_photo=None, on_primary=None, on_closeup=None, reuse_scope=None, preview_only=False):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
     if duplicates is None:
         duplicates = duplicate_roles({side: (data, lighting, macros)})[side]
@@ -548,7 +552,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         on_primary(side, rect, quality, primary["checks"].copy())
     extra, light_dicts, evidence_lights, reg_info, macro_out, originals = _supplemental(
         side, lighting, macros, rect, mask, duplicates, report,
-        (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None)
+        (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None, on_closeup)
     views = [primary] + extra
     originals["primary"] = data
     sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]
