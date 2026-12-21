@@ -10,14 +10,18 @@ from .integrity import REQUIRED
 SIDES = ("front", "back")
 SLOTS = REQUIRED | {"angled_2", "detail"} | {
     side + "_edge_" + pos for side in SIDES for pos in ("left", "right", "top", "bottom")}
+PREVIEW_SLOTS = SLOTS | {"back_light_1"}
 REFLECTIVE = {"Chrome", "Refractor", "Prizm", "Holographic", "Textured foil", "Glossy paper",
               "Patterned stock", "Acetate", "Specialty materials"}
 
 
 def inputs_for(files, side):
-    lights = [files[k] for k in ("angled_1", "angled_2") if side == "front" and k in files]
+    keys = ("angled_1", "angled_2") if side == "front" else ("back_light_1",)
+    lights = [files[k] for k in keys if k in files]
     macros = []
     for key in sorted(files):
+        if key in keys:
+            continue
         if key == "detail" and side == "front":
             macros.append((key, files[key], "surface"))
         elif key.startswith(side+"_") and key != side+"_full":
@@ -33,7 +37,7 @@ def advise(side, result, supplied, profiles):
     primary = side+"_full"
 
     def ask(priority, slot, group, message):
-        if slot not in supplied or slot == primary:
+        if slot not in supplied or slot == primary or slot == "back_light_1":
             suggestions.append(dict(priority=priority, slot=slot, category=group, message=message))
 
     def summary():
@@ -43,7 +47,7 @@ def advise(side, result, supplied, profiles):
         ask(100, primary, "centering", f"Retake the {side} with all four edges visible on a contrasting background.")
         return summary()
     quality = result["quality"]
-    if quality["sharpness_var"] < 20 or quality["card_width_px"] < MIN_PX_FINE or quality["perspective_skew"] > .15:
+    if quality["sharpness_var"] < 20 or quality["card_width_px"] < MIN_PX_FINE or quality["perspective_skew"] > .08:
         ask(95, primary, "centering", f"Retake the {side} in focus, straight above the card. Fill the guide.")
         return summary()
     rois = {r["id"]: r for r in result["completeness"]["rois"]}
@@ -68,7 +72,7 @@ def advise(side, result, supplied, profiles):
         relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
         reflective = bool(REFLECTIVE.intersection(profiles))
         surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
-        categories["surface"] = relief and not glare and not surface_flag
+        categories["surface"] = relief and not glare and not surface_flag and bool(result["surface"].get("ring", {}).get("assessed"))
         if not relief or glare or (reflective and surface_flag):
             slot = "angled_1" if "angled_1" not in supplied else "angled_2"
             ask(90 if glare or reflective else 75, slot, "surface",
@@ -77,11 +81,13 @@ def advise(side, result, supplied, profiles):
         if surface_flag:
             ask(70, "detail", "surface", "Show the front surface mark closely in diffuse light.")
     else:
-        # No dedicated reverse-light slot. Do not claim full reverse relief coverage.
-        categories["surface"] = bool(result["surface"]["ring"]["assessed"])
-        if result["surface"]["glare"].get("clipped_fraction", 0) > .04:
-            categories["surface"] = False
-            ask(80, "back_closeup", "surface", "Show the back more closely with the glare moved away.")
+        glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
+        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
+        categories["surface"] = relief and not glare and result["surface"]["ring"]["assessed"]
+        if not relief or glare:
+            ask(89 if glare else 74, "back_light_1", "surface",
+                "Review the back lighting photo. Move the light farther to one side." if "back_light_1" in supplied
+                else "Show the whole back again. Keep the camera steady and move the light to one side.")
     return summary()
 
 

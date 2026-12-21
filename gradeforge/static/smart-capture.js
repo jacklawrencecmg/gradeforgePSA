@@ -45,11 +45,39 @@
         start.hidden=!window.guidedSession || (!nextSlot() && !busy);
         start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Start guided capture';
     }
+    // A supplemental lighting exposure is separate from all 23 standard views.
+    // Reuse the upload lifecycle and preserve its assignment on mode changes.
+    function reverseLight(show){
+        const existing=el('back_light_1');
+        if(existing){
+            if(!show && !existing.files.length){
+                photoInputs.splice(photoInputs.indexOf(existing),1);
+                uploadStates.delete(existing);
+                existing.closest('.upload-item').remove();
+            }
+            return;
+        }
+        if(!show)return;
+        const item=document.createElement('div');
+        item.className='upload-item';
+        item.innerHTML=`<div class="upload-item-left"><label class="upload-area">
+            <div class="upload-label">Back · side lighting</div>
+            <div class="upload-hint"></div><div class="upload-instruction">Choose photo</div>
+            <input type="file" id="back_light_1" name="back_light" accept="image/*">
+            </label></div><div class="upload-item-right"><div class="upload-item-description">
+            Keep the entire back in view. Move the light to one side without moving the card.</div></div>`;
+        el('back_full').closest('.photo-section').append(item);
+        const input=el('back_light_1');
+        photoInputs.push(input);
+        setupPhoto(input);
+        window.bindCaptureCamera?.(input);
+    }
     function display(){
         evidence.replaceChildren();
         const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
         next=suggestions[0]||null;
         if(next)requests++;
+        reverseLight(next?.slot==='back_light_1' || expanded);
         for(const key of statuses){
             const tile=document.createElement('div'), label=document.createElement('strong');
             label.textContent=key[0].toUpperCase()+key.slice(1);
@@ -58,7 +86,7 @@
             evidence.append(tile);
         }
         guide.textContent=(next?.message || 'Review your photos or select Analyze Card.')+
-            ' Visible areas only. Reverse surface relief remains unverified. A limited report can use a credit. A single grade requires all 13 core views to be verified and may still be withheld.';
+            ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
     function resetIdentity(){
         el('smart-name').value=confirmed='';
@@ -123,6 +151,7 @@
         if(foundation.some((k,i)=>file(k)!==baseline[i]))resetIdentity();
         const missing=foundation.find(id=>!file(id));
         if(missing){
+            reverseLight(expanded);
             advice={};baseline=[];
             guide.textContent=missing==='front_full'?'Photograph the front of your card.':'Flip the card over and photograph the back.';
             refresh();return;
@@ -163,7 +192,7 @@
         }
         for(const id of ['card_description','card_condition'])el(id).required=!on;
         el('card_description').closest('.form-section').classList.toggle('smart-fold',on);
-        if(!on){advice={}; baseline=[]; resetIdentity();}
+        if(!on){reverseLight(false);advice={}; baseline=[]; resetIdentity();}
         schedule();
         updateReadiness();
     }
@@ -174,6 +203,7 @@
     el('mode-comprehensive').onclick=()=>mode(false);
     more.onclick=()=>{
         expanded=!expanded;
+        reverseLight(expanded || next?.slot==='back_light_1');
         more.setAttribute('aria-expanded',String(expanded));
         more.textContent=expanded?'Show fewer photos':'Add more photos';
         el('card_description').closest('.form-section').classList.toggle('smart-fold',!expanded);

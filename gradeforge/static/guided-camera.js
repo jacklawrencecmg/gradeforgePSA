@@ -85,7 +85,7 @@
     const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
       [(w+x*width)/2,h/2+y*height*(.5+x*tilt)]);
     return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
-      help:detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
+      help:id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
@@ -413,7 +413,7 @@
     guided=true;
     try {target.click();} finally {guided=false;}
   };
-  for(const target of slots) {
+  function bindCamera(target) {
     const launch=document.createElement('button');
     launch.type='button'; launch.className='gc-launch';
     launch.textContent='Take a photo';
@@ -444,4 +444,6 @@
     library.onclick=()=>chooseFile(target);
     target.closest('.upload-item-left').append(launch,library);
   }
+  window.bindCaptureCamera=bindCamera;
+  slots.forEach(bindCamera);
 })();

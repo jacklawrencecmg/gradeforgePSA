@@ -330,19 +330,19 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.post("/api/smart/check")
     async def smart_check(request: Request):
-        from .smart_capture import SLOTS, preview
+        from .smart_capture import PREVIEW_SLOTS, preview
         if not cfg.smart_capture:
             raise HTTPException(404, "Smart capture is disabled.")
         if not preview_capacity.acquire(blocking=False):
             raise HTTPException(429, "Photo check busy. Retry shortly.")
         try:
-            return await check_photos(request, SLOTS, preview)
+            return await check_photos(request, PREVIEW_SLOTS, preview)
         finally:
             preview_capacity.release()
 
     async def check_photos(request, slots, preview):
         files = {}
-        async with request.form(max_files=23, max_fields=3) as form:
+        async with request.form(max_files=len(slots), max_fields=3) as form:
             for key, upload in form.multi_items():
                 if key in ("finish", "identify") and isinstance(upload, str):
                     continue
@@ -530,6 +530,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                             raise ValueError()
                         if slot in ("angled_1", "angled_2"):
                             fields.append("front_light")
+                        elif slot == "back_light_1":
+                            fields.append("back_light")
                         elif slot == "detail":
                             fields.append("shot__front__surface")
                         elif re.fullmatch(r"(front|back)_(full|closeup|corner_(tl|tr|bl|br)|edge_(top|bottom|left|right))", slot):

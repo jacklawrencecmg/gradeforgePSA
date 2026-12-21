@@ -72,3 +72,34 @@ def test_smart_retry_replays_owned_report(tmp_path):
     assert submit(client(app)).status_code == 409
     files["back"] = files["front"]
     assert submit(c).status_code == 409
+
+
+def test_reverse_exposure_must_register_and_reveal_relief():
+    from gradeforge.analyze import analyze_card
+    from tests.synth import reverse_exposure
+    photos = comprehensive_photos()
+    front, back = photos["front_full"], photos["back_full"]
+    def inspect(exposure):
+        return analyze_card(front, back, [photos["angled_1"]], [exposure],
+                            submission={"mode":"smart"})[0]
+    duplicate = inspect(back)
+    assert not duplicate["analysis_confidence"]["projection_supported"]
+    assert "back artwork relief" in duplicate["analysis_confidence"]["projection_limitations"]
+    clean = inspect(reverse_exposure())
+    assert clean["integrity"]["verified_photos"] == 4
+    assert not clean["integrity"]["missing_core"]
+    assert clean["analysis_confidence"]["projection_supported"]
+    assert clean["analysis_confidence"]["grading_status"] == "partial"
+    assert clean["gem"]["most_likely"]["grade"] is None
+
+
+def test_adaptive_gate_rejects_unmeasured_regions_and_outline_only():
+    from gradeforge.confidence import adaptive_gaps, ADAPTIVE_REGIONS
+    rois = [{"id":key,"inspectable":"yes"} for key in ADAPTIVE_REGIONS]
+    sides = {"back":{"quality":{"sharpness_var":40,"perspective_skew":0},
+                     "completeness":{"rois":rois}}}
+    evidence = {("back",role):{"usable":True} for role in ("primary","light1")}
+    assert not adaptive_gaps(sides,evidence)
+    rois[0]["outline_only"] = True
+    rois.pop()
+    assert adaptive_gaps(sides,evidence)==["back corner tl","back artwork relief"]

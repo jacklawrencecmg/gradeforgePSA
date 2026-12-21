@@ -375,9 +375,9 @@
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
 <link rel="stylesheet" href="/static/guided-camera.css?v=4">
-<script defer src="/static/guided-camera.js?v=6"></script>
+<script defer src="/static/guided-camera.js?v=7"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
-<script defer src="/static/smart-capture.js?v=1"></script>
+<script defer src="/static/smart-capture.js?v=2"></script>
 <script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
@@ -1920,7 +1920,9 @@
             if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             const integrity=result.integrity;
             const target=photoInputs.find(i=>i.id===integrity?.retake && submitted?.get(i.id)===i.files[0] && i.files.length);
-            if(integrity?.outcome==='partial') html+='<p>Partial assessment. Some areas could not be checked reliably.</p>';
+            if(integrity?.outcome==='partial') html+=confidence.projection_supported?
+                '<p>Partial assessment. The measured areas support a condition review, but a single grade remains uncertain.</p>':
+                '<p>Partial assessment. Some areas could not be checked reliably.</p>';
             if(integrity?.outcome==='recoverable_failure') html+='<p>Processing was interrupted. Retry with your existing photos.</p>';
             if(integrity?.outcome==='complete_with_limitations') html+='<p>Some checks were limited. See the detailed analysis.</p>';
             if(target && integrity.outcome!=='recoverable_failure') {
@@ -1957,7 +1959,7 @@
             if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             html+='<details id="grade-details"><summary>View detailed analysis</summary><p>'+ceilingText+'</p>';
             html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
-            if(confidence.projection_limitations?.length)html+='<p>Partial evidence. Review the available measurements and grade ceilings. Missing or unverified views · '+esc(confidence.projection_limitations.join(', '))+'</p>';
+            if(confidence.projection_limitations?.length)html+='<p>Partial evidence. Review the available measurements and grade ceilings. Missing or unverified evidence · '+esc(confidence.projection_limitations.join(', '))+'</p>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
             if (supported && validated && typeof probability==='number' && Number.isFinite(probability) && probability>=0 && probability<=1) {
@@ -1974,7 +1976,7 @@
             }
             html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. A dash means no supported measurement.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
             if (score !== null) {
-                html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Required photo evidence usable: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
+                html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Comprehensive reference views verified: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
                 if (ledger.photos) {
                     const evidence = new Map((confidence.photo_evidence || []).map(v => [v.side + '/' + v.role, v]));

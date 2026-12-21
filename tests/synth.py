@@ -195,3 +195,9 @@ def comprehensive_photos():
                                    angle=3 + direction, seed=seed + direction)
                 photos[f"angled_{i+1}"] = encode(photo if not i else cv2.flip(photo, -1))
     return photos
+
+
+def reverse_exposure():
+    """Same synthetic back as comprehensive_photos under directional lighting."""
+    card, mask = textured_side(8)
+    return encode(photograph(lit(card, ramp=(-.14, 0)), mask, scale=1., angle=2, seed=7))

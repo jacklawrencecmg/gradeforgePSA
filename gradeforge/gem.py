@@ -557,10 +557,12 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
                                 "The model can never raise a grade above the rules' ceiling."}
     elif sufficient and cons < 10 and cons == opt:
         most_likely = {"grade": cons, "basis": "rules",
-                       "note": "Set by reviewed, confirmed defects under GemGradeIQ's uncalibrated rules; not a probability."}
+                       "note": "The conservative and optimistic ceilings agree under GemGradeIQ's uncalibrated rules. This is not a probability."}
     else:
         why = ("a defect, an open item or an unreviewed candidate remains" if not sufficient else
                "photos cannot confirm a PSA 10 and no validated model exists")
+        if sufficient and cons != opt:
+            why = "measurement uncertainty allows different grade ceilings"
         most_likely["note"] = f"Not given: {why}."
 
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",

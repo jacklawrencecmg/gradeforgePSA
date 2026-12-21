@@ -950,3 +950,42 @@ def test_smart_preview_interruption_and_retake(chromium, app_url):
         expect(page.locator("#go")).to_be_disabled()
     finally:
         context.close()
+
+
+def test_smart_directional_lighting_to_supported_report(chromium, app_url):
+    """Deliberately off-centre synthetic artwork. Tests rule execution, not PSA accuracy."""
+    from playwright.sync_api import expect
+    from .synth import encode, lit, photograph, textured_side, reverse_exposure
+    context = chromium.new_context(base_url=app_url, viewport={"width":390,"height":844})
+    try:
+        page = context.new_page()
+        page.set_default_timeout(30000)
+        page.goto(app_url)
+        page.click("#mode-smart")
+        card, mask = textured_side(3)
+        card[:,92:972] = card[:,60:940].copy()
+        card[:,:92] = 30
+        def add(slot, data):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":data})
+        add("front_full", encode(photograph(card, mask, scale=1., seed=3)))
+        add("back_full", encode(photograph(*textured_side(8), scale=1., seed=8)))
+        expect(page.locator("#smart-evidence div")).to_have_count(4)
+        add("angled_1", encode(photograph(lit(card,ramp=(-.14,0)),mask,scale=1.,angle=2,seed=2)))
+        expect(page.locator("#smart-evidence div")).to_have_count(4)
+        add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
+        expect(page.locator("#back_light_1")).to_have_count(1)
+        add("back_light_1", reverse_exposure())
+        expect(page.locator("#go")).to_be_enabled()
+        with page.expect_response("**/api/analyze?*",timeout=90000) as response:
+            page.click("#go")
+        assert response.value.ok, response.value.text()[:180]
+        result=response.value.json()
+        assert result["integrity"]["verified_photos"]==5
+        assert result["integrity"]["missing_core"]==[]
+        assert result["analysis_confidence"]["projection_supported"]
+        assert result["back"]["surface"]["artwork_relief_assessed"]
+        assert result["gem"]["most_likely"]["grade"]==6
+        expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
+    finally:
+        context.close()
