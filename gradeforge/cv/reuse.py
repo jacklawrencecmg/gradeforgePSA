@@ -82,3 +82,25 @@ def measurement(key, compute, valid):
             while len(_regions)>32:
                 _regions.popitem(last=False)
     return values, False
+
+
+def differential(region_key, aligned, ctx, stack, side, taken, detector):
+    """Reuse joint observations only for the same ordered light stack and exclusion mask."""
+    from hashlib import sha256
+    import numpy as np
+
+    key = None
+    if region_key:
+        digest = sha256()
+        for frame in (*aligned, *stack.valid, taken):
+            digest.update(str((frame.shape, frame.dtype.str)).encode())
+            digest.update(np.ascontiguousarray(frame))
+        key = (region_key, "differential-v1", detector, side, ctx.ppm,
+               tuple(stack.roles), repr(stack.reg), digest.digest())
+
+    def inspect():
+        compared = set()
+        findings = detector(ctx, stack, side, taken, evaluated=compared)
+        return findings, compared
+
+    return measurement(key, inspect, lambda v: bool(v[1]) and len(v[0]) <= 64)

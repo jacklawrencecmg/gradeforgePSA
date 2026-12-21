@@ -198,3 +198,32 @@ def test_centering_reuse_requires_identical_pixels_and_scope():
     for _ in range(2):
         assert not centering("a", "front", frame, detector)[1]
     assert len(calls) == 6
+
+
+def test_surface_reuse_isolated_by_registration_pixels_and_validity():
+    from types import SimpleNamespace
+    import numpy as np
+    from gradeforge.cv.reuse import differential
+
+    pixels = np.zeros((5, 5, 3), np.uint8)
+    excluded = np.zeros((5, 5), np.uint8)
+    stack = SimpleNamespace(valid=[excluded.copy()], roles=["primary", "light1"], reg=[{}])
+
+    def inspect(ctx, stack, side, taken, evaluated):
+        evaluated.add("surface_relief_line")
+        return []
+
+    def run(key="session"):
+        return differential(key, [pixels], SimpleNamespace(ppm=12), stack,
+                            "front", excluded, inspect)
+
+    assert not run()[1]
+    assert run() == (([], {"surface_relief_line"}), True)
+    assert not run("other")[1]
+    for array in (pixels, excluded, stack.valid[0]):
+        array[0, 0] = 1
+        assert not run()[1]
+        assert run()[1]
+    stack.reg[0]["residual_shift_px"] = 1
+    assert not run()[1]
+    assert not run(None)[1]

@@ -7,6 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
+from .reuse import differential as reuse_differential
 from .reuse import centering as reuse_centering, alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
 import numpy as np
@@ -623,7 +624,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     compared = set()
     if stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"]:
         try:
-            differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+            (differential, compared), reused = reuse_differential(
+                region_key if not primary.get("detector_failures") else None,
+                aligned, ctx, stack, side, taken[0], surf.detect_differential)
+            if reused:
+                primary["differential_reused"] = True
         except PHOTO_ERRORS as exc:
             differential = []
             compared.clear()

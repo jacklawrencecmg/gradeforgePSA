@@ -140,3 +140,14 @@ on both arms producing a grade. Misses include abstentions for exact and
 within-one metrics. Prediction direction is counted over verified labels.
 Review sample power and device-specific results separately. The tool never
 enables production. No empirical grade probability calibration is inferred.
+
+### Selective reanalysis boundaries
+
+Measured centering can survive a lighting or close-up replacement when the same
+session supplies identical rectified pixels on the same side. Differential
+surface comparisons additionally depend on the ordered registered exposures,
+validity masks, registration metadata, scale and border exclusion mask.
+An interrupted detector or empty comparison inventory cannot seed reuse.
+Only pre-review measurements use this short-lived worker cache. The pipeline
+rebuilds evidence crops, cross-view assessment, grade support and confidence
+for the current submission. A cold worker or expired entry reruns detection.
