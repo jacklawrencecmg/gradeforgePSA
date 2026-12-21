@@ -148,11 +148,21 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
         def closeup(key, rect):
             from .intelligence.identify import read_closeup
             jobs[key] = pool.submit(read_closeup, rect)
-        for side, (data, lights, macros) in inputs.items():
-            sides[side], _ = analyze_side(data, side, lights, macros, duplicates=duplicates[side],
-                                          on_closeup=closeup if identify and intelligence else None,
-                                          on_primary=primary if identify and intelligence else None,
-                                          preview_only=True, reuse_scope=reuse_scope)
+        def inspect(side):
+            data, lights, macros = inputs[side]
+            result, _ = analyze_side(data, side, lights, macros, duplicates=duplicates[side],
+                                     on_closeup=closeup if identify and intelligence else None,
+                                     on_primary=primary if identify and intelligence else None,
+                                     preview_only=True, reuse_scope=reuse_scope)
+            return result
+
+        # Only run the two primary inputs concurrently. Supplemental views
+        # already use their own bounded workers and need more image memory.
+        if len(files) == len(inputs) == 2:
+            sides.update(zip(inputs, pool.map(inspect, inputs)))
+        else:
+            for side in inputs:
+                sides[side] = inspect(side)
         try:
             match = intelligence.analyze(jobs, "") if jobs else {}
         except (RuntimeError, ValueError, OSError, KeyError, TypeError):

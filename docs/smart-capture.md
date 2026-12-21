@@ -14,9 +14,24 @@ scene patches against the previous capture before every automatic shutter. A
 change is a transition hint, never proof of side or identity. Manual review remains
 available. Backgrounding stops video. Resume uses the current tab only.
 
+Saving is optional. The save button sends a snapshot of the selected photos
+to the current worker for at most 15 minutes. Each owner can replace one
+snapshot, up to 64 MiB, with a 128 MiB worker-wide limit. The tab stores
+a random reference and routing and retry metadata in session storage. Restore
+requires that reference, the original browser cookie and the same authenticated
+session if logged in. No image bytes go into browser storage or the report
+database during temporary save. Multipart parsing may spool temporary files.
+A restart, worker change or expired session can prevent restoration. Discard
+and successful submission request deletion. The expiry timer is the fallback.
+Selections after a save require another save to update the snapshot.
+Card form fields are not saved. An ambiguous retry should use the exact
+same selection and details. A conflicting retry is rejected by the server.
+
 The transient check accepts named slots, requires their parent views and runs
-existing per-side inspection without writing evidence files. Changed close-ups
-refresh their side, changed foundations refresh both sides and OCR. Preview advice
+existing per-side inspection without writing evidence files. Changed corner, edge and lighting
+photos refresh their side. Changed foundations or full-card close-ups refresh
+both sides and OCR. A registered full-card close-up may supply text if the
+original side was usable. New or conflicting matches require confirmation. Preview advice
 is disposable. Final submission rechecks the complete inventory, including
 cross-side duplicates, using existing authenticated reuse scopes and grading rules.
 A final request has its own retry key. Preview requests never reserve credits.
@@ -85,3 +100,43 @@ billing or grading. No event contents or image metadata are included.
 
 The earlier pilot's three-photo timings are superseded by the current
 reverse-light assessment. Rerun the benchmark for current timing and coverage.
+
+## Measurement reuse
+
+The two primary checks can run concurrently within the two-worker preview
+pool. Extra lighting and macro views retain their existing concurrency limits.
+A per-process 32-entry cache can reuse complete corner or edge detector output
+for 120 seconds. Keys include the browser and account session, side, original
+digest, mask, rectified and aligned pixels, detector, border inputs, scale,
+version and edge exclusions. Entries hold pre-review numeric observations
+and detector findings. No crops, grades or customer corrections are reused.
+Expired entries are inaccessible and evicted on the next lookup. Changed
+geometry, light or source bytes invalidate affected results. Rebuild surface
+inspection, identification, profile interpretation, evidence crops, integrity,
+confidence and the grade for every final request. The execution ledger exposes
+reuse. A detector cache hit is not independent corroboration.
+
+## Running the physical holdout comparison
+
+Run `python -m tests.paired_smart /private/path/pairs.json` outside production.
+Supply a JSON array of independently reviewed pairs. Never include raw photos,
+contact information, report identifiers or certificate numbers. The CLI cannot
+verify consent, professional labels or physical identity on its own. Verify
+these externally and use a unique opaque physical_id per card.
+
+Each record requires authorized true, partition "holdout", synthetic false,
+a material from MATERIALS in tests/paired_smart.py, and smart and comprehensive
+objects. Provide actual and card_match_verified true only for independently
+verified grades. Use blind_review true and significant_defects as a list of
+localized review IDs only with a completed blind review. Each arm then needs
+detected IDs from that same adjudication, including distinct false positives.
+For each arm provide outcome, numeric grade or null, photos, clicks,
+capture_seconds, processing_seconds and a boolean additional_requested.
+Use identical recording conventions including wait time for checks.
+
+The evaluator returns per-material denominators and 2,000 paired bootstrap
+resamples. Undefined or degenerate bounds cannot pass. Agreement is conditioned
+on both arms producing a grade. Misses include abstentions for exact and
+within-one metrics. Prediction direction is counted over verified labels.
+Review sample power and device-specific results separately. The tool never
+enables production. No empirical grade probability calibration is inferred.

@@ -8,6 +8,7 @@ from .synth import comprehensive_photos, reverse_exposure
 
 
 def compare(photos):
+    scope = object()
     standard = photos
     photos = dict(photos, back_light_1=reverse_exposure())
     chosen = {s:photos[s] for s in ("front_full","back_full")}
@@ -15,7 +16,7 @@ def compare(photos):
     advice = {}
     changed = chosen
     while True:
-        advice.update(preview(changed,None)["sides"])
+        advice.update(preview(changed,None,reuse_scope=scope)["sides"])
         requests = sorted((r for s in advice.values() for r in s["suggestions"]),key=lambda r:-r["priority"])
         if not requests:
             break
@@ -29,8 +30,11 @@ def compare(photos):
         front,lights,macros = inputs_for(files,"front")
         back,back_lights,reverse = inputs_for(files,"back")
         start = perf_counter()
-        result,_ = analyze_card(front,back,lights,back_lights,macros,reverse,submission={"mode":mode})
+        result,_ = analyze_card(front,back,lights,back_lights,macros,reverse,submission={"mode":mode},
+                                reuse_scope=scope if mode=="smart" else None)
         print(json.dumps(dict(mode=mode, seconds=round(perf_counter()-start,3),photos=len(files),
+              reused=sum(step.get("reused", False) for view in result["photo_analysis"]["photos"]
+                         for step in view.get("region_execution", {}).values()),
               integrity=result["integrity"], evaluated=result["analysis_confidence"]["features_evaluated"],
               supported=result["analysis_confidence"]["projection_supported"], grade=(result["gem"].get("most_likely") or {}).get("grade"))),flush=True)
 
