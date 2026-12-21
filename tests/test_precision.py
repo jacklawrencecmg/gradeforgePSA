@@ -120,3 +120,19 @@ def test_shared_finding_cannot_trigger_multiple_site_ceiling():
     possible = dict(other, findings=["chip"], finding_states={"chip":"candidate"})
     assert _flaw_sites([first, possible], True) == 2
     assert _flaw_sites([first, possible], False) == 1
+
+
+def test_fusion_uses_best_registered_anchor_and_rejects_ambiguous_overlap():
+    def row(role, quality, xs):
+        return dict(role=role, side="front", usable=True, sha256=role, quality_index=quality,
+                    resolution=[100,100], view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                    local_inspection={"candidates":[dict(box_normalized=[x,.2,.2,.1],
+                        response=.6,kind="dark",linear_shape=False) for x in xs]})
+    best = row("macro1", .96, [.2,.34])
+    ambiguous = row("primary", .8, [.27])
+    unrelated = dict(row("macro2", .99, [.2]), region_verified=False)
+    assert not fuse("front", [ambiguous, unrelated, best])
+    matched, = fuse("front", [ambiguous, unrelated, row("light1", .7, [.2]), best])
+    assert matched["best_view"] == "macro1"
+    assert set(matched["views"]) == {"macro1","light1"}
+    assert matched["grade_effect"] is None
