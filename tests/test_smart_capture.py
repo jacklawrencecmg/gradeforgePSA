@@ -42,3 +42,33 @@ def test_preflight_does_not_reserve_guest_grade(tmp_path):
     r = c.post("/api/smart/check", files={"front_full": ("bad.jpg", b"bad", "image/jpeg")})
     assert r.json()["sides"]["front"]["suggestions"][0]["slot"] == "front_full"
     assert c.get("/api/me").json()["free_available"] is True
+
+
+def test_hosted_pilot_switch(monkeypatch):
+    from gradeforge.config import Settings
+    monkeypatch.setenv("FLY_APP_NAME","gradeforgepsa")
+    monkeypatch.delenv("GRADEFORGE_SMART_CAPTURE",raising=False)
+    assert not Settings.from_env().smart_capture
+    monkeypatch.setenv("GRADEFORGE_SMART_CAPTURE","1")
+    assert Settings.from_env().smart_capture
+
+
+def test_smart_retry_replays_owned_report(tmp_path):
+    import json
+    from tests.test_paywall import make_app, client
+    app, _ = make_app(tmp_path)
+    c = client(app)
+    photos = comprehensive_photos()
+    files = {side:(side+".jpg", photos[side+"_full"], "image/jpeg") for side in ("front","back")}
+    headers = {"Idempotency-Key":"smart-session-retry-12345678"}
+    data = {"analysis_mode":"smart", "capture_inventory":json.dumps(
+        {"front_full":"automatic","back_full":"manual"})}
+    def submit(session):
+        return session.post("/api/analyze",files=files,headers=headers,data=data)
+    first = submit(c)
+    assert first.status_code == 200
+    assert not c.get("/api/me").json()["free_available"]
+    assert submit(c).json()["id"] == first.json()["id"]
+    assert submit(client(app)).status_code == 409
+    files["back"] = files["front"]
+    assert submit(c).status_code == 409
