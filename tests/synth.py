@@ -176,11 +176,14 @@ def textured_side(seed):
     return card, mask
 
 
-def comprehensive_photos():
+def comprehensive_photos(*, offset_front=False):
     """Return all 23 UI fields as independent JPEGs with known geometry."""
     photos = {}
     for side, seed in (("front", 3), ("back", 8)):
         card, mask = textured_side(seed)
+        if offset_front and side == "front":
+            card[:, 92:972] = card[:, 60:940].copy()
+            card[:, :92] = 30
         photos[side + "_full"] = encode(photograph(card, mask, scale=1., seed=seed))
         photos[side + "_closeup"] = encode(photograph(card, mask, scale=1.25, angle=0, seed=seed + 10))
         for region, part in (("corner_tl", card[:420, :400]), ("corner_tr", card[:420, -400:]),
