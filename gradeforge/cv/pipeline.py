@@ -121,6 +121,8 @@ def _geometry(row, det, cen=None, quality=None):
     from .precision import measure, geometry, GEOMETRY
     if det and det.ok:
         measure(row, GEOMETRY, geometry, det, cen, row.get("source_resolution"))
+    if getattr(det, "recovered", False):
+        row["outline_recovery"] = "grabcut_watershed"
     record(row, "card_detected", bool(det and det.ok))
     if det and det.ok:
         record(row, "card_width_px", det.card_width_px)
@@ -196,7 +198,11 @@ def _full_view(data, side, role, img, det, cw, name=None):
     """Inspect this capture on its own, before any registration to another image."""
     rect, mask, transform = rectify(img, det, cw, with_transform=True)
     ppm = cw / CARD_W_MM
-    cen = measure_centering(rect)
+    try:
+        cen = measure_centering(rect)
+    except PHOTO_ERRORS as exc:
+        cen = {"measurable": False, "reason": "Border measurement interrupted.",
+               "failure": type(exc).__name__}
     ring = surf.build_ring(mask, cen, ppm) if cen.get("measurable") else None
     if ring is not None and not ring.any():
         ring = None
@@ -210,6 +216,10 @@ def _full_view(data, side, role, img, det, cw, name=None):
     if role == "primary":
         row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
+    if cen.get("failure"):
+        row["detector_failures"] = [{"component": "centering", "error": cen["failure"]}]
+        for key in ("centering_horizontal", "centering_vertical", "centering_uncertainty"):
+            row["checks"][key] = {"status": "failed", "reason": cen["failure"]}
     outline = _alteration_indicators(det, side, cw, rect.shape[0])
     record(row, "alteration_indicator", len(outline) if outline is not None else None,
            "Retake square-on with all four edges clearly visible.")
@@ -552,8 +562,33 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # Only the differential detectors understand partial validity masks.
     # Do not corroborate perimeter wear with a clipped exposure.
     perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
-    corners, cfind, excl = analyze_corners(ctx, side, perimeter)
-    edges, efind = analyze_edges(ctx, side, perimeter, excl)
+    # Retry a failed multi-view inspection once on the primary. Without
+    # corroborating exposures, coverage must stay limited even if it succeeds.
+    def inspect_region(component, detector, *extra):
+        started = perf_counter()
+        attempted = []
+        for exposures in ([perimeter, []] if perimeter else [[]]):
+            try:
+                values = detector(ctx, side, exposures, *extra)
+                status = "recovered" if attempted else "evaluated"
+                break
+            except PHOTO_ERRORS as exc:
+                attempted.append(type(exc).__name__)
+        else:
+            status = "failed"
+            primary.setdefault("detector_failures", []).append({"component": component, "error": attempted[-1]})
+            values = ([], [], {}) if component == "corners" else ([], [])
+            for key in primary["checks"]:
+                if key.startswith(component[:-1]+"_"):
+                    primary["checks"][key] = {"status": "failed", "reason": attempted[-1]}
+        primary.setdefault("region_execution", {})[component] = {
+            "status": status, "errors": attempted,
+            "duration_ms": round((perf_counter()-started)*1000, 2),
+            "regions_returned": len(values[0]), "lighting_views": len(exposures)}
+        return values
+
+    corners, cfind, excl = inspect_region("corners", analyze_corners)
+    edges, efind = inspect_region("edges", analyze_edges, excl)
     # The detectors already withhold whitening for light/unmeasured borders.
     # Preserve independent outline candidates and their original notes.
     wear = {"corners": corners, "edges": edges, "border_is_light": bool(ctx.light_border)}
@@ -562,16 +597,29 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     sfind = []
     ring_assessed = False
     if ring is not None and quality["sufficient_for"]["ring_surface"]:
-        ring_assessed = True
-        imgs = [rect] + aligned
-        resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
-        rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
-        sfind += rf
-    else:
+        try:
+            imgs = [rect] + aligned
+            resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
+            rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
+            sfind += rf
+            ring_assessed = True
+        except PHOTO_ERRORS as exc:
+            quality["sufficient_for"]["ring_surface"] = False
+            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": type(exc).__name__})
+            for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
+                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
+    if not ring_assessed:
         taken = [np.zeros((h, w), np.uint8)]
     compared = set()
     if stack.count >= 2 and stack.diversity_ok and quality["sufficient_for"]["corners"]:
-        differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+        try:
+            differential = surf.detect_differential(ctx, stack, side, taken[0], evaluated=compared)
+        except PHOTO_ERRORS as exc:
+            differential = []
+            compared.clear()
+            primary.setdefault("detector_failures", []).append({"component": "multi_light", "error": type(exc).__name__})
+            for key in surf.DIFFERENTIAL_CHECKS:
+                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
         sfind += differential
         # These are joint results. Account for each once, on the reference view,
         # without treating the other light angles as additional independent detections.
@@ -600,7 +648,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
                                      if m.get("registered") and m.get("slot_valid")], sources)
 
-    comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info)
+    comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
+                               execution=primary["region_execution"], relief_measured=relief_assessed)
     res_floor = 2.0 / src_ppm
     surface = {
         "ring": {"assessed": ring_assessed, "reason": "" if ring_assessed else "Border could not be measured or the photo is too small/overexposed."},

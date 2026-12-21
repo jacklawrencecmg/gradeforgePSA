@@ -23,7 +23,7 @@ class AnalysisProgressManager {
     /**
      * Show the progress view and start tracking
      */
-    async show(uploadedPhotos = 2) {
+    async show(uploadedPhotos = 2, instance = null) {
         this.stopPolling();
         this.analysisId = null;
         this.instance = null;
@@ -45,7 +45,7 @@ class AnalysisProgressManager {
         if (error) error.style.display = 'none';
         // Start the analysis and get ID
         try {
-            const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST' });
+            const response = await fetch('/api/analyze/start?total_photos=' + encodeURIComponent(uploadedPhotos), { method: 'POST', headers: analysisHeaders(instance) });
             if (!response.ok) throw new Error('Failed to start analysis tracking');
             const result = await response.json();
             this.analysisId = result.analysis_id;

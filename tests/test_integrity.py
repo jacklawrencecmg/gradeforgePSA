@@ -1,0 +1,109 @@
+"""Synthetic fault injection. No customer photographs or professional labels."""
+import pytest
+from gradeforge.analyze import analyze_card
+from gradeforge.cv import pipeline
+from gradeforge.integrity import reconcile
+from tests import synth
+
+
+def test_inventory_rejects_missing_and_changed_bytes():
+    with pytest.raises(ValueError):
+        reconcile({"front": (b"original", [], [])}, [])
+    with pytest.raises(ValueError):
+        reconcile({"front": (b"original", [], [])}, [
+            dict(side="front", role="primary", sha256="wrong")])
+
+
+def test_interrupted_border_keeps_independent_evidence(monkeypatch):
+    def fail(*args):
+        raise RuntimeError("private diagnostic")
+    monkeypatch.setattr(pipeline, "measure_centering", fail)
+    data = synth.encode(synth.photograph(*synth.make_card()))
+    result, _ = analyze_card(data, None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["checks"]["centering_horizontal"]["status"] == "failed"
+    assert result["front"]["wear"]["edges"]
+    assert not result["analysis_confidence"]["projection_supported"]
+    assert result["integrity"]["outcome"] not in ("complete", "complete_with_limitations")
+    assert "private diagnostic" not in str(result)
+
+
+def test_surface_failure_preserves_centering(monkeypatch):
+    def fail(*args):
+        raise RuntimeError()
+    monkeypatch.setattr(pipeline.surf, "detect_ring", fail)
+    result, _ = analyze_card(synth.encode(synth.photograph(*synth.make_card())), None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["checks"]["surface_stain"]["status"] == "failed"
+    assert view["checks"]["centering_horizontal"]["status"] == "evaluated"
+    assert not result["front"]["surface"]["ring"]["assessed"]
+
+
+def test_second_angle_cannot_replace_required_first():
+    photos = synth.comprehensive_photos()
+    result, _ = analyze_card(photos["front_full"], None, [photos["angled_2"]],
+                             submission={"second_only": True})
+    row = result["photo_analysis"]["photos"][1]
+    assert row["container"] == "angled_2" and not row["required"]
+    assert not result["analysis_confidence"]["required_photos"][-1]["usable"]
+
+
+@pytest.mark.parametrize("group", ["corners", "edges"])
+def test_perimeter_failure_is_not_a_negative_result(monkeypatch, group):
+    def fail(*args):
+        raise RuntimeError("sensitive")
+    monkeypatch.setattr(pipeline, "analyze_"+group, fail)
+    result, _ = analyze_card(synth.encode(synth.photograph(*synth.make_card())), None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["region_execution"][group]["status"] == "failed"
+    assert result["front"]["wear"]["edges" if group == "corners" else "corners"]
+    assert all(f["execution_status"] != "evaluated" for f in result["analysis_confidence"]["features"]
+               if f["category"] == group)
+    assert not result["analysis_confidence"]["projection_supported"]
+
+
+def test_retry_without_failed_lighting(monkeypatch):
+    original = pipeline.analyze_edges
+    def primary_only(ctx, side, lights, *args):
+        if lights:
+            raise RuntimeError()
+        return original(ctx, side, lights, *args)
+    monkeypatch.setattr(pipeline, "analyze_edges", primary_only)
+    photos = synth.comprehensive_photos()
+    result, _ = analyze_card(photos["front_full"], None, [photos["angled_1"]])
+    assert result["integrity"]["recovered"] == 1
+    assert result["front"]["wear"]["edges"]
+    assert all(r["inspectable"] != "yes" for r in result["front"]["completeness"]["rois"]
+               if r["id"].startswith("edge_"))
+
+
+def test_recover_camera_frame_bleed_without_inventing_an_outline(monkeypatch):
+    import cv2
+    import numpy as np
+    from gradeforge.cv import detect
+
+    image = np.full((820, 600, 3), (58, 74, 96), np.uint8)
+    cv2.rectangle(image, (22, 18), (578, 800), (195, 182, 168), -1)
+    # Force the initial segmentation to include the whole camera frame.
+    monkeypatch.setattr(detect, "_foreground", lambda img: np.full(img.shape[:2], 255, np.uint8))
+    card = detect.detect_card(image)
+    assert card.ok and card.recovered
+    assert abs(card.card_width_px - 556) < 4
+    assert not detect.detect_card(np.full_like(image, 90)).ok
+
+
+def test_invalid_inventory_rejected_before_analysis(client):
+    files = {"front": ("test.jpg", b"test", "image/jpeg")}
+    assert client.post("/api/analyze", files=files,
+                       data={"capture_inventory": '{"back_full":"library"}'}).status_code == 400
+    files["shot__front__unknown"] = ("extra.jpg", b"test", "image/jpeg")
+    assert client.post("/api/analyze", files=files).status_code == 400
+
+
+def test_pending_attempt_excludes_another_worker(tmp_path):
+    from gradeforge.storage import Store
+    first, second = Store(tmp_path), Store(tmp_path)
+    assert first.claim_attempt("key", "same") is None
+    assert second.claim_attempt("key", "same") is False
+    first.release_attempt("key")
+    assert second.claim_attempt("key", "same") is None

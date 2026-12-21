@@ -121,6 +121,11 @@ def plain_summary(result: dict) -> dict:
                          "where_to_upload": [], "how": "Open the Defect map below. For each flag, look at the close-up image and mark it Real damage or Not damage. "
                                                        "Every item you mark updates the result immediately. This is the fastest way to a better answer."})
     ml = g.get("most_likely", {})
+    if not result.get("analysis_confidence", {}).get("projection_supported", True):
+        ml = {}
+        if not conf:
+            headline = "There is not enough verified evidence for a grade."
+            grade_line = "Unassessed regions still need inspection."
     return {
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),

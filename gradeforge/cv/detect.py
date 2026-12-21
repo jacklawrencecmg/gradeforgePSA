@@ -25,6 +25,7 @@ class Detection:
     rectangularity: float = 0.0
     warnings: list = field(default_factory=list)
     corners_refined: bool = True
+    recovered: bool = False
 
 
 def decode_image(data: bytes) -> np.ndarray | None:
@@ -171,9 +172,6 @@ def detect_card(img: np.ndarray) -> Detection:
     frac = area / float(wh * ww)
     if frac < 0.06:
         return Detection(False, "The card fills too little of the frame (under 6 percent). Move closer or crop.")
-    if frac > 0.97:
-        return Detection(False, "The card fills the whole frame, so its edges cannot be separated from the background. "
-                                "Leave a visible margin of contrasting background around the card.")
     # Never silently pick one of several separate, similarly sized cards.
     # Ignore small clutter, shadows and non-rectangular background objects.
     if len(cnts) > 1:
@@ -192,6 +190,9 @@ def detect_card(img: np.ndarray) -> Detection:
         cnt = recovered
         area = cv2.contourArea(cnt)
         frac = area / (wh * ww)
+    if frac > 0.97:
+        return Detection(False, "The card fills the whole frame, so its edges cannot be separated from the background. "
+                                "Leave a visible margin of contrasting background around the card.")
     hull = cv2.convexHull(cnt)
     peri = cv2.arcLength(hull, True)
     cpts = cnt.reshape(-1, 2).astype(np.float32)
@@ -240,7 +241,8 @@ def detect_card(img: np.ndarray) -> Detection:
         ok=True, quad=quad_orig.astype(np.float32), quad_work=quad.astype(np.float32),
         mask_work=mask_filled, work_scale=ws,
         card_width_px=float(qwidth / ws), card_height_px=float(qheight / ws),
-        area_fraction=float(frac), rectangularity=rect_ratio, warnings=warnings, corners_refined=refined)
+        area_fraction=float(frac), rectangularity=rect_ratio, warnings=warnings, corners_refined=refined,
+        recovered=recovered is not None)
 
 
 def choose_canvas_width(det: Detection) -> int:

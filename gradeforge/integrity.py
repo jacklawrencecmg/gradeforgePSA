@@ -1,0 +1,91 @@
+"""Reconcile evidence independently of whether the request returned HTTP 200."""
+from .confidence import REQUIRED_CORNERS
+from .cv.prep import sha256
+
+CORE = ("centering", "corners", "edges", "surface")
+REQUIRED = {f"{side}_{slot}" for side in ("front", "back")
+            for slot in ("full", "closeup", *REQUIRED_CORNERS)} | {"angled_1"}
+
+
+def reconcile(inputs, rows, submission=None):
+    """Check a one-to-one mapping including content, side and named region."""
+    submission = submission or {}
+    expected = {}
+    for side, (primary, lights, macros) in inputs.items():
+        if primary:
+            expected[side, "primary"] = (side+"_full", primary)
+        for i, data in enumerate(lights or [], 1):
+            slot = f"angled_{i}" if side == "front" else f"back_light_{i}"
+            if side == "front" and i == 1 and submission.get("second_only"):
+                slot = "angled_2"
+            expected[side, f"light{i}"] = (slot, data)
+        for i, item in enumerate(macros or [], 1):
+            _, data, *region = item if isinstance(item, tuple) else (None, item)
+            slot = (region and region[0]) or "closeup"
+            expected[side, f"macro{i}"] = ("detail" if side == "front" and slot == "surface"
+                                          else side+"_"+slot, data)
+    methods = submission.get("methods", {})
+    for row in rows:
+        slot, data = expected.pop((row["side"], row["role"]))
+        if row.get("slot") and slot != ("detail" if row["side"] == "front" and row["slot"] == "surface"
+                                        else row["side"]+"_"+row["slot"]):
+            raise ValueError("Photo region mismatch")
+        if row["sha256"] != sha256(data):
+            raise ValueError("Photo content mismatch")
+        row.update(container=slot, required=slot in REQUIRED, capture_method=methods.get(slot, "unknown"))
+    if expected:
+        raise ValueError("Missing photo inspection")
+
+
+def verify(result):
+    confidence = result["analysis_confidence"]
+    photos = result["photo_analysis"]
+    evidence = {(p["side"], p["role"]): p for p in confidence["photo_evidence"]}
+    for row in photos["photos"]:
+        source = evidence.get((row["side"], row["role"]), {})
+        row["verified_evidence"] = bool(source.get("usable"))
+        if not row["verified_evidence"]:
+            row["limitation"] = source.get("reason") or "No verified match"
+        row["verification"] = ("duplicate" if row.get("duplicate_of") else
+                               "undecodable" if not row.get("decoded") else
+                               "primary" if row["verified_evidence"] and row["role"] == "primary" else
+                               "registered" if row["verified_evidence"] else
+                               "independent" if row["status"] == "evaluated" else "unusable")
+    verified = sum(r["verified_evidence"] for r in photos["photos"])
+    features = confidence["features"]
+    missing = [f"{side}_{group}" for side in ("front", "back") for group in CORE
+               if not any(f["side"] == side and f["category"] == group and
+                          f["execution_status"] == "evaluated" for f in features)]
+    failures = result.get("processing_failures", [])
+    technical = photos["counts"]["failed"] or failures
+    # The form has no reverse lighting slot. Disclose that limitation
+    # without making an unavailable input a prerequisite for every projection.
+    supported = confidence["projection_supported"] and not (set(missing) - {"back_surface"})
+    recoveries = sum(step["status"] == "recovered" for row in photos["photos"]
+                     for step in row.get("region_execution", {}).values())
+    recoveries += sum(bool(row.get("outline_recovery")) for row in photos["photos"])
+    if not supported:
+        confidence["projection_supported"] = False
+        if confidence["grading_status"] == "projected":
+            confidence["grading_status"] = "partial" if confidence["assessed_sides"] else "insufficient_evidence"
+    if not confidence["assessed_sides"]:
+        outcome = "recoverable_failure" if technical else "insufficient_evidence"
+    elif not supported or confidence["grading_status"] != "projected":
+        outcome = "partial"
+    elif (missing or recoveries or technical or verified != photos["photo_count"] or photos["counts"]["unable_to_assess"]
+          or any(f["assessment_scope"] not in ("evaluated", "human_review") for f in features)):
+        outcome = "complete_with_limitations"
+    else:
+        outcome = "complete"
+    action = None
+    for row in sorted(photos["photos"], key=lambda r: r["role"] != "primary"):
+        if row.get("required") and not row["verified_evidence"]:
+            action = row["container"]
+            break
+    if not action and outcome == "partial" and "front_surface" in missing:
+        front = result.get("front") or {}
+        if front.get("ok") and (front.get("surface") or {}).get("glare", {}).get("clipped_fraction", 0) > .04:
+            action = "angled_1"
+    result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
+                               verified_photos=verified, retake=action, recovered=recoveries,
+                               requested=result.get("requested_mode", "unspecified"))

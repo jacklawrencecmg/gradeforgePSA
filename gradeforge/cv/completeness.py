@@ -15,7 +15,7 @@ def _glare_frac(clip: np.ndarray, box) -> float:
     return float(sub.mean()) if sub.size else 0.0
 
 
-def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict], registration: list[dict]) -> dict:
+def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict], registration: list[dict], *, execution=None, relief_measured=None) -> dict:
     suff = quality["sufficient_for"]
     rois = []
 
@@ -31,6 +31,12 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
 
     for kind, ids, ok_key in (("corner", CORNERS, "corners"), ("edge", EDGES, "edges")):
         items = wear["corners"] if kind == "corner" else wear["edges"]
+        status = (execution or {}).get(ok_key, {}).get("status")
+        if status == "failed":
+            for region in ids:
+                add(f"{kind}_{region}", f"{kind.capitalize()} {region}", "no",
+                    ["Inspection was interrupted."], [])
+            continue
         for it in items:
             reasons, requests, state = [], [], "yes"
             detail = next((m for m in macro_ok if kind == "corner" and m.get("slot") == f"corner_{it['id']}"
@@ -88,6 +94,9 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
                 reasons.append(f"Matched close-up shows a {detail['corner_angle_deg']}° angle in the photo. "
                                "Whitening and wear remain uncertain.")
                 requests[:] = [f"For {it['id'].upper()} corner wear, include the tip and both edges in diffuse light."]
+            if status == "recovered" and state == "yes":
+                state = "partial"
+                reasons.append("Only the primary photo could be checked.")
             add(f"{kind}_{it['id']}", f"{kind.capitalize()} {it['id'].upper() if kind == 'corner' else it['id']}", state, reasons, requests)
             if it.get("outline_only"):
                 rois[-1]["outline_only"] = True
@@ -129,6 +138,9 @@ def assess_completeness(quality: dict, ctx, stack, wear: dict, macros: list[dict
             a_req.append("Retake the glare-covered photos with diffuse light.")
         else:
             a_state = "yes"
+    if relief_measured is False and a_state != "no":
+        a_state = "no"
+        a_reasons.append("Relief measurement was unavailable.")
     add("artwork_relief", "Artwork relief / gloss", a_state, a_reasons, a_req)
     add("artwork_print_and_stain", "Artwork print lines, staining, foil damage", "no",
         ["A flat photo cannot separate these from artwork content. Human review of macro photos is required."],

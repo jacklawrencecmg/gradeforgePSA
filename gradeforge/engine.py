@@ -210,7 +210,7 @@ def assess_card(front: dict | None, back: dict | None, std: Standards | None = N
         def item(item_id, label, roi_id, key, pass_text, unassessed_text):
             fs = groups.get(key, [])
             state, cap, ids, detail = _item_state(fs)
-            roi = comp.get(roi_id, {"inspectable": "yes", "reasons": []})
+            roi = comp.get(roi_id, {"inspectable": "no", "reasons": ["Coverage unavailable."]})
             note = " ".join(roi["reasons"])
             if state in ("fail_confirmed", "fail_candidate", "borderline"):
                 observed = f"{len(fs)} finding(s): " + ", ".join(f"{f['id']} {f['label'].lower()}" for f in fs[:4])
@@ -222,10 +222,10 @@ def assess_card(front: dict | None, back: dict | None, std: Standards | None = N
                 add(item_id, label, "not assessed" if roi["inspectable"] == "no" else "partly assessed",
                     "unknown_not_assessed", (unassessed_text + " " + note).strip())
 
-        for c in s["wear"]["corners"]:
+        for c in s["wear"]["corners"] or [{"id": k} for k in ("tl", "tr", "bl", "br")]:
             item(f"{sname}_corner_{c['id']}", f"{sname} {c['id']} corner sharp (PSA 10)", f"corner_{c['id']}",
                  f"corner_{c['id']}", "no corner finding above threshold", "")
-        for e in s["wear"]["edges"]:
+        for e in s["wear"]["edges"] or [{"id": k} for k in ("left", "right", "top", "bottom")]:
             item(f"{sname}_edge_{e['id']}", f"{sname} {e['id']} edge clean (PSA 10)", f"edge_{e['id']}",
                  f"edge_{e['id']}", "no edge finding above threshold", "")
         item(f"{sname}_border_surface", f"{sname} border surface free of marks (PSA 10)", "border_surface",

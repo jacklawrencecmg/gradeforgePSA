@@ -295,6 +295,10 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch):
         assert polls and set(polls) == {machine}
         result = response.value.json()
         assert result["analysis_instance"] == machine
+        assert result["integrity"]["requested"] == "comprehensive"
+        assert result["integrity"]["verified_photos"] == 23
+        assert sum(v["required"] for v in result["photo_analysis"]["photos"]) == 13
+        assert all(v["capture_method"] == "library" for v in result["photo_analysis"]["photos"])
         assert result["photos"]["totals"] == {"uploaded": 23, "used": 23, "not_used": 0}
         assert result["processing"]["photos_processed"] == result["processing"]["photos_received"] == 23
         ledger = result["photo_analysis"]
@@ -815,3 +819,28 @@ def test_camera_lens_and_live_rotation(chromium, static_url):
         assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]") == [960, 720]
     finally:
         context.close()
+
+
+def test_failed_outline_can_reopen_one_camera_without_clearing_files(chromium, app_url):
+    from playwright.sync_api import expect
+    from io import BytesIO
+    from PIL import Image
+    buffer = BytesIO()
+    Image.new("RGB", (800, 1000), "#888888").save(buffer, "PNG")
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.goto(app_url)
+        page.locator("#front_full").set_input_files(
+            dict(name="blank.png", mimeType="image/png", buffer=buffer.getvalue()))
+        page.locator("#front_corner_tr").set_input_files(make_photo())
+        page.locator("#card_description").select_option(index=1)
+        page.locator("#card_condition").select_option(index=1)
+        expect(page.locator('.ggiq-upload-card').filter(has=page.locator('#front_full')).locator(".photo-status")).to_contain_text("Review recommended")
+        page.locator("#partial-analysis").click()
+        expect(page.locator("#analysis-results-container h2").first).to_have_text("More evidence needed", timeout=90000)
+        page.locator("#retry-view").click()
+        expect(page.locator("#guided-camera")).to_be_visible()
+        assert page.locator("#front_corner_tr").evaluate("i=>i.files.length") == 1
+        assert page.locator("#front_full").evaluate("i=>i.files.length") == 1
+    finally:
+        page.close()
