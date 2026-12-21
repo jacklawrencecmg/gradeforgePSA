@@ -377,7 +377,8 @@
 <link rel="stylesheet" href="/static/guided-camera.css?v=4">
 <script defer src="/static/guided-camera.js?v=7"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
-<script defer src="/static/smart-capture.js?v=2"></script>
+<script defer src="/static/capture-draft.js?v=1"></script>
+<script defer src="/static/smart-capture.js?v=3"></script>
 <script src="/static/identity.js?v=4" defer></script>
 </head>
 <body class="gg-analysis">
@@ -422,6 +423,12 @@
                         <button type="button" id="smart-start" class="btn">Start guided capture</button>
                         <button type="button" id="smart-more" class="btn" aria-expanded="false">Add more photos</button>
                         <button type="button" id="smart-discard" class="btn" hidden>Discard photos</button>
+                        <div>
+                            <button type="button" id="draft-save" hidden>Save photos for 15 minutes</button>
+                            <button type="button" id="draft-resume" hidden>Resume saved photos</button>
+                            <button type="button" id="draft-delete" hidden>Delete temporary copy</button>
+                            <span role="status" id="draft-status"></span>
+                        </div>
                         <div id="smart-identity" hidden>
                             <label for="smart-name">Card name or number (optional)</label>
                             <input id="smart-name" maxlength="120" list="smart-options" placeholder="Leave blank if unsure">
@@ -1801,10 +1808,12 @@
             document.getElementById('partial-analysis').disabled=true;
             submitBtn.textContent='Analyzing…';
             try {
+                window.smartCapture?.draft?.attempt(attempt);
                 await analysisProgressManager.show(totalPhotos,attempt.instance);
                 const url=new URL('/api/analyze',window.location.origin);
                 if (analysisProgressManager.analysisId) url.searchParams.set('progress_id',analysisProgressManager.analysisId);
                 attempt.instance ||= analysisProgressManager.instance;
+                window.smartCapture?.draft?.attempt(attempt);
                 const response=await fetch(url,{method:'POST',body:formData,headers:{
                     ...analysisHeaders(attempt.instance),...window.smartCapture?.metrics(),'Idempotency-Key':attempt.key
                 }});
@@ -1817,6 +1826,7 @@
                     throw Object.assign(new Error(message),{safe:true});
                 }
                 const data=await response.json();
+                window.smartCapture?.draft?.clear();
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
                 if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data,submitted);

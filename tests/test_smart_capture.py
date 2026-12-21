@@ -103,3 +103,41 @@ def test_adaptive_gate_rejects_unmeasured_regions_and_outline_only():
     rois[0]["outline_only"] = True
     rois.pop()
     assert adaptive_gaps(sides,evidence)==["back corner tl","back artwork relief"]
+
+
+def test_snapshot_requires_same_browser_and_account(tmp_path):
+    from tests.test_paywall import make_app, client, signup, jpg
+    app, _ = make_app(tmp_path)
+    c, other = client(app), client(app)
+    path = "/api/smart/draft"
+    image = jpg()
+    def save():
+        response = c.post(path,files={"front_full":("manual",image,"image/jpeg")})
+        assert response.status_code == 200
+        return {"X-Capture-Key":response.json()["key"]}
+    first=save()
+    second=save()
+    assert c.get(path,headers=first).status_code==404
+    assert other.get(path,headers=second).status_code==404
+    assert other.delete(path,headers=second).status_code==404
+    assert image in c.get(path,headers=second).content
+    assert c.get("/api/me").json()["free_available"]
+    signup(c)
+    assert c.get(path,headers=second).status_code==404
+    third=save()
+    assert c.delete(path,headers=third).status_code==200
+    assert c.get(path,headers=third).status_code==404
+    assert c.post(path,files={"front_full":("fake.jpg",b"bad","image/jpeg")}).status_code==400
+
+
+def test_snapshot_expiration(monkeypatch):
+    from gradeforge import capture_drafts as d
+    state=d.Snapshots()
+    monkeypatch.setattr(d,"monotonic",lambda:1)
+    key=state.save("owner",[("front_full","manual",b"test")])
+    monkeypatch.setattr(d,"monotonic",lambda:1+d.TTL)
+    import pytest
+    with pytest.raises(d.HTTPException):
+        state.read("owner",key)
+    state.expire(key)
+    assert not state.entries

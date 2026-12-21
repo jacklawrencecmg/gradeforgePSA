@@ -29,7 +29,9 @@
     const selected=()=>photoInputs.filter(p=>p.files.length);
     const valid=p=>['ready','warning'].includes(uploadStates.get(p).status);
     const statuses=['centering','corners','edges','surface'];
+    let draft;
     function refresh(){
+        draft?.render();
         if(!active)return;
         for(const p of photoInputs){
             const hide=!expanded && !foundation.includes(p.id) && !file(p.id) && next?.slot!==p.id;
@@ -224,7 +226,8 @@
         return foundation.find(id=>!file(id)) || next?.slot;
     }
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
-    window.smartCapture={
+    draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
+    window.smartCapture={draft,
         get active(){return active;},refresh,
         get instruction(){return next?.message || '';},
         async advance(target){

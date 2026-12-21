@@ -141,6 +141,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     learning.mount(app,store,acct)
     intelligence_api.mount(app, store, acct)
     privacy_guard.install(app, store, acct, cfg, ADMIN_ONLY)
+    from . import capture_drafts
+    capture_drafts.mount(app, cfg, acct, _read, _analysis_route)
     storage_mgr = get_storage_manager(store.dir)  # Start automatic cleanup
     pay = stripe or billing.Stripe(cfg.stripe_secret, cfg.stripe_price_id, cfg.price_cents, cfg.currency, per_grade_cents=cfg.per_grade_cents)
 

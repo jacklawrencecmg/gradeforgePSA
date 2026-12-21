@@ -989,3 +989,32 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url):
         assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
     finally:
         context.close()
+
+
+def test_smart_resume_after_reload(chromium, app_url):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context=chromium.new_context(viewport={"width":375,"height":812})
+    try:
+        page=context.new_page()
+        page.on("pageerror", lambda exc:print(str(exc)[:120]))
+        page.goto(app_url)
+        page.click("#mode-smart")
+        front=comprehensive_photos()["front_full"]
+        page.locator("#front_full").set_input_files({"name":"private.jpg","mimeType":"image/jpeg","buffer":front})
+        page.click("#draft-save")
+        expect(page.locator("#draft-status")).to_contain_text("Photos saved")
+        assert "private.jpg" not in page.evaluate("JSON.stringify(sessionStorage)")
+        page.on("dialog", lambda d:d.accept())
+        page.reload()
+        page.click("#mode-smart")
+        page.click("#draft-resume")
+        expect(page.locator("#draft-status")).to_contain_text("restored")
+        assert page.evaluate("front_full.files[0].size")==len(front)
+        expect(page.locator("#smart-guidance")).to_contain_text("Flip")
+        with page.expect_response(lambda r:r.url.endswith("/api/smart/draft") and r.request.method=="DELETE") as removal:
+            page.click("#smart-discard")
+        assert removal.value.ok
+        assert page.evaluate("!front_full.files.length")
+    finally:
+        context.close()
