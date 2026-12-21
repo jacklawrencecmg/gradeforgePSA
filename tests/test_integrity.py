@@ -46,3 +46,32 @@ def test_second_angle_cannot_replace_required_first():
     row = result["photo_analysis"]["photos"][1]
     assert row["container"] == "angled_2" and not row["required"]
     assert not result["analysis_confidence"]["required_photos"][-1]["usable"]
+
+
+@pytest.mark.parametrize("group", ["corners", "edges"])
+def test_perimeter_failure_is_not_a_negative_result(monkeypatch, group):
+    def fail(*args):
+        raise RuntimeError("sensitive")
+    monkeypatch.setattr(pipeline, "analyze_"+group, fail)
+    result, _ = analyze_card(synth.encode(synth.photograph(*synth.make_card())), None)
+    view = result["photo_analysis"]["photos"][0]
+    assert view["region_execution"][group]["status"] == "failed"
+    assert result["front"]["wear"]["edges" if group == "corners" else "corners"]
+    assert all(f["execution_status"] != "evaluated" for f in result["analysis_confidence"]["features"]
+               if f["category"] == group)
+    assert not result["analysis_confidence"]["projection_supported"]
+
+
+def test_retry_without_failed_lighting(monkeypatch):
+    original = pipeline.analyze_edges
+    def primary_only(ctx, side, lights, *args):
+        if lights:
+            raise RuntimeError()
+        return original(ctx, side, lights, *args)
+    monkeypatch.setattr(pipeline, "analyze_edges", primary_only)
+    photos = synth.comprehensive_photos()
+    result, _ = analyze_card(photos["front_full"], None, [photos["angled_1"]])
+    assert result["integrity"]["recovered"] == 1
+    assert result["front"]["wear"]["edges"]
+    assert all(r["inspectable"] != "yes" for r in result["front"]["completeness"]["rois"]
+               if r["id"].startswith("edge_"))

@@ -124,7 +124,7 @@ def plain_summary(result: dict) -> dict:
     return {
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),
-        "most_likely_grade": ml.get("grade"), "most_likely_note": ml.get("note", ""),
+        "most_likely_grade": ml.get("grade") if result.get("analysis_confidence", {}).get("projection_supported", True) else None, "most_likely_note": ml.get("note", ""),
         "looks_good": good, "worries": worry, "flagged": flags, "next_steps": steps[:7],
         "how_to_read": ("'Best this card could grade' is a ceiling set by what the photos show, not a prediction of the grade PSA will give. "
                         "PSA looks at the physical card, and photos can hide flaws. GemGradeIQ has not yet been checked against real PSA results, "

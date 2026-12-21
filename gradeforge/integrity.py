@@ -50,7 +50,11 @@ def verify(result):
                           f["execution_status"] == "evaluated" for f in features)]
     failures = result.get("processing_failures", [])
     technical = photos["counts"]["failed"] or failures
-    supported = confidence["projection_supported"] and not missing
+    # The form has no reverse lighting slot. Disclose that limitation
+    # without making an unavailable input a prerequisite for every projection.
+    supported = confidence["projection_supported"] and not (set(missing) - {"back_surface"})
+    recoveries = sum(step["status"] == "recovered" for row in photos["photos"]
+                     for step in row.get("region_execution", {}).values())
     if not supported:
         confidence["projection_supported"] = False
         if confidence["grading_status"] == "projected":
@@ -59,8 +63,8 @@ def verify(result):
         outcome = "recoverable_failure" if technical else "insufficient_evidence"
     elif not supported or confidence["grading_status"] != "projected":
         outcome = "partial"
-    elif (technical or verified != photos["photo_count"] or photos["counts"]["unable_to_assess"]
-          or any(f["assessment_scope"] != "evaluated" for f in features)):
+    elif (missing or recoveries or technical or verified != photos["photo_count"] or photos["counts"]["unable_to_assess"]
+          or any(f["assessment_scope"] not in ("evaluated", "human_review") for f in features)):
         outcome = "complete_with_limitations"
     else:
         outcome = "complete"
@@ -70,5 +74,5 @@ def verify(result):
             action = row["container"]
             break
     result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
-                               verified_photos=verified, retake=action,
+                               verified_photos=verified, retake=action, recovered=recoveries,
                                requested=result.get("requested_mode", "unspecified"))

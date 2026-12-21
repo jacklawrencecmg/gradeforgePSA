@@ -560,8 +560,33 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # Only the differential detectors understand partial validity masks.
     # Do not corroborate perimeter wear with a clipped exposure.
     perimeter = [d["aligned"] for d in light_dicts if d.get("coverage", 1.) == 1.]
-    corners, cfind, excl = analyze_corners(ctx, side, perimeter)
-    edges, efind = analyze_edges(ctx, side, perimeter, excl)
+    # Retry a failed multi-view inspection once on the primary. Without
+    # corroborating exposures, coverage must stay limited even if it succeeds.
+    def inspect_region(component, detector, *extra):
+        started = perf_counter()
+        attempted = []
+        for exposures in ([perimeter, []] if perimeter else [[]]):
+            try:
+                values = detector(ctx, side, exposures, *extra)
+                status = "recovered" if attempted else "evaluated"
+                break
+            except PHOTO_ERRORS as exc:
+                attempted.append(type(exc).__name__)
+        else:
+            status = "failed"
+            primary.setdefault("detector_failures", []).append({"component": component, "error": attempted[-1]})
+            values = ([], [], {}) if component == "corners" else ([], [])
+            for key in primary["checks"]:
+                if key.startswith(component[:-1]+"_"):
+                    primary["checks"][key] = {"status": "failed", "reason": attempted[-1]}
+        primary.setdefault("region_execution", {})[component] = {
+            "status": status, "errors": attempted,
+            "duration_ms": round((perf_counter()-started)*1000, 2),
+            "regions_returned": len(values[0]), "lighting_views": len(exposures)}
+        return values
+
+    corners, cfind, excl = inspect_region("corners", analyze_corners)
+    edges, efind = inspect_region("edges", analyze_edges, excl)
     # The detectors already withhold whitening for light/unmeasured borders.
     # Preserve independent outline candidates and their original notes.
     wear = {"corners": corners, "edges": edges, "border_is_light": bool(ctx.light_border)}
@@ -621,7 +646,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
                                      if m.get("registered") and m.get("slot_valid")], sources)
 
-    comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info)
+    comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
+                               execution=primary["region_execution"], relief_measured=relief_assessed)
     res_floor = 2.0 / src_ppm
     surface = {
         "ring": {"assessed": ring_assessed, "reason": "" if ring_assessed else "Border could not be measured or the photo is too small/overexposed."},
