@@ -2,8 +2,7 @@ name: Tests
 
 on:
   workflow_call:
-  push:
-    branches: [ main ]
+  # Main runs this exact suite once through deploy-fly.yml before deployment.
   pull_request:
     branches: [ main ]
 

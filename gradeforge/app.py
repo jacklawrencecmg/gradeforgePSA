@@ -372,7 +372,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             advice = await run_in_threadpool(preview, files, store.intelligence,
                                             str(form.get("finish", ""))[:80], form.get("identify") == "1", scope,
                                             str(form.get("profiles", ""))[:512].split("|"))
-        print(json.dumps(dict(event="smart_check", photos=len(files), seconds=advice["seconds"], reused=advice["reused"],
+        advice["slots"] = sorted(files)
+        print(json.dumps(dict(event="smart_check", sides=sorted(advice["sides"]), photos=len(files), seconds=advice["seconds"], reused=advice["reused"],
                               suggestions=sum(len(v["suggestions"]) for v in advice["sides"].values()))), flush=True)
         return advice
 
