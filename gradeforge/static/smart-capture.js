@@ -34,6 +34,14 @@
     const valid=p=>['ready','warning'].includes(uploadStates.get(p).status);
     const statuses=['centering','corners','edges','surface'];
     let draft;
+    function blockReason(){
+        const reason=photoBlock();
+        if(reason)return reason;
+        if(busy)return 'Checking your photos for grading. Please wait.';
+        if(!retry.hidden)return 'The photo check was interrupted. Retry below. Your photos are still here.';
+        if(next?.priority===100)return next.message;
+        return '';
+    }
     function refresh(){
         evidence.setAttribute("aria-busy",String(active && busy));
         draft?.render();
@@ -44,8 +52,10 @@
         }
         for(const section of form.querySelectorAll('.photo-section'))
             section.classList.toggle('smart-fold',!section.querySelector('.upload-item:not(.smart-fold)'));
-        const done=foundation.every(id=>valid(el(id))) && selected().every(valid);
-        el('go').disabled=submitting || !done || busy || next?.priority===100 || !el('smart-retry').hidden;
+        const reason=blockReason();
+        el('go').disabled=submitting || !!reason;
+        retryCheck.hidden=submitting || retry.hidden || !!photoBlock();
+        if(!submitting)submitStatus.textContent=reason || 'Ready to analyze. '+(next?.message || '');
         el('smart-discard').hidden=!selected().length;
         el('smart-discard').disabled=submitting;
         start.disabled=busy || submitting;
@@ -126,17 +136,22 @@
         request.set('finish',el('card_description').value);
         request.set('profiles',profiles.join('|'));
         const abort=controller=new AbortController();
+        // Release guided capture as well as the button even if a stalled
+        // transport ignores cancellation or never finishes reading the body.
         const timeout=setTimeout(()=>abort.abort(),60000);
+        const cancelled=new Promise((_,reject)=>abort.signal.addEventListener(
+            'abort',()=>reject(new Error('Check interrupted')),{once:true}));
         try{
             let response;
             for(const delay of [0,800,1800]){
                 if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
                 if(current!==revision)return;
-                response=await fetch('/api/smart/check',{method:'POST',body:request,signal:abort.signal});
+                response=await Promise.race([cancelled,fetch('/api/smart/check',
+                    {method:'POST',body:request,signal:abort.signal})]);
                 if(response.status!==429)break;
             }
             if(!response.ok)throw Error();
-            const result=await response.json();
+            const result=await Promise.race([cancelled,response.json()]);
             if(current!==revision || !active)return;
             if(selected().length!==inventory.size || selected().some(p=>inventory.get(p.id)!==file(p.id))){
                 schedule();
@@ -177,7 +192,7 @@
     function schedule(changed){
         revision++;
         controller?.abort();
-        if(!active)return;
+        if(!active){busy=false;return;}
         const current=revision;
         next=null; busy=false;
         el('smart-retry').hidden=true;
@@ -202,7 +217,8 @@
                 if(current!==revision)return;
             }
             if(!selected().every(valid)){
-                guide.textContent='Replace the unreadable photo to continue.';
+                retry.hidden=false;
+                guide.textContent='Replace unreadable photos or retry the check.';
                 busy=false;refresh();return;
             }
             await check(current,changed);
@@ -224,7 +240,7 @@
             p.closest('.ggiq-upload-card').querySelector('.upload-hint').textContent=
                 p.required?'Required':on?'Additional view':'Optional';
         }
-        for(const id of ['card_description','card_condition'])el(id).required=!on;
+
         el('card_description').closest('.form-section').classList.toggle('smart-fold',on);
         if(!on){reverseLight(false);assessed.clear(); advice={}; baseline=[]; resetIdentity();}
         schedule();
@@ -260,7 +276,7 @@
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
     window.smartCapture={draft,
-        get active(){return active;},refresh,
+        get active(){return active;},refresh,blockReason,
         offer(slot){
             if(slot==='back_light_1')reverseLight(true);
             const target=el(slot);
