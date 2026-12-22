@@ -21,7 +21,7 @@ jobs:
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
-        pip install -r requirements.txt pillow playwright
+        pip install -r requirements.txt playwright
         python -m playwright install --with-deps chromium
         sudo apt-get install -y tesseract-ocr-eng tesseract-ocr
 
@@ -45,6 +45,8 @@ jobs:
         "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt
 
     - name: Run tests
+      # Keep the audit failure fatal while still collecting regression evidence.
+      if: ${{ !cancelled() }}
       run: |
         python -m pytest tests -q --tb=short
       timeout-minutes: 30
