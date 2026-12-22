@@ -2368,8 +2368,14 @@
             }
             document.getElementById('continue-view')?.addEventListener('click',()=>{
                 document.querySelector('[data-tab="single-card"]').click();
-                if(window.smartCapture?.active && photoInputs.every(p=>p.files[0]===submitted.get(p.id)))
-                    window.smartCapture.offer(followup.slot);
+                if(!photoInputs.every(p=>p.files[0]===submitted.get(p.id)))return;
+                if(followup.slot==='back_light_1' || window.smartCapture?.active){
+                    window.smartCapture?.offer(followup.slot);
+                }else{
+                    const field=document.getElementById(followup.slot);
+                    field?.closest('.ggiq-upload-card')?.scrollIntoView({block:'center'});
+                    field?.click();
+                }
             });
             document.getElementById('retry-view')?.addEventListener('click',()=>{
                 document.querySelector('[data-tab="single-card"]').click();
