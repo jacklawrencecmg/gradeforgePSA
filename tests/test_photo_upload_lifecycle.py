@@ -922,8 +922,8 @@ def test_smart_continuous(chromium, app_url):
         page.add_init_script("""
         window.tracks=[];
         Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
-          const c=document.createElement('canvas'); c.width=800;c.height=1000;
-          const g=c.getContext('2d');
+          const c=document.createElement('canvas'); c.width=1600;c.height=2000;
+          const g=c.getContext('2d'); g.scale(2,2);
           const s=c.captureStream(20),t=s.getVideoTracks()[0];tracks.push(t);
           const clock=setInterval(()=>{
             if(t.readyState==='ended')return clearInterval(clock);
@@ -948,6 +948,42 @@ def test_smart_continuous(chromium, app_url):
         if page.is_visible("#gc-close"):
             page.click("#gc-close")
         assert page.evaluate("tracks.length===1 && tracks[0].readyState==='ended'")
+    finally:
+        context.close()
+
+
+def test_smart_continuous_backend_rejection(chromium, app_url):
+    from playwright.sync_api import expect
+    context=chromium.new_context(viewport={"width":390,"height":844})
+    try:
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror",lambda error:print(str(error)[:170]))
+        page.add_init_script("""
+        window.tracks=[];
+        Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+          const c=document.createElement('canvas'); c.width=800;c.height=1000;
+          const g=c.getContext('2d');
+          const s=c.captureStream(20),t=s.getVideoTracks()[0];tracks.push(t);
+          const clock=setInterval(()=>{
+            if(t.readyState==='ended')return clearInterval(clock);
+            g.fillStyle='#393738';g.fillRect(0,0,800,1000);
+            g.fillStyle='#e0cb94';g.fillRect(114,100,572,800);
+            g.fillStyle='#17466a';
+            if(window.flipped)g.fillRect(160,200,460,290);
+            for(let j=0;j<38;j++)for(let i=0;i<30;i++)g.fillRect(18*i+140,18*j+158,9,9);
+          },50);
+          return s;
+        }}});
+        """)
+        page.route("**/api/photo/validate", lambda route: route.fulfill(json=dict(valid=False, can_analyze=False, metrics=dict(card_width_px=572, sharpness_var=40), issues=["Insufficient card resolution"])))
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.click("#smart-start")
+        expect(page.locator("#gc-use")).to_be_visible(timeout=30000)
+        assert page.evaluate("front_full.files.length===0 && back_full.files.length===0")
+        page.click("#gc-use")
+        assert page.evaluate("front_full.files.length===1 && back_full.files.length===0")
     finally:
         context.close()
 
