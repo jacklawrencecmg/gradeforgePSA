@@ -54,6 +54,16 @@ jobs:
         with:
           name: defect-resolution-controls
           path: defect-resolution.jsonl
+      - name: Measure localization and duplicate site accounting
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_defect_localization | tee defect-localization.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-localization-controls
+          path: defect-localization.jsonl
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
