@@ -351,3 +351,23 @@ def test_native_perimeter_samples_observed_pixels_only():
     assert signals[0]["grade_effect"] is None
     assert not native_perimeter_signals(np.full_like(image,100),transform,"edge_top",(300,500))
     assert not native_perimeter_signals(image,transform,"detail",(300,500))
+
+
+def test_duplicate_defect_reconciliation_preserves_conflicts():
+    from gradeforge.gem import reconcile_duplicate_findings, _finding_status
+    from gradeforge.findings import new_finding
+    def finding(fid, **overrides):
+        f = new_finding("front","edge_notch","edge_top",[10,20,30,4],
+                        {"length_mm":3},"moderate","physical_probable_albedo",
+                        [],"test","candidate")
+        f.update(id=fid, **overrides)
+        return f
+    a,b = finding("f001"),finding("f002")
+    c = finding("f003",box=[11,20,30,4])
+    d = finding("f004",classification="indeterminate_single_image")
+    rows = [a,b,c,d]
+    representatives, aliases = reconcile_duplicate_findings(rows)
+    assert [f["id"] for f in representatives] == ["f001","f003","f004"]
+    assert aliases == {"f001":["f002"]}
+    assert len(rows) == 4 and all(f["status"] == "candidate" for f in rows)
+    assert _finding_status([a,b])[:3] == _finding_status([a])[:3]
