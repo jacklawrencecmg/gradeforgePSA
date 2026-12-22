@@ -802,6 +802,10 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # filter is advisory: it cannot establish that a candidate is dust or noise.
     quality_feedback = filter_result.get("quality_issues", [])
 
+    from ..findings import resolve_automatic_evidence
+    for finding in findings:
+        finding["automatic_resolution"] = resolve_automatic_evidence(
+            finding, views, {"diversity_ok": stack.diversity_ok and stack.count >= 2})
     assign_ids(findings, side)
 
     evidence_files = {} if preview_only else write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
