@@ -375,7 +375,7 @@
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
 <link rel="stylesheet" href="/static/guided-camera.css?v=4">
-<script defer src="/static/guided-camera.js?v=10"></script>
+<script defer src="/static/guided-camera.js?v=11"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
 <script defer src="/static/capture-draft.js?v=1"></script>
 <script defer src="/static/smart-capture.js?v=6"></script>
@@ -1557,6 +1557,8 @@
         const photoInputs = Array.from(analysisForm.querySelectorAll('.upload-area input[type="file"]'));
         const uploadStates = new Map();
         const captureMethods = new WeakMap();
+        const capturePreflight = window.capturePreflight = new WeakMap();
+        const referenceFor = input => document.getElementById(input.id.startsWith('back_')?'back_full':'front_full');
 
         function inspectPhoto(img) {
             const warnings = [];
@@ -1782,9 +1784,10 @@
                     if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
                     if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
                     // Guided capture already checks the same original bytes before attachment.
-                    if (!captureMethods.has(file) || captureMethods.get(file)==='manual') {
-                        const primary=document.getElementById(input.id.startsWith('back_')?'back_full':'front_full');
-                        const reference=primary?.files[0];
+                    const primary=referenceFor(input);
+                    const reference=primary===input?undefined:primary?.files[0];
+                    const verified=capturePreflight.get(file);
+                    if (verified?.slot!==input.id || verified.reference!==reference) {
                         const body=new FormData();
                         body.set('slot',input.id); body.set('photo',file);
                         if(primary!==input && reference)body.set('primary',reference);
@@ -1795,6 +1798,7 @@
                             if(!response.ok)throw Error();
                             const result=await response.json();
                             if(result.accepted!==true)warnings.unshift(result.reason || 'Backend evidence check incomplete.');
+                            else if(version===state.version && (primary===input || primary?.files[0]===reference))capturePreflight.set(file,{slot:input.id,reference});
                         } catch { warnings.unshift('Backend check unavailable. Review this photo before analysis.'); }
                         finally {clearTimeout(timeout);}
                         if(version!==state.version || state.status!=='pending')return;
@@ -1811,6 +1815,14 @@
             });
         }
         photoInputs.forEach(setupPhoto);
+        analysisForm.addEventListener('change',event=>{
+            const primary=event.target;
+            if(!['front_full','back_full'].includes(primary.id))return;
+            for(const dependent of photoInputs){
+                if(dependent!==primary && dependent.files[0] && referenceFor(dependent)===primary)
+                    dependent.dispatchEvent(new Event('change',{bubbles:true}));
+            }
+        });
         updateReadiness();
         analysisForm.addEventListener('reset', () => setTimeout(() => photoInputs.forEach(input => input.dispatchEvent(new Event('change'))),0));
 
