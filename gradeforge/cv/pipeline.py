@@ -627,21 +627,38 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # Preserve independent outline candidates and their original notes.
     wear = {"corners": corners, "edges": edges, "border_is_light": bool(ctx.light_border)}
 
-    stack = build_stack(rect, mask, light_dicts, ppm)
+    # Bounded recovery: keep the original pixels and never invent lighting diversity.
+    recovery = []
+    try:
+        stack = build_stack(rect, mask, light_dicts, ppm)
+    except PHOTO_ERRORS as exc:
+        recovery.append(dict(component="lighting_stack", error=type(exc).__name__,
+                             fallback="primary_only"))
+        stack = build_stack(rect, mask, [], ppm)
     sfind = []
     ring_assessed = False
     if ring is not None and quality["sufficient_for"]["ring_surface"]:
-        try:
-            imgs = [rect] + aligned
-            resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
-            rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
-            sfind += rf
-            ring_assessed = True
-        except PHOTO_ERRORS as exc:
+        for use_lights in ([True, False] if aligned else [False]):
+            try:
+                imgs = [rect] + (aligned if use_lights else [])
+                ring_stack = stack if use_lights or not aligned else build_stack(rect, mask, [], ppm)
+                resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
+                rf, taken = surf.detect_ring(ctx, ring, ring_stack, side, resid)
+                sfind += rf
+                ring_assessed = True
+                if not use_lights and aligned:
+                    recovery.append(dict(component="border_surface", status="recovered",
+                                         fallback="primary_only"))
+                break
+            except PHOTO_ERRORS as exc:
+                recovery.append(dict(component="border_surface", error=type(exc).__name__,
+                                     attempt="multi_view" if use_lights else "primary_only"))
+        if not ring_assessed:
             quality["sufficient_for"]["ring_surface"] = False
-            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": type(exc).__name__})
+            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": recovery[-1]["error"]})
             for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
-                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
+                primary["checks"][key] = {"status": "failed", "reason": recovery[-1]["error"]}
+    primary["autonomous_recovery"] = recovery
     if not ring_assessed:
         taken = [np.zeros((h, w), np.uint8)]
     compared = set()
@@ -667,7 +684,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                 record(primary, category, count)
                 primary["checks"][category]["compared_views"] = list(stack.roles)
     relief_assessed = "surface_relief_line" in compared
-    gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
+    try:
+        gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
+    except PHOTO_ERRORS as exc:
+        gfind = []
+        primary.setdefault("detector_failures", []).append(dict(component="glare_findings", error=type(exc).__name__))
 
     if not aligned and quality["sufficient_for"]["corners"] and quality["sharpness_var"] >= 20:
         # With no other lights, the primary detectors already ran independently.
