@@ -94,6 +94,32 @@ def _roi_state(comp: dict, ids: tuple) -> str:
     return "no" if "no" in vals else "partial" if "partial" in vals else "yes"
 
 
+def reconcile_duplicate_findings(findings):
+    """Collapse only exact repeated observations with identical grading semantics.
+    Nearby or conflicting candidates remain separate; no automatic confirmation.
+    """
+    groups = {}
+    representatives = []
+    aliases = {}
+    for f in findings:
+        box = f.get("box")
+        if not isinstance(box, (list, tuple)) or len(box) != 4 or not f.get("id"):
+            representatives.append(f)
+            continue
+        # Exact geometry alone is insufficient: retain different classifications,
+        # severities, review states, measurements and visibility.
+        key = (f.get("side"), f.get("category"), f.get("target"), tuple(box),
+               f.get("classification"), f.get("severity"), finding_state(f),
+               _visibility(f), repr(sorted((f.get("measurements") or {}).items())),
+               repr(f.get("review")))
+        if key in groups:
+            aliases.setdefault(groups[key]["id"], []).append(f["id"])
+        else:
+            groups[key] = f
+            representatives.append(f)
+    return representatives, aliases
+
+
 def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
     """-> (status, impact, (cons_cap, opt_cap), finding_ids, notes) from this characteristic's findings."""
     status, impact, cap, ids, notes = "clear", "none", (10, 10), [], []
@@ -103,6 +129,7 @@ def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
         if IMPACT_RANK[imp] > IMPACT_RANK[impact]:
             status, impact = st, imp
 
+    fs, aliases = reconcile_duplicate_findings(fs)
     for f in fs:
         st = finding_state(f)
         if st is None or f.get("severity") == "info":
@@ -112,6 +139,8 @@ def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
         if c != (10, 10):
             cap = (min(cap[0], c[0]), min(cap[1], c[1]))
             ids.append(f["id"])
+            if aliases.get(f["id"]):
+                notes.append(f"{f['id']}: repeated equivalent observations: " + ", ".join(aliases[f["id"]]))
         if st == "confirmed":
             if f["severity"] == "moderate" or vis == "visible":
                 bump("severe" if f["severity"] == "moderate" else "blocks_10", "block")
@@ -315,6 +344,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
     # --- eye appeal (informational, human) ---
     flaws = [f for k in ("front", "back") for f in ((sides[k] or {}).get("findings", []) if sides[k] and sides[k].get("ok") else [])
              if finding_state(f) in ("confirmed", "candidate") and f.get("severity") != "info"]
+    flaws, eye_aliases = reconcile_duplicate_findings(flaws)
     vis = [f["id"] for f in flaws if _visibility(f) == "visible"]
     mag = [f["id"] for f in flaws if _visibility(f) == "magnification"]
     cen_f = next((c for c in chars if c["id"] == "front_centering"), None)
@@ -326,7 +356,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                             "Visibility split is a GemGradeIQ heuristic (length >= 3 mm, area >= 2 mm2, or moderate severity)."]
                   + (["Front centering is in PSA's discretion range, so eye appeal decides it."]
                      if cen_f and (cen_f.get("detail") or {}).get("zone") in ("discretion_band", "straddles_nominal") else []),
-                  "detail": {"visible_findings": vis, "magnification_only": mag}})
+                  "detail": {"visible_findings": vis, "magnification_only": mag, "equivalent_observations": eye_aliases}})
 
 
     # Research diagnostics never feed the grade ceiling or confidence calculation.
