@@ -1403,3 +1403,29 @@ def test_capture_preflight_latency_diagnostics(client):
             decisions.append(response.json()["accepted"])
         assert len(set(decisions)) == 1
         print(f"CAPTURE_PREFLIGHT {slot}: median={median(elapsed):.3f}s max={max(elapsed):.3f}s accepted={decisions[0]}")
+
+
+@pytest.mark.parametrize("degradation", ["blur", "glare", "shadow", "resolution"])
+def test_capture_preflight_pixel_degradation(client, degradation):
+    import cv2
+    import numpy as np
+    from .synth import comprehensive_photos, encode
+    photos = comprehensive_photos()
+    image = cv2.imdecode(np.frombuffer(photos["front_closeup"], np.uint8), cv2.IMREAD_COLOR)
+    if degradation == "blur":
+        image = cv2.GaussianBlur(image, (0,0), 35)
+    elif degradation == "glare":
+        image[:] = 255
+    elif degradation == "shadow":
+        image = (image.astype(np.float32)*.02).astype(np.uint8)
+    else:
+        image = cv2.resize(image, (240,320), interpolation=cv2.INTER_AREA)
+    data = encode(image)
+    decisions = []
+    for _ in range(2):
+        response = client.post("/api/photo/capture-check", data={"slot":"front_closeup"},
+            files={"photo":("degraded.jpg",data,"image/jpeg"),
+                   "primary":("front.jpg",photos["front_full"],"image/jpeg")})
+        assert response.status_code == 200, response.text
+        decisions.append(response.json()["accepted"])
+    assert decisions == [False, False]
