@@ -30,3 +30,7 @@ Rotate potentially exposed credentials and setup material, audit previous access
 ## Release and recovery
 
 Back up each volume with a consistent SQLite backup and verify a test restore. Use the existing main deployment workflow after review and green checks. Verify health, catalog version, an ambiguous search, a synthetic report, a correction, its PDF and previous history. If the release fails, restore the prior application code through the same reviewed workflow while retaining the private-file exclusions and logging safeguards. The added tables can remain. Preserve customer writes since the backup. Use a separate restore and reconciliation if data repair is necessary.
+
+### Catalog 2026.12.22-1
+
+71 additional MTGJSON releases bring the totals to 32,950 identities, 55,750 variants, 144 releases and 163 sources. Paired faces require consistent printing metadata. The two names represent a single checklist identity. No additional sports coverage is implied. Search uses a lazy prefix index to narrow candidates before applying the existing filters. Rebuild from the versioned manifest using the existing catalog migration on startup.

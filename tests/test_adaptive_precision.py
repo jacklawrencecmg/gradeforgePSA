@@ -93,3 +93,27 @@ def test_same_catalog_schema_backup_restore_and_hosted_gate(tmp_path):
 def test_reject_disguised_document(client):
     response=client.post("/api/photo/validate",files={"photo":("x.jpg",b"text","text/html")})
     assert response.status_code==415
+
+
+def test_frozen_intervals_disjoint_holdout_and_unseen_materials():
+    rows = [dict(physical_card=f"fixture-{i}", photos=[str(i)], grader="PSA",
+                 consent=True, card_match_verified=True, professionally_verified=True,
+                 frozen_before_submission=True, predicted=8, actual=8, evidence_score=70,
+                 partition=("train", "calibration", "test")[i//30],
+                 material="paper" if i<60 else "chrome") for i in range(90)]
+    rows[58]["actual"] = 7
+    rows[59]["actual"] = 5
+    rows[60]["actual"] = 6
+    rows[61]["predicted"] = None
+    rows[62]["predicted"] = 10
+    result = evaluate(rows)
+    assert result["frozen_intervals"]["radius"] == 0
+    assert result["frozen_intervals"]["coverage"]["k"] == 27
+    assert result["held_out_abstentions"] == result["unsupported_bins"] == 1
+    assert result["input_shift"]["material"]["unseen_in_training"] == 30
+    assert result["input_shift"]["material"]["total_variation"] == 1
+    assert result["snapshot_sha256"] == evaluate(reversed(rows))["snapshot_sha256"]
+    assert "fixture-" not in json.dumps(result,allow_nan=False)
+    rows[0]["model_version"] = "other"
+    with pytest.raises(ValueError):
+        evaluate(rows)
