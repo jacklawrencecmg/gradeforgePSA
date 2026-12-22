@@ -457,8 +457,21 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             matches = registration.get("lighting" if lighting else "macros", [])
             match = matches[0] if matches else {}
             accepted = bool(match.get("ok") if lighting else match.get("registered") and match.get("slot_valid", False))
-            return dict(accepted=accepted, reason="" if accepted else
-                        "Region or lighting could not be registered. Include more surrounding artwork.")
+            role = "light1" if lighting else "macro1"
+            row = next((r for r in result.get("view_analysis", []) if r["role"] == role), {})
+            checks = row.get("checks", {})
+            def measured(key):
+                item = checks.get(key, {})
+                return item.get("value") if item.get("status") == "evaluated" else None
+            optics = {k: measured(k) for k in ("width_px", "height_px", "laplacian_variance",
+                                                "highlight_fraction", "shadow_fraction")}
+            optical_ok = (all(v is not None for v in optics.values()) and
+                          min(optics["width_px"], optics["height_px"]) >= 600 and
+                          optics["laplacian_variance"] >= 20 and
+                          optics["highlight_fraction"] <= .10 and optics["shadow_fraction"] <= .35)
+            accepted = accepted and bool(row.get("usable")) and optical_ok
+            return dict(accepted=accepted, optics=optics, reason="" if accepted else
+                        "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
         return await run_in_threadpool(inspect)
 
     @app.post("/api/centering/check-front")
