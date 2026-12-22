@@ -1,0 +1,36 @@
+name: Verify Pillow upstream backport
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  backport:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build pinned release with verified upstream patch
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+          git clone https://github.com/python-pillow/Pillow.git "$RUNNER_TEMP/pillow"
+          cd "$RUNNER_TEMP/pillow"
+          git checkout --detach 293218ad059d994baf1777d882911bed6a49704a
+          git show --format= f1d7ae17507a9131ee5f7599dd045a6ef4d40e08 -- src/_imagingmath.c Tests/test_imagemath_lambda_eval.py > "$RUNNER_TEMP/security.patch"
+          test -s "$RUNNER_TEMP/security.patch"
+          git apply --check "$RUNNER_TEMP/security.patch"
+          git apply "$RUNNER_TEMP/security.patch"
+          git diff --check
+          python -m pip wheel --no-deps . -w "$RUNNER_TEMP/wheels"
+          python -m pip install "$RUNNER_TEMP"/wheels/*.whl pytest
+          python -m pytest Tests/test_imagemath_lambda_eval.py -q
+      - name: Preserve build evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pillow-backport-evidence
+          path: |
+            ${{ runner.temp }}/wheels/*.whl
+            ${{ runner.temp }}/security.patch
