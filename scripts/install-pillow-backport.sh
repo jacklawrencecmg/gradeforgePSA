@@ -13,3 +13,4 @@ git diff --check
 python -m pip wheel --no-deps . -w "$work/wheels"
 python -m pip install --no-deps --force-reinstall "$work"/wheels/*.whl
 python -m pip check
+python -m pytest Tests/test_imagemath_lambda_eval.py -q
