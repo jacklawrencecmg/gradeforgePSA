@@ -191,11 +191,22 @@ def test_registered_condition_projection_and_provenance():
                     classification="physical_probable_relief",box=box)]})
     a=row("primary","a",[100,100,100,20],[[1,0,0],[0,1,0],[0,0,1]])
     b=row("light1","b",[80,100,100,20],[[1,0,20],[0,1,0],[0,0,1]])
+    # Independent landmarks surround the projected candidate center (150, 110).
+    b["landmark_validation"] = dict(verified=True, landmarks=[
+        dict(point=[130,90],error_px=.4), dict(point=[170,90],error_px=.4),
+        dict(point=[130,130],error_px=.4), dict(point=[170,130],error_px=.4)])
     reg=dict(role="light1",sha256="b",ok=True,residual_shift_px=.5)
     out=reconcile_registered_condition("front",[a,b],[reg])
     assert len(out["groups"])==1
     assert len(out["groups"][0]["observations"])==2
     assert out["groups"][0]["observations"][1]["box_px"]==[100,100,100,20]
+    for invalid in ({}, dict(verified=False, landmarks=b["landmark_validation"]["landmarks"]),
+                    dict(verified=True, landmarks=b["landmark_validation"]["landmarks"][:3]),
+                    dict(verified=True, landmarks=[
+                        dict(point=[x,y],error_px=.4) for x,y in
+                        ((180,90),(190,90),(180,130),(190,130))])):
+        rejected = reconcile_registered_condition("front",[a,dict(b,landmark_validation=invalid)],[reg])
+        assert len(rejected["groups"][0]["observations"])==1
     for bad in (dict(reg,sha256="other"),dict(reg,ok=False),dict(reg,residual_shift_px=None)):
         out=reconcile_registered_condition("front",[a,b],[bad])
         assert len(out["groups"][0]["observations"])==1
