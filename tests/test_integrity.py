@@ -289,6 +289,7 @@ def test_alternative_centering_recovery_and_conflict():
     from gradeforge.cv.pipeline import recover_centering
     def row(role, pct, uncertainty, **kw):
         return dict(dict(role=role, usable=True, view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                         landmark_validation=dict(verified=True),
                          alternative_centering=dict(measurable=True,worst_pct=pct,
                                                     uncertainty_pct=uncertainty)), **kw)
     quality = {"sufficient_for":{"centering":False}}
@@ -296,6 +297,8 @@ def test_alternative_centering_recovery_and_conflict():
     a = row("light1",55,2)
     b = row("macro1",56,1)
     assert recover_centering(primary,quality,[a,b])[1] == "macro1"
+    assert recover_centering(primary,quality,[row("light1",55,1,landmark_validation={"verified":False})]) is None
+    assert recover_centering(primary,quality,[dict(a,landmark_validation={})]) is None
     assert recover_centering(primary,quality,[a,row("macro2",65,1)]) is None
     assert recover_centering(primary,quality,[row("light1",55,1,duplicate_of="primary")]) is None
     assert recover_centering(primary,quality,[row("light1",55,1,usable=False)]) is None
@@ -305,12 +308,14 @@ def test_alternative_centering_recovery_and_conflict():
 
 @pytest.mark.parametrize("override,recovered", [
     ({}, True), ({"usable":False}, False), ({"duplicate_of":"primary"},False),
+    ({"landmark_validation":{}},False), ({"landmark_validation":{"verified":False}},False),
     ({"slot":"corner_tr"},False), ({"corner_detail":{"location_verified":False,"image_angle_deg":90}},False)])
 def test_corner_geometry_recovery_is_partial_only(override, recovered):
     from gradeforge.cv.pipeline import reconcile_perimeter_observations
     roi = dict(id="corner_tl",inspectable="no",reasons=[],requests=[])
     row = dict(dict(role="macro1",sha256="original",slot="corner_tl",usable=True,
                     view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                    landmark_validation=dict(verified=True),
                     corner_detail=dict(location_verified=True,image_angle_deg=89)), **override)
     result = reconcile_perimeter_observations([roi],[row])
     assert bool(result) == recovered
@@ -329,6 +334,7 @@ def test_perimeter_measurement_recovery(group,prefix,metric,region):
         roi = dict(id=prefix+region,inspectable="no",reasons=[],requests=[])
         rows = [dict(role=f"macro{i}",sha256=str(i),usable=True,
                      view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                     landmark_validation=dict(verified=True),
                      independent_wear={group:[dict(id=region,status="measured",**{metric:v})]})
                 for i,v in enumerate(values)]
         recovered = recover_perimeter_measurements(wear,[roi],rows)
