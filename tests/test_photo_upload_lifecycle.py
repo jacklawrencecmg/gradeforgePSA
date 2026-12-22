@@ -1383,3 +1383,23 @@ def test_capture_preflight_rejects_registered_bad_optics(client, monkeypatch, me
     assert response.status_code==200, response.text
     assert response.json()["accepted"] is False
     assert response.json()["optics"][metric]==value
+
+
+def test_capture_preflight_latency_diagnostics(client):
+    from time import perf_counter
+    from statistics import median
+    from .synth import comprehensive_photos
+    photos = comprehensive_photos()
+    for slot in ("front_full", "front_closeup", "angled_1"):
+        elapsed, decisions = [], []
+        for _ in range(3):
+            files = {"photo": (slot+".jpg", photos[slot], "image/jpeg")}
+            if slot != "front_full":
+                files["primary"] = ("front.jpg", photos["front_full"], "image/jpeg")
+            start = perf_counter()
+            response = client.post("/api/photo/capture-check", data={"slot":slot}, files=files)
+            elapsed.append(perf_counter()-start)
+            assert response.status_code == 200, response.text
+            decisions.append(response.json()["accepted"])
+        assert len(set(decisions)) == 1
+        print(f"CAPTURE_PREFLIGHT {slot}: median={median(elapsed):.3f}s max={max(elapsed):.3f}s accepted={decisions[0]}")
