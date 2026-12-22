@@ -437,3 +437,31 @@ def test_physical_flaw_site_count(case,expected):
     assert out["count"]==expected
     assert a["status"]=="confirmed"
     if case=="missing_geometry": assert out["unlocalized_findings"]==["f002"]
+
+
+@pytest.mark.parametrize("scenario,expected", [
+    ("duplicate",(1,1)),("distinct",(2,2)),("ambiguous",(2,1)),
+    ("unverified",(2,1)),("candidate",(2,1))])
+def test_reconciled_grade_site_bounds(scenario,expected):
+    from gradeforge.gem import reconciled_flaw_bounds, numerical_grade_decision
+    a=dict(id="f001",side="front",category="surface_linear_mark",
+           box=[100,100,100,20],status="confirmed",classification="physical_probable_relief")
+    b=dict(a,id="f002",box=[101,100,100,20])
+    if scenario in ("distinct","candidate"):
+        b["box"]=[100,300,100,20]
+    if scenario=="candidate": b["status"]="candidate"
+    def group(i,box):
+        anchor=dict(side="front",shape="linear",box_px=box)
+        return dict(id=i,anchor=anchor,observations=[dict(sha256="a"),dict(sha256="b")])
+    groups=[group(1,a["box"])]
+    if scenario in ("distinct","candidate"): groups.append(group(2,b["box"]))
+    if scenario=="unverified": groups[0]["observations"].pop()
+    reconciliation={"front":dict(groups=groups,ambiguous=[{}] if scenario=="ambiguous" else [])}
+    chars=[dict(group="surface",findings=[a["id"],b["id"]],
+                finding_states={a["id"]:a["status"],b["id"]:b["status"]})]
+    conservative,optimistic=reconciled_flaw_bounds(chars,[a,b],reconciliation)
+    assert (conservative["count"],optimistic["count"])==expected
+    cons=8 if conservative["count"]>=2 else 9
+    opt=8 if optimistic["count"]>=2 else 9
+    outcome,_=numerical_grade_decision(cons,opt,[],[],[],None)
+    assert outcome["grade"]==(cons if cons==opt else None)
