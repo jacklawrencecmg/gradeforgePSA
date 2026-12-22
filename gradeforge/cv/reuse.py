@@ -64,23 +64,23 @@ def centering(scope, side, rect, detector):
                        lambda v: v.get("measurable") and not v.get("failure"))
 
 
-def measurement(key, compute, valid):
+def measurement(key, compute, valid, *, cache=_regions, limit=32):
     if key is None:
         return compute(), False
     with _lock:
         now = monotonic()
-        while _regions and next(iter(_regions.values()))[0] <= now:
-            _regions.popitem(last=False)
-        if key in _regions:
-            return deepcopy(_regions[key][1]), True
+        while cache and next(iter(cache.values()))[0] <= now:
+            cache.popitem(last=False)
+        if key in cache:
+            return deepcopy(cache[key][1]), True
     values = compute()
     # Only store complete sets with a bounded number of findings.
     if valid(values):
         with _lock:
-            _regions.pop(key, None)
-            _regions[key] = (monotonic()+120, deepcopy(values))
-            while len(_regions)>32:
-                _regions.popitem(last=False)
+            cache.pop(key, None)
+            cache[key] = (monotonic()+120, deepcopy(values))
+            while len(cache) > limit:
+                cache.popitem(last=False)
     return values, False
 
 
@@ -104,3 +104,41 @@ def differential(region_key, aligned, ctx, stack, side, taken, detector):
         return findings, compared
 
     return measurement(key, inspect, lambda v: bool(v[1]) and len(v[0]) <= 64)
+
+
+_pixels = OrderedDict()
+
+
+def inspect_view(scope, row, img, mask, ppm, source, quad, detector):
+    """Reuse deterministic pre-registration checks only. Never store a title or pixels."""
+    from hashlib import sha256
+    import numpy as np
+    from .. import __version__
+
+    def inspect():
+        detector(row, img, mask=mask, ppm=ppm, source=source, quad=quad)
+        return {k: v for k, v in row.items() if k not in
+                ("side", "role", "slot", "name", "sha256", "decoded")}
+
+    if not scope or img is None or mask is None:
+        inspect()
+        return False
+    digest = sha256()
+    for frame in (img, mask, source, quad):
+        if frame is None:
+            digest.update(b"missing")
+        else:
+            value = np.ascontiguousarray(frame)
+            digest.update(str((value.shape, value.dtype.str)).encode())
+            digest.update(value)
+    key = (scope, __version__, "pixels-v1", detector, row["side"], row["role"],
+           row["slot"], row["sha256"], ppm, digest.digest())
+
+    def successful(result):
+        return (result["status"] == "evaluated" and "frame_failure" not in result
+                and all(c["status"] != "failed" for c in result["checks"].values()))
+
+    values, reused = measurement(key, inspect, successful, cache=_pixels, limit=64)
+    if reused:
+        row.update(values)
+    return reused

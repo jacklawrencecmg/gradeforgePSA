@@ -384,3 +384,15 @@ def test_only_registered_whole_closeup_reaches_ocr():
     analyze_side(photos["front_full"], "front", None,[("duplicate",photos["front_full"],None)],
                  on_closeup=lambda key, image: seen.append(key))
     assert seen==["front_closeup"]
+
+
+def test_printed_reverse_face_lookup_and_prefix_filter(catalog):
+    from gradeforge.intelligence.search import ChecklistSearch
+    ids = lambda name: {r["variant_id"] for r in catalog.lookup(name) if r["release_id"] == "isd"}
+    assert len(ids("unholy fiend")) == 2
+    assert ids("unholy fiend") == ids("cloistered youth")
+    search = ChecklistSearch(catalog)
+    result = search.search("Innistrad Unholy Fi #008", "traditional foil")
+    assert result["total"] == 1
+    assert result["items"][0]["subject"] == "Cloistered Youth // Unholy Fiend"
+    assert not search.search("unholy fiend", "etched foil")["items"]

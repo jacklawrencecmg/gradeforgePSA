@@ -13,6 +13,9 @@ FINISH = {"foil": "Traditional Foil", "nonfoil": "Non-Foil", "etched": "Etched F
 RARITY = {"common": "Common", "uncommon": "Uncommon", "rare": "Rare", "mythic": "Mythic Rare"}
 
 
+PAIRED = {"transform", "modal_dfc", "flip", "adventure"}
+
+
 def parse(raw, code, reviewed):
     if len(raw) > 10_000_000 or not re.fullmatch("[A-Z0-9]{3}", code):
         raise ValueError("Invalid set file")
@@ -28,7 +31,7 @@ def parse(raw, code, reviewed):
         faces = cards.setdefault(num, {})
         side = card.get("side")
         if (not num.strip() or side in faces or not card["name"].strip()
-                or card["layout"] not in ("normal", "split") or card["setCode"] != code
+                or card["layout"] not in {"normal", "split", *PAIRED} or card["setCode"] != code
                 or not card["finishes"] or len(set(card["finishes"])) != len(card["finishes"])):
             raise ValueError("Malformed or duplicate card")
         faces[side] = card
@@ -37,11 +40,17 @@ def parse(raw, code, reviewed):
     entries = {}
     for ref, faces in cards.items():
         card = next(iter(faces.values()))
-        expected = {"a", "b"} if card["layout"] == "split" else {None}
+        expected = {"a", "b"} if card["layout"] != "normal" else {None}
         if set(faces) != expected or any(
                 face[k] != card[k] for face in faces.values()
                 for k in ("name", "language", "finishes", "rarity", "layout", "availability")):
             raise ValueError("Conflicting or missing face")
+        aliases = []
+        if card["layout"] in PAIRED:
+            aliases = [faces[side].get("faceName") for side in ("a", "b")]
+            if (not all(isinstance(v, str) and v.strip() for v in aliases)
+                    or aliases[0] == aliases[1] or " // ".join(aliases) != card["name"]):
+                raise ValueError("Invalid printed face names")
         if card["language"] != "English" or "paper" not in card["availability"]:
             continue
         number = ref.removesuffix("★") if issued >= date(1998, 6, 15) else None
@@ -49,6 +58,8 @@ def parse(raw, code, reviewed):
         rarity = RARITY[card["rarity"]]
         entry = entries.setdefault((name, number), dict(subject=name, number=number,
             variants=[]))
+        if aliases:
+            entry["aliases"] = aliases
         for finish in sorted(card["finishes"]):
             label = [FINISH[finish]]
             variant = next((v for v in entry["variants"] if v["finish"] == label and v["rarity"] == rarity), None)

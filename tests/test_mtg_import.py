@@ -47,3 +47,17 @@ def test_reject_incomplete_or_inconsistent_set(change):
         data["cards"][1][change] = "a"
     with pytest.raises(ValueError):
         parse(json.dumps(doc).encode(), "ABC", REVIEW)
+
+
+@pytest.mark.parametrize("layout", ["transform", "modal_dfc", "flip", "adventure"])
+def test_face_names_link_to_one_printing(layout):
+    doc = fixture()
+    for card, name in zip(doc["data"]["cards"], ["Left", "Right"]):
+        card.update(layout=layout, faceName=name)
+    _, release = parse(json.dumps(doc).encode(), "ABC", REVIEW)
+    entry, = release["entries"]
+    assert entry["aliases"] == ["Left", "Right"]
+    assert len(entry["variants"]) == 2
+    doc["data"]["cards"][1]["faceName"] = "Different card"
+    with pytest.raises(ValueError):
+        parse(json.dumps(doc).encode(), "ABC", REVIEW)
