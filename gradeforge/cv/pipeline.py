@@ -463,17 +463,13 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
         if not validation.get("verified"):
             meta.update(registered=False, reason="Macro landmark validation unavailable.")
         elif slot and slot.startswith(("corner_", "edge_")):
-            # Perimeter sites lie outside the interior landmark hull in many crops.
-            # Do not infer local accuracy from a global registration score.
-            from .register import local_landmark_error
-            h,w=mask.shape
-            positions={"tl":(0,0),"tr":(w-1,0),"br":(w-1,h-1),"bl":(0,h-1),
-                       "top":(w/2,0),"bottom":(w/2,h-1),"left":(0,h/2),"right":(w-1,h/2)}
-            point=positions.get(slot.split("_",1)[1])
-            error=local_landmark_error(validation,[*point,0,0]) if point else None
-            meta["local_registration_error_px"]=error
-            if error is None or error>2.:
-                meta.update(registered=False, reason="Perimeter site lacks verified local registration.")
+            from .local_inspection import validate_perimeter_registration
+            perimeter=validate_perimeter_registration(rect,img,meta["to_canvas"],slot,validation)
+            meta["perimeter_validation"]=perimeter
+            row["perimeter_validation"]=perimeter
+            meta["local_registration_error_px"]=perimeter.get("local_error_px")
+            if not perimeter["verified"]:
+                meta.update(registered=False, reason="Perimeter site lacks verified outline and artwork support.")
     if not meta["registered"]:
         meta.pop("to_canvas",None)
         row.pop("view_to_card",None)
