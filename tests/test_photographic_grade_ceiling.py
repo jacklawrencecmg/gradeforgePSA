@@ -57,6 +57,9 @@ def reports():
 def test_photographic_grade_ceiling_contract(reports,case):
     result,truth=reports[case]
     assert result["front"]["ok"] and result["back"]["ok"]
+    for side in ("front", "back"):
+        primary = next(row for row in result[side]["view_analysis"] if row["role"] == "primary")
+        assert result[side]["detection"]["source_sha256"] == primary["sha256"]
     gem=result["gem"]
     ceiling=gem["grade_ceiling"]
     sites=gem["physical_defect_sites"]

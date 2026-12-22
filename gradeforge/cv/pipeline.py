@@ -876,10 +876,10 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         for item in wear[group]:
             if item.get(metric) is None:
                 continue
-            sources=[m for m in macro_out if m.get("registered") and m.get("slot_valid")
+            region_sources=[m for m in macro_out if m.get("registered") and m.get("slot_valid")
                      and m.get("slot")==prefix+item["id"] and m.get("local_registration_error_px") is not None]
-            if sources:
-                item["registration_sensitivity_interval"]=interval(item[metric],max(m["local_registration_error_px"] for m in sources),ppm)
+            if region_sources:
+                item["registration_sensitivity_interval"]=interval(item[metric],max(m["local_registration_error_px"] for m in region_sources),ppm)
 
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
@@ -913,7 +913,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         "detection": {"card_width_px": round(det.card_width_px), "canvas": [w, h], "px_per_mm": round(ppm, 2),
                       "source_px_per_mm": round(src_ppm, 2), "source_scale": round(src_scale, 4),
                       "transform_original_to_canvas": np.asarray(M).round(8).tolist(), "rectangularity": round(det.rectangularity, 3),
-                      "warnings": det.warnings, "source_sha256": sources[0]["sha256"]},
+                      "warnings": det.warnings, "source_sha256": primary["sha256"]},
         "resolution": {"min_resolvable_feature_mm": round(res_floor, 3),
                        "note": f"Features narrower than about {res_floor:.2f} mm are below what this photo can resolve; "
                                "none are reported as physical damage."},
