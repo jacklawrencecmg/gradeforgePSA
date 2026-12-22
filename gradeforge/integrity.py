@@ -112,7 +112,7 @@ def verify(result):
         if front.get("ok") and (front.get("surface") or {}).get("glare", {}).get("clipped_fraction", 0) > .04:
             action = "angled_1"
     followup = None
-    if result.get("requested_mode") == "smart" and outcome in ("partial", "insufficient_evidence") and not supported:
+    if result.get("requested_mode") == "smart" and outcome in ("partial", "insufficient_evidence") and (not supported or not available):
         from .smart_capture import advise
         supplied = {row["container"] for row in photos["photos"]}
         profiles = (result.get("inspection_profile") or {}).get("profiles", [])
@@ -126,5 +126,18 @@ def verify(result):
     result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
                                verified_photos=verified, retake=action, recovered=recoveries,
                                requested=result.get("requested_mode", "unspecified"))
+    # Preserve each unresolved feature, even when another feature in its
+    # category was measured. Human-only and inapplicable checks are separate.
+    unresolved = [dict(side=f.get("side"), category=f.get("category"),
+                       feature=f.get("id") or f.get("label") or f.get("name"),
+                       status=f.get("execution_status"), scope=f.get("assessment_scope"),
+                       reason=f.get("reason") or f.get("note") or
+                       "No verified measurement for this characteristic.")
+                  for f in features if f.get("execution_status") != "evaluated"
+                  and f.get("assessment_scope") != "human_review"
+                  and f.get("execution_status") != "not_applicable"
+                  and f.get("assessment_scope") != "not_applicable"]
+    result["integrity"]["unresolved_features"] = unresolved
+    result["integrity"]["unresolved_count"] = len(unresolved)
     if followup:
         result["integrity"]["next_photo"] = followup
