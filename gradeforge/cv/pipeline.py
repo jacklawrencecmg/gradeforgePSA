@@ -846,6 +846,16 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # filter is advisory: it cannot establish that a candidate is dust or noise.
     quality_feedback = filter_result.get("quality_issues", [])
 
+    from .uncertainty import annotate_finding, interval
+    from .register import local_landmark_error
+    registered_rows=[r for r in extra if r.get("usable") and r["role"].startswith("light")]
+    for finding in findings:
+        if registered_rows and finding.get("category") in ("surface_linear_mark","surface_relief_line","corner_relief","corner_fray","corner_rounding","corner_missing_stock","edge_notch","edge_whitening"):
+            errors=[local_landmark_error(r.get("landmark_validation",{}),finding["box"]) for r in registered_rows]
+            if all(e is not None for e in errors):
+                annotate_finding(finding,max(errors),ppm)
+            else:
+                finding["registration_uncertainty_unavailable"]=True
     from ..findings import resolve_automatic_evidence
     for finding in findings:
         finding["automatic_resolution"] = resolve_automatic_evidence(
@@ -862,6 +872,15 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                                execution=primary["region_execution"], relief_measured=relief_assessed)
     primary["autonomous_recovery"].extend(recover_perimeter_measurements(wear, comp["rois"], extra))
     primary["autonomous_recovery"].extend(reconcile_perimeter_observations(comp["rois"], extra))
+    for group,prefix,metric in (("corners","corner_","radius_mm"),("edges","edge_","roughness_rms_mm")):
+        for item in wear[group]:
+            if item.get(metric) is None:
+                continue
+            sources=[m for m in macro_out if m.get("registered") and m.get("slot_valid")
+                     and m.get("slot")==prefix+item["id"] and m.get("local_registration_error_px") is not None]
+            if sources:
+                item["registration_sensitivity_interval"]=interval(item[metric],max(m["local_registration_error_px"] for m in sources),ppm)
+
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
     recovered_centering = recover_centering(cen, quality, extra)
