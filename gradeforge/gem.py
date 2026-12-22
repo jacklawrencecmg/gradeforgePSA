@@ -641,7 +641,14 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     # ----- evidence sufficiency and most likely grade -----
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
+    reconciliation = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
+    ambiguous_sites = [name for name, record in reconciliation.items() if record.get("ambiguous")]
+    if ambiguous_sites:
+        evidence_gaps.extend(name + ": ambiguous physical defect correspondence" for name in ambiguous_sites)
     most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
+    most_likely["physical_reconciliation"] = {name: {"groups": len(record.get("groups", [])),
+        "ambiguous": len(record.get("ambiguous", [])), "grade_effect": None}
+        for name, record in reconciliation.items()}
     most_likely["corroborated_candidates"] = [f["id"] for side in sides.values()
         for f in (side or {}).get("findings", []) if f.get("status") == "candidate"
         and f.get("automatic_resolution", {}).get("state") == "corroborated_candidate"]
