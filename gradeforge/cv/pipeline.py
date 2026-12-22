@@ -26,7 +26,7 @@ from .lighting import build_stack
 from .local_inspection import inspect_corner_crop, native_perimeter_signals
 from .prep import sha256
 from .quality import assess_quality
-from .register import artwork_features, orb_features, register_artwork, register_ecc, register_orb
+from .register import ECC_MAX_RESIDUAL_PX, artwork_features, orb_features, register_artwork, register_ecc, register_orb
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
 from .optical import compare_registered
@@ -327,6 +327,18 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             match = register_artwork(rect, img, get_features("sift"), angled=True)
             if match and match.get("landmark_validation",{}).get("verified"):
                 H = match["to_template"]
+                # A good artwork fit alone cannot explain artwork that has
+                # shifted relative to a separately detected full card outline.
+                if det and det.ok and not det.warnings and det.rectangularity >= .93:
+                    h, w = rect.shape[:2]
+                    center = np.float32([[[w/2, h/2]]])
+                    mapped = cv2.perspectiveTransform(center, H @ np.linalg.inv(transform))
+                    residual = float(np.linalg.norm(mapped - center))
+                    if np.isfinite(residual) and residual > ECC_MAX_RESIDUAL_PX:
+                        info.update(reason="Artwork and card outline disagree.",
+                                    residual_shift_px=residual, method="outline_check")
+                        _finish_view(row, False, info["reason"])
+                        return row, info, None, None
                 native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
                 row = _view(data, side, role, img, mask=native, reuse_scope=reuse_scope)
                 valid = (match["valid"] > 0) & (mask > 0)
