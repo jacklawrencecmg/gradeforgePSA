@@ -67,7 +67,8 @@ def register_ecc(template: np.ndarray, moving: np.ndarray, mask: np.ndarray, mov
     # the same border. A featureless interior cannot establish a positive match.
     interior = float(cv2.matchTemplate(gt[y:-y, x:-x], ga[y:-y, x:-x], cv2.TM_CCOEFF_NORMED)[0, 0])
     if not np.isfinite(residual) or residual > ECC_MAX_RESIDUAL_PX:
-        return {"ok": False, "reason": "Residual alignment error exceeds two pixels."}
+        return {"ok": False, "reason": "Residual alignment error exceeds two pixels.",
+                "residual_shift_px": residual if np.isfinite(residual) else None}
     if not np.isfinite(interior) or interior < .20 or gt[y:-y, x:-x].std() < 1e-5:
         return {"ok": False, "reason": "Interior artwork could not be matched to the primary."}
     return {"ok": True, "cc": float(cc), "residual_shift_px": residual, "rotation_deg": 180 if flip else 0,
