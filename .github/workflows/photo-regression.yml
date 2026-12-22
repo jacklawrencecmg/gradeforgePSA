@@ -82,6 +82,26 @@ jobs:
           path: |
             photographic-grade-ceiling.xml
             photographic-grade-ceiling.log
+  perimeter-acceptance-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+      - run: bash scripts/install-pillow-backport.sh
+      - name: Measure photographic perimeter acceptance and coordinate error
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_perimeter | tee perimeter-acceptance.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perimeter-acceptance-benchmark
+          path: perimeter-acceptance.jsonl
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
