@@ -136,6 +136,11 @@ def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
         if st is None or f.get("severity") == "info":
             continue
         c = FINDING_CAPS[st][f["severity"]]
+        severities=f.get("severity_interval",[])
+        if severities and all(v in FINDING_CAPS[st] for v in severities):
+            options=[FINDING_CAPS[st][v] for v in severities+[f["severity"]]]
+            c=(min(v[0] for v in options),max(v[1] for v in options))
+            notes.append(f"{f['id']}: measurement uncertainty crosses a severity boundary.")
         vis = _visibility(f)
         if c != (10, 10):
             cap = (min(cap[0], c[0]), min(cap[1], c[1]))
@@ -648,6 +653,10 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     open_items = [c for c in chars if c["impact"] == "open" and not c["human_required"]]
     human_items = [c for c in chars if c["human_required"]]
     evidence_gaps = []
+    for name, side in sides.items():
+        for finding in (side or {}).get("findings", []):
+            if finding_state(finding) is not None and finding.get("registration_uncertainty_unavailable"):
+                evidence_gaps.append(name+": local registration uncertainty unavailable ("+finding["id"]+")")
     for name, side in sides.items():
         for row in (side or {}).get("view_analysis", []):
             validation=row.get("landmark_validation")
