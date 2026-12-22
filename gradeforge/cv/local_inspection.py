@@ -234,7 +234,7 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         xy = np.rint(native).astype(int)
         valid = ((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
                  (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
-        if valid.sum()<12:
+        if valid.sum()<12 or np.ptp(fractions[valid])*(length-1)<.04*w:
             continue
         xy=xy[valid]
         pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
@@ -290,9 +290,9 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
         origin,tangent,normal=map(lambda v:np.asarray(v,float),(origin,tangent,normal))
         if corner:
             end=slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
-            fractions=np.linspace(.86,.96,32) if end else np.linspace(.04,.14,32)
+            fractions=np.linspace(.72,.97,96) if end else np.linspace(.03,.28,96)
         else:
-            fractions=np.linspace(.35,.65,48)
+            fractions=np.linspace(.25,.75,128)
         centers=origin+fractions[:,None]*(length-1)*tangent
         # Reference is already rectified: its independently detected outline
         # supplies the canonical boundary, not a synthetic exterior margin.
@@ -315,9 +315,13 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
         good=(strength.max(axis=1)>=25)&(peak>=3)&(peak<=13)
         if good.sum()<12 or good.mean()<.75:
             return dict(verified=False,reason="weak_outline_transition")
-        observed=offsets[peak[good]]
+        observed=[]
+        for profile,k in zip(strength[good],peak[good]-1):
+            ids=np.arange(max(0,k-1),min(len(profile),k+2))
+            observed.append(float(np.average(offsets[ids+1],weights=profile[ids])))
+        observed=np.asarray(observed)
         outline_error=float(np.percentile(np.abs(observed),95))
-        midpoint=centers.mean(axis=0)
+        midpoint=centers[valid][good].mean(axis=0)
         nearby=[p for p in validation.get("landmarks",[]) if
                 np.linalg.norm(np.asarray(p["point"])-midpoint)<=.18*w]
         if len(nearby)<4:
