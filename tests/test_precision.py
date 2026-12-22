@@ -181,3 +181,39 @@ def test_uncertainty_aware_physical_observations():
                   obs("b",[11,10,100,20],transform=[[0,0,0]]*3)):
         assert len(reconcile_physical_observations([a,other])["excluded"])==1
     assert result["grade_effect"] is None
+
+
+def test_registered_condition_projection_and_provenance():
+    from gradeforge.precision import reconcile_registered_condition
+    def row(role,digest,box,transform):
+        return dict(side="front",role=role,sha256=digest,usable=True,view_to_card=transform,
+                    independent_condition={"candidates":[dict(category="surface_linear_mark",
+                    classification="physical_probable_relief",box=box)]})
+    a=row("primary","a",[100,100,100,20],[[1,0,0],[0,1,0],[0,0,1]])
+    b=row("light1","b",[80,100,100,20],[[1,0,20],[0,1,0],[0,0,1]])
+    reg=dict(role="light1",sha256="b",ok=True,residual_shift_px=.5)
+    out=reconcile_registered_condition("front",[a,b],[reg])
+    assert len(out["groups"])==1
+    assert len(out["groups"][0]["observations"])==2
+    assert out["groups"][0]["observations"][1]["box_px"]==[100,100,100,20]
+    for bad in (dict(reg,sha256="other"),dict(reg,ok=False),dict(reg,residual_shift_px=None)):
+        out=reconcile_registered_condition("front",[a,b],[bad])
+        assert len(out["groups"][0]["observations"])==1
+
+
+def test_live_analysis_reconciliation_contract():
+    from gradeforge.analyze import analyze_card
+    from gradeforge.smart_capture import inputs_for
+    from tests.synth import comprehensive_photos
+    photos=comprehensive_photos()
+    f,l,m=inputs_for(photos,"front")
+    b,bl,bm=inputs_for(photos,"back")
+    result,_=analyze_card(f,b,l,bl,m,bm,submission={"mode":"comprehensive"})
+    for side in ("front","back"):
+        assert result[side]["ok"]
+        record=result[side]["physical_reconciliation"]
+        assert record["grade_effect"] is None
+        if record["ambiguous"]:
+            assert result["gem"]["most_likely"]["grade"] is None
+        for group in record["groups"]:
+            assert len({o["sha256"] for o in group["observations"]})==len(group["observations"])
