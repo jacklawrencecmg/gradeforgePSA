@@ -70,6 +70,18 @@ jobs:
         with:
           name: defect-localization-controls
           path: defect-localization.jsonl
+      - name: Photographic grade ceiling regression
+        if: always()
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_photographic_grade_ceiling.py -v -s --junitxml=photographic-grade-ceiling.xml | tee photographic-grade-ceiling.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photographic-grade-ceiling
+          path: |
+            photographic-grade-ceiling.xml
+            photographic-grade-ceiling.log
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
