@@ -198,6 +198,14 @@ def register_artwork(template, moving, features, *, angled=False):
         return None
     src = np.float32([points[x.queryIdx] for x in matches])
     dst = np.float32([ref[x.trainIdx] for x in matches])
+    # Reserve deterministic spatially distributed matches before fitting.
+    order=np.lexsort((dst[:,0],dst[:,1]))
+    held=order[::4]
+    train=np.setdiff1d(np.arange(len(src)),held)
+    if len(train)<minimum or len(held)<6:
+        return None
+    hold_src,hold_dst=src[held],dst[held]
+    src,dst=src[train],dst[train]
     H, selected = cv2.findHomography(src, dst, cv2.USAC_MAGSAC, 3. if angled else 4.)
     if H is None or selected is None or not np.isfinite(H).all():
         return None
@@ -231,7 +239,10 @@ def register_artwork(template, moving, features, *, angled=False):
     correlation = scores.get('registered_gradient_agreement', 0.)
     if not (correlation >= .55 and scores.get('registered_ssim', 0.) >= .55):
         return None
-    result = dict(ok=True, method='sift', inliers=n, inlier_ratio=round(n / len(matches), 4),
+    validation=heldout_registration_validation(H,hold_src,hold_dst,template.shape)
+    if not validation["verified"]:
+        return None
+    result = dict(ok=True, method='sift', landmark_validation=validation, inliers=n, inlier_ratio=round(n / len(matches), 4),
                   residual_shift_px=round(residual, 3), to_template=H)
     if not angled:
         return {**result, **geometry}
@@ -297,3 +308,19 @@ def local_landmark_error(validation, box, radius_px=100.):
     if cv2.pointPolygonTest(hull,tuple(map(float,center)),False)<0:
         return None
     return max(p["error_px"] for p in nearby)
+
+
+def heldout_registration_validation(H, source, target, canvas_shape):
+    """Evaluate correspondences excluded from fitting; errors in canonical pixels."""
+    source,target=np.asarray(source,np.float32),np.asarray(target,np.float32)
+    if len(source)<6 or source.shape!=target.shape:
+        return dict(verified=False,reason="insufficient_holdout",landmarks=[])
+    projected=cv2.perspectiveTransform(source[None],np.asarray(H,float))[0]
+    errors=np.linalg.norm(projected-target,axis=1)
+    if not np.isfinite(errors).all():
+        return dict(verified=False,reason="nonfinite_error",landmarks=[])
+    area=float(cv2.contourArea(cv2.convexHull(target)))
+    p95=float(np.percentile(errors,95))
+    return dict(verified=bool(area>=256 and p95<=2.),method="heldout_correspondences",
+                coverage=area/(canvas_shape[0]*canvas_shape[1]),p95_error_px=p95,
+                landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(target,errors)])
