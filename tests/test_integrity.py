@@ -301,3 +301,18 @@ def test_alternative_centering_recovery_and_conflict():
     assert recover_centering(primary,quality,[row("light1",55,1,usable=False)]) is None
     assert recover_centering(primary,quality,[row("light1",float("nan"),1)]) is None
     assert recover_centering({"measurable":True},{"sufficient_for":{"centering":True}},[a]) is None
+
+
+@pytest.mark.parametrize("override,recovered", [
+    ({}, True), ({"usable":False}, False), ({"duplicate_of":"primary"},False),
+    ({"slot":"corner_tr"},False), ({"corner_detail":{"location_verified":False,"image_angle_deg":90}},False)])
+def test_corner_geometry_recovery_is_partial_only(override, recovered):
+    from gradeforge.cv.pipeline import reconcile_perimeter_observations
+    roi = dict(id="corner_tl",inspectable="no",reasons=[],requests=[])
+    row = dict(dict(role="macro1",sha256="original",slot="corner_tl",usable=True,
+                    view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                    corner_detail=dict(location_verified=True,image_angle_deg=89)), **override)
+    result = reconcile_perimeter_observations([roi],[row])
+    assert bool(result) == recovered
+    assert roi["inspectable"] == ("partial" if recovered else "no")
+    assert ("alternative_geometry" in roi) == recovered
