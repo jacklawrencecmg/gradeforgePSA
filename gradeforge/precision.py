@@ -113,13 +113,19 @@ def reconcile_registered_condition(side, rows, registrations):
             for index, candidate in enumerate(row.get("independent_condition",{}).get("candidates",[])):
                 if not candidate.get("classification","").startswith("physical"):
                     continue
-                box = project(candidate["box"], 1., matrix)
+                box = project(candidate["box"], (1., 1.), matrix)
                 if box is None:
                     continue
+                if role != "primary":
+                    from .cv.register import local_landmark_error
+                    local_error = local_landmark_error(row.get("landmark_validation", {}), box)
+                    if local_error is None:
+                        continue
+                    error = max(float(reg["residual_shift_px"]), local_error)
                 category = candidate["category"]
                 shape = "linear" if category in ("surface_linear_mark","surface_relief_line") else category
                 observations.append(dict(side=side,role=role,sha256=row["sha256"],
-                    observation_id=role+":"+str(index),box_px=box.tolist(),shape=shape,
+                    observation_id=role+":"+str(index),box_px=list(box),shape=shape,
                     registration_verified=True,registration_error_px=error,
                     transform=matrix.tolist(),classification=candidate["classification"]))
         except (KeyError,ValueError,TypeError,cv2.error,np.linalg.LinAlgError):
