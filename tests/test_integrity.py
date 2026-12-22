@@ -338,3 +338,16 @@ def test_perimeter_measurement_recovery(group,prefix,metric,region):
     assert len(item["measurement_sources"][metric]) == 2 and recovered
     item,roi,recovered = run([.12,.4])
     assert item[metric] is None and roi["inspectable"] == "no" and not recovered
+
+
+def test_native_perimeter_samples_observed_pixels_only():
+    import numpy as np
+    from gradeforge.cv.local_inspection import native_perimeter_signals
+    image = np.full((400,600,3),30,np.uint8)
+    image[50:350,50:550] = 170
+    transform = np.array([[1.,0.,-50.],[0.,1.,-50.],[0.,0.,1.]])
+    signals = native_perimeter_signals(image,transform,"edge_top",(300,500))
+    assert signals and signals[0]["samples"] >= 12
+    assert signals[0]["grade_effect"] is None
+    assert not native_perimeter_signals(np.full_like(image,100),transform,"edge_top",(300,500))
+    assert not native_perimeter_signals(image,transform,"detail",(300,500))
