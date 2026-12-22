@@ -465,3 +465,26 @@ def test_reconciled_grade_site_bounds(scenario,expected):
     opt=8 if optimistic["count"]>=2 else 9
     outcome,_=numerical_grade_decision(cons,opt,[],[],[],None)
     assert outcome["grade"]==(cons if cons==opt else None)
+
+
+@pytest.mark.parametrize("case,counts", [
+    ("exact",(1,1)),("disjoint",(2,2)),("overlapping",(2,1)),
+    ("different_side",(2,2)),("conflicting_measurement",(2,1))])
+def test_unassociated_site_ceiling_regression(case,counts):
+    from gradeforge.gem import reconciled_flaw_bounds, numerical_grade_decision
+    a=dict(id="f001",side="front",category="surface_linear_mark",target="artwork",
+           box=[100,100,100,20],status="confirmed",classification="physical_probable_relief",
+           severity="minor",measurements={"length_mm":6.35})
+    b=dict(a,id="f002")
+    if case=="disjoint": b["box"]=[100,300,100,20]
+    if case=="overlapping": b["box"]=[101,100,100,20]
+    if case=="different_side": b.update(side="back",id="b001")
+    if case=="conflicting_measurement": b["measurements"]={"length_mm":7.0}
+    chars=[dict(group="surface",side=f["side"],findings=[f["id"]],
+                finding_states={f["id"]:"confirmed"}) for f in (a,b)]
+    c,o=reconciled_flaw_bounds(chars,[a,b],{})
+    assert (c["count"],o["count"])==counts
+    if case=="exact": assert c["unassociated_aliases"]=={"f001":["f002"]}
+    cons,opt=(8 if n>=2 else 9 for n in counts)
+    result,_=numerical_grade_decision(cons,opt,[],[],[],None)
+    assert result["grade"]==(cons if cons==opt else None)
