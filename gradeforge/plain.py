@@ -129,12 +129,13 @@ def plain_summary(result: dict) -> dict:
     integrity = result.get("integrity") or {}
     confidence = result.get("analysis_confidence") or {}
     if confidence.get("grade_available") is False:
-        reason = confidence.get("grade_unavailable_reason")
+        ml = {}
+        reason = confidence.get("grade_unavailable_reason") or "The available evidence does not establish a single grade."
         if reason:
             headline = "Condition assessment available; no predicted grade." if confidence.get("projection_supported") else "No numerical grade yet."
             grade_line = ("Photo-supported ceiling: PSA " + str(hi) + ". This is an upper bound, not a predicted grade. " + reason) if confidence.get("projection_supported") and hi is not None else reason
             if confidence.get("projection_supported") and hi is not None and lo is not None and lo != hi:
-                grade_line += " If every unresolved damage flag is confirmed, the ceiling is PSA " + str(lo) + "."
+                grade_line += " The conservative scenario has a ceiling of PSA " + str(lo) + "."
         if not confidence.get("projection_supported"):
             hi = lo = None
         followup = integrity.get("next_photo")
@@ -143,6 +144,9 @@ def plain_summary(result: dict) -> dict:
                              "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {
         "unresolved_features": integrity.get("unresolved_features", []),
+        "evidence_score": confidence.get("score"),
+        "evaluated_characteristics": confidence.get("features_evaluated"),
+        "total_characteristics": confidence.get("features_total"),
         "grade_result_kind": "prediction" if ml.get("grade") is not None and confidence.get("grade_available", True) else "ceiling_only" if hi is not None and confidence.get("projection_supported", True) else "insufficient_evidence",
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),
