@@ -1558,6 +1558,21 @@
         const uploadStates = new Map();
         const captureMethods = new WeakMap();
         const capturePreflight = window.capturePreflight = new WeakMap();
+        // Bound simultaneous CPU-heavy preflights; cancelled queued requests never upload.
+        let preflightActive=0;
+        const preflightQueue=[];
+        function drainPreflight(){
+            while(preflightActive<2 && preflightQueue.length){
+                const job=preflightQueue.shift();
+                if(job.signal.aborted){job.reject(new Error('Cancelled'));continue;}
+                preflightActive++;
+                fetch('/api/photo/capture-check',{method:'POST',body:job.body,signal:job.signal})
+                    .then(job.resolve,job.reject).finally(()=>{preflightActive--;drainPreflight();});
+            }
+        }
+        function queuedPreflight(body,signal){
+            return new Promise((resolve,reject)=>{preflightQueue.push({body,signal,resolve,reject});drainPreflight();});
+        }
         const referenceFor = input => document.getElementById(input.id.startsWith('back_')?'back_full':'front_full');
 
         function inspectPhoto(img) {
@@ -1794,7 +1809,7 @@
                         const abort=state.abort=new AbortController();
                         const timeout=setTimeout(()=>abort.abort(),15000);
                         try {
-                            const response=await fetch('/api/photo/capture-check',{method:'POST',body,signal:abort.signal});
+                            const response=await queuedPreflight(body,abort.signal);
                             if(!response.ok)throw Error();
                             const result=await response.json();
                             if(result.accepted!==true)warnings.unshift(result.reason || 'Backend evidence check incomplete.');
