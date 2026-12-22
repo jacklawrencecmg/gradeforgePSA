@@ -161,3 +161,28 @@ def test_evidence_readiness_is_not_grade_availability(grade, status, available):
     assert confidence["grade_unavailable_reason"] == (None if available else "Review unresolved candidate")
     assert confidence["grading_status"] == ("projected" if available else "partial")
     assert result["integrity"]["outcome"] == ("complete" if available else "partial")
+
+
+def test_abstention_requests_targeted_evidence(monkeypatch):
+    from gradeforge.integrity import verify, CORE
+    from gradeforge.plain import plain_summary
+    from gradeforge import smart_capture
+    monkeypatch.setattr(smart_capture, "advise", lambda side, *args: {
+        "suggestions": [dict(slot="back_light_1", priority=90, message="Move the light sideways")] if side == "back" else []})
+    features = [dict(side=s, category=g, execution_status="evaluated", assessment_scope="evaluated")
+                for s in ("front","back") for g in CORE]
+    features.append(dict(side="back", category="surface", id="scratch", execution_status="insufficient_evidence",
+                         assessment_scope="partial"))
+    result = dict(requested_mode="smart", gem=dict(most_likely=dict(grade=None, note="Review surface evidence")),
+        analysis_confidence=dict(photo_evidence=[], projection_supported=True, grading_status="partial",
+                                 assessed_sides=["front","back"], features=features),
+        photo_analysis=dict(photos=[], photo_count=0, counts=dict(failed=0, unable_to_assess=0)))
+    verify(result)
+    assert result["integrity"]["missing_core"] == []
+    assert result["integrity"]["unresolved_count"] == 1
+    assert result["integrity"]["unresolved_features"][0]["feature"] == "scratch"
+    assert result["integrity"]["next_photo"]["slot"] == "back_light_1"
+    report = plain_summary(result)
+    assert report["most_likely_grade"] is None
+    assert "Review surface evidence" in report["headline"]
+    assert report["next_steps"][0]["where_to_upload"] == ["back_light_1"]
