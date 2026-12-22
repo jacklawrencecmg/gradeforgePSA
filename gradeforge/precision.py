@@ -62,8 +62,13 @@ def fuse(side, rows):
                 or row.get("side")!=side or "view_to_card" not in row):
             continue
         seen.add(row["sha256"])
-        matrix=np.asarray(row["view_to_card"],float)
-        source=np.linalg.inv(np.asarray(row.get("source_to_view",np.eye(3)),float))
+        try:
+            matrix=np.asarray(row["view_to_card"],float)
+            source=np.linalg.inv(np.asarray(row.get("source_to_view",np.eye(3)),float))
+            if matrix.shape != (3,3) or not np.isfinite(matrix).all() or not np.isfinite(source).all():
+                continue
+        except (ValueError, TypeError, np.linalg.LinAlgError):
+            continue
         for candidate in row.get("local_inspection",{}).get("candidates",[]):
             box=candidate["box_normalized"]
             canonical=project(box,row["resolution"],matrix)
@@ -95,6 +100,26 @@ def fuse(side, rows):
     return sorted(repeated,key=lambda g:-len(g["views"]))
 
 
+def alternative_regions(rows):
+    """Index verified alternative observations, without promoting optical signals to defects."""
+    regions = {}
+    seen = set()
+    for row in rows:
+        if not row.get("usable") or row.get("duplicate_of") or row.get("region_verified") is False:
+            continue
+        if not row.get("sha256") or row["sha256"] in seen or not row.get("view_to_card"):
+            continue
+        seen.add(row["sha256"])
+        for key, check in row.get("checks", {}).items():
+            if check.get("status") != "evaluated" or check.get("value") is None:
+                continue
+            group = regions.setdefault(row["side"] + ":" + key, [])
+            group.append(dict(role=row["role"], slot=row.get("slot"), sha256=row["sha256"],
+                              quality=row.get("quality_index"), value=check["value"]))
+    return {key: sorted(items, key=lambda x: -(x["quality"] or 0)) for key, items in regions.items()}
+
+
+
 def summarize(result):
     rows=result["photo_analysis"]["photos"]
     measured=set()
@@ -123,6 +148,7 @@ def summarize(result):
                 rules=result["assessment"].get("model_version"),profile_version=VERSION,
                 checks=len(CHECKS),additional_checks=len(EXTRA),measured=len(measured),
                 diagnostic_counts=dict(counts),matched_signals=repeated,failed_sides=failures,
+                alternative_region_evidence=alternative_regions(rows),
                 coordinate_space="rectified card pixels and EXIF-oriented source pixels, x y width height",
                 distribution=None,calibration=None,
                 limitation="Repeated contrast can be print, reflections or wear. No grade deduction or PSA probability is inferred.")
