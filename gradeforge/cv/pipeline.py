@@ -279,6 +279,9 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
             row["view_to_card"] = match["to_template"].tolist()
             from .register import independent_landmark_validation
             row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"])
+            if not row["landmark_validation"]["verified"]:
+                row.pop("view_to_card", None)
+                return dict(ok=False, reason="Independent ECC landmark validation failed.")
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
@@ -454,6 +457,23 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     row = row or _view(data, side, role, img, slot, name)
     if row["status"] != "evaluated":
         meta["registered"] = False
+    if meta["registered"]:
+        validation = row.get("landmark_validation", {})
+        meta["landmark_validation"] = validation
+        if not validation.get("verified"):
+            meta.update(registered=False, reason="Macro landmark validation unavailable.")
+        elif slot and slot.startswith(("corner_", "edge_")):
+            # Perimeter sites lie outside the interior landmark hull in many crops.
+            # Do not infer local accuracy from a global registration score.
+            from .register import local_landmark_error
+            h,w=mask.shape
+            positions={"tl":(0,0),"tr":(w-1,0),"br":(w-1,h-1),"bl":(0,h-1),
+                       "top":(w/2,0),"bottom":(w/2,h-1),"left":(0,h/2),"right":(w-1,h/2)}
+            point=positions.get(slot.split("_",1)[1])
+            error=local_landmark_error(validation,[*point,0,0]) if point else None
+            meta["local_registration_error_px"]=error
+            if error is None or error>2.:
+                meta.update(registered=False, reason="Perimeter site lacks verified local registration.")
     if not meta["registered"]:
         meta.pop("to_canvas",None)
         row.pop("view_to_card",None)
@@ -587,7 +607,7 @@ def recover_perimeter_measurements(wear, rois, rows):
             seen = set()
             for row in rows:
                 if (not row.get("usable") or row.get("duplicate_of") or
-                        not row.get("view_to_card") or not row.get("sha256") or
+                        not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified") or not row.get("sha256") or
                         row["sha256"] in seen):
                     continue
                 seen.add(row["sha256"])
@@ -625,6 +645,7 @@ def reconcile_perimeter_observations(rois, rows):
             detail = row.get("corner_detail") or {}
             if (not row.get("usable") or row.get("duplicate_of") or
                     row.get("slot") != roi["id"] or not row.get("view_to_card") or
+                    not row.get("landmark_validation",{}).get("verified") or
                     not detail.get("location_verified")):
                 continue
             angle = detail.get("image_angle_deg")
@@ -645,7 +666,7 @@ def recover_centering(primary, quality, rows):
     eligible = []
     for row in rows:
         c = row.get("alternative_centering")
-        if not c or not row.get("usable") or row.get("duplicate_of") or not row.get("view_to_card"):
+        if not c or not row.get("usable") or row.get("duplicate_of") or not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified"):
             continue
         try:
             pct, unc = float(c["worst_pct"]), float(c["uncertainty_pct"])
