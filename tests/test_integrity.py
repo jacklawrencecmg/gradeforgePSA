@@ -413,3 +413,27 @@ def test_automatic_evidence_resolution(case,expected):
     assert f["status"]=="candidate" and f["review"] is None
     if expected=="corroborated_candidate":
         assert {s["sha256"] for s in result["sources"]}=={"a","b"}
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("same_characteristic",2),("overlap",1),("different_categories",1),
+    ("different_sides",2),("candidate_excluded",1),("missing_geometry",1)])
+def test_physical_flaw_site_count(case,expected):
+    from gradeforge.gem import physical_flaw_sites
+    a=dict(id="f001",side="front",box=[100,100,40,8],status="confirmed",
+           classification="physical_probable_relief")
+    b=dict(a,id="f002",box=[100,200,40,8])
+    if case in ("overlap","different_categories","different_sides"):
+        b["box"]=[102,100,40,8]
+    if case=="different_sides": b.update(side="back",id="b001")
+    if case=="candidate_excluded": b["status"]="candidate"
+    if case=="missing_geometry": b["box"]=None
+    chars=[dict(group="surface",side="front",findings=[a["id"],b["id"]],
+                finding_states={a["id"]:a["status"],b["id"]:b["status"]})]
+    if case=="different_categories":
+        chars=[dict(group=g,side="front",findings=[f["id"]],
+                    finding_states={f["id"]:f["status"]}) for g,f in zip(("surface","edges"),(a,b))]
+    out=physical_flaw_sites(chars,False,[a,b])
+    assert out["count"]==expected
+    assert a["status"]=="confirmed"
+    if case=="missing_geometry": assert out["unlocalized_findings"]==["f002"]
