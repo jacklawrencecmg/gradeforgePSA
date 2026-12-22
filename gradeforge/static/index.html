@@ -1752,14 +1752,16 @@
                 clearTimeout(state.timer);
                 if(kind==='pending')state.timer=setTimeout(()=>{
                     if(state.status!=='pending')return;
-                    const message='Photo check timed out. Replace this photo to retry.';
-                    input.setCustomValidity(message);
-                    setStatus('error',message);
+                    const message=state.decoded?'Backend check timed out. Final grading will verify this photo.':'Photo could not be decoded in time. Replace to retry.';
+                    state.abort?.abort();
+                    if(!state.decoded)input.setCustomValidity(message);
+                    setStatus(state.decoded?'warning':'error',message);
                 },25000);
                 else if(kind==='ready'||kind==='warning') input.setCustomValidity('');
                 state.status=kind; status.dataset.state=kind; status.textContent=message; updateReadiness(); };
             function clearPreview() {
                 state.version++;
+                state.decoded=false;
                 state.abort?.abort();
                 img.onload=null; img.onerror=null;
                 img.removeAttribute('src'); img.hidden=true;
@@ -1786,6 +1788,7 @@
                 state.url=URL.createObjectURL(file);
                 img.onload=async () => {
                     if (version !== state.version) return;
+                    state.decoded=true;
                     img.hidden=false; placeholder.hidden=true;
                     let warnings=[], score=null;
                     try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
