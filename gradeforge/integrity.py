@@ -26,7 +26,10 @@ def reconcile(inputs, rows, submission=None):
                                           else side+"_"+slot, data)
     methods = submission.get("methods", {})
     for row in rows:
-        slot, data = expected.pop((row["side"], row["role"]))
+        key = (row["side"], row["role"])
+        if key not in expected:
+            raise ValueError("Unexpected or repeated photo inspection")
+        slot, data = expected.pop(key)
         if row.get("slot") and slot != ("detail" if row["side"] == "front" and row["slot"] == "surface"
                                         else row["side"]+"_"+row["slot"]):
             raise ValueError("Photo region mismatch")
@@ -40,12 +43,22 @@ def reconcile(inputs, rows, submission=None):
 def verify(result):
     confidence = result["analysis_confidence"]
     photos = result["photo_analysis"]
-    evidence = {(p["side"], p["role"]): p for p in confidence["photo_evidence"]}
+    evidence = {}
+    ambiguous = set()
+    for p in confidence["photo_evidence"]:
+        key = (p["side"], p["role"])
+        if key in evidence:
+            ambiguous.add(key)
+        evidence[key] = p
     for row in photos["photos"]:
         source = evidence.get((row["side"], row["role"]), {})
-        row["verified_evidence"] = bool(source.get("usable"))
+        key = (row["side"], row["role"])
+        row["verified_evidence"] = bool(source.get("usable")) and key not in ambiguous and bool(row.get("decoded")) and not bool(row.get("duplicate_of"))
         if not row["verified_evidence"]:
-            row["limitation"] = source.get("reason") or "No verified match"
+            row["limitation"] = ("Ambiguous evidence match" if key in ambiguous else
+                                 "Duplicate photo" if row.get("duplicate_of") else
+                                 "Undecodable photo" if not row.get("decoded") else
+                                 source.get("reason") or "No verified match")
         row["verification"] = ("duplicate" if row.get("duplicate_of") else
                                "undecodable" if not row.get("decoded") else
                                "primary" if row["verified_evidence"] and row["role"] == "primary" else
@@ -60,7 +73,8 @@ def verify(result):
     technical = photos["counts"]["failed"] or failures
     # The form has no reverse lighting slot. Disclose that limitation
     # without making an unavailable input a prerequisite for every projection.
-    supported = confidence["projection_supported"] and not (set(missing) - {"back_surface"})
+    invalid_required = any(r.get("required") and not r["verified_evidence"] for r in photos["photos"])
+    supported = confidence["projection_supported"] and not (set(missing) - {"back_surface"}) and not invalid_required and not ambiguous
     recoveries = sum(step["status"] == "recovered" for row in photos["photos"]
                      for step in row.get("region_execution", {}).values())
     recoveries += sum(bool(row.get("outline_recovery")) for row in photos["photos"])
