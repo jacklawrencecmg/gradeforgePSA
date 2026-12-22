@@ -4,6 +4,7 @@ WORKDIR /app
 
 # Install system dependencies for OpenCV
 RUN apt-get update && apt-get install -y \
+    git build-essential libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev \
     libsm6 \
     libxext6 \
     libxrender-dev \
@@ -17,6 +18,9 @@ COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
+COPY scripts/install-pillow-backport.sh /tmp/install-pillow-backport.sh
+RUN bash /tmp/install-pillow-backport.sh && rm /tmp/install-pillow-backport.sh
+RUN python -m pip check
 
 # Copy application
 COPY gradeforge ./gradeforge

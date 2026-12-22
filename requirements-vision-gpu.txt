@@ -2,6 +2,7 @@
 torch>=2.6
 transformers>=5.0,<6
 safetensors>=0.5
-Pillow>=10
+# CVE-2026-137940 affects releases through 13.0.0. Keep the audit blocking.
+Pillow>=13.0.0,<14
 onnx>=1.17
 onnxruntime-gpu[cuda,cudnn]>=1.20
