@@ -113,7 +113,7 @@ def _matched_edges(image, transform, slot, canvas_shape):
         lines.append((slope, offset))
     (a, c), (b, d) = lines
     tx, ty = np.linalg.solve([[1, -a], [-b, 1]], [c, d])
-    if valid[round(ty), round(tx)] != 255:
+    if not (0 <= round(ty) < 256 and 0 <= round(tx) < 256) or valid[round(ty), round(tx)] != 255:
         return None
     points = np.float32([[[tx, ty], [210*a + c, 210], [210, 210*b + d]]])
     tip, x, y = cv2.perspectiveTransform(points, np.linalg.inv(warp))[0]
@@ -254,3 +254,72 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
             transition_positions_native_px=xy[good,peak[good]].tolist(),
             classification="unvalidated_optical_transition",grade_effect=None))
     return results
+
+
+def validate_perimeter_registration(reference, image, transform, slot, validation):
+    """Combine local artwork matches with observed outline transitions in both images.
+
+    Outline evidence constrains the normal direction only; artwork must constrain
+    along-edge placement. Never use the projected mask as an observed boundary.
+    """
+    if not validation.get("verified"):
+        return dict(verified=False,reason="artwork_registration_unverified")
+    h,w=reference.shape[:2]
+    H=np.asarray(transform,float)
+    if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
+        return dict(verified=False,reason="invalid_transform")
+    edges={"top":([0,0],[1,0],[0,1],w),"bottom":([0,h-1],[1,0],[0,-1],w),
+           "left":([0,0],[0,1],[1,0],h),"right":([w-1,0],[0,1],[-1,0],h)}
+    corner=slot.startswith("corner_")
+    names=([("top" if slot[-2]=="t" else "bottom"),
+            ("left" if slot[-1]=="l" else "right")] if corner else [slot[5:]])
+    if any(name not in edges for name in names):
+        return dict(verified=False,reason="unknown_slot")
+    errors=[]
+    diagnostics=[]
+    for name in names:
+        origin,tangent,normal,length=edges[name]
+        origin,tangent,normal=map(lambda v:np.asarray(v,float),(origin,tangent,normal))
+        if corner:
+            end=slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
+            fractions=np.linspace(.86,.96,32) if end else np.linspace(.04,.14,32)
+        else:
+            fractions=np.linspace(.35,.65,48)
+        centers=origin+fractions[:,None]*(length-1)*tangent
+        # Reference is already rectified: its independently detected outline
+        # supplies the canonical boundary, not a synthetic exterior margin.
+        # Observe actual transitions in the native macro around that boundary.
+        offsets=np.arange(-8.,9.)
+        points=centers[:,None,:]+offsets[None,:,None]*normal
+        native=cv2.perspectiveTransform(points.reshape(1,-1,2),np.linalg.inv(H))[0].reshape(points.shape)
+        if not np.isfinite(native).all():
+            return dict(verified=False,reason="invalid_projection")
+        xy=np.rint(native).astype(int)
+        valid=((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
+               (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
+        if valid.sum()<12:
+            return dict(verified=False,reason="outline_not_visible")
+        xy=xy[valid]
+        pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
+        strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
+        peak=strength.argmax(axis=1)+1
+        good=(strength.max(axis=1)>=25)&(peak>=3)&(peak<=13)
+        if good.sum()<12 or good.mean()<.75:
+            return dict(verified=False,reason="weak_outline_transition")
+        observed=offsets[peak[good]]
+        outline_error=float(np.percentile(np.abs(observed),95))
+        midpoint=centers.mean(axis=0)
+        nearby=[p for p in validation.get("landmarks",[]) if
+                np.linalg.norm(np.asarray(p["point"])-midpoint)<=.18*w]
+        if len(nearby)<4:
+            return dict(verified=False,reason="insufficient_local_artwork")
+        pts=np.asarray([p["point"] for p in nearby],float)
+        if np.ptp(pts@tangent)<.04*w or np.ptp(pts@normal)<.02*w:
+            return dict(verified=False,reason="poor_local_artwork_spread")
+        artwork_error=max(float(p["error_px"]) for p in nearby)
+        error=max(outline_error,artwork_error)
+        errors.append(error)
+        diagnostics.append(dict(edge=name,outline_error_px=outline_error,
+                                artwork_error_px=artwork_error,samples=int(good.sum())))
+    return dict(verified=bool(max(errors)<=2.),local_error_px=max(errors),
+                edges=diagnostics,method="outline_and_local_artwork",grade_effect=None)
