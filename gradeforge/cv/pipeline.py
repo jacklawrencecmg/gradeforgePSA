@@ -23,7 +23,7 @@ from .detect import CARD_W_MM, choose_canvas_width, decode_image, detect_card, r
 from .edges import analyze_edges
 from .evidence import write_evidence
 from .lighting import build_stack
-from .local_inspection import inspect_corner_crop
+from .local_inspection import inspect_corner_crop, native_perimeter_signals
 from .prep import sha256
 from .quality import assess_quality
 from .register import artwork_features, orb_features, register_artwork, register_ecc, register_orb
@@ -445,6 +445,13 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
         except PHOTO_ERRORS:
             row["requests"].append("Local corner outline unavailable.")
     _finish_view(row, meta["registered"] and meta.get("slot_valid", False), meta.get("reason"))
+    if row["usable"] and slot and slot.startswith(("corner_", "edge_")):
+        try:
+            row["native_perimeter"] = native_perimeter_signals(
+                img, meta["to_canvas"], slot, mask.shape)
+        except PHOTO_ERRORS as exc:
+            row.setdefault("detector_failures", []).append(
+                dict(component="native_perimeter", error=type(exc).__name__))
     # Only use a registered, full-card close-up. Partial crops and corner or
     # edge matches have no authority to supply a card-level identifier.
     if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
