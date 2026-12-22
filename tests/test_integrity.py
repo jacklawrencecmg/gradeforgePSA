@@ -283,3 +283,21 @@ def test_autonomous_surface_recovery_preserves_inventory(monkeypatch):
     assert result["processing"]["photos_received"] == 2
     assert not result["analysis_confidence"]["grade_available"]
     print(f"AUTONOMOUS_RECOVERY seconds={elapsed:.3f} attempts={attempts}")
+
+
+def test_alternative_centering_recovery_and_conflict():
+    from gradeforge.cv.pipeline import recover_centering
+    def row(role, pct, uncertainty, **kw):
+        return dict(dict(role=role, usable=True, view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                         alternative_centering=dict(measurable=True,worst_pct=pct,
+                                                    uncertainty_pct=uncertainty)), **kw)
+    quality = {"sufficient_for":{"centering":False}}
+    primary = {"measurable":False}
+    a = row("light1",55,2)
+    b = row("macro1",56,1)
+    assert recover_centering(primary,quality,[a,b])[1] == "macro1"
+    assert recover_centering(primary,quality,[a,row("macro2",65,1)]) is None
+    assert recover_centering(primary,quality,[row("light1",55,1,duplicate_of="primary")]) is None
+    assert recover_centering(primary,quality,[row("light1",55,1,usable=False)]) is None
+    assert recover_centering(primary,quality,[row("light1",float("nan"),1)]) is None
+    assert recover_centering({"measurable":True},{"sufficient_for":{"centering":True}},[a]) is None
