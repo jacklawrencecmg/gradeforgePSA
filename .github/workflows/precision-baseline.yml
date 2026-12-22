@@ -1,0 +1,51 @@
+name: Precision baseline benchmarks
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      OMP_THREAD_LIMIT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: |
+          pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-eng libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+          bash scripts/install-pillow-backport.sh
+      - name: Compare frozen baseline and candidate on same runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/precision-results"
+          mkdir -p "$out"
+          python -m pip freeze > "$out/dependencies.txt"
+          lscpu > "$out/cpu.txt"
+          git worktree add --detach "$RUNNER_TEMP/precision-base" 6732127819f848af56cec75c860368f6862dbee6
+          for variant in baseline candidate; do
+            root="$GITHUB_WORKSPACE"
+            if [ "$variant" = baseline ]; then root="$RUNNER_TEMP/precision-base"; fi
+            (
+              cd "$root"
+              git rev-parse HEAD > "$out/$variant.sha"
+              python -m tests.benchmark_precision --repeat 3 | tee "$out/$variant-precision.jsonl"
+              python -m tests.benchmark_smart | tee "$out/$variant-smart.jsonl"
+            )
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: precision-baseline-evidence
+          path: ${{ runner.temp }}/precision-results
