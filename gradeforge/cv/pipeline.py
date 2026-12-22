@@ -402,24 +402,43 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 # running four ORB pyramid levels on the original photograph.
                 large = max(img.shape[:2]) > max(2400, 1.25 * max(rect.shape[:2]))
                 def compute():
-                    match = register_artwork(rect, img, get_features("sift")) if large else None
-                    if match is None:
-                        match = register_orb(rect, img, features=get_features("orb"))
-                    if not large and not match["ok"]:
-                        match = register_artwork(rect, img, get_features("sift")) or match
-                    return match
+                    from .register import independent_landmark_validation
+                    from .local_inspection import validate_perimeter_registration
+                    attempts = []
+                    methods = ("sift", "orb") if large else ("orb", "sift")
+                    for method in methods:
+                        candidate = (register_artwork(rect, img, get_features("sift"))
+                                     if method == "sift" else
+                                     register_orb(rect, img, features=get_features("orb")))
+                        if not candidate or not candidate.get("ok"):
+                            attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
+                            continue
+                        validation = candidate.get("landmark_validation") or independent_landmark_validation(
+                            rect, img, candidate["to_template"], partial=True)
+                        candidate = dict(candidate, landmark_validation=validation)
+                        if not validation.get("verified"):
+                            attempts.append(dict(method=method, reason="Independent macro landmark validation failed.",
+                                                 validation=validation))
+                            continue
+                        h,w = mask.shape
+                        if slot and not check_slot(slot,candidate["footprint"],w,h,candidate["polygon"])["ok"]:
+                            attempts.append(dict(method=method,reason="Incorrect perimeter slot"))
+                            continue
+                        if slot and slot.startswith(("corner_", "edge_")):
+                            perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
+                            if not perimeter["verified"]:
+                                attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
+                                continue
+                        return dict(candidate,registration_attempts=attempts)
+                    return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
+                                registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"]) if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v2") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
-                meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
-                if match["ok"] and not match.get("landmark_validation",{}).get("verified"):
-                    from .register import independent_landmark_validation
-                    validation=independent_landmark_validation(rect,img,match["to_template"],partial=True)
-                    match=dict(match,landmark_validation=validation)
-                    if not validation["verified"]:
-                        match.update(ok=False,reason="Independent macro landmark validation failed.")
+                meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0),
+                            registration_attempts=match.get("registration_attempts",[]))
                 meta["landmark_validation"]=match.get("landmark_validation")
                 if not match["ok"]:
                     meta["reason"] = match.get("reason")
@@ -470,7 +489,8 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
             meta["local_registration_error_px"]=perimeter.get("local_error_px")
             if not perimeter["verified"]:
                 meta.update(registered=False, reason="Perimeter site lacks verified outline and artwork support.")
-    if not meta["registered"]:
+    if not meta["registered"] or not meta.get("slot_valid",False):
+        meta["registered"] = False
         meta.pop("to_canvas",None)
         row.pop("view_to_card",None)
     if (not duplicate and img is not None and slot and slot.startswith("corner_")
