@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [ main ]
 
+# Only newer pushes to this PR supersede this check. Reusable production
+# calls and manual runs get their own groups, including on the same SHA.
+concurrency:
+  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
