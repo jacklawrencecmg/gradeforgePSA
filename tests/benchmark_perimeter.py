@@ -68,6 +68,11 @@ def measure(card,mask,features,slot,case,seed):
                 perimeter_validation=meta.get("perimeter_validation"),
                 seconds=time.perf_counter()-start)
 
+def valid_coordinate_errors(values):
+    return (isinstance(values, (list, tuple)) and bool(values)
+            and all(type(e) in (int, float) and np.isfinite(e) and e >= 0 for e in values))
+
+
 def summarize(rows):
     attempted=len(rows)
     expected_positive=sum(r["expected"] for r in rows)
@@ -77,11 +82,13 @@ def summarize(rows):
     neg=len(rows)-pos
     fa=sum(r["false_accept"] for r in rows)
     fr=sum(r["false_reject"] for r in rows)
-    errors=[float(e) for r in rows if r["expected"] and r["accepted"] for e in (r["errors_mm"] or [])
-            if isinstance(e,(int,float)) and np.isfinite(e) and e>=0]
+    evidence=[r.get("errors_mm") for r in rows if r["expected"] and r["accepted"]]
+    invalid_coordinate_rows=sum(not valid_coordinate_errors(e) for e in evidence)
+    errors=[float(e) for values in evidence if valid_coordinate_errors(values) for e in values]
     return dict(cases=attempted,completed=len(rows),runtime_exceptions=exceptions,
                 expected_positive=expected_positive,expected_negative=attempted-expected_positive,
-                metrics_complete=exceptions==0,positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
+                metrics_complete=exceptions==0 and invalid_coordinate_rows==0,
+                invalid_coordinate_rows=invalid_coordinate_rows,positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
                 false_accept_rate=fa/neg if neg else None,false_reject_rate=fr/pos if pos else None,
                 coordinate_samples=len(errors),mean_error_mm=float(np.mean(errors)) if errors else None,
                 p95_error_mm=float(np.percentile(errors,95)) if errors else None,
@@ -113,7 +120,7 @@ def accuracy_gate(rows):
             failures.append(f"Inconsistent classification: {key}")
         if expected and accepted:
             errors=r.get("errors_mm")
-            if not errors or not all(np.isfinite(e) and e>=0 for e in errors):
+            if not valid_coordinate_errors(errors):
                 failures.append(f"Missing or invalid coordinate evidence: {key}")
     summary=summarize(rows)
     for metric,limit in LIMITS.items():
