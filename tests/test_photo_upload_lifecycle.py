@@ -976,7 +976,7 @@ def test_smart_continuous_backend_rejection(chromium, app_url):
           return s;
         }}});
         """)
-        page.route("**/api/photo/validate", lambda route: route.fulfill(json=dict(valid=False, can_analyze=False, metrics=dict(card_width_px=572, sharpness_var=40), issues=["Insufficient card resolution"])))
+        page.route("**/api/photo/capture-check", lambda route: route.fulfill(json=dict(accepted=False, reason="Insufficient card resolution")))
         page.goto(app_url)
         page.click("#mode-smart")
         page.click("#smart-start")
@@ -1318,3 +1318,26 @@ def test_smart_stalled_check_can_retry_beside_analyze(chromium, app_url):
         assert page.evaluate("photoInputs.filter(i=>i.files.length).length") == 2
     finally:
         context.close()
+
+
+def test_capture_check_uses_grading_pipeline(client):
+    import cv2
+    from . import synth
+    card, mask = synth.textured_side(3)
+    photo = synth.photograph(cv2.convertScaleAbs(card, alpha=1.18), mask, scale=1.25, blur=.25)
+    data = synth.encode(photo)
+    def check(slot, image, primary=None):
+        files = {"photo": ("photo.jpg", image, "image/jpeg")}
+        if primary is not None:
+            files["primary"] = ("primary.jpg", primary, "image/jpeg")
+        response = client.post("/api/photo/capture-check", data={"slot": slot}, files=files)
+        assert response.status_code == 200, response.text
+        return response.json()
+    good = check("front_full", data)
+    assert good["quality"]["card_width_px"] == pytest.approx(1250, abs=10)
+    assert good["accepted"] == (good["quality"]["sharpness_var"] >= 20 and
+        good["quality"]["perspective_skew"] <= .08 and not good["glare"]["border_overexposed"]
+        and good["glare"]["clipped_fraction"] <= .04)
+    assert not check("front_corner_tl", data)["accepted"]
+    assert not check("front_corner_tl", data, data)["accepted"]
+    assert not check("front_full", synth.encode(cv2.resize(photo, None, fx=.4, fy=.4)))["accepted"]
