@@ -212,6 +212,41 @@ def _fit_poly2(img: np.ndarray, region: np.ndarray, step: int = 8):
     return (coef[0] + coef[1] * xn + coef[2] * yn + coef[3] * xn * yn + coef[4] * xn ** 2 + coef[5] * yn ** 2).astype(np.float32)
 
 
+def directional_relief_tracks(z, width, valid, ppm):
+    """Recover collinear ridge fragments without counting unsupported gap pixels."""
+    hits = (z > 5.).astype(np.uint8)
+    segments = cv2.HoughLinesP(hits, 1, np.pi/180, threshold=max(12,int(ppm)),
+                              minLineLength=max(12,int(2*ppm)),
+                              maxLineGap=max(2,int(.6*ppm)))
+    if segments is None:
+        return []
+    candidates = []
+    for x0,y0,x1,y1 in segments[:,0]:
+        length = float(np.hypot(x1-x0,y1-y0))
+        if length < 2*ppm:
+            continue
+        n = int(np.ceil(length))+1
+        xs = np.rint(np.linspace(x0,x1,n)).astype(int)
+        ys = np.rint(np.linspace(y0,y1,n)).astype(int)
+        if not np.all(valid[ys,xs]):
+            continue
+        supported = z[ys,xs]>5.
+        if supported.mean()<.75 or np.max(z[ys,xs])<=12.:
+            continue
+        # Measure only the supported span; do not extend beyond evidence.
+        indices=np.flatnonzero(supported)
+        start,end=indices[0],indices[-1]
+        pts=np.stack([xs[supported],ys[supported]],axis=1).astype(np.float32)
+        w=max(1.,float(np.median(width[ys[supported],xs[supported]])))
+        x,y,bw,bh=cv2.boundingRect(pts)
+        pad=int(np.ceil(w/2))
+        X,Y=max(0,x-pad),max(0,y-pad)
+        box=[X,Y,min(z.shape[1],x+bw+pad)-X,min(z.shape[0],y+bh+pad)-Y]
+        candidates.append(dict(pts=pts,box=box,length_mm=length*(end-start)/(n-1)/ppm,
+                               width_px=w,z=float(np.max(z[ys,xs]))))
+    return sorted(candidates,key=lambda c:-c["length_mm"])[:60]
+
+
 def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
                         *, evaluated: set[str] | None = None) -> list:
     """Report completed comparisons separately from the candidates they produced."""
@@ -293,8 +328,12 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                 "moderate" if area / ppm ** 2 >= 2.0 else "minor",
                 f"Paired bright/dark lobes ({area / ppm ** 2:.1f} mm²) that swap with light direction (dent or indentation candidate).",
                 float(np.sqrt(area)))
+    # Detect continuous directional tracks before component fragmentation.
+    # A short gap may be caused by the artwork exclusion mask, not by the
+    # end of a scratch. Require measured ridge support along the track.
     zb, _, wid = ridge_z(stack.spec, region_ne)
-    for c in line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0):
+    tracks = directional_relief_tracks(zb, wid, region, ppm)
+    for c in tracks + line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0):
         add("surface_relief_line", c["pts"], c["box"],
             {"length_mm": round(c["length_mm"], 2), "width_px": round(c["width_px"], 2), "z": round(c["z"], 1), "strength": c["z"]},
             "moderate" if c["length_mm"] >= 5.0 else "minor",
