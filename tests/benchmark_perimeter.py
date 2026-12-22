@@ -70,14 +70,18 @@ def measure(card,mask,features,slot,case,seed):
 
 def summarize(rows):
     attempted=len(rows)
+    expected_positive=sum(r["expected"] for r in rows)
     exceptions=sum(bool(r.get("runtime_error")) for r in rows)
     rows=[r for r in rows if not r.get("runtime_error")]
     pos=sum(r["expected"] for r in rows)
     neg=len(rows)-pos
     fa=sum(r["false_accept"] for r in rows)
     fr=sum(r["false_reject"] for r in rows)
-    errors=[e for r in rows if r["expected"] and r["accepted"] for e in (r["errors_mm"] or [])]
-    return dict(cases=attempted,completed=len(rows),runtime_exceptions=exceptions,positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
+    errors=[float(e) for r in rows if r["expected"] and r["accepted"] for e in (r["errors_mm"] or [])
+            if isinstance(e,(int,float)) and np.isfinite(e) and e>=0]
+    return dict(cases=attempted,completed=len(rows),runtime_exceptions=exceptions,
+                expected_positive=expected_positive,expected_negative=attempted-expected_positive,
+                metrics_complete=exceptions==0,positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
                 false_accept_rate=fa/neg if neg else None,false_reject_rate=fr/pos if pos else None,
                 coordinate_samples=len(errors),mean_error_mm=float(np.mean(errors)) if errors else None,
                 p95_error_mm=float(np.percentile(errors,95)) if errors else None,
