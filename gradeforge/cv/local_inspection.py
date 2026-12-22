@@ -245,7 +245,15 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         good=(strength.max(axis=1)>=25)&(peak>=4)&(peak<=20)
         if good.sum()<12 or good.mean()<.75:
             continue
-        observed=offsets[peak[good]]
+        # Adjacent equal gradient maxima straddle the physical transition.
+        weights=strength[good]
+        peaks=peak[good]-1
+        observed=[]
+        for profile,k in zip(weights,peaks):
+            ids=np.arange(max(0,k-1),min(len(profile),k+2))
+            values=profile[ids]
+            observed.append(float(np.average(offsets[ids+1],weights=values)))
+        observed=np.asarray(observed)
         t=positions[valid][good]
         fit=np.polyval(np.polyfit(t,observed,1),t)
         results.append(dict(edge=name, samples=int(good.sum()),
@@ -299,8 +307,9 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
                (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
         if valid.sum()<12:
             return dict(verified=False,reason="outline_not_visible")
-        xy=xy[valid]
-        pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
+        # Bilinear sampling avoids quantization bias at high or low macro zoom.
+        native_valid=native[valid].astype(np.float32)
+        pixels=cv2.remap(image.astype(np.float32),native_valid[:,:,0],native_valid[:,:,1],cv2.INTER_LINEAR)
         strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
         peak=strength.argmax(axis=1)+1
         good=(strength.max(axis=1)>=25)&(peak>=3)&(peak<=13)
