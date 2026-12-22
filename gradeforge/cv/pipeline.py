@@ -183,6 +183,7 @@ def _independent_full_view(row, rect, mask, cen, quality, det, side, ppm):
         sf, ring_ok = attempt("border_surface", inspect_ring, ([], False))
         candidates.extend(sf)
     _record_condition(row, rect, corners, edges, candidates, ring_ok)
+    row["independent_wear"] = to_py({"corners": corners, "edges": edges})
 
 
 def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
@@ -537,6 +538,49 @@ def duplicate_roles(inputs):
     return duplicates
 
 
+def recover_perimeter_measurements(wear, rois, rows):
+    """Retain measured geometry from registered full views; never infer absence of damage."""
+    recovered = []
+    for group, prefix, metric in (("corners", "corner_", "radius_mm"),
+                                  ("edges", "edge_", "roughness_rms_mm")):
+        for item in wear[group]:
+            if item.get(metric) is not None:
+                continue
+            roi = next((r for r in rois if r["id"] == prefix + item["id"]), None)
+            if roi is None:
+                continue
+            alternatives = []
+            seen = set()
+            for row in rows:
+                if (not row.get("usable") or row.get("duplicate_of") or
+                        not row.get("view_to_card") or not row.get("sha256") or
+                        row["sha256"] in seen):
+                    continue
+                seen.add(row["sha256"])
+                for candidate in row.get("independent_wear", {}).get(group, []):
+                    value = candidate.get(metric)
+                    if (candidate["id"] == item["id"] and candidate.get("status") != "not_measurable"
+                            and isinstance(value, (int, float)) and np.isfinite(value) and value >= 0):
+                        alternatives.append(dict(role=row["role"], sha256=row["sha256"], value=value))
+            if not alternatives:
+                continue
+            # No calibrated inter-view uncertainty for wear yet: preserve all observations
+            # and abstain from a scalar when they disagree.
+            roi["alternative_measurements"] = alternatives
+            values = {a["value"] for a in alternatives}
+            if len(values) != 1:
+                roi["reasons"].append("Alternative physical measurements disagree.")
+                continue
+            item[metric] = alternatives[0]["value"]
+            item.setdefault("measurement_sources", {})[metric] = alternatives
+            if roi["inspectable"] == "no":
+                roi["inspectable"] = "partial"
+            roi["reasons"].append("Alternative full-card geometry measured; wear classification remains limited.")
+            recovered.append(dict(component=roi["id"], status="partial", metric=metric,
+                                  sources=alternatives))
+    return recovered
+
+
 def reconcile_perimeter_observations(rois, rows):
     """Attach verified local geometry without asserting that unmeasured wear is absent."""
     recovered = []
@@ -759,6 +803,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
                                execution=primary["region_execution"], relief_measured=relief_assessed)
+    primary["autonomous_recovery"].extend(recover_perimeter_measurements(wear, comp["rois"], extra))
     primary["autonomous_recovery"].extend(reconcile_perimeter_observations(comp["rois"], extra))
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
