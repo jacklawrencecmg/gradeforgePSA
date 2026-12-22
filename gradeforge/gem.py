@@ -494,6 +494,55 @@ def physical_flaw_sites(chars, include_candidates, findings):
             "count":len(sites) if sites else int(bool(unknown))}
 
 
+def reconciled_flaw_bounds(chars, findings, reconciliation):
+    """Bound distinct eligible sites without promoting independent optical candidates."""
+    possible = physical_flaw_sites(chars, True, findings)
+    confirmed = physical_flaw_sites(chars, False, findings)
+    def account(include_candidates):
+        eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
+        ids = {fid for c in chars if c["group"] not in ("centering","eye_appeal")
+               for fid,state in c.get("finding_states",{}).items()
+               if state in eligible and fid in c["findings"]}
+        assignments, uncertain = {}, []
+        for f in findings:
+            if f.get("id") not in ids or finding_state(f) not in eligible:
+                continue
+            side = f.get("side")
+            record = reconciliation.get(side, {})
+            box = f.get("box")
+            category = f.get("category")
+            shape = "linear" if category in ("surface_linear_mark","surface_relief_line") else category
+            matches = []
+            if isinstance(box,(list,tuple)) and len(box)==4 and all(isinstance(v,(int,float)) and np.isfinite(v) for v in box) and min(box[2:])>0:
+                x,y,w,h=box
+                for group in record.get("groups",[]):
+                    anchor=group["anchor"]
+                    if anchor.get("shape") != shape or anchor.get("side") != side:
+                        continue
+                    if len({o.get("sha256") for o in group["observations"] if o.get("sha256")}) < 2:
+                        continue
+                    X,Y,W,H=anchor["box_px"]
+                    inter=max(0,min(x+w,X+W)-max(x,X))*max(0,min(y+h,Y+H)-max(y,Y))
+                    if inter/(w*h+W*H-inter)>=.5:
+                        matches.append(group["id"])
+            if len(matches)==1 and not record.get("ambiguous"):
+                assignments.setdefault((side,matches[0]),[]).append(f["id"])
+            else:
+                uncertain.append(f["id"])
+        return assignments, uncertain
+    for include, report in ((True,possible),(False,confirmed)):
+        groups, uncertain = account(include)
+        report["provenance_groups"] = [{"side":k[0],"group":k[1],"findings":v} for k,v in groups.items()]
+        report["uncertain_findings"] = uncertain
+        # Distinct verified associations establish a lower bound. Unassociated
+        # findings remain possible separate sites, not additional confirmed sites.
+        report["lower_bound"] = max(len(groups), int(bool(groups or uncertain)))
+        report["upper_bound"] = max(report["lower_bound"], len(groups)+len(set(uncertain)))
+    possible["count"] = possible["upper_bound"]
+    confirmed["count"] = confirmed["lower_bound"]
+    return possible, confirmed
+
+
 def _flaw_sites(chars, include_candidates, findings=None):
     if findings is not None:
         return physical_flaw_sites(chars, include_candidates, findings)["count"]
@@ -547,8 +596,8 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         caps_o.append(c_opt)
     # PSA describes a 9 as tolerating one minor flaw (secondary wording): two or more distinct flaw sites cap at 8 (model).
     physical_findings = [finding for side in sides.values() for finding in (side or {}).get("findings", [])]
-    sites_c = physical_flaw_sites(chars, True, physical_findings)
-    sites_o = physical_flaw_sites(chars, False, physical_findings)
+    site_evidence = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
+    sites_c, sites_o = reconciled_flaw_bounds(chars, physical_findings, site_evidence)
     multi_c = sites_c["count"] >= 2
     multi_o = sites_o["count"] >= 2
     if multi_c:
