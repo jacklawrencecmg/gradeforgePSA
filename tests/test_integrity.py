@@ -371,3 +371,19 @@ def test_duplicate_defect_reconciliation_preserves_conflicts():
     assert aliases == {"f001":["f002"]}
     assert len(rows) == 4 and all(f["status"] == "candidate" for f in rows)
     assert _finding_status([a,b])[:3] == _finding_status([a])[:3]
+
+
+@pytest.mark.parametrize("cons,opt,gaps,chars,findings,expected", [
+    (9,9,[],[],[],9), (8,8,[],[],[],8),
+    (9,10,[],[],[],None), (10,10,[],[],[],None),
+    (9,9,["back centering could not be measured"],[],[],None),
+    (9,9,[],["front_corner_tl"],[],None),
+    (9,9,[],[],["f001"],None)])
+def test_numerical_grade_decision_evidence_gate(cons,opt,gaps,chars,findings,expected):
+    from gradeforge.gem import numerical_grade_decision
+    result,sufficient = numerical_grade_decision(cons,opt,gaps,chars,findings,None)
+    assert result["grade"] == expected
+    assert sufficient == (not (gaps or chars or findings))
+    assert result["decision_blockers"]["missing_evidence"] == gaps
+    assert result["decision_blockers"]["unresolved_characteristics"] == chars
+    assert result["decision_blockers"]["unreviewed_findings"] == findings
