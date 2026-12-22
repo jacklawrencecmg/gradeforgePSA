@@ -1,6 +1,7 @@
 """Synthetic photographic acceptance benchmark; not real-card validation."""
 import json
 import time
+import traceback
 import cv2
 import numpy as np
 from gradeforge.cv.pipeline import _inspect_macro
@@ -68,12 +69,15 @@ def measure(card,mask,features,slot,case,seed):
                 seconds=time.perf_counter()-start)
 
 def summarize(rows):
+    attempted=len(rows)
+    exceptions=sum(bool(r.get("runtime_error")) for r in rows)
+    rows=[r for r in rows if not r.get("runtime_error")]
     pos=sum(r["expected"] for r in rows)
     neg=len(rows)-pos
     fa=sum(r["false_accept"] for r in rows)
     fr=sum(r["false_reject"] for r in rows)
     errors=[e for r in rows if r["expected"] and r["accepted"] for e in (r["errors_mm"] or [])]
-    return dict(cases=len(rows),positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
+    return dict(cases=attempted,completed=len(rows),runtime_exceptions=exceptions,positive=pos,negative=neg,false_accepts=fa,false_rejects=fr,
                 false_accept_rate=fa/neg if neg else None,false_reject_rate=fr/pos if pos else None,
                 coordinate_samples=len(errors),mean_error_mm=float(np.mean(errors)) if errors else None,
                 p95_error_mm=float(np.percentile(errors,95)) if errors else None,
@@ -94,6 +98,9 @@ def accuracy_gate(rows):
         key=(r["seed"],r["slot"],r["case"])
         if key not in expected_keys:
             continue
+        if r.get("runtime_error"):
+            failures.append(f"Runtime exception: {key}: {r['runtime_error']['type']}")
+            continue
         expected=CASES[r["case"]][-1]
         accepted=r["accepted"]
         if (r["expected"] is not expected or type(accepted) is not bool
@@ -112,17 +119,36 @@ def accuracy_gate(rows):
     return dict(passed=not failures,limits=LIMITS,failures=failures)
 
 
+def run_scenarios():
+    """Attempt every scenario; retry setup on the next scenario if setup fails."""
+    cache={}
+    for seed in (3,17):
+        for slot in SITES:
+            for case in CASES:
+                start=time.perf_counter()
+                try:
+                    if seed not in cache:
+                        card,mask=textured_side(seed)
+                        features=dict(sift=artwork_features(card),orb=orb_features(card))
+                        cache[seed]=(card,mask,features)
+                    row=measure(*cache[seed],slot,case,seed)
+                    # Serialization is part of the scenario contract.
+                    json.dumps(row,default=lambda x:x.tolist())
+                except Exception as exc:
+                    row=dict(seed=seed,slot=slot,case=case,expected=CASES[case][-1],
+                             accepted=None,false_accept=None,false_reject=None,errors_mm=None,
+                             runtime_error=dict(type=type(exc).__name__,message=str(exc),
+                                                traceback=traceback.format_exc()),
+                             seconds=time.perf_counter()-start)
+                yield row
+
+
 def main():
     cv2.setNumThreads(1)
     rows=[]
-    for seed in (3,17):
-        card,mask=textured_side(seed)
-        features=dict(sift=artwork_features(card),orb=orb_features(card))
-        for slot in SITES:
-            for case in CASES:
-                row=measure(card,mask,features,slot,case,seed)
-                rows.append(row)
-                print(json.dumps(row,default=lambda x:x.tolist()),flush=True)
+    for row in run_scenarios():
+        rows.append(row)
+        print(json.dumps(row,default=lambda x:x.tolist()),flush=True)
     gate=accuracy_gate(rows)
     print(json.dumps(dict(summary=summarize(rows),accuracy_gate=gate,synthetic_only=True,
                           by_slot={s:summarize([r for r in rows if r["slot"]==s]) for s in SITES},
