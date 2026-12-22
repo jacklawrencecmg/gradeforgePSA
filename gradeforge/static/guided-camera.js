@@ -325,6 +325,34 @@
     still.toBlob(async blob=>{
       if(mine!==session)return;
       try {
+        if(target.id.endsWith('_full') || target.id==='back_light_1' || target.id.startsWith('angled_')){
+          const body=new FormData();
+          body.set('photo',blob,target.id+'.jpg');
+          body.set('photo_type',target.id.endsWith('_full')?target.id:'lighting');
+          const abort=new AbortController();
+          const timeout=setTimeout(()=>abort.abort(),15000);
+          let warning='';
+          try {
+            const response=await fetch('/api/photo/validate',{method:'POST',body,signal:abort.signal});
+            if(!response.ok)throw Error();
+            const result=await response.json();
+            const metrics=result.metrics || {};
+            if(!result.valid || !result.can_analyze || !Number.isFinite(metrics.card_width_px) ||
+               metrics.card_width_px<900 || !Number.isFinite(metrics.sharpness_var) || metrics.sharpness_var<20)
+              warning=(result.issues || [])[0] || 'Card detail is insufficient. Use a sharper, higher resolution photo.';
+          } catch { warning='Backend photo check unavailable. Retake or explicitly use this photo for a limited assessment.'; }
+          finally { clearTimeout(timeout); }
+          if(mine!==session)return;
+          if(warning){
+            still.dataset.warning=warning;
+            waiting=switcher.disabled=false;
+            stop();
+            video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
+            still.hidden=again.hidden=use.hidden=false;
+            say('Review recommended. '+warning+' Retake or use this photo.');
+            return;
+          }
+        }
         attach(target,blob);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
