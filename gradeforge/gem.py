@@ -453,20 +453,55 @@ def _roi_reasons(comp: dict, ids: tuple) -> list:
 # Verdict, reasons, inspection plan
 # ---------------------------------------------------------------------------------------------------------
 
-def _flaw_sites(chars, include_candidates):
-    """Count at most one site per characteristic and never reuse a finding on a side."""
+def physical_flaw_sites(chars, include_candidates, findings):
+    """Count distinct canonical regions, not detector categories or photo counts.
+
+    Ambiguous/missing geometry is not evidence of an additional distinct site.
+    Overlap grouping is conservative and uncalibrated.
+    """
     eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
-    seen = set()
-    count = 0
-    for c in chars:
-        if c["group"] == "centering":
+    ids = {fid for c in chars if c["group"] not in ("centering", "eye_appeal")
+           for fid, state in c.get("finding_states", {}).items()
+           if state in eligible and fid in c["findings"]}
+    sites = []
+    unknown = []
+    for f in sorted(findings, key=lambda f: str(f.get("id"))):
+        if f.get("id") not in ids or finding_state(f) not in eligible:
             continue
-        sites = {(c["side"], key) for key, state in c.get("finding_states", {}).items()
-                 if state in eligible and key in c["findings"]}
-        if sites - seen:
-            count += 1
-            seen.update(sites)
-    return count
+        box = f.get("box")
+        side = f.get("side")
+        if (side not in ("front","back") or not isinstance(box,(list,tuple)) or len(box)!=4
+                or not all(isinstance(v,(int,float)) and np.isfinite(v) for v in box)
+                or min(box[2:])<=0):
+            unknown.append(f.get("id"))
+            continue
+        x,y,w,h = box
+        matches = []
+        for site in sites:
+            if site["side"] != side:
+                continue
+            X,Y,W,H = site["anchor"]
+            inter = max(0,min(x+w,X+W)-max(x,X))*max(0,min(y+h,Y+H)-max(y,Y))
+            if inter / min(w*h,W*H) >= .5:
+                matches.append(site)
+        if matches:
+            # Never bridge two previously distinct anchors into a single site.
+            for site in matches:
+                site["overlapping_findings"].append(f["id"])
+        else:
+            sites.append({"side":side,"anchor":list(box),"overlapping_findings":[f["id"]]})
+    return {"sites":sites,"unlocalized_findings":unknown,
+            "count":len(sites) if sites else int(bool(unknown))}
+
+
+def _flaw_sites(chars, include_candidates, findings=None):
+    if findings is not None:
+        return physical_flaw_sites(chars, include_candidates, findings)["count"]
+    # Legacy callers lack geometry; do not infer distinct sites from categories.
+    eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
+    return int(any(state in eligible and fid in c["findings"]
+                   for c in chars if c["group"] not in ("centering","eye_appeal")
+                   for fid,state in c.get("finding_states",{}).items()))
 
 
 def numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model):
@@ -511,8 +546,11 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         caps_c.append(c_cons)
         caps_o.append(c_opt)
     # PSA describes a 9 as tolerating one minor flaw (secondary wording): two or more distinct flaw sites cap at 8 (model).
-    multi_c = _flaw_sites(chars, True) >= 2
-    multi_o = _flaw_sites(chars, False) >= 2
+    physical_findings = [finding for side in sides.values() for finding in (side or {}).get("findings", [])]
+    sites_c = physical_flaw_sites(chars, True, physical_findings)
+    sites_o = physical_flaw_sites(chars, False, physical_findings)
+    multi_c = sites_c["count"] >= 2
+    multi_o = sites_o["count"] >= 2
     if multi_c:
         caps_c.append(8)
     if multi_o:
@@ -617,6 +655,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         "psa10_eligibility": {"status": status, "label": verdict_lines[status], "summary": ELIGIBILITY_TEXT[status],
                               "evidence_gaps": evidence_gaps, "basis": basis},
         "grade_ceiling": {"conservative": cons, "optimistic": opt, "multi_flaw_rule_applied": multi_c},
+        "physical_defect_sites": {"conservative": sites_c, "optimistic": sites_o, "validated": False},
         "most_likely": most_likely,
         "dominance": {"rule": "The grade ceiling is the minimum across all characteristics. Centering has no score that can raise it.",
                       "offsets_applied": False, "binding_characteristics": binding},
