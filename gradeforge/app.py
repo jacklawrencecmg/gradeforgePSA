@@ -424,7 +424,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         """Use the grading pipeline itself; no stored analysis or grade."""
         from .smart_capture import PREVIEW_SLOTS, inputs_for
         from .cv.pipeline import analyze_side, duplicate_roles
-        from .cv.quality import MIN_PX_FINE
+        from .cv.quality import MIN_PX_ANY, MIN_PX_FINE
         if slot not in PREVIEW_SLOTS:
             raise HTTPException(400, "Unknown photo slot")
         data = await _read(photo)
@@ -465,12 +465,16 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 return item.get("value") if item.get("status") == "evaluated" else None
             optics = {k: measured(k) for k in ("width_px", "height_px", "laplacian_variance",
                                                 "highlight_fraction", "shadow_fraction")}
+            # Full-view registration can enlarge a small upload to the primary
+            # canvas. Both the source and inspected view must support detail.
+            native = row.get("source_resolution")
             optical_ok = (all(v is not None for v in optics.values()) and
-                          min(optics["width_px"], optics["height_px"]) >= 600 and
+                          min(optics["width_px"], optics["height_px"]) >= MIN_PX_ANY and
+                          (native is None or min(native) >= MIN_PX_ANY) and
                           optics["laplacian_variance"] >= 20 and
                           optics["highlight_fraction"] <= .10 and optics["shadow_fraction"] <= .35)
             accepted = accepted and bool(row.get("usable")) and optical_ok
-            return dict(accepted=accepted, optics=optics, reason="" if accepted else
+            return dict(accepted=accepted, optics=optics, source_resolution=native, reason="" if accepted else
                         "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
         return await run_in_threadpool(inspect)
 

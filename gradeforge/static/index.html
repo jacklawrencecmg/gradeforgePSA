@@ -1993,7 +1993,11 @@
             const ledger=result.photo_analysis || {};
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
-            const projected=supported && confidence.grade_available===true && projection.grade!=null;
+            // Older saved reports supplied projection_supported without grade_available.
+            const issued=confidence.grade_available===true ||
+                (!('grade_available' in confidence) && !confidence.grade_unavailable_reason);
+            const projected=supported && issued && projection.grade!=null &&
+                (confidence.grading_status==null || confidence.grading_status==='projected');
             const ceilingOnly=!projected && supported && Number.isFinite(ceiling.optimistic);
             const plain=result.plain || {};
             const card=result.identification?.identity || {};
@@ -2009,7 +2013,7 @@
                 '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
             html+='<div class="ggiq-hero"><div><h3>'+(projected?'Projected PSA Grade':ceilingOnly?'Photo-supported grade ceiling':'Condition assessment')+'</h3>'+
                 (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
-                    ceilingOnly?'<strong class="ggiq-grade">PSA '+esc(ceiling.optimistic)+'</strong><p>Upper limit only — not a predicted grade.</p>':'<strong>More evidence needed</strong><p>See measured condition below.</p>')+
+                    ceilingOnly?'<strong class="ggiq-grade">PSA '+esc(ceiling.optimistic)+'</strong><p>Upper limit only — not a predicted grade.</p>':'<strong>Not established</strong><p>More evidence needed. See measured condition below.</p>')+
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
             html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
                 esc(plain.grade_line || confidence.grade_unavailable_reason || 'The available evidence does not support a single grade. Review the areas below.'))+'</p>';

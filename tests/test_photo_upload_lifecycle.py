@@ -1427,5 +1427,7 @@ def test_capture_preflight_pixel_degradation(client, degradation):
             files={"photo":("degraded.jpg",data,"image/jpeg"),
                    "primary":("front.jpg",photos["front_full"],"image/jpeg")})
         assert response.status_code == 200, response.text
+        if degradation == "resolution":
+            assert response.json()["source_resolution"] == [240, 320]
         decisions.append(response.json()["accepted"])
     assert decisions == [False, False]
