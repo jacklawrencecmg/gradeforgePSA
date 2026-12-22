@@ -79,6 +79,39 @@ def summarize(rows):
                 p95_error_mm=float(np.percentile(errors,95)) if errors else None,
                 max_error_mm=max(errors) if errors else None)
 
+LIMITS={"false_accept_rate":0., "false_reject_rate":.05,
+        "mean_error_mm":.15,"p95_error_mm":.25,"max_error_mm":.50}
+
+
+def accuracy_gate(rows):
+    """Fail closed on incomplete coverage or missing/nonfinite measurements."""
+    failures=[]
+    expected_keys={(seed,slot,case) for seed in (3,17) for slot in SITES for case in CASES}
+    keys=[(r["seed"],r["slot"],r["case"]) for r in rows]
+    if len(keys)!=len(expected_keys) or set(keys)!=expected_keys:
+        failures.append("Incomplete or duplicate scenario coverage")
+    for r in rows:
+        key=(r["seed"],r["slot"],r["case"])
+        if key not in expected_keys:
+            continue
+        expected=CASES[r["case"]][-1]
+        accepted=r["accepted"]
+        if (r["expected"] is not expected or type(accepted) is not bool
+                or r["false_accept"] is not (accepted and not expected)
+                or r["false_reject"] is not (expected and not accepted)):
+            failures.append(f"Inconsistent classification: {key}")
+        if expected and accepted:
+            errors=r.get("errors_mm")
+            if not errors or not all(np.isfinite(e) and e>=0 for e in errors):
+                failures.append(f"Missing or invalid coordinate evidence: {key}")
+    summary=summarize(rows)
+    for metric,limit in LIMITS.items():
+        value=summary[metric]
+        if value is None or not np.isfinite(value) or value>limit:
+            failures.append(f"{metric}: {value} exceeds or cannot verify limit {limit}")
+    return dict(passed=not failures,limits=LIMITS,failures=failures)
+
+
 def main():
     cv2.setNumThreads(1)
     rows=[]
@@ -90,9 +123,12 @@ def main():
                 row=measure(card,mask,features,slot,case,seed)
                 rows.append(row)
                 print(json.dumps(row,default=lambda x:x.tolist()),flush=True)
-    print(json.dumps(dict(summary=summarize(rows),synthetic_only=True,
+    gate=accuracy_gate(rows)
+    print(json.dumps(dict(summary=summarize(rows),accuracy_gate=gate,synthetic_only=True,
                           by_slot={s:summarize([r for r in rows if r["slot"]==s]) for s in SITES},
-                          by_case={c:summarize([r for r in rows if r["case"]==c]) for c in CASES})))
+                          by_case={c:summarize([r for r in rows if r["case"]==c]) for c in CASES})),flush=True)
+    if not gate["passed"]:
+        raise SystemExit(1)
 
 if __name__=="__main__":
     main()
