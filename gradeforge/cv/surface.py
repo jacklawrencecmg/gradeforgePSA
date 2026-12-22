@@ -221,7 +221,7 @@ def directional_relief_tracks(z, width, valid, ppm):
     if segments is None:
         return []
     candidates = []
-    for x0,y0,x1,y1 in segments[:,0]:
+    for x0,y0,x1,y1 in segments.reshape(-1, 4):
         length = float(np.hypot(x1-x0,y1-y0))
         if length < 2*ppm:
             continue
@@ -245,6 +245,36 @@ def directional_relief_tracks(z, width, valid, ppm):
         candidates.append(dict(pts=pts,box=box,length_mm=length*(end-start)/(n-1)/ppm,
                                width_px=w,z=float(np.max(z[ys,xs]))))
     return sorted(candidates,key=lambda c:-c["length_mm"])[:60]
+
+def _split_crossing(candidate, ppm, z):
+    """Separate two intersecting, near-perpendicular ridges only with four supported arms."""
+    pts = candidate["pts"]
+    x, y, w, h = candidate["box"]
+    if min(w, h) < 2 * ppm or len(pts) > .4 * w * h:
+        return [candidate]
+    _, axes = np.linalg.eigh(np.cov(pts.T))
+    coords = (pts - pts.mean(axis=0)) @ axes
+    center = np.median(coords, axis=0)
+    radius = max(2., .3 * ppm)
+    offsets = coords - center
+    parts = []
+    covered = np.zeros(len(pts), dtype=bool)
+    for axis in (0, 1):
+        selected = np.abs(offsets[:, 1-axis]) <= radius
+        along = offsets[selected, axis]
+        if not along.size or along.min() > -ppm or along.max() < ppm:
+            return [candidate]
+        span = float(np.ptp(along)) + 1
+        width = len(along) / span
+        if span < max(2 * ppm, 4 * width) or len(np.unique(np.rint(along))) < .8 * span:
+            return [candidate]
+        covered |= selected
+        arm = pts[selected]
+        values = z[arm[:, 1].astype(int), arm[:, 0].astype(int)]
+        parts.append(dict(candidate, pts=arm, box=list(cv2.boundingRect(arm)),
+                          area=len(arm), length_mm=span / ppm, width_px=max(1., width),
+                          z=float(values.max()), z_mean=float(values.mean())))
+    return parts if covered.mean() >= .85 else [candidate]
 
 
 def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
@@ -281,6 +311,29 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
         if cat == "surface_gloss_variation" and not any(v["present"] for v in per):
             return False
         cls, reasons = classify_candidate(per, True, False, sens, stack.max_residual_px, differential=True)
+        # A one-light gloss change or a ridge without local contrast inside
+        # a broad highlight requires another angle, not a damage deduction.
+        if stack.count >= 3 and cls == "indeterminate_angle_dependent":
+            values = [v["signed"] for v in per if v["valid"]]
+            if len(values) >= 3 and sum(abs(v) >= 3 * noise for v in values) <= 1:
+                x, y, w, h = box
+                pad = max(3, int(ppm))
+                neighborhood = stack.spec[max(0,y-pad):y+h+pad, max(0,x-pad):x+w+pad]
+                background = np.median(neighborhood)
+                if (cat == "surface_gloss_variation" or
+                        (cat == "surface_relief_line" and background > 8 * noise and
+                         np.median(stack.spec[ys, xs]) < 1.5 * background)):
+                    # Check the entire footprint, including the negative
+                    # halo around a bright patch after illumination correction.
+                    k = max(range(len(per)), key=lambda i: abs(per[i]["signed"]))
+                    patch = stack.dev[k][y:y+h, x:x+w]
+                    bright = patch > max(24., 8 * noise)
+                    if bright.mean() > .05 and np.count_nonzero(bright) >= ppm**2:
+                        cls = "artifact_glare"
+                        reasons = ["A broad highlight appears under one light. Inspect another angle."]
+                    else:
+                        cls = "indeterminate_angle_dependent"
+                        reasons = ["Lighting change. Check this area under another light."]
         reasons = reasons + (reasons_extra or [])
         cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
         tgt = "artwork"
@@ -328,12 +381,33 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                 "moderate" if area / ppm ** 2 >= 2.0 else "minor",
                 f"Paired bright/dark lobes ({area / ppm ** 2:.1f} mm²) that swap with light direction (dent or indentation candidate).",
                 float(np.sqrt(area)))
-    # Detect continuous directional tracks before component fragmentation.
-    # A short gap may be caused by the artwork exclusion mask, not by the
-    # end of a scratch. Require measured ridge support along the track.
-    zb, _, wid = ridge_z(stack.spec, region_ne)
-    tracks = directional_relief_tracks(zb, wid, region, ppm)
-    for c in tracks + line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0):
+    # A static artwork edge's dilated safety margin can split a real line
+    # into fragments. Restore only pixels with strong opposite light responses
+    # across three valid registered views, never clipped or outside the card.
+    line_region = region_ne
+    if stack.count >= 3 and stack.max_residual_px < 0.5:
+        threshold = max(12.0, 8 * noise)
+        opposite = ((stack.cover >= 3) & (np.minimum.reduce(stack.dev) < -threshold)
+                    & (np.maximum.reduce(stack.dev) > threshold))
+        line_region = region_ne | (region & opposite)
+    zb, _, wid = ridge_z(stack.spec, line_region)
+    ridges = line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0)
+    candidates = [part for ridge in ridges for part in _split_crossing(ridge, ppm, zb)]
+    # Recover fragmented tracks only outside already localized ridges.
+    # Reserve the measured width so adjacent votes do not become new sites.
+    occupied = np.zeros_like(region)
+    for part in candidates:
+        xs, ys = part["pts"].astype(int).T
+        occupied[ys, xs] = 1
+    occupied = cv2.dilate(occupied, np.ones((5, 5), np.uint8))
+    for track in directional_relief_tracks(zb, wid, region, ppm):
+        xs, ys = track["pts"].astype(int).T
+        if occupied[ys, xs].mean() > .5:
+            continue
+        candidates.append(track)
+        cv2.line(occupied, (int(xs[0]), int(ys[0])), (int(xs[-1]), int(ys[-1])),
+                 1, max(3, int(np.ceil(2 * track["width_px"]))))
+    for c in candidates:
         add("surface_relief_line", c["pts"], c["box"],
             {"length_mm": round(c["length_mm"], 2), "width_px": round(c["width_px"], 2), "z": round(c["z"], 1), "strength": c["z"]},
             "moderate" if c["length_mm"] >= 5.0 else "minor",
