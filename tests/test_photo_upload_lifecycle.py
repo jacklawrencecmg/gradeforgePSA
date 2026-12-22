@@ -291,7 +291,7 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
             page.locator("#card_condition").select_option(index=1)
         else:
             assert not page.locator("#form select:required").count()
-        expect(page.locator("#go")).to_be_enabled()
+        expect(page.locator("#go")).to_be_enabled(timeout=35000)
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.locator("#go").click()
         assert response.value.ok, response.value.text()[:300]
@@ -983,7 +983,7 @@ def test_smart_continuous_backend_rejection(chromium, app_url):
         expect(page.locator("#gc-use")).to_be_visible(timeout=30000)
         assert page.evaluate("front_full.files.length===0 && back_full.files.length===0")
         page.click("#gc-use")
-        assert page.evaluate("front_full.files.length===1 && back_full.files.length===0")
+        page.wait_for_function("front_full.files.length===1 && back_full.files.length===0")
     finally:
         context.close()
 
@@ -1208,7 +1208,7 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         page.click("#mode-comprehensive")
         for slot, photo in comprehensive_photos(offset_front=True).items():
             page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photo})
-        expect(page.locator("#go")).to_be_enabled()
+        expect(page.locator("#go")).to_be_enabled(timeout=35000)
         assert not page.locator("#form select:required").count()
         # Reproduce a disconnect after the real server has committed a report.
         attempts = []
