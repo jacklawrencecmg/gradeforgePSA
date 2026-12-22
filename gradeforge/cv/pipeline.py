@@ -416,6 +416,12 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
                             rect, img, candidate["to_template"], partial=True)
                         candidate = dict(candidate, landmark_validation=validation)
+                        if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
+                            from .register import refine_macro_artwork
+                            refined=refine_macro_artwork(rect,img,candidate["to_template"])
+                            if refined is not None:
+                                candidate=refined
+                                validation=refined["landmark_validation"]
                         if not validation.get("verified"):
                             attempts.append(dict(method=method, reason="Independent macro landmark validation failed.",
                                                  validation=validation))
@@ -433,7 +439,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v2") if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v3") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
