@@ -387,3 +387,29 @@ def test_numerical_grade_decision_evidence_gate(cons,opt,gaps,chars,findings,exp
     assert result["decision_blockers"]["missing_evidence"] == gaps
     assert result["decision_blockers"]["unresolved_characteristics"] == chars
     assert result["decision_blockers"]["unreviewed_findings"] == findings
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("independent","corroborated_candidate"), ("duplicate","unresolved"),
+    ("unregistered","unresolved"), ("no_diversity","unresolved"),
+    ("invalid_region","unresolved"), ("resolution_limit","unresolved"),
+    ("albedo","unresolved")])
+def test_automatic_evidence_resolution(case,expected):
+    from gradeforge.findings import resolve_automatic_evidence
+    f = dict(category="surface_relief_line",classification="physical_probable_relief",
+             status="candidate",review=None,resolvability={"at_resolution_limit":False},
+             support={"per_image":[dict(role=r,valid=True,present=True,signed=v)
+                       for r,v in [("primary",5),("light1",-5)]]})
+    views = [dict(role="primary",usable=True,sha256="a"),
+             dict(role="light1",usable=True,sha256="b",view_to_card=[[1,0,0],[0,1,0],[0,0,1]])]
+    if case=="duplicate": views[1]["sha256"]="a"
+    if case=="unregistered": views[1].pop("view_to_card")
+    if case=="invalid_region": f["support"]["per_image"][1]["valid"]=False
+    if case=="resolution_limit": f["resolvability"]["at_resolution_limit"]=True
+    if case=="albedo": f["classification"]="physical_probable_albedo"
+    result=resolve_automatic_evidence(f,views,{"diversity_ok":case!="no_diversity"})
+    assert result["state"]==expected
+    assert result["validated"] is False and result["grade_confirmation"] is False
+    assert f["status"]=="candidate" and f["review"] is None
+    if expected=="corroborated_candidate":
+        assert {s["sha256"] for s in result["sources"]}=={"a","b"}
