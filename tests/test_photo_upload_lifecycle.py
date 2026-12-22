@@ -1341,3 +1341,45 @@ def test_capture_check_uses_grading_pipeline(client):
     assert not check("front_corner_tl", data)["accepted"]
     assert not check("front_corner_tl", data, data)["accepted"]
     assert not check("front_full", synth.encode(cv2.resize(photo, None, fx=.4, fy=.4)))["accepted"]
+
+
+def test_capture_preflight_rechecks_reference(chromium, app_url):
+    from .synth import comprehensive_photos
+    context = chromium.new_context()
+    try:
+        page = context.new_page()
+        page.route("**/api/photo/capture-check", lambda route: route.fulfill(json={"accepted": True}))
+        page.goto(app_url)
+        page.click("#mode-comprehensive")
+        photos = comprehensive_photos()
+        for slot in ("front_full", "front_closeup"):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photos[slot]})
+        page.wait_for_function("capturePreflight.get(front_closeup.files[0])?.reference === front_full.files[0]")
+        page.evaluate("window.originalCloseup=front_closeup.files[0]; window.originalPrimary=front_full.files[0]")
+        page.locator("#front_full").set_input_files({"name":"replacement.jpg","mimeType":"image/jpeg","buffer":photos["back_full"]})
+        page.wait_for_function("capturePreflight.get(front_closeup.files[0])?.reference === front_full.files[0]")
+        assert page.evaluate("front_closeup.files[0]===originalCloseup && front_full.files[0]!==originalPrimary")
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("metric,value", [("laplacian_variance", 5), ("highlight_fraction", .2),
+                                         ("shadow_fraction", .5), ("width_px", 300)])
+def test_capture_preflight_rejects_registered_bad_optics(client, monkeypatch, metric, value):
+    from gradeforge.cv import pipeline
+    from .synth import comprehensive_photos
+    photos = comprehensive_photos()
+    values = dict(width_px=1200,height_px=1200,laplacian_variance=50,highlight_fraction=.01,shadow_fraction=.01)
+    values[metric] = value
+    def analyze(*args, **kwargs):
+        return dict(ok=True,quality={},surface={"glare":{}},
+                    registration={"macros":[dict(registered=True,slot_valid=True)]},
+                    view_analysis=[dict(role="macro1",usable=True,checks={
+                        k:dict(status="evaluated",value=v) for k,v in values.items()})]), None
+    monkeypatch.setattr(pipeline,"analyze_side",analyze)
+    response=client.post("/api/photo/capture-check",data={"slot":"front_closeup"},
+        files={"photo":("detail.jpg",photos["front_closeup"],"image/jpeg"),
+               "primary":("front.jpg",photos["front_full"],"image/jpeg")})
+    assert response.status_code==200, response.text
+    assert response.json()["accepted"] is False
+    assert response.json()["optics"][metric]==value
