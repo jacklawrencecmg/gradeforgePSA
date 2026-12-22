@@ -250,3 +250,50 @@ def register_artwork(template, moving, features, *, angled=False):
     return {**result, 'cc': correlation, 'interior_correlation': interior, 'valid': valid,
             'aligned': aligned, 'residual_shift_px': max(residual, shift),
             'coverage': float((valid > 0).mean())}
+
+
+def independent_landmark_validation(template, moving, transform):
+    """Check a fixed proposed transform against separately matched SIFT landmarks.
+    Diagnostic empirical errors, not calibrated confidence intervals.
+    """
+    H=np.asarray(transform,dtype=float)
+    if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
+        return dict(verified=False,reason="invalid_transform",landmarks=[])
+    ref,rd=artwork_features(template)
+    src,sd=artwork_features(moving)
+    if rd is None or sd is None or len(rd)<2 or len(sd)<2:
+        return dict(verified=False,reason="insufficient_landmarks",landmarks=[])
+    matcher=cv2.BFMatcher()
+    def unique(a,b):
+        return {p[0].queryIdx:p[0].trainIdx for p in matcher.knnMatch(a,b,k=2)
+                if len(p)==2 and p[0].distance<.7*p[1].distance}
+    forward,reverse=unique(sd,rd),unique(rd,sd)
+    pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
+    if len(pairs)<12:
+        return dict(verified=False,reason="insufficient_mutual_matches",landmarks=[])
+    a=np.float32([src[i] for i,j in pairs])
+    b=np.float32([ref[j] for i,j in pairs])
+    projected=cv2.perspectiveTransform(a[None],H)[0]
+    errors=np.linalg.norm(projected-b,axis=1)
+    h,w=template.shape[:2]
+    coverage=float(cv2.contourArea(cv2.convexHull(b))/(w*h))
+    p95=float(np.percentile(errors,95))
+    verified=bool(np.isfinite(errors).all() and coverage>=.2 and p95<=2.)
+    return dict(verified=verified,coverage=coverage,p95_error_px=p95,
+                landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(b,errors)])
+
+
+def local_landmark_error(validation, box, radius_px=100.):
+    """Return empirical local maximum only where nearby landmarks surround the site."""
+    if not validation.get("verified"):
+        return None
+    x,y,w,h=box
+    center=np.array([x+w/2,y+h/2])
+    nearby=[p for p in validation["landmarks"]
+            if np.linalg.norm(np.asarray(p["point"])-center)<=radius_px]
+    if len(nearby)<4:
+        return None
+    hull=cv2.convexHull(np.float32([p["point"] for p in nearby]))
+    if cv2.pointPolygonTest(hull,tuple(map(float,center)),False)<0:
+        return None
+    return max(p["error_px"] for p in nearby)
