@@ -234,7 +234,7 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         xy = np.rint(native).astype(int)
         valid = ((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
                  (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
-        if valid.sum()<12 or np.ptp(fractions[valid])*(length-1)<.04*w:
+        if valid.sum()<12 or np.ptp(positions[valid])<.04*w:
             continue
         xy=xy[valid]
         pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
