@@ -186,3 +186,36 @@ def test_abstention_requests_targeted_evidence(monkeypatch):
     assert report["most_likely_grade"] is None
     assert "Review surface evidence" in report["headline"]
     assert report["next_steps"][0]["where_to_upload"] == ["back_light_1"]
+
+
+@pytest.mark.parametrize("failed", ["corners", "edges", "border_surface"])
+def test_independent_full_view_isolates_detector_failure(monkeypatch, failed):
+    import numpy as np
+    from types import SimpleNamespace
+    calls = []
+    def detector(name, value):
+        def run(*args):
+            calls.append(name)
+            if name == failed:
+                raise RuntimeError("private diagnostic")
+            return value
+        return run
+    monkeypatch.setattr(pipeline, "make_ctx", lambda *args: None)
+    monkeypatch.setattr(pipeline, "analyze_corners", detector("corners", ([], [], {})))
+    monkeypatch.setattr(pipeline, "analyze_edges", detector("edges", ([], [])))
+    monkeypatch.setattr(pipeline.surf, "build_ring", lambda *args: np.ones((8,8), np.uint8))
+    monkeypatch.setattr(pipeline, "build_stack", lambda *args: None)
+    monkeypatch.setattr(pipeline.surf, "_ring_resid", lambda *args: None)
+    monkeypatch.setattr(pipeline.surf, "detect_ring", detector("border_surface", ([], [])))
+    row = dict(requests=[], checks={})
+    monkeypatch.setattr(pipeline, "record", lambda row, key, value: row["checks"].update({key: value}))
+    pipeline._independent_full_view(row, np.zeros((8,8,3), np.uint8),
+        np.ones((8,8), np.uint8), dict(measurable=True),
+        dict(sharpness_var=30, sufficient_for=dict(corners=True, edges=True, ring_surface=True)),
+        SimpleNamespace(card_width_px=1200), "front", 10)
+    assert calls == ["corners", "edges", "border_surface"]
+    assert row["independent_execution"][failed] == "failed"
+    assert all(row["independent_execution"][k] == "evaluated" for k in calls if k != failed)
+    assert "private diagnostic" not in str(row)
+    if failed == "border_surface":
+        assert "surface_linear_mark" not in row["checks"]
