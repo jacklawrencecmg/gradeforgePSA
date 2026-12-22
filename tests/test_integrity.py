@@ -316,3 +316,25 @@ def test_corner_geometry_recovery_is_partial_only(override, recovered):
     assert bool(result) == recovered
     assert roi["inspectable"] == ("partial" if recovered else "no")
     assert ("alternative_geometry" in roi) == recovered
+
+
+@pytest.mark.parametrize("group,prefix,metric,region", [
+    ("corners","corner_","radius_mm","tl"),
+    ("edges","edge_","roughness_rms_mm","top")])
+def test_perimeter_measurement_recovery(group,prefix,metric,region):
+    from gradeforge.cv.pipeline import recover_perimeter_measurements
+    def run(values):
+        wear = {"corners":[], "edges":[]}
+        wear[group] = [{"id":region,metric:None}]
+        roi = dict(id=prefix+region,inspectable="no",reasons=[],requests=[])
+        rows = [dict(role=f"macro{i}",sha256=str(i),usable=True,
+                     view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                     independent_wear={group:[dict(id=region,status="measured",**{metric:v})]})
+                for i,v in enumerate(values)]
+        recovered = recover_perimeter_measurements(wear,[roi],rows)
+        return wear[group][0],roi,recovered
+    item,roi,recovered = run([.12,.12])
+    assert item[metric] == .12 and roi["inspectable"] == "partial"
+    assert len(item["measurement_sources"][metric]) == 2 and recovered
+    item,roi,recovered = run([.12,.4])
+    assert item[metric] is None and roi["inspectable"] == "no" and not recovered
