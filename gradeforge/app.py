@@ -418,6 +418,49 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             error_msg = "Photo validation failed."
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
 
+    @app.post("/api/photo/capture-check")
+    async def capture_check(photo: UploadFile = File(...), slot: str = Form(...),
+                            primary: UploadFile | None = File(None)):
+        """Use the grading pipeline itself; no stored analysis or grade."""
+        from .smart_capture import PREVIEW_SLOTS, inputs_for
+        from .cv.pipeline import analyze_side, duplicate_roles
+        from .cv.quality import MIN_PX_FINE
+        if slot not in PREVIEW_SLOTS:
+            raise HTTPException(400, "Unknown photo slot")
+        data = await _read(photo)
+        if not data:
+            raise HTTPException(400, "Photo required")
+        side = "back" if slot.startswith("back_") else "front"
+        full = side + "_full"
+        files = {slot: data}
+        if slot != full:
+            reference = await _read(primary) if primary else None
+            if not reference:
+                return dict(accepted=False, reason="Capture the full card first to verify this region.")
+            files[full] = reference
+        inputs = inputs_for(files, side)
+        def inspect():
+            result, _ = analyze_side(*inputs[:1], side, *inputs[1:],
+                duplicates=duplicate_roles({side: inputs})[side], preview_only=True)
+            if not result.get("ok"):
+                return dict(accepted=False, reason=result.get("reason") or "Card outline unavailable.")
+            quality = result["quality"]
+            glare = result["surface"]["glare"]
+            if slot == full:
+                accepted = (quality["card_width_px"] >= MIN_PX_FINE and
+                            quality["sharpness_var"] >= 20 and quality["perspective_skew"] <= .08 and
+                            not glare["border_overexposed"] and glare["clipped_fraction"] <= .04)
+                return dict(accepted=accepted, quality=quality, glare={k: glare[k] for k in ("border_overexposed", "clipped_fraction")},
+                            reason="" if accepted else "Retake square-on with sharp detail and diffuse lighting.")
+            registration = result.get("registration") or {}
+            lighting = slot.startswith("angled_") or slot == "back_light_1"
+            matches = registration.get("lighting" if lighting else "macros", [])
+            match = matches[0] if matches else {}
+            accepted = bool(match.get("ok") if lighting else match.get("registered") and match.get("slot_valid", False))
+            return dict(accepted=accepted, reason="" if accepted else
+                        "Region or lighting could not be registered. Include more surrounding artwork.")
+        return await run_in_threadpool(inspect)
+
     @app.post("/api/centering/check-front")
     async def check_centering_front(photo: UploadFile = File(...)):
         """Verify the front-side cues without creating a stored analysis."""
