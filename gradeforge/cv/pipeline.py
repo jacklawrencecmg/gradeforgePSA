@@ -277,6 +277,8 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
         if match["ok"]:
             valid = (mask > 0) & (match["valid"] > 0)
             row["view_to_card"] = match["to_template"].tolist()
+            from .register import independent_landmark_validation
+            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"])
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
