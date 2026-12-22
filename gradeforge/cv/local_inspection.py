@@ -208,7 +208,7 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         return []
     h,w = canvas_shape[:2]
     H = np.asarray(transform, dtype=float)
-    if H.shape != (3,3) or not np.isfinite(H).all():
+    if H.shape != (3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
         return []
     inv = np.linalg.inv(H)
     edges = {"top":(np.array([0.,0.]),np.array([1.,0.]),np.array([0.,1.]),w),
@@ -231,9 +231,9 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         native = cv2.perspectiveTransform(points.reshape(1,-1,2),inv).reshape(points.shape)
         if not np.isfinite(native).all():
             continue
+        valid = ((native[:,:,0]>=0)&(native[:,:,0]<=image.shape[1]-1)&
+                 (native[:,:,1]>=0)&(native[:,:,1]<=image.shape[0]-1)).all(axis=1)
         xy = np.rint(native).astype(int)
-        valid = ((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
-                 (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
         if valid.sum()<12 or np.ptp(positions[valid])<.04*w:
             continue
         xy=xy[valid]
@@ -255,6 +255,8 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
             observed.append(float(np.average(offsets[ids+1],weights=values)))
         observed=np.asarray(observed)
         t=positions[valid][good]
+        if np.ptp(t)<.04*w:
+            continue
         fit=np.polyval(np.polyfit(t,observed,1),t)
         results.append(dict(edge=name, samples=int(good.sum()),
             sampled_fraction=float(good.sum()/len(positions)),
