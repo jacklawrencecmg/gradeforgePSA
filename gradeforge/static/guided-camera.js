@@ -307,11 +307,12 @@
   video.addEventListener('loadedmetadata',syncFrame);
   video.addEventListener('resize',syncFrame);
 
-  function attach(target,blob) {
+  function attach(target,blob,verifiedReference,verified=false) {
     if(!blob) throw new Error();
     const files=new DataTransfer();
     files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
     target.files=files.files;
+    if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
     target.dispatchEvent(new Event('change',{bubbles:true}));
@@ -325,12 +326,14 @@
     still.toBlob(async blob=>{
       if(mine!==session)return;
       try {
+        let verifiedReference;
         {
           const body=new FormData();
           body.set('photo',blob,target.id+'.jpg');
           body.set('slot',target.id);
           const primary=document.getElementById(target.id.startsWith('back_')?'back_full':'front_full');
-          if(primary!==target && primary?.files[0])body.set('primary',primary.files[0]);
+          verifiedReference=primary!==target?primary?.files[0]:undefined;
+          if(verifiedReference)body.set('primary',verifiedReference);
           const abort=new AbortController();
           const timeout=setTimeout(()=>abort.abort(),15000);
           let warning='';
@@ -343,6 +346,7 @@
           } catch { warning='Backend photo check unavailable. Retake or explicitly use this photo for a limited assessment.'; }
           finally { clearTimeout(timeout); }
           if(mine!==session)return;
+          if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
           if(warning){
             still.dataset.warning=warning;
             waiting=switcher.disabled=false;
@@ -353,7 +357,7 @@
             return;
           }
         }
-        attach(target,blob);
+        attach(target,blob,verifiedReference,true);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
         if(!next)return close();
