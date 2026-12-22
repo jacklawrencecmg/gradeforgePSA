@@ -242,6 +242,8 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     if role == "primary":
         row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
+    if role != "primary" and cen.get("measurable") and quality["sufficient_for"].get("centering") and quality["sharpness_var"] >= 20:
+        row["alternative_centering"] = to_py(cen)
     if cen.get("failure"):
         row["detector_failures"] = [{"component": "centering", "error": cen["failure"]}]
         for key in ("centering_horizontal", "centering_vertical", "centering_uncertainty"):
@@ -535,6 +537,30 @@ def duplicate_roles(inputs):
     return duplicates
 
 
+def recover_centering(primary, quality, rows):
+    if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
+        return None
+    eligible = []
+    for row in rows:
+        c = row.get("alternative_centering")
+        if not c or not row.get("usable") or row.get("duplicate_of") or not row.get("view_to_card"):
+            continue
+        try:
+            pct, unc = float(c["worst_pct"]), float(c["uncertainty_pct"])
+            if not np.isfinite([pct, unc]).all() or not 50 <= pct <= 100 or unc < 0:
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        eligible.append((unc, pct, row["role"], c))
+    if not eligible:
+        return None
+    # Conflicting uncertainty intervals are not a basis for recovery.
+    if max(p-u for u,p,_,_ in eligible) > min(p+u for u,p,_,_ in eligible):
+        return None
+    _, _, role, c = min(eligible, key=lambda x: (x[0], -x[1], x[2]))
+    return dict(c), role
+
+
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
                  *, duplicates=None, on_photo=None, on_primary=None, on_closeup=None, reuse_scope=None, preview_only=False):
     """Returns the side assessment and artifacts. Missing primaries never hide additional uploads."""
@@ -709,6 +735,19 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
                                execution=primary["region_execution"], relief_measured=relief_assessed)
+    # Recover only missing centering, from a distinct registered full-card view.
+    # Never overwrite a valid primary measurement or choose the most flattering split.
+    recovered_centering = recover_centering(cen, quality, extra)
+    if recovered_centering:
+        cen, source_role = recovered_centering
+        quality["sufficient_for"]["centering"] = True
+        primary["autonomous_recovery"].append(dict(component="centering", status="recovered",
+                                                   source_role=source_role))
+        for roi in comp.get("rois", []):
+            if roi["id"] == "centering":
+                roi["inspectable"] = "yes"
+                roi["reason"] = "Measured on registered alternative full-card photograph."
+
     res_floor = 2.0 / src_ppm
     surface = {
         "ring": {"assessed": ring_assessed, "reason": "" if ring_assessed else "Border could not be measured or the photo is too small/overexposed."},
