@@ -7,7 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
-from .reuse import differential as reuse_differential
+from .reuse import inspect_view, differential as reuse_differential
 from .reuse import centering as reuse_centering, alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
 import numpy as np
@@ -93,12 +93,13 @@ def _safe_decode(data):
         return None
 
 
-def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, source=None, quad=None):
+def _view(data, side, role, img, slot=None, name=None, mask=None, ppm=None, *, source=None, quad=None, reuse_scope=None):
     row = new_view(data, side, role, slot, name)
     row["decoded"] = img is not None and bool(img.size)
     started = perf_counter()
     try:
-        inspect_pixels(row, img, mask=mask, ppm=ppm, source=source, quad=quad)
+        if inspect_view(reuse_scope, row, img, mask, ppm, source, quad, inspect_pixels):
+            row["pixel_inspection_reused"] = True
         if mask is not None and row["status"] == "evaluated":
             try:
                 vision = inspect_models(img, mask)
@@ -212,7 +213,7 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     quality = assess_quality(det, rect, mask, cen, glare)
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
-    row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad)
+    row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad, reuse_scope=reuse_scope)
     if reused:
         row["centering_reused"] = True
     row["source_resolution"] = list(img.shape[:2][::-1])
@@ -301,7 +302,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             if match:
                 H = match["to_template"]
                 native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
-                row = _view(data, side, role, img, mask=native)
+                row = _view(data, side, role, img, mask=native, reuse_scope=reuse_scope)
                 valid = (match["valid"] > 0) & (mask > 0)
                 record(row, "registered_region_comparison", match["cc"])
                 row["view_to_card"] = H.tolist()
@@ -380,7 +381,8 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     if cv2.countNonZero(native) < max(400, .10 * native.size):
                         raise ValueError("Insufficient card overlap")
                     ppm = match["scale"] * w / CARD_W_MM
-                    row = _view(data, side, role, img, slot, name, native, ppm)
+                    row = _view(data, side, role, img, slot, name, native, ppm,
+                                reuse_scope=reuse_key[0] if reuse_key else None)
                     row["view_to_card"] = H.tolist()
                     row["footprint"] = match["footprint"]
                     record(row, "registered_region_comparison", match["inliers"])

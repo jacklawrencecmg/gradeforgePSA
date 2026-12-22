@@ -227,3 +227,42 @@ def test_surface_reuse_isolated_by_registration_pixels_and_validity():
     stack.reg[0]["residual_shift_px"] = 1
     assert not run()[1]
     assert not run(None)[1]
+
+
+def test_pixel_reuse_rebuilds_view_metadata_and_invalidates_dependencies(monkeypatch):
+    import numpy as np
+    from gradeforge.cv import pipeline
+
+    pixels = np.zeros((64, 64, 3), np.uint8)
+    mask = np.full((64, 64), 255, np.uint8)
+    quad = np.zeros((4, 2), np.float32)
+    calls = []
+    def detector(row, image, **kwargs):
+        calls.append(1)
+        row["status"] = "evaluated"
+        row["local_inspection"] = {"measurements": {"test": 1}}
+    monkeypatch.setattr(pipeline, "inspect_pixels", detector)
+    monkeypatch.setattr(pipeline, "inspect_models", lambda *a: None)
+
+    def run(scope="first", name="one.jpg", scale=10):
+        return pipeline._view(b"pixels", "front", "primary", pixels, name=name,
+                              mask=mask, quad=quad, ppm=scale, reuse_scope=scope)
+
+    first = run()
+    first["local_inspection"]["measurements"].clear()
+    second = run(name="two.jpg")
+    assert second["pixel_inspection_reused"] and second["name"] == "two.jpg"
+    assert second["local_inspection"]["measurements"] == {"test": 1}
+    assert len(calls) == 1
+    for array in (mask, pixels, quad):
+        array[0, 0] = 1
+        assert not run().get("pixel_inspection_reused")
+    assert not run(scale=11).get("pixel_inspection_reused")
+    assert not run(scope="other").get("pixel_inspection_reused")
+
+    def failed(row, image, **kwargs):
+        row["status"] = "evaluated"
+        row["checks"]["width_px"] = {"status": "failed"}
+    monkeypatch.setattr(pipeline, "inspect_pixels", failed)
+    for _ in range(2):
+        assert not run().get("pixel_inspection_reused")
