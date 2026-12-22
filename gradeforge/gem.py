@@ -103,7 +103,8 @@ def reconcile_duplicate_findings(findings):
     aliases = {}
     for f in findings:
         box = f.get("box")
-        if not isinstance(box, (list, tuple)) or len(box) != 4 or not f.get("id"):
+        if (not isinstance(box, (list, tuple)) or len(box) != 4 or not f.get("id")
+                or not all(isinstance(v,(int,float)) and np.isfinite(v) for v in box) or min(box[2:])<=0):
             representatives.append(f)
             continue
         # Exact geometry alone is insufficient: retain different classifications,
@@ -537,7 +538,30 @@ def reconciled_flaw_bounds(chars, findings, reconciliation):
         # Distinct verified associations establish a lower bound. Unassociated
         # findings remain possible separate sites, not additional confirmed sites.
         report["lower_bound"] = max(len(groups), int(bool(groups or uncertain)))
-        report["upper_bound"] = max(report["lower_bound"], len(groups)+len(set(uncertain)))
+        # Collapse only exact semantic duplicates; overlapping but nonidentical
+        # observations remain uncertain, even if their boxes are nearly identical.
+        pending = [f for f in findings if f.get("id") in uncertain]
+        representatives, aliases = reconcile_duplicate_findings(pending)
+        report["unassociated_aliases"] = aliases
+        report["upper_bound"] = max(report["lower_bound"], len(groups)+len(representatives))
+        # Separate, nonoverlapping canonical regions on the same or opposite
+        # sides establish distinct confirmed sites even without a second exposure.
+        # Do not use this fallback when registered correspondence is ambiguous.
+        if not include and not any(r.get("ambiguous") for r in reconciliation.values()):
+            anchors = []
+            for f in representatives:
+                box = f.get("box")
+                if not isinstance(box,(list,tuple)) or len(box)!=4 or not all(
+                        isinstance(v,(int,float)) and np.isfinite(v) for v in box) or min(box[2:])<=0:
+                    continue
+                if f.get("side") not in ("front","back"):
+                    continue
+                x,y,w,h=box
+                if any(f["side"]==side and not (x+w<X or X+W<x or y+h<Y or Y+H<y)
+                       for side,(X,Y,W,H) in anchors):
+                    continue
+                anchors.append((f["side"],box))
+            report["lower_bound"] = max(report["lower_bound"],len(anchors))
     possible["count"] = possible["upper_bound"]
     confirmed["count"] = confirmed["lower_bound"]
     return possible, confirmed
