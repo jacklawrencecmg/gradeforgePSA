@@ -537,6 +537,30 @@ def duplicate_roles(inputs):
     return duplicates
 
 
+def reconcile_perimeter_observations(rois, rows):
+    """Attach verified local geometry without asserting that unmeasured wear is absent."""
+    recovered = []
+    for roi in rois:
+        if not roi["id"].startswith("corner_") or roi["inspectable"] != "no":
+            continue
+        for row in rows:
+            detail = row.get("corner_detail") or {}
+            if (not row.get("usable") or row.get("duplicate_of") or
+                    row.get("slot") != roi["id"] or not row.get("view_to_card") or
+                    not detail.get("location_verified")):
+                continue
+            angle = detail.get("image_angle_deg")
+            if not isinstance(angle, (int, float)) or not np.isfinite(angle) or not 0 < angle < 180:
+                continue
+            roi["inspectable"] = "partial"
+            roi["alternative_geometry"] = dict(role=row["role"], sha256=row["sha256"],
+                                               image_angle_deg=angle)
+            roi["reasons"].append("Registered close-up shows two corner edges; wear remains unverified.")
+            recovered.append(dict(component=roi["id"], status="partial", source_role=row["role"]))
+            break
+    return recovered
+
+
 def recover_centering(primary, quality, rows):
     if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
         return None
@@ -735,6 +759,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
                                execution=primary["region_execution"], relief_measured=relief_assessed)
+    primary["autonomous_recovery"].extend(reconcile_perimeter_observations(comp["rois"], extra))
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
     recovered_centering = recover_centering(cen, quality, extra)
@@ -746,7 +771,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         for roi in comp.get("rois", []):
             if roi["id"] == "centering":
                 roi["inspectable"] = "yes"
-                roi["reason"] = "Measured on registered alternative full-card photograph."
+                roi["reasons"] = ["Measured on registered alternative full-card photograph."]
+                roi["requests"] = []
+    states = [r["inspectable"] for r in comp["rois"] if r["id"] != "artwork_print_and_stain"]
+    comp["level"] = "complete" if all(v == "yes" for v in states) else "insufficient" if "no" in states else "partial"
+    comp["requests"] = list(dict.fromkeys(q for r in comp["rois"] for q in r["requests"]))
 
     res_floor = 2.0 / src_ppm
     surface = {
