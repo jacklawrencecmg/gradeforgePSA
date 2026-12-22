@@ -807,6 +807,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         finding["automatic_resolution"] = resolve_automatic_evidence(
             finding, views, {"diversity_ok": stack.diversity_ok and stack.count >= 2})
     assign_ids(findings, side)
+    from ..precision import reconcile_registered_condition
+    physical_reconciliation = reconcile_registered_condition(side, views, reg_info)
 
     evidence_files = {} if preview_only else write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
@@ -858,6 +860,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
             "noise_sigma": round(float(stack.noise_sigma), 3), "max_residual_px": round(float(stack.max_residual_px), 2)},
             "macros": macro_out},
         "completeness": comp, "findings": findings, "view_analysis": views,
+        "physical_reconciliation": physical_reconciliation,
         "overlays": _overlays(cen, findings, glare, w, h),
         "detector_note": "All detectors are hand-written classical image-processing rules (OpenCV/numpy). No trained "
                          "or pretrained defect model is used, and thresholds are uncalibrated until validated on labeled outcomes.",
