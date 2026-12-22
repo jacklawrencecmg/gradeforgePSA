@@ -45,6 +45,7 @@ jobs:
       run: |
         python -m venv "$RUNNER_TEMP/precision-audit"
         "$RUNNER_TEMP/precision-audit/bin/pip" install pip-audit==2.10.1
+        python -m pytest tests/test_pillow_security.py -q
         # Installer must pass the upstream regression before this step runs.
         # Temporary exception for the pinned, source-patched 13.0.0 only.
         python -c 'import PIL; assert PIL.__version__ == "13.0.0"'
