@@ -24,6 +24,16 @@ jobs:
       - run: python -m pip check
       - run: python -m playwright install --with-deps chromium
       - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q
+      - name: Single-submission completion benchmark
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_completion | tee completion-benchmark.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-submission-completion
+          path: completion-benchmark.jsonl
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
