@@ -604,6 +604,9 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
     most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
+    most_likely["corroborated_candidates"] = [f["id"] for side in sides.values()
+        for f in (side or {}).get("findings", []) if f.get("status") == "candidate"
+        and f.get("automatic_resolution", {}).get("state") == "corroborated_candidate"]
 
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",
                      "uncertain": "A PSA 10 is still plausible; open items decide it.", "credible_candidate": "Credible PSA 10 candidate on photo evidence.",
