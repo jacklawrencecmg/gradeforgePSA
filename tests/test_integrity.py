@@ -142,3 +142,22 @@ def test_invalid_required_evidence_blocks_projection(fault):
     assert not result["analysis_confidence"]["projection_supported"]
     assert result["integrity"]["outcome"] == "partial"
     assert result["integrity"]["retake"] == "front_full"
+
+
+@pytest.mark.parametrize("grade,status,available", [(None,"partial",False), (None,"projected",False), (8,"projected",True)])
+def test_evidence_readiness_is_not_grade_availability(grade, status, available):
+    from gradeforge.integrity import verify, CORE
+    result = dict(gem=dict(most_likely=dict(grade=grade, note="Review unresolved candidate")),
+        analysis_confidence=dict(photo_evidence=[], projection_supported=True,
+            grading_status=status, assessed_sides=["front","back"],
+            features=[dict(side=side, category=group, execution_status="evaluated",
+                           assessment_scope="evaluated")
+                      for side in ("front","back") for group in CORE]),
+        photo_analysis=dict(photos=[], photo_count=0, counts=dict(failed=0, unable_to_assess=0)))
+    verify(result)
+    confidence = result["analysis_confidence"]
+    assert confidence["projection_supported"]
+    assert confidence["grade_available"] is available
+    assert confidence["grade_unavailable_reason"] == (None if available else "Review unresolved candidate")
+    assert confidence["grading_status"] == ("projected" if available else "partial")
+    assert result["integrity"]["outcome"] == ("complete" if available else "partial")
