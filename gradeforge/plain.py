@@ -131,7 +131,10 @@ def plain_summary(result: dict) -> dict:
     if confidence.get("grade_available") is False:
         reason = confidence.get("grade_unavailable_reason")
         if reason:
-            headline = "No numerical grade yet. " + reason
+            headline = "Condition assessment available; no predicted grade." if confidence.get("projection_supported") else "No numerical grade yet."
+            grade_line = ("Photo-supported ceiling: PSA " + str(hi) + ". This is an upper bound, not a predicted grade. " + reason) if confidence.get("projection_supported") and hi is not None else reason
+            if confidence.get("projection_supported") and hi is not None and lo is not None and lo != hi:
+                grade_line += " If every unresolved damage flag is confirmed, the ceiling is PSA " + str(lo) + "."
         if not confidence.get("projection_supported"):
             hi = lo = None
         followup = integrity.get("next_photo")
@@ -140,6 +143,7 @@ def plain_summary(result: dict) -> dict:
                              "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {
         "unresolved_features": integrity.get("unresolved_features", []),
+        "grade_result_kind": "prediction" if ml.get("grade") is not None and confidence.get("grade_available", True) else "ceiling_only" if hi is not None and confidence.get("projection_supported", True) else "insufficient_evidence",
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),
         "most_likely_grade": ml.get("grade"), "most_likely_note": ml.get("note", ""),
