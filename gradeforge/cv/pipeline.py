@@ -416,7 +416,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
                 if match["ok"] and not match.get("landmark_validation",{}).get("verified"):
                     from .register import independent_landmark_validation
-                    validation=independent_landmark_validation(rect,img,match["to_template"])
+                    validation=independent_landmark_validation(rect,img,match["to_template"],partial=True)
                     match=dict(match,landmark_validation=validation)
                     if not validation["verified"]:
                         match.update(ok=False,reason="Independent macro landmark validation failed.")
