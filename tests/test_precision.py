@@ -136,3 +136,19 @@ def test_fusion_uses_best_registered_anchor_and_rejects_ambiguous_overlap():
     assert matched["best_view"] == "macro1"
     assert set(matched["views"]) == {"macro1","light1"}
     assert matched["grade_effect"] is None
+
+
+def test_alternative_regions_only_distinct_verified_measurements():
+    from gradeforge.precision import alternative_regions
+    def row(role, digest, quality, **overrides):
+        return dict(dict(side="front", role=role, sha256=digest, usable=True,
+                         region_verified=True, view_to_card=[[1,0,0],[0,1,0],[0,0,1]],
+                         quality_index=quality, checks={"surface_spot":{"status":"evaluated","value":0},
+                         "surface_stain":{"status":"failed","value":0}}), **overrides)
+    rows = [row("primary","a",.7), row("macro1","b",.9),
+            row("macro2","b",.95), row("macro3","c",1.,region_verified=False),
+            row("macro4","d",1.,duplicate_of="primary"), row("macro5","e",1.,usable=False)]
+    evidence = alternative_regions(rows)
+    assert list(evidence) == ["front:surface_spot"]
+    assert [x["role"] for x in evidence["front:surface_spot"]] == ["macro1","primary"]
+    assert all(x["value"] == 0 for x in evidence["front:surface_spot"])
