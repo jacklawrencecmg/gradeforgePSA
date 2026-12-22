@@ -434,12 +434,23 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
                             if not perimeter["verified"]:
                                 attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
-                                continue
+                                from .register import refine_macro_artwork
+                                refined = refine_macro_artwork(rect,img,candidate["to_template"]) if candidate.get("method")!="sift_refined" else None
+                                if refined is None or not refined["landmark_validation"]["verified"]:
+                                    continue
+                                if not check_slot(slot,refined["footprint"],w,h,refined["polygon"])["ok"]:
+                                    attempts.append(dict(method="sift_refined",reason="Incorrect perimeter slot"))
+                                    continue
+                                refined_perimeter=validate_perimeter_registration(rect,img,refined["to_template"],slot,refined["landmark_validation"])
+                                if not refined_perimeter["verified"]:
+                                    attempts.append(dict(method="sift_refined",reason="Perimeter validation failed",perimeter=refined_perimeter))
+                                    continue
+                                candidate=refined
                         return dict(candidate,registration_attempts=attempts)
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v3") if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v4") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
