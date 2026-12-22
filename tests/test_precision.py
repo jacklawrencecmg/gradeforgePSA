@@ -152,3 +152,32 @@ def test_alternative_regions_only_distinct_verified_measurements():
     assert list(evidence) == ["front:surface_spot"]
     assert [x["role"] for x in evidence["front:surface_spot"]] == ["macro1","primary"]
     assert all(x["value"] == 0 for x in evidence["front:surface_spot"])
+
+
+def test_uncertainty_aware_physical_observations():
+    from gradeforge.precision import reconcile_physical_observations
+    def obs(digest, box, **changes):
+        row=dict(sha256=digest,side="front",shape="linear",box_px=box,
+                 registration_verified=True,registration_error_px=.5,
+                 transform=[[1,0,0],[0,1,0],[0,0,1]])
+        row.update(changes)
+        return row
+    a=obs("a",[10,10,100,20])
+    b=obs("b",[11,10,100,20])
+    result=reconcile_physical_observations([a,b])
+    assert len(result["groups"])==1
+    assert len(result["groups"][0]["observations"])==2
+    # Two overlapping genuine sites in one photograph must remain distinct.
+    c=obs("a",[25,10,100,20])
+    result=reconcile_physical_observations([a,c,b])
+    assert len(result["groups"])==3 and len(result["ambiguous"])==1
+    assert result["ambiguous"][0]["possible_sites"]==[1,2]
+    for other in (obs("b",[11,10,100,20],shape="spot"),
+                  obs("b",[11,10,100,20],side="back"),
+                  obs("b",[11,10,100,20],registration_error_px=20)):
+        assert len(reconcile_physical_observations([a,other])["groups"])==2
+    for other in (obs("b",[11,10,100,20],registration_verified=False),
+                  obs("b",[11,10,100,20],registration_error_px=float("nan")),
+                  obs("b",[11,10,100,20],transform=[[0,0,0]]*3)):
+        assert len(reconcile_physical_observations([a,other])["excluded"])==1
+    assert result["grade_effect"] is None
