@@ -139,5 +139,12 @@ def verify(result):
                   and f.get("assessment_scope") != "not_applicable"]
     result["integrity"]["unresolved_features"] = unresolved
     result["integrity"]["unresolved_count"] = len(unresolved)
+    # Reverse lighting is an optional supplemental view in either mode.
+    # Recommend it only for a real unresolved reverse surface measurement.
+    if not followup and not action and any(
+            f["side"] == "back" and f["category"] == "surface" for f in unresolved):
+        supplied = {row["container"] for row in photos["photos"]}
+        followup = dict(slot="back_light_1", replace="back_light_1" in supplied,
+                        message="Keep the entire back flat and visible. Move the light sideways, not the card, to reveal scratches and dents.")
     if followup:
         result["integrity"]["next_photo"] = followup
