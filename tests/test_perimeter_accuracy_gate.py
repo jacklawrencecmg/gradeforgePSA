@@ -44,3 +44,33 @@ def test_incomplete_or_duplicate():
     data=rows()
     assert not accuracy_gate(data[:-1])["passed"]
     assert not accuracy_gate(data[:-1]+[data[0]])["passed"]
+
+
+@pytest.mark.parametrize("failure_case",["baseline","wrong_card"])
+def test_runtime_exception_fails_even_when_completed_metrics_pass(monkeypatch,failure_case):
+    from . import benchmark_perimeter as bench
+    monkeypatch.setattr(bench,"textured_side",lambda seed:(None,None))
+    monkeypatch.setattr(bench,"artwork_features",lambda card:None)
+    monkeypatch.setattr(bench,"orb_features",lambda card:None)
+    calls=[]
+    def measure(card,mask,features,slot,case,seed):
+        calls.append((seed,slot,case))
+        if seed==3 and slot==next(iter(bench.SITES)) and case==failure_case:
+            raise RuntimeError("injected scenario failure")
+        expected=bench.CASES[case][-1]
+        return dict(seed=seed,slot=slot,case=case,expected=expected,accepted=expected,
+                    false_accept=False,false_reject=False,errors_mm=[.1] if expected else None)
+    monkeypatch.setattr(bench,"measure",measure)
+    data=list(bench.run_scenarios())
+    assert len(calls)==len(set(calls))==len(data)==160
+    summary=bench.summarize(data)
+    assert summary["completed"]==159
+    assert summary["runtime_exceptions"]==1
+    assert summary["false_accept_rate"]==summary["false_reject_rate"]==0
+    failure=next(r for r in data if r.get("runtime_error"))
+    assert failure["accepted"] is None
+    assert failure["runtime_error"]["type"]=="RuntimeError"
+    assert "injected scenario failure" in failure["runtime_error"]["traceback"]
+    gate=bench.accuracy_gate(data)
+    assert not gate["passed"]
+    assert any("Runtime exception" in f for f in gate["failures"])
