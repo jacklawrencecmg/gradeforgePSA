@@ -142,26 +142,47 @@ def _independent_full_view(row, rect, mask, cen, quality, det, side, ppm):
     """Run the classical condition detectors on this individual full view.
     These findings are advisory; the existing multi-light assessment remains authoritative.
     """
-    if not quality.get("sufficient_for", {}).get("corners") or quality.get("sharpness_var",0)<20:
+    if quality.get("sharpness_var", 0) < 20:
         return
-    try:
-        measurable=bool(cen.get("measurable"))
-        ctx=make_ctx(rect,mask,cen.get("border_lab",[128.,128.,128.]),ppm,
-                     det.card_width_px/CARD_W_MM,measurable)
-        corners,cf,excl=analyze_corners(ctx,side,[])
-        edges,ef=analyze_edges(ctx,side,[],excl)
-        # The individual detectors can only support negative results where they measured the region.
-        all_candidates=cf+ef
-        local_ring=surf.build_ring(mask,cen,ppm) if measurable else None
-        ring_ok=local_ring is not None and quality["sufficient_for"].get("ring_surface")
-        if ring_ok and local_ring.any():
-            stack=build_stack(rect,mask,[],ppm)
-            resid=[surf._ring_resid(cv2.cvtColor(rect,cv2.COLOR_BGR2LAB).astype(np.float32),local_ring,ppm)]
-            sf,_=surf.detect_ring(ctx,local_ring,stack,side,resid)
-            all_candidates+=sf
-        _record_condition(row, rect, corners, edges, all_candidates, ring_ok)
-    except PHOTO_ERRORS as exc:
-        row["requests"].append("Independent condition inspection unavailable: "+type(exc).__name__)
+    measurable = bool(cen.get("measurable"))
+    ctx = make_ctx(rect, mask, cen.get("border_lab", [128.,128.,128.]), ppm,
+                   det.card_width_px/CARD_W_MM, measurable)
+    corners, edges, excl, candidates = [], [], {}, []
+    ring_ok = False
+
+    def attempt(component, run, fallback):
+        try:
+            value = run()
+            row.setdefault("independent_execution", {})[component] = "evaluated"
+            return value
+        except PHOTO_ERRORS as exc:
+            row.setdefault("independent_execution", {})[component] = "failed"
+            row.setdefault("detector_failures", []).append(
+                {"component": component, "error": type(exc).__name__})
+            row["requests"].append("Independent " + component + " inspection interrupted.")
+            return fallback
+
+    sufficient = quality.get("sufficient_for", {})
+    if sufficient.get("corners"):
+        corners, cf, excl = attempt("corners", lambda: analyze_corners(ctx, side, []), ([], [], {}))
+        candidates.extend(cf)
+    if sufficient.get("edges"):
+        edges, ef = attempt("edges", lambda: analyze_edges(ctx, side, [], excl), ([], []))
+        candidates.extend(ef)
+
+    def inspect_ring():
+        local_ring = surf.build_ring(mask, cen, ppm)
+        if local_ring is None or not local_ring.any():
+            return [], False
+        stack = build_stack(rect, mask, [], ppm)
+        resid = [surf._ring_resid(cv2.cvtColor(rect, cv2.COLOR_BGR2LAB).astype(np.float32), local_ring, ppm)]
+        sf, _ = surf.detect_ring(ctx, local_ring, stack, side, resid)
+        return sf, True
+
+    if measurable and sufficient.get("ring_surface"):
+        sf, ring_ok = attempt("border_surface", inspect_ring, ([], False))
+        candidates.extend(sf)
+    _record_condition(row, rect, corners, edges, candidates, ring_ok)
 
 
 def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
