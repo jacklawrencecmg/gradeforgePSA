@@ -469,6 +469,29 @@ def _flaw_sites(chars, include_candidates):
     return count
 
 
+def numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model):
+    """Separate rule-supported numerical outcomes from unresolved ceilings."""
+    sufficient = not (evidence_gaps or gap_chars or unreviewed)
+    blockers = {"missing_evidence": list(evidence_gaps),
+                "unresolved_characteristics": list(dict.fromkeys(gap_chars)),
+                "unreviewed_findings": list(dict.fromkeys(unreviewed))}
+    outcome = {"grade": None, "basis": None, "note": "", "decision_blockers": blockers}
+    if sufficient and model and model.get("validated") and model.get("prediction"):
+        p = model["prediction"]
+        outcome.update(grade=10 if p["p_psa10"] >= model["threshold"] and cons >= 10 else min(9, cons),
+                       basis="trained_model", note="Validated model subject to the conservative rules ceiling.")
+    elif sufficient and cons == opt and cons < 10:
+        outcome.update(grade=cons, basis="rules",
+                       note="Conservative and optimistic rule ceilings agree; not a calibrated PSA probability.")
+    elif not sufficient:
+        outcome["note"] = "Not given: unresolved photographic evidence or defect observations remain."
+    elif cons != opt:
+        outcome["note"] = "Not given: measurement uncertainty allows different grade ceilings."
+    else:
+        outcome["note"] = "Not given: photos cannot establish PSA 10 and no validated model exists."
+    return outcome, sufficient
+
+
 def _assemble(result, std, sides, chars, finish, model, reliability):
     chrome = finish in CHROMELIKE or any(part in finish.split('_') for part in ('chrome', 'refractor', 'foil', 'holo', 'holographic'))
     f, b = sides["front"], sides["back"]
@@ -517,6 +540,8 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         evidence_gaps.append("front centering could not be measured")
     if not b_ok:
         evidence_gaps.append("back photo missing or unreadable")
+    elif cen["back"]["status"] == "not_assessable":
+        evidence_gaps.append("back centering could not be measured")
     if blockers:
         status = "ruled_out"
     elif likely:
@@ -578,26 +603,11 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     # ----- evidence sufficiency and most likely grade -----
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
-    sufficient = (not evidence_gaps and not gap_chars and not unreviewed)
-    most_likely = {"grade": None, "basis": None, "note": ""}
-    if model and model.get("validated") and model.get("prediction") and sufficient:
-        p = model["prediction"]
-        most_likely = {"grade": 10 if (p["p_psa10"] >= model["threshold"] and cons >= 10) else min(9, cons), "basis": "trained_model",
-                       "note": "From a model that passed GemGradeIQ's validation criteria; see reliability for its measured accuracy. "
-                                "The model can never raise a grade above the rules' ceiling."}
-    elif sufficient and cons < 10 and cons == opt:
-        most_likely = {"grade": cons, "basis": "rules",
-                       "note": "The conservative and optimistic ceilings agree under GemGradeIQ's uncalibrated rules. This is not a probability."}
-    else:
-        why = ("a defect, an open item or an unreviewed candidate remains" if not sufficient else
-               "photos cannot confirm a PSA 10 and no validated model exists")
-        if sufficient and cons != opt:
-            why = "measurement uncertainty allows different grade ceilings"
-        most_likely["note"] = f"Not given: {why}."
+    most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
 
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",
                      "uncertain": "A PSA 10 is still plausible; open items decide it.", "credible_candidate": "Credible PSA 10 candidate on photo evidence.",
-                     "insufficient_evidence": "Assessment based on available photos - limited evidence but best-guess provided."}
+                     "insufficient_evidence": "Available photographs do not establish a numerical grade."}
     output = {
         "engine_version": GEM_VERSION,
         "card_traits": {"finish": finish},
