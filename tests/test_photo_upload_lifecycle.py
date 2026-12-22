@@ -552,6 +552,7 @@ def test_guided_camera_streams_and_review(chromium, static_url):
                 far:[[200,220],[600,220],[600,780],[200,780]],
                 shifted:[[200,100],[772,100],[772,900],[200,900]],
                 sideways:[[30,235],[770,235],[770,765],[30,765]],
+                closer:[[89,65],[711,65],[711,935],[89,935]],
                 full:[[114,100],[686,100],[686,900],[114,900]],
                 close:[[68,35],[732,35],[732,965],[68,965]],
                 corner:[[168,210],[900,210],[900,1100],[168,1100]],
@@ -625,6 +626,17 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         page.evaluate("scene='rotated'")
         first.get_by_role("button", name="Replace Photo", exact=False).click()
         expect(page.locator("#gc-use")).to_be_visible(timeout=8000)
+        page.locator("#gc-close").click()
+        # A smaller, sharp card gets a chance to move closer before locking.
+        page.evaluate("scene='full'")
+        launch("back_full")
+        expect(page.locator("#gc-status")).to_contain_text("Move closer")
+        expect(page.locator("#gc-use")).to_be_hidden()
+        page.evaluate("scene='closer'")
+        expect(page.locator("#guided-camera")).to_have_attribute("data-signal","ready")
+        expect(page.locator("#gc-use")).to_be_visible()
+        expect(page.locator("#gc-still")).to_have_attribute("data-method","automatic")
+        assert page.locator("#gc-still").evaluate("c=>[c.width,c.height]")==[800,1000]
         page.locator("#gc-close").click()
         for slot,scene in [("back_closeup","close"),("front_corner_tl","corner"),
                            ("back_edge_top","edge"),("angled_1","tilt"),("detail","detail")]:

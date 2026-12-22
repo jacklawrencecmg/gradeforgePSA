@@ -31,8 +31,8 @@
   const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
 
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
-  const rules={holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
-  let lastSample=0, deviceId='';
+  const rules={fullFit:.87, closerMs:750, holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
+  let closerSince=0, lastSample=0, deviceId='';
   const switcher=el('#gc-switch');
   async function listCameras(mine, preferred) {
     try {
@@ -63,7 +63,7 @@
     return state;
   }
 
-  function layout(id,w,h) {
+  function layout(id,w,h,fullFit=rules.fullFit) {
     const corner=id.includes('_corner_'), edge=id.includes('_edge_');
     const part=id.split('_').pop(), detail=id==='detail', angle=id.startsWith('angled_');
     if (corner || edge) {
@@ -79,14 +79,15 @@
         'Match the '+part+' edge to the line. Center the middle of that edge.'};
     }
     const ratio=detail ? 1 : angle ? .65 : 5/7;
-    const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : .80;
+    const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : id.endsWith('_full') ? fullFit : .80;
     const width=Math.min(w,h*ratio)*fill, height=width/ratio;
     const tilt=angle?(id==='angled_1'?1:-1)*.065:0;
     const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
       [(w+x*width)/2,h/2+y*height*(.5+x*tilt)]);
-    return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
+    return {id,segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
       help:id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
+      id.endsWith('_full')?'Fill the outline. Leave a narrow gap around all four edges.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
 
@@ -197,7 +198,26 @@
     return false;
   }
 
+  function alignment(guide,gray,w,h,inset=.11) {
+    if(guide.detail) return '';
+    const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
+    const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
+    if(edges.some(e=>e.hits<minimum) || (edges.length===2 && edges[0].hits+edges[1].hits<28))
+      return framing(gray,w,h,guide);
+    if(edges.length===4) {
+      const sums=[edges[0].offset+edges[2].offset,edges[1].offset+edges[3].offset];
+      // Compare each pair against its own guide span, including portrait video.
+      const spans=[guide.segments[1][1][1]-guide.segments[1][0][1],
+                   guide.segments[0][1][0]-guide.segments[0][0][0]];
+      if(sums.some((sum,i)=>sum < -spans[i]*.079)) return near;
+      if(sums.some((sum,i)=>sum > spans[i]*inset)) return far;
+    }
+    return '';
+  }
+
   function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video) {
+    const prior=closerSince;
+    if(checkMotion) closerSince=0;
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
@@ -228,31 +248,30 @@
     }
     if(light/count<38) return 'Too dark — add more light.';
     if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
-    if(!guide.detail) {
-      const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
-      const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
-      if(edges.some(e=>e.hits<minimum) || (edges.length===2 && edges[0].hits+edges[1].hits<28))
-        return framing(gray,w,h,guide);
-      if(edges.length===4) {
-        const sums=[edges[0].offset+edges[2].offset,edges[1].offset+edges[3].offset];
-        // Compare each pair against its own guide span, including portrait video.
-        const spans=[guide.segments[1][1][1]-guide.segments[1][0][1],
-                     guide.segments[0][1][0]-guide.segments[0][0][0]];
-        if(sums.some((sum,i)=>sum < -spans[i]*.079)) return near;
-        if(sums.some((sum,i)=>sum > spans[i]*.11)) return far;
-      }
+    const full=guide.id?.endsWith('_full');
+    const issue=alignment(guide,gray,w,h,full ? .05 : .11);
+    let smaller=false;
+    if(issue) {
+      // Keep the former safe fit as a fallback for phones that lose focus
+      // closer in. Never relax sharpness, stability or clipping checks.
+      if(!full || issue!==far || alignment(layout(guide.id,w,h,.80),gray,w,h)) return issue;
+      smaller=true;
     }
     const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);
     if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
     if(sharp/count<.018) return 'Image blurry — hold still.';
+    if(smaller && steady && checkMotion) {
+      closerSince=prior || performance.now();
+      if(performance.now()-closerSince<rules.closerMs) return far;
+    }
     return steady?'':'Hold steady.';
   }
 
-  // Match cv.quality.MIN_PX_FINE for a whole card fitted to this guide.
+  // Use the conservative fallback fit for the fine-detail resolution hint.
   // A lower-resolution photo can still support a partial inspection.
   function resolutionHint(id,w,h) {
     if(!id.endsWith('_full')) return '';
-    const [a,b]=layout(id,w,h).segments[0];
+    const [a,b]=layout(id,w,h,.80).segments[0];
     return b[0]-a[0]<900?'Use a higher resolution image for fine corner and edge detail.':'';
   }
 
@@ -293,7 +312,7 @@
   function syncFrame() {
     const w=video.videoWidth, h=video.videoHeight;
     if(!stream || !w || !h || (nativeWidth===w && nativeHeight===h)) return;
-    nativeWidth=w; nativeHeight=h;
+    closerSince=0; nativeWidth=w; nativeHeight=h;
     frame.style.aspectRatio=w+'/'+h;
     frame.style.setProperty('--gc-ratio',w/h);
     const k=320/Math.max(w,h);
@@ -329,7 +348,7 @@
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
         if(!next)return close();
-        input=next;
+        closerSince=0; input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
         el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(input.id,1,1).help;
         previous=null; lastTime=-1; lastSample=0;
@@ -362,7 +381,7 @@
     if(waiting)return;
     const now=performance.now();
     if(now-lastSample>rules.maxGap) {
-      previous=null; locked=0; meter.value=0;
+      closerSince=0; previous=null; locked=0; meter.value=0;
       if(lastSample) { outline(layout(input.id,lines.width,lines.height),false); feedback('Hold steady.'); }
     }
     if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
