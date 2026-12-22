@@ -325,13 +325,15 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             # Rectification can lose the artwork when an angled shot clips an
             # edge. Fit directly to the original, using only overlapping pixels.
             match = register_artwork(rect, img, get_features("sift"), angled=True)
-            if match:
+            if match and match.get("landmark_validation",{}).get("verified"):
                 H = match["to_template"]
                 native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
                 row = _view(data, side, role, img, mask=native, reuse_scope=reuse_scope)
                 valid = (match["valid"] > 0) & (mask > 0)
                 record(row, "registered_region_comparison", match["cc"])
                 row["view_to_card"] = H.tolist()
+                row["landmark_validation"] = match["landmark_validation"]
+                info["landmark_validation"] = match["landmark_validation"]
                 _comparison(row, rect, match["aligned"], valid)
                 _finish_view(row, True, None)
                 if row["usable"]:
@@ -397,6 +399,13 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 if reused:
                     meta["alignment_reused"] = True
                 meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
+                if match["ok"] and not match.get("landmark_validation",{}).get("verified"):
+                    from .register import independent_landmark_validation
+                    validation=independent_landmark_validation(rect,img,match["to_template"])
+                    match=dict(match,landmark_validation=validation)
+                    if not validation["verified"]:
+                        match.update(ok=False,reason="Independent macro landmark validation failed.")
+                meta["landmark_validation"]=match.get("landmark_validation")
                 if not match["ok"]:
                     meta["reason"] = match.get("reason")
                 else:
@@ -410,6 +419,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     row = _view(data, side, role, img, slot, name, native, ppm,
                                 reuse_scope=reuse_key[0] if reuse_key else None)
                     row["view_to_card"] = H.tolist()
+                    row["landmark_validation"] = match["landmark_validation"]
                     row["footprint"] = match["footprint"]
                     record(row, "registered_region_comparison", match["inliers"])
                     aligned = cv2.warpPerspective(img, H, (w, h))
@@ -432,6 +442,9 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     row = row or _view(data, side, role, img, slot, name)
     if row["status"] != "evaluated":
         meta["registered"] = False
+    if not meta["registered"]:
+        meta.pop("to_canvas",None)
+        row.pop("view_to_card",None)
     if (not duplicate and img is not None and slot and slot.startswith("corner_")
             and row["status"] == "evaluated" and meta.get("slot_valid", True)):
         try:
