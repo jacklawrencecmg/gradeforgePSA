@@ -1,26 +1,17 @@
-"""Exercise ordinary inputs only. Never run the vulnerable overflow case."""
-import operator
+"""Verify the installed native Pillow binary, independently of app guards."""
+import subprocess
+import sys
 
-import PIL
+def test_installed_pillow_backport():
+    # Run in a child process so an unpatched native crash fails the test.
+    code = """
 from PIL import Image, ImageMath
-import pytest
-
-import gradeforge
-
-
-@pytest.mark.parametrize("operation", [operator.truediv, operator.mod])
-def test_imagemath_integer_guard(operation):
-    sample = Image.new("I", (1, 1), 6)
-
-    def evaluate():
-        return ImageMath.lambda_eval(lambda args: operation(args["sample"], 2), sample=sample)
-
-    if tuple(map(int, PIL.__version__.split(".")[:3])) <= (13, 0, 0):
-        with pytest.raises(TypeError, match="bad operand type"):
-            evaluate()
-    else:
-        assert evaluate().getpixel((0, 0)) == operation(6, 2)
-
-    # Other ImageMath operations remain available.
-    result = ImageMath.lambda_eval(lambda args: args["sample"] + 2, sample=sample)
-    assert result.getpixel((0, 0)) == 8
+a = Image.new("I", (1, 1), -(2**31))
+b = Image.new("I", (1, 1), -1)
+assert ImageMath.lambda_eval(lambda x: x["a"] / x["b"], a=a, b=b).getpixel((0, 0)) == -(2**31)
+assert ImageMath.lambda_eval(lambda x: x["a"] % x["b"], a=a, b=b).getpixel((0, 0)) == 0
+a = Image.new("I", (1, 1), 6)
+assert ImageMath.lambda_eval(lambda x: x["a"] / 2, a=a).getpixel((0, 0)) == 3
+assert ImageMath.lambda_eval(lambda x: x["a"] % 2, a=a).getpixel((0, 0)) == 0
+"""
+    subprocess.run([sys.executable, "-I", "-c", code], check=True, timeout=30)
