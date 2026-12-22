@@ -92,6 +92,41 @@ def reconcile_physical_observations(observations):
     return {"groups":groups,"ambiguous":ambiguous,"excluded":excluded,"grade_effect":None}
 
 
+def reconcile_registered_condition(side, rows, registrations):
+    """Project independently detected full-view candidates using accepted registration."""
+    registered = {r["role"]:r for r in registrations if r.get("ok") is True}
+    observations = []
+    for row in rows:
+        if row.get("side") != side or not row.get("usable") or row.get("duplicate_of"):
+            continue
+        role = row["role"]
+        reg = registered.get(role, {})
+        if role != "primary" and reg.get("sha256") != row.get("sha256"):
+            continue
+        error = 0.0 if role == "primary" else reg.get("residual_shift_px")
+        if error is None:
+            continue
+        try:
+            matrix = np.asarray(row["view_to_card"], float)
+            if matrix.shape != (3,3) or not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix)!=3:
+                continue
+            for index, candidate in enumerate(row.get("independent_condition",{}).get("candidates",[])):
+                if not candidate.get("classification","").startswith("physical"):
+                    continue
+                box = project(candidate["box"], 1., matrix)
+                if box is None:
+                    continue
+                category = candidate["category"]
+                shape = "linear" if category in ("surface_linear_mark","surface_relief_line") else category
+                observations.append(dict(side=side,role=role,sha256=row["sha256"],
+                    observation_id=role+":"+str(index),box_px=box.tolist(),shape=shape,
+                    registration_verified=True,registration_error_px=error,
+                    transform=matrix.tolist(),classification=candidate["classification"]))
+        except (KeyError,ValueError,TypeError,cv2.error,np.linalg.LinAlgError):
+            continue
+    return reconcile_physical_observations(observations)
+
+
 def fuse(side, rows):
     """Conservative greedy matching to an immutable anchor, never across sides."""
     groups=[]
