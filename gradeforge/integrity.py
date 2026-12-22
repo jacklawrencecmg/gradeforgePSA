@@ -82,6 +82,17 @@ def verify(result):
         confidence["projection_supported"] = False
         if confidence["grading_status"] == "projected":
             confidence["grading_status"] = "partial" if confidence["assessed_sides"] else "insufficient_evidence"
+    # Evidence readiness is distinct from the grading engine issuing an estimate.
+    # Preserve the existing projection_supported contract for adaptive capture.
+    estimate = (result.get("gem") or {}).get("most_likely") or {}
+    available = bool(supported and confidence["grading_status"] == "projected"
+                     and estimate.get("grade") is not None)
+    confidence["grade_available"] = available
+    confidence["grade_unavailable_reason"] = (None if available else
+        "Photographic evidence does not support a projection." if not supported else
+        estimate.get("note") or "No supported grade estimate was issued.")
+    if not available and confidence["grading_status"] == "projected":
+        confidence["grading_status"] = "partial" if confidence["assessed_sides"] else "insufficient_evidence"
     if not confidence["assessed_sides"]:
         outcome = "recoverable_failure" if technical else "insufficient_evidence"
     elif not supported or confidence["grading_status"] != "projected":
