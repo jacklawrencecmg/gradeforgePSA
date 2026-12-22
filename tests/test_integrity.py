@@ -260,3 +260,26 @@ def test_report_never_exposes_unavailable_prediction(supported, available, expec
     assert report["best_possible"] == (9 if supported else None)
     assert report["evidence_score"] == 87
     assert report["evaluated_characteristics"] == 20
+
+
+def test_autonomous_surface_recovery_preserves_inventory(monkeypatch):
+    from time import perf_counter
+    photos = synth.comprehensive_photos()
+    original = pipeline.surf.detect_ring
+    attempts = []
+    def fail_combined(ctx, ring, stack, side, resid):
+        attempts.append(len(resid))
+        if len(resid) > 1:
+            raise RuntimeError("synthetic combined failure")
+        return original(ctx, ring, stack, side, resid)
+    monkeypatch.setattr(pipeline.surf, "detect_ring", fail_combined)
+    start = perf_counter()
+    result, _ = analyze_card(photos["front_full"], None, [photos["angled_1"]])
+    elapsed = perf_counter() - start
+    primary = result["front"]["view_analysis"][0]
+    assert any(n > 1 for n in attempts)
+    assert result["front"]["surface"]["ring"]["assessed"]
+    assert any(x.get("status") == "recovered" for x in primary["autonomous_recovery"])
+    assert result["processing"]["photos_received"] == 2
+    assert not result["analysis_confidence"]["grade_available"]
+    print(f"AUTONOMOUS_RECOVERY seconds={elapsed:.3f} attempts={attempts}")
