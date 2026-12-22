@@ -93,6 +93,13 @@ jobs:
       - run: pip install -r requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
       - run: bash scripts/install-pillow-backport.sh
+      - name: Registration uncertainty regression
+        run: python -m pytest tests/test_registration_uncertainty.py -v --junitxml=registration-uncertainty.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: registration-uncertainty
+          path: registration-uncertainty.xml
       - name: Verify mandatory perimeter accuracy gate regressions
         run: python -m pytest tests/test_perimeter_accuracy_gate.py -v
       - name: Measure photographic perimeter acceptance and coordinate error
