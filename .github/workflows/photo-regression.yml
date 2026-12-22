@@ -34,6 +34,26 @@ jobs:
         with:
           name: single-submission-completion
           path: completion-benchmark.jsonl
+  defect-resolution-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+      - run: bash scripts/install-pillow-backport.sh
+      - name: Measure synthetic defect corroboration
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_defect_resolution | tee defect-resolution.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-resolution-controls
+          path: defect-resolution.jsonl
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20
