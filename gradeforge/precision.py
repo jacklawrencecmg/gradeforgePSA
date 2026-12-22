@@ -50,6 +50,48 @@ def overlap(a,b):
     return common/(a[2]*a[3]+b[2]*b[3]-common)
 
 
+def reconcile_physical_observations(observations):
+    """Advisory association only. Unknown error bounds never authorize merging."""
+    groups, ambiguous, excluded = [], [], []
+    for obs in observations:
+        try:
+            box = np.asarray(obs["box_px"], float)
+            error = float(obs["registration_error_px"])
+            matrix = np.asarray(obs["transform"], float)
+            if (obs.get("registration_verified") is not True or not obs.get("sha256")
+                    or matrix.shape != (3,3) or not np.isfinite(matrix).all()
+                    or np.linalg.matrix_rank(matrix) != 3 or box.shape != (4,)
+                    or not np.isfinite(box).all() or min(box[2:]) <= 0
+                    or not np.isfinite(error) or error < 0):
+                raise ValueError("unverified geometry")
+        except (KeyError, ValueError, TypeError, np.linalg.LinAlgError):
+            excluded.append(obs)
+            continue
+        plausible = []
+        for group in groups:
+            anchor = group["anchor"]
+            if obs["side"] != anchor["side"] or obs["shape"] != anchor["shape"]:
+                continue
+            if any(o["sha256"] == obs["sha256"] for o in group["observations"]):
+                continue
+            a = np.asarray(anchor["box_px"], float)
+            bound = error + float(anchor["registration_error_px"])
+            # Require strong overlap even after accounting for positional error.
+            if bound > .25 * min(*box[2:], *a[2:]):
+                continue
+            scores = [overlap(a, box + np.array([dx,dy,0,0]))
+                      for dx in (-bound,0,bound) for dy in (-bound,0,bound)]
+            if max(scores) >= .5:
+                plausible.append((group,min(scores)))
+        if len(plausible) == 1 and plausible[0][1] >= .5:
+            plausible[0][0]["observations"].append(obs)
+        else:
+            if plausible:
+                ambiguous.append({"observation":obs,"possible_sites":[g["id"] for g,_ in plausible]})
+            groups.append({"id":len(groups)+1,"anchor":obs,"observations":[obs]})
+    return {"groups":groups,"ambiguous":ambiguous,"excluded":excluded,"grade_effect":None}
+
+
 def fuse(side, rows):
     """Conservative greedy matching to an immutable anchor, never across sides."""
     groups=[]
