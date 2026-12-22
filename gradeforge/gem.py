@@ -570,11 +570,14 @@ def reconciled_flaw_bounds(chars, findings, reconciliation):
 def _flaw_sites(chars, include_candidates, findings=None):
     if findings is not None:
         return physical_flaw_sites(chars, include_candidates, findings)["count"]
-    # Legacy callers lack geometry; do not infer distinct sites from categories.
+    # Older records identify a finding by side and ID. The same ID can
+    # appear under several characteristics, or be reused on the other side.
     eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
-    return int(any(state in eligible and fid in c["findings"]
-                   for c in chars if c["group"] not in ("centering","eye_appeal")
-                   for fid,state in c.get("finding_states",{}).items()))
+    return len({(c.get("side"), fid)
+                for c in chars if c["group"] not in ("centering", "eye_appeal")
+                for fid, state in c.get("finding_states", {}).items()
+                if fid in c["findings"] and state in eligible})
+
 
 
 def numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model):
