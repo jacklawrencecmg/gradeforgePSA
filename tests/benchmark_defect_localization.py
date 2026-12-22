@@ -85,7 +85,7 @@ def duplicate_control():
                 same_cap=_finding_status([a,b])[:3]==_finding_status([a])[:3],
                 distinct_preserved=any(f["id"]=="f003" for f in unique),
                 same_characteristic_site_count=_flaw_sites([dict(side="front",group="surface",
-                    findings=["f001","f003"],finding_states={"f001":"confirmed","f003":"confirmed"})],False))
+                    findings=["f001","f003"],finding_states={"f001":"confirmed","f003":"confirmed"})],False,[a,c]))
 
 
 def main():
