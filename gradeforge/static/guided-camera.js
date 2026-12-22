@@ -108,7 +108,7 @@
     const nx=-dy/len,ny=dx/len;
     const at=(x,y)=>gray[Math.round(y)*w+Math.round(x)];
     let best=0, offset=0;
-    const radius=Math.max(3,Math.round(Math.min(w,h)*.065));
+    const radius=Math.max(3,Math.round(Math.min(w,h)*.068));
     // Search a shallow fan of lines so a slightly rotated card can still
     // match each side without requiring its edges to be pixel-parallel.
     const drift=Math.min(radius, len*.035);
@@ -192,7 +192,7 @@
         error+=Math.abs(patch(gray,i)-patch(previous.gray,i+dy*w+dx)-9*exposure);
         samples++;
       }
-      if(samples && error<9*8*samples) return true;
+      if(samples && error<9*8.8*samples) return true;
     }
     return false;
   }
@@ -238,8 +238,8 @@
         // Compare each pair against its own guide span, including portrait video.
         const spans=[guide.segments[1][1][1]-guide.segments[1][0][1],
                      guide.segments[0][1][0]-guide.segments[0][0][0]];
-        if(sums.some((sum,i)=>sum < -spans[i]*.075)) return near;
-        if(sums.some((sum,i)=>sum > spans[i]*.105)) return far;
+        if(sums.some((sum,i)=>sum < -spans[i]*.079)) return near;
+        if(sums.some((sum,i)=>sum > spans[i]*.11)) return far;
       }
     }
     const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);

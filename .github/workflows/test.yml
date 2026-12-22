@@ -22,6 +22,9 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt playwright
+        sudo apt-get update
+        sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+        bash scripts/install-pillow-backport.sh
         python -m playwright install --with-deps chromium
         sudo apt-get install -y tesseract-ocr-eng tesseract-ocr
 
@@ -42,7 +45,11 @@ jobs:
       run: |
         python -m venv "$RUNNER_TEMP/precision-audit"
         "$RUNNER_TEMP/precision-audit/bin/pip" install pip-audit==2.10.1
-        "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt
+        python -m pytest tests/test_pillow_security.py -q
+        # Installer must pass the upstream regression before this step runs.
+        # Temporary exception for the pinned, source-patched 13.0.0 only.
+        python -c 'import PIL; assert PIL.__version__ == "13.0.0"'
+        "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt --ignore-vuln CVE-2026-137940
 
     - name: Run tests
       # Keep the audit failure fatal while still collecting regression evidence.
