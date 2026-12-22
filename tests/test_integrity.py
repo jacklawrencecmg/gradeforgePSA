@@ -245,3 +245,18 @@ def test_comprehensive_reverse_surface_followup():
     verify(result)
     assert result["integrity"]["next_photo"]["slot"] == "back_light_1"
     assert not result["analysis_confidence"]["grade_available"]
+
+
+@pytest.mark.parametrize("supported,available,expected", [
+    (True, True, "prediction"), (True, False, "ceiling_only"),
+    (False, False, "insufficient_evidence")])
+def test_report_never_exposes_unavailable_prediction(supported, available, expected):
+    from gradeforge.plain import plain_summary
+    report = plain_summary(dict(gem=dict(grade_ceiling=dict(optimistic=9, conservative=8),
+        most_likely=dict(grade=9)), analysis_confidence=dict(projection_supported=supported,
+        grade_available=available, score=87, features_evaluated=20, features_total=22)))
+    assert report["grade_result_kind"] == expected
+    assert report["most_likely_grade"] == (9 if available else None)
+    assert report["best_possible"] == (9 if supported else None)
+    assert report["evidence_score"] == 87
+    assert report["evaluated_characteristics"] == 20
