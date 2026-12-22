@@ -160,13 +160,13 @@ def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1., .5, .33, 
     return best
 
 
-def artwork_features(image, limit=1900):
+def artwork_features(image, limit=1900, *, enhance=True):
     """Scale-invariant detail on a bounded image, with points in original pixels."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     scale = min(1., limit / max(gray.shape))
     if scale < 1:
         gray = cv2.resize(gray, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-    enhanced = cv2.createCLAHE(2., (8, 8)).apply(gray)
+    enhanced = cv2.createCLAHE(2., (8, 8)).apply(gray) if enhance else gray
     keys, desc = cv2.SIFT_create(nfeatures=5500, contrastThreshold=.02).detectAndCompute(enhanced, None)
     return np.float32([key.pt for key in keys]).reshape(-1, 2) / scale, desc
 
@@ -264,14 +264,25 @@ def register_artwork(template, moving, features, *, angled=False):
 
 
 def independent_landmark_validation(template, moving, transform, *, partial=False):
+    """Validate the fixed proposal; full views may use unenhanced SIFT as a second witness."""
+    result = _validate_landmarks(template, moving, transform, partial=partial)
+    if result["verified"] or partial or result.get("reason") == "invalid_transform":
+        return result
+    alternative = _validate_landmarks(template, moving, transform, partial=False, enhance=False)
+    if alternative["verified"]:
+        return dict(alternative, witness="unenhanced_sift", primary_validation=result)
+    return dict(result, alternative_validation=alternative)
+
+
+def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True):
     """Check a fixed proposed transform against separately matched SIFT landmarks.
     Diagnostic empirical errors, not calibrated confidence intervals.
     """
     H=np.asarray(transform,dtype=float)
     if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
         return dict(verified=False,reason="invalid_transform",landmarks=[])
-    ref,rd=artwork_features(template)
-    src,sd=artwork_features(moving)
+    ref,rd=artwork_features(template) if enhance else artwork_features(template, enhance=False)
+    src,sd=artwork_features(moving) if enhance else artwork_features(moving, enhance=False)
     if rd is None or sd is None or len(rd)<2 or len(sd)<2:
         return dict(verified=False,reason="insufficient_landmarks",landmarks=[])
     matcher=cv2.BFMatcher()
