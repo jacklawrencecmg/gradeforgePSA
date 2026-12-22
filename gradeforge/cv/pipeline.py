@@ -405,6 +405,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     from .register import independent_landmark_validation
                     from .local_inspection import validate_perimeter_registration
                     attempts = []
+                    wrong_slot_candidate = None
                     methods = ("sift", "orb") if large else ("orb", "sift")
                     for method in methods:
                         candidate = (register_artwork(rect, img, get_features("sift"))
@@ -429,6 +430,8 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                         h,w = mask.shape
                         if slot and not check_slot(slot,candidate["footprint"],w,h,candidate["polygon"])["ok"]:
                             attempts.append(dict(method=method,reason="Incorrect perimeter slot"))
+                            if wrong_slot_candidate is None:
+                                wrong_slot_candidate = candidate
                             continue
                         if slot and slot.startswith(("corner_", "edge_")):
                             perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
@@ -447,6 +450,9 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                                     continue
                                 candidate=refined
                         return dict(candidate,registration_attempts=attempts)
+                    if wrong_slot_candidate is not None:
+                        # Diagnostic comparison only; the downstream slot check rejects credit.
+                        return dict(wrong_slot_candidate, registration_attempts=attempts)
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
