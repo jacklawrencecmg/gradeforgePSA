@@ -102,6 +102,14 @@ jobs:
           path: registration-uncertainty.xml
       - name: Verify mandatory perimeter accuracy gate regressions
         run: python -m pytest tests/test_perimeter_accuracy_gate.py -v
+      - name: Verify adaptive perimeter and successful recovery
+        if: always()
+        run: python -m pytest tests/test_adaptive_perimeter.py tests/test_perimeter_recovery.py -v --junitxml=perimeter-recovery.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perimeter-recovery
+          path: perimeter-recovery.xml
       - name: Measure photographic perimeter acceptance and coordinate error
         if: always()
         run: |
