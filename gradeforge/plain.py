@@ -126,7 +126,20 @@ def plain_summary(result: dict) -> dict:
         if not conf:
             headline = "There is not enough verified evidence for a grade."
             grade_line = "Unassessed regions still need inspection."
+    integrity = result.get("integrity") or {}
+    confidence = result.get("analysis_confidence") or {}
+    if confidence.get("grade_available") is False:
+        reason = confidence.get("grade_unavailable_reason")
+        if reason:
+            headline = "No numerical grade yet. " + reason
+        if not confidence.get("projection_supported"):
+            hi = lo = None
+        followup = integrity.get("next_photo")
+        if followup:
+            steps.insert(0, {"kind": "photo", "title": "Additional evidence needed",
+                             "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {
+        "unresolved_features": integrity.get("unresolved_features", []),
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),
         "most_likely_grade": ml.get("grade"), "most_likely_note": ml.get("note", ""),
