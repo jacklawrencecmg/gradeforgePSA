@@ -198,3 +198,59 @@ def inspect_corner_crop(image, transform=None, slot=None, canvas_shape=None):
                     result["inspection"] = local
             return result
     return None
+
+
+def native_perimeter_signals(image, transform, slot, canvas_shape):
+    """Sample original pixels along a registered perimeter, not a warped mask silhouette.
+    Optical transitions are descriptive only; they do not establish missing stock.
+    """
+    if not slot or not slot.startswith(("corner_", "edge_")):
+        return []
+    h,w = canvas_shape[:2]
+    H = np.asarray(transform, dtype=float)
+    if H.shape != (3,3) or not np.isfinite(H).all():
+        return []
+    inv = np.linalg.inv(H)
+    edges = {"top":(np.array([0.,0.]),np.array([1.,0.]),np.array([0.,1.]),w),
+             "bottom":(np.array([0.,h-1.]),np.array([1.,0.]),np.array([0.,-1.]),w),
+             "left":(np.array([0.,0.]),np.array([0.,1.]),np.array([1.,0.]),h),
+             "right":(np.array([w-1.,0.]),np.array([0.,1.]),np.array([-1.,0.]),h)}
+    names = [slot[5:]] if slot.startswith("edge_") else [
+        "top" if slot[-2]=="t" else "bottom", "left" if slot[-1]=="l" else "right"]
+    results = []
+    for name in names:
+        if name not in edges:
+            continue
+        origin,tangent,normal,length = edges[name]
+        positions = np.linspace(.05*length,.95*length,180)
+        if slot.startswith("corner_"):
+            end = slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
+            positions = positions[positions > .85*length] if end else positions[positions < .15*length]
+        offsets = np.arange(-12,13,dtype=float)*w/1000
+        points = origin + positions[:,None,None]*tangent + offsets[None,:,None]*normal
+        native = cv2.perspectiveTransform(points.reshape(1,-1,2),inv).reshape(points.shape)
+        if not np.isfinite(native).all():
+            continue
+        xy = np.rint(native).astype(int)
+        valid = ((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
+                 (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
+        if valid.sum()<12:
+            continue
+        xy=xy[valid]
+        pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
+        # Reject clipped and low-contrast transitions. The predicted edge is
+        # only a search prior, not an observed physical boundary.
+        strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
+        peak=strength.argmax(axis=1)+1
+        good=(strength.max(axis=1)>=25)&(peak>=4)&(peak<=20)
+        if good.sum()<12 or good.mean()<.75:
+            continue
+        observed=offsets[peak[good]]
+        t=positions[valid][good]
+        fit=np.polyval(np.polyfit(t,observed,1),t)
+        results.append(dict(edge=name, samples=int(good.sum()),
+            sampled_fraction=float(good.sum()/len(positions)),
+            transition_residual_rms_card_px=float(np.sqrt(np.mean((observed-fit)**2))),
+            transition_positions_native_px=xy[good,peak[good]].tolist(),
+            classification="unvalidated_optical_transition",grade_effect=None))
+    return results
