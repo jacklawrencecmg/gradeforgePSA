@@ -648,6 +648,11 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     open_items = [c for c in chars if c["impact"] == "open" and not c["human_required"]]
     human_items = [c for c in chars if c["human_required"]]
     evidence_gaps = []
+    for name, side in sides.items():
+        for row in (side or {}).get("view_analysis", []):
+            validation=row.get("landmark_validation")
+            if row.get("role")!="primary" and validation is not None and not validation.get("verified"):
+                evidence_gaps.append(name+": unverified supplemental registration ("+row["role"]+")")
     if not f_ok:
         evidence_gaps.append("front photo missing or unreadable")
     elif cen["front"]["status"] == "not_assessable":
