@@ -555,6 +555,10 @@ def _macro_jobs(macros, inspect):
             return False
 
     parallel=os.getenv("GRADEFORGE_PARALLEL_MACROS","0")=="1" and len(macros)>1
+    if not parallel:
+        for i in range(len(macros)):
+            yield inspect(i)
+        return
     with ThreadPoolExecutor(max_workers=1) as helper:
         i=0
         while i<len(macros):
