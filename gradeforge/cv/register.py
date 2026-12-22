@@ -263,7 +263,7 @@ def register_artwork(template, moving, features, *, angled=False):
             'coverage': float((valid > 0).mean())}
 
 
-def independent_landmark_validation(template, moving, transform):
+def independent_landmark_validation(template, moving, transform, *, partial=False):
     """Check a fixed proposed transform against separately matched SIFT landmarks.
     Diagnostic empirical errors, not calibrated confidence intervals.
     """
@@ -289,7 +289,15 @@ def independent_landmark_validation(template, moving, transform):
     h,w=template.shape[:2]
     coverage=float(cv2.contourArea(cv2.convexHull(b))/(w*h))
     p95=float(np.percentile(errors,95))
-    verified=bool(np.isfinite(errors).all() and coverage>=.2 and p95<=2.)
+    area=float(cv2.contourArea(cv2.convexHull(b)))
+    if partial:
+        mh,mw=moving.shape[:2]
+        footprint=cv2.perspectiveTransform(np.float32([[[0,0],[mw-1,0],[mw-1,mh-1],[0,mh-1]]]),H)[0]
+        footprint_area=abs(cv2.contourArea(footprint)) if np.isfinite(footprint).all() else 0.
+        spread_ok=footprint_area>0 and area>=max(256.,.20*footprint_area)
+    else:
+        spread_ok=coverage>=.2
+    verified=bool(np.isfinite(errors).all() and spread_ok and p95<=2.)
     return dict(verified=verified,coverage=coverage,p95_error_px=p95,
                 landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(b,errors)])
 
