@@ -32,7 +32,12 @@ def compare(photos):
         start = perf_counter()
         result,_ = analyze_card(front,back,lights,back_lights,macros,reverse,submission={"mode":mode},
                                 reuse_scope=scope if mode=="smart" else None)
-        print(json.dumps(dict(mode=mode, seconds=round(perf_counter()-start,3),photos=len(files),
+        confidence = result["analysis_confidence"]
+        estimate = result["gem"]["most_likely"]
+        available = confidence.get("grade_available", confidence["grading_status"] == "projected" and estimate["grade"] is not None)
+        assert available == (confidence["grading_status"] == "projected" and estimate["grade"] is not None)
+        print(json.dumps(dict(grade_available=available, grading_status=confidence["grading_status"],
+              grade_note=estimate["note"], grade_evidence_sufficient=result["gem"]["evidence_sufficient"], mode=mode, seconds=round(perf_counter()-start,3),photos=len(files),
               reused=sum(step.get("reused", False) for view in result["photo_analysis"]["photos"]
                          for step in view.get("region_execution", {}).values()),
               integrity=result["integrity"], evaluated=result["analysis_confidence"]["features_evaluated"],

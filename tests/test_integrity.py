@@ -107,3 +107,57 @@ def test_pending_attempt_excludes_another_worker(tmp_path):
     assert second.claim_attempt("key", "same") is False
     first.release_attempt("key")
     assert second.claim_attempt("key", "same") is None
+
+
+def test_repeated_inventory_row_rejected():
+    from gradeforge.cv.prep import sha256
+    row = dict(side="front", role="primary", sha256=sha256(b"original"))
+    with pytest.raises(ValueError, match="Unexpected or repeated"):
+        reconcile({"front": (b"original", [], [])}, [dict(row), dict(row)])
+
+
+@pytest.mark.parametrize("fault", ["ambiguous", "duplicate", "undecodable"])
+def test_invalid_required_evidence_blocks_projection(fault):
+    from gradeforge.integrity import verify, CORE
+    row = dict(side="front", role="primary", decoded=True, required=True,
+               container="front_full", status="evaluated")
+    source = dict(side="front", role="primary", usable=True)
+    evidence = [source]
+    if fault == "ambiguous":
+        evidence.append(dict(source))
+    elif fault == "duplicate":
+        row["duplicate_of"] = "back_full"
+    else:
+        row["decoded"] = False
+    result = dict(analysis_confidence=dict(
+        photo_evidence=evidence, projection_supported=True,
+        grading_status="projected", assessed_sides=["front", "back"],
+        features=[dict(side=side, category=group, execution_status="evaluated",
+                       assessment_scope="evaluated")
+                  for side in ("front", "back") for group in CORE]),
+        photo_analysis=dict(photos=[row], photo_count=1,
+                            counts=dict(failed=0, unable_to_assess=0)))
+    verify(result)
+    assert not row["verified_evidence"]
+    assert not result["analysis_confidence"]["projection_supported"]
+    assert result["integrity"]["outcome"] == "partial"
+    assert result["integrity"]["retake"] == "front_full"
+
+
+@pytest.mark.parametrize("grade,status,available", [(None,"partial",False), (None,"projected",False), (8,"projected",True)])
+def test_evidence_readiness_is_not_grade_availability(grade, status, available):
+    from gradeforge.integrity import verify, CORE
+    result = dict(gem=dict(most_likely=dict(grade=grade, note="Review unresolved candidate")),
+        analysis_confidence=dict(photo_evidence=[], projection_supported=True,
+            grading_status=status, assessed_sides=["front","back"],
+            features=[dict(side=side, category=group, execution_status="evaluated",
+                           assessment_scope="evaluated")
+                      for side in ("front","back") for group in CORE]),
+        photo_analysis=dict(photos=[], photo_count=0, counts=dict(failed=0, unable_to_assess=0)))
+    verify(result)
+    confidence = result["analysis_confidence"]
+    assert confidence["projection_supported"]
+    assert confidence["grade_available"] is available
+    assert confidence["grade_unavailable_reason"] == (None if available else "Review unresolved candidate")
+    assert confidence["grading_status"] == ("projected" if available else "partial")
+    assert result["integrity"]["outcome"] == ("complete" if available else "partial")
