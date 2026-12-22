@@ -1986,35 +1986,37 @@
             const confidence = result.analysis_confidence || {};
             const score = typeof confidence.score === 'number' && Number.isFinite(confidence.score) ? confidence.score : null;
             const supported = confidence.projection_supported === true;
-            const ceilingText = ceiling.conservative != null && ceiling.optimistic != null
+            const ceilingText = supported && ceiling.conservative != null && ceiling.optimistic != null
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
             const esc = value => escapeHtml(String(value ?? ''));
             const processing=result.processing || {};
             const ledger=result.photo_analysis || {};
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
-            const projected=supported && projection.grade!=null;
+            const projected=supported && confidence.grade_available===true && projection.grade!=null;
+            const ceilingOnly=!projected && supported && Number.isFinite(ceiling.optimistic);
+            const plain=result.plain || {};
             const card=result.identification?.identity || {};
             const headline=[card.year,card.manufacturer,card.product||card.set,card.subject,
                 result.identification?.requires_confirmation?null:card.parallel].filter(Boolean).join(' · ');
             const reviewed=(gem.characteristics || []);
             const limits=(gem.reasons_psa9 || []).filter(r=>r.text && ['official_limit','confirmed_defect','near_limit'].includes(r.strength)).slice(0,3);
-            const confidenceLabel=score===null?'Unavailable':!projected?'Limited':confidence.classification;
+            const confidenceLabel=score===null?'Unavailable':score+'/100';
             html+='<section class="ggiq-summary"><div class="report-lead">';
             if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
             html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
             if(result.identification?.requires_confirmation) html+=card.subject?
                 '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
-            html+='<div class="ggiq-hero"><div><h3>Projected PSA Grade</h3>'+
+            html+='<div class="ggiq-hero"><div><h3>'+(projected?'Projected PSA Grade':ceilingOnly?'Photo-supported grade ceiling':'Condition assessment')+'</h3>'+
                 (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
-                    '<strong>Not established</strong><p>See the evidence below.</p>')+
+                    ceilingOnly?'<strong class="ggiq-grade">PSA '+esc(ceiling.optimistic)+'</strong><p>Upper limit only — not a predicted grade.</p>':'<strong>More evidence needed</strong><p>See measured condition below.</p>')+
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
             html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
-                'The available evidence does not support a single grade. Review the areas below.')+'</p>';
+                esc(plain.grade_line || confidence.grade_unavailable_reason || 'The available evidence does not support a single grade. Review the areas below.'))+'</p>';
             if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             const integrity=result.integrity;
             const followup=integrity?.next_photo;
-            const canContinue=followup && submitted && window.smartCapture?.active &&
+            const canContinue=followup && submitted &&
                 photoInputs.every(p=>p.files[0]===submitted.get(p.id));
             const target=photoInputs.find(i=>i.id===integrity?.retake && submitted?.get(i.id)===i.files[0] && i.files.length);
             if(integrity?.outcome==='partial') html+=confidence.projection_supported?
@@ -2032,6 +2034,9 @@
                     target.id.startsWith('angled_')?'Adjust the light to reduce glare.':'Include surrounding artwork to help match this view.';
                 html+='<p>'+tip+'</p><button type="button" id="retry-view" class="btn btn-secondary">Retake '+
                     esc(target.getAttribute('aria-label')||target.id.replaceAll('_',' '))+'</button>';
+            }
+            if(integrity?.unresolved_features?.length){
+                html+='<h3>Characteristics needing more evidence</h3><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul>';
             }
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
@@ -2212,7 +2217,7 @@
             }
 
             // Grade Ceiling
-            if (gem.grade_ceiling) {
+            if (supported && gem.grade_ceiling && ceiling.optimistic != null && ceiling.conservative != null) {
                 html += '<div style="background: #f0f8ff; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
                 html += '<h3>Grade Ceiling Analysis</h3>';
                 html += '<p><strong>Conservative Ceiling:</strong> ' + gem.grade_ceiling.conservative + '/10</p>';
