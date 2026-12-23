@@ -20,6 +20,9 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type):
                 or any(evidence.get(k) != [] for k in
                        ("missing_evidence","unresolved_characteristics","unreviewed_findings"))):
             return abstain("unresolved_evidence")
+        from .publication_gate import generation
+        with registry.store._conn() as c:
+            epoch=generation(c)
         model=registry.load_champion()
         if not model or model.get("feature_version") != gm.FEATURE_VERSION:
             return abstain("authorized_champion_required")
@@ -50,7 +53,12 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type):
         grade=max(range(1,11),key=lambda g:p[str(g)])
         if grade>ceiling:
             return abstain("physical_ceiling_conflict")
-        return dict(grade=grade,probabilities=p,abstention_reason=None)
+        with registry.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if generation(c)!=epoch:return abstain("authorization_changed")
+            active=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
+            if not active or registry._authorized(c,active[0])!=model:return abstain("authorization_changed")
+            return dict(grade=grade,probabilities=p,abstention_reason=None)
     except Exception:
         log.exception("Ordinal inference withheld")
         return abstain("inference_integrity_failure")
