@@ -163,13 +163,20 @@ class Registry:
             return {"evaluated": False, "version": version,
                     "reason": f"The test partition of this dataset snapshot has {n10} PSA 10s and {n0} others; each class needs at least "
                               f"{TEST_MIN_PER_CLASS}. The test set was NOT used, so it stays untouched. Collect more cards and retrain."}
+        # Test labels must be real too, not merely the training and calibration labels.
+        if any(r["synthetic"] for r in te):
+            model["synthetic"] = True
+            self._save(version, model)
+            self._set(version, synthetic=1)
+            if not self.ds.allow_synthetic:
+                raise ValueError("Synthetic held-out cards cannot validate a production model.")
         p, raw, _ = self.predict_rows(model, te)
         tr = self.ds.snapshot_rows(row["snapshot_id"], "train")
         perf = ev.performance(te, p, model["threshold"], baseline_rows=tr, p_uncalibrated=raw)
         checks = ev.validity_checks(perf, TEST_MIN_PER_CLASS)
         status = "passed_test" if checks["passed"] else "failed_test"
         result = {"evaluated": True, "version": version, "status": status, "snapshot": row["snapshot_id"], "performance": perf,
-                  "validity": checks, "synthetic": bool(row["synthetic"]),
+                  "validity": checks, "synthetic": bool(model["synthetic"]),
                   "meaning": ("Passed the pre-declared criteria on cards the model never saw. That is evidence of predictive value on cards "
                               "like these, not a guarantee for any single card.") if checks["passed"] else
                              "Did NOT meet the pre-declared criteria. The model must not be used for predictions."}
