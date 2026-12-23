@@ -310,8 +310,65 @@ def independent_landmark_validation(template, moving, transform, *, partial=Fals
         independent = _validate_landmarks(template, moving, transform, detector=_akaze_landmarks)
         if independent["verified"]:
             return dict(independent, witness="akaze", primary_validation=result, alternative_validation=alternative)
-        return dict(result, alternative_validation=alternative, akaze_validation=independent)
+        patch = bidirectional_patch_validation(template, moving, transform)
+        if patch["verified"]:
+            return dict(patch, witness="bidirectional_patch", primary_validation=result, alternative_validation=alternative, akaze_validation=independent)
+        return dict(result, alternative_validation=alternative, akaze_validation=independent, patch_validation=patch)
     return dict(result, alternative_validation=alternative)
+
+
+def bidirectional_patch_validation(template, moving, transform):
+    """Fixed-transform witness using independently localized textured patches.
+    Search radius exceeds the acceptance error; never trim measured residuals.
+    """
+    H = np.asarray(transform, float)
+    h, w = template.shape[:2]
+    a = cv2.cvtColor(template, cv2.COLOR_BGR2GRAY)
+    b = cv2.warpPerspective(cv2.cvtColor(moving, cv2.COLOR_BGR2GRAY), H, (w,h))
+    valid = cv2.warpPerspective(np.ones(moving.shape[:2], np.uint8), H, (w,h), flags=cv2.INTER_NEAREST)
+    radius, search = 12, 10
+    margin = radius + 2*search + 2
+    points = []
+    def locate(source, target, x, y):
+        patch = source[y-radius:y+radius+1,x-radius:x+radius+1]
+        region = target[y-radius-search:y+radius+search+1,x-radius-search:x+radius+search+1]
+        if patch.std() < 8 or region.shape != (2*(radius+search)+1,)*2:
+            return None
+        scores = cv2.matchTemplate(region, patch, cv2.TM_CCOEFF_NORMED)
+        _, peak, _, (u,v) = cv2.minMaxLoc(scores)
+        if not np.isfinite(peak) or peak < .90 or not (0<u<2*search and 0<v<2*search):
+            return None
+        other = scores.copy()
+        other[max(0,v-2):v+3,max(0,u-2):u+3] = -1
+        if peak-float(other.max()) < .035:
+            return None
+        def offset(l,c,r):
+            d=l-2*c+r
+            return float(np.clip(.5*(l-r)/d,-.5,.5)) if d < -1e-6 else 0.
+        return np.array([x+u-search+offset(scores[v,u-1],scores[v,u],scores[v,u+1]),
+                         y+v-search+offset(scores[v-1,u],scores[v,u],scores[v+1,u])])
+    for y in np.linspace(margin,h-margin-1,9).astype(int):
+        for x in np.linspace(margin,w-margin-1,9).astype(int):
+            if x<margin or y<margin or not valid[y-margin:y+margin+1,x-margin:x+margin+1].all():
+                continue
+            q=locate(a,b,x,y)
+            if q is None:
+                continue
+            qx,qy=np.rint(q).astype(int)
+            p=locate(b,a,qx,qy)
+            if p is None:
+                continue
+            cycle=np.linalg.norm(p-np.array([x,y])+(q-[qx,qy]))
+            if cycle>1.:
+                continue
+            points.append(dict(point=[int(x),int(y)],error_px=float(np.linalg.norm(q-[x,y])),cycle_error_px=float(cycle)))
+    n=len(points)
+    coverage=float(cv2.contourArea(cv2.convexHull(np.float32([p["point"] for p in points])))/(w*h)) if n>=3 else 0.
+    p95=float(np.percentile([p["error_px"] for p in points],95)) if n else None
+    ok=n>=12 and coverage>=.2 and p95<=2.
+    return dict(verified=bool(ok),method="bidirectional_patch",mutual_matches=n,coverage=coverage,
+                spatial_coverage_passed=coverage>=.2,p95_error_px=p95,landmarks=points,
+                reason=None if ok else "insufficient_mutual_matches" if n<12 else "insufficient_spatial_coverage" if coverage<.2 else "excessive_landmark_error")
 
 
 def _akaze_landmarks(image):
