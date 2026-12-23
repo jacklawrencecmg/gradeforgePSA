@@ -80,11 +80,11 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type, analysi
         bounds=scope.get("feature_bounds", {})
         for name in gm.FEATURE_NAMES:
             value=features.get(name)
-            bound=bounds.get(name)
+            feature_bound=bounds.get(name)
             if (type(value) not in (int,float) or not math.isfinite(value)
-                    or not isinstance(bound,list) or len(bound)!=2
-                    or any(type(b) not in (int,float) or not math.isfinite(b) for b in bound)
-                    or not bound[0]<=value<=bound[1]):
+                    or not isinstance(feature_bound,list) or len(feature_bound)!=2
+                    or any(type(b) not in (int,float) or not math.isfinite(b) for b in feature_bound)
+                    or not feature_bound[0]<=value<=feature_bound[1]):
                 return abstain("out_of_distribution")
         result=research_distribution(model,features,ceiling)
         p=result["probabilities"]
