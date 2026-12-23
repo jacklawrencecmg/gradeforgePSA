@@ -2,6 +2,8 @@
 import hashlib
 import json
 import time
+import os
+import stat
 
 def encode(value):
     return json.dumps(value,sort_keys=True,separators=(",",":"),allow_nan=False)
@@ -17,14 +19,32 @@ def initialize(c):
             c.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_{op.lower()} BEFORE {op} ON {table} BEGIN SELECT RAISE(ABORT,'immutable provenance'); END")
         c.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_replace BEFORE INSERT ON {table} WHEN EXISTS(SELECT 1 FROM {table} WHERE {key}=NEW.{key}) BEGIN SELECT RAISE(ABORT,'immutable provenance'); END")
 
+def signature(s):
+    return (s.st_dev,s.st_ino,s.st_mode,s.st_nlink,s.st_size,s.st_mtime_ns,s.st_ctime_ns)
+
 def inventory(store,aid):
     directory=store.dir/"originals"/aid
     out={}
+    if directory.is_symlink():raise ValueError("Unexpected evidence directory")
     if directory.exists():
-        for p in sorted(directory.iterdir()):
-            if p.is_symlink() or not p.is_file() or p.suffix!=".bin":raise ValueError("Unexpected original artifact")
-            data=p.read_bytes()
-            out[p.name]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+        fd=os.open(directory,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+        try:
+            before=os.fstat(fd)
+            names=sorted(os.listdir(fd))
+            for name in names:
+                if not name.endswith(".bin"):raise ValueError("Unexpected original artifact")
+                filefd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=fd)
+                with os.fdopen(filefd,"rb") as stream:
+                    first=os.fstat(stream.fileno())
+                    if not stat.S_ISREG(first.st_mode) or first.st_nlink!=1:raise ValueError("Unexpected original artifact")
+                    data=stream.read()
+                    last=os.fstat(stream.fileno())
+                    current=os.stat(name,dir_fd=fd,follow_symlinks=False)
+                    if signature(first)!=signature(last) or signature(last)!=signature(current):raise ValueError("Concurrent evidence modification")
+                    out[name]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+            if names!=sorted(os.listdir(fd)) or signature(before)!=signature(os.fstat(fd)) or signature(before)!=signature(directory.lstat()):
+                raise ValueError("Concurrent evidence directory modification")
+        finally:os.close(fd)
     return out
 
 def seal_images(c,store,aid,expected):
