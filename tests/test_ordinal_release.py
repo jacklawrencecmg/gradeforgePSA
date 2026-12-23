@@ -15,7 +15,7 @@ def fixture_report():
 def test_unapproved_policy_denies_even_passing_fixture():
     r=fixture_report()
     assert assess(r)["passed"]
-    with pytest.raises(ValueError,match="approval"): authorize({},r)
+    with pytest.raises(ValueError,match="approval"): authorize({},dict(r,prospective_validation=False),r)
 
 @pytest.mark.parametrize("key,value,gate",[
     ("rps_improvement_lower95",None,"rps_improvement_ci"),
@@ -64,3 +64,26 @@ def test_inconsistent_subgroup_counts():
     r=fixture_report()
     r["metrics"]["joint_subgroups"][0]["n"]=199
     assert not assess(r)["passed"]
+
+@pytest.mark.parametrize("cohort",["heldout","prospective"])
+def test_both_cohorts_must_pass(monkeypatch,cohort):
+    from gradeforge import ordinal_release as release
+    monkeypatch.setattr(release,"POLICY_APPROVED",True)
+    h=fixture_report(); h["prospective_validation"]=False
+    p=fixture_report()
+    (h if cohort=="heldout" else p)["metrics"]["ceiling_conflicts"]=1
+    with pytest.raises(ValueError,match=cohort+":ceiling_conflicts"):
+        release.authorize({"validated_scope":{"fixture":True}},h,p)
+
+def test_missing_prospective_report_denied(monkeypatch):
+    from gradeforge import ordinal_release as release
+    monkeypatch.setattr(release,"POLICY_APPROVED",True)
+    h=fixture_report(); h["prospective_validation"]=False
+    with pytest.raises(ValueError,match="prospective:"):
+        release.authorize({"validated_scope":{"fixture":True}},h)
+
+def test_dual_gate_control_flow(monkeypatch):
+    from gradeforge import ordinal_release as release
+    monkeypatch.setattr(release,"POLICY_APPROVED",True)
+    h=fixture_report(); h["prospective_validation"]=False
+    assert release.authorize({"validated_scope":{"fixture":True}},h,fixture_report()) is True
