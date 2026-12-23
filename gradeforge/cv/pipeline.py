@@ -415,7 +415,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
-                            rect, img, candidate["to_template"], partial=True)
+                            rect, img, candidate["to_template"], partial=True, macro_recovery=True)
                         proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
                         attempts.append(proposal_record)
                         candidate = dict(candidate, landmark_validation=validation)
