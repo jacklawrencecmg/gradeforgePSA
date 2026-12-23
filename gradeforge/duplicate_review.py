@@ -60,6 +60,8 @@ def open_case(c,a,b,actor,evidence):
     key=hashlib.sha256(json.dumps([a,b,actor,payload]).encode()).hexdigest()
     if not c.execute("SELECT 1 FROM duplicate_cases WHERE id=?",(key,)).fetchone():
         c.execute("INSERT INTO duplicate_cases VALUES (?,?,?,?,?)",(key,a,b,actor,payload))
+        from .model_revocation import revoke_cards
+        revoke_cards(c,(a,b),"duplicate quarantine: "+key)
     return key
 
 def review(c,key,reviewer,decision,reason):
