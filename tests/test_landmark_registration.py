@@ -106,3 +106,36 @@ def test_coordinate_ambiguity_preserves_independent_recovery(monkeypatch, patch_
     else:
         assert result["reason"] == "ambiguous_coordinate_correspondence"
         assert not result["patch_validation"]["verified"]
+
+
+@pytest.mark.parametrize("case", ["correct", "wrong_transform", "wrong_artwork", "blank"])
+def test_texture_aware_patch_witness(case):
+    from gradeforge.cv.register import bidirectional_patch_validation
+    rng = np.random.default_rng(2026)
+    card = np.full((900,900,3), 150, dtype=np.uint8)
+    # Sparse, nonrepeating texture away from the old fixed-grid centers.
+    for y in range(75, 850, 100):
+        for x in range(75, 850, 100):
+            card[y-18:y+19,x-18:x+19] = rng.integers(0,256,(37,37,3),dtype=np.uint8)
+    moving = card.copy()
+    H = np.eye(3)
+    if case == "wrong_transform":
+        H[0,2] = 5
+    elif case == "wrong_artwork":
+        moving = rng.integers(0,256,card.shape,dtype=np.uint8)
+    elif case == "blank":
+        card[:] = 150
+        moving[:] = 150
+    result = bidirectional_patch_validation(card, moving, H)
+    assert result["verified"] is (case == "correct"), result
+    candidates = result["candidate_diagnostics"]
+    assert len(candidates) == 81
+    assert len({tuple(c["point"]) for c in candidates}) == 81
+    assert all("reason" in c for c in candidates)
+    assert sum(c["reason"] == "accepted" for c in candidates) == result["mutual_matches"]
+    if case == "correct":
+        assert result["mutual_matches"] >= 12
+        assert result["coverage"] >= .2
+        assert result["p95_error_px"] <= 2
+    if case == "wrong_transform" and result["mutual_matches"] >= 12 and result["coverage"] >= .2:
+        assert result["p95_error_px"] > 2
