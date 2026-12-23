@@ -34,15 +34,14 @@ def _distribution(model, x):
     q = np.minimum.accumulate(q, axis=1)
     return -np.diff(np.column_stack([np.ones(len(x)), q, np.zeros(len(x))]), axis=1)
 
-def train_and_evaluate(train, calibration, test):
+def fit_candidate(train, calibration):
     """Caller must supply frozen eligible registry partitions. Research only."""
-    _check((train, calibration, test))
-    if len(train)<MIN_TRAIN or min(len(calibration),len(test))<MIN_EVAL:
+    _check((train, calibration))
+    if len(train)<MIN_TRAIN or len(calibration)<MIN_EVAL:
         raise ValueError("Insufficient independent partition sizes")
     x,_,imp=gm.build_matrix(train)
     v,_,_=gm.build_matrix(calibration,imp)
-    t,_,_=gm.build_matrix(test,imp)
-    if not all(np.isfinite(a).all() for a in (x,v,t)):
+    if not all(np.isfinite(a).all() for a in (x,v)):
         raise ValueError("Nonfinite features")
     y=np.array([r["psa_grade"] for r in train])
     z=np.array([r["psa_grade"] for r in calibration])
@@ -54,7 +53,16 @@ def train_and_evaluate(train, calibration, test):
         calibrators.append(ev.fit_platt(gm._predict_raw(v,mu,sd,w),(z>k).astype(float)))
     model=dict(feature_version=gm.FEATURE_VERSION, impute=imp,mu=mu.tolist(),sd=sd.tolist(),
                weights=weights,calibration=calibrators,validated=False,production_authorized=False)
+    return model
+
+def evaluate_candidate(model, train, calibration, test):
+    _check((train, calibration, test))
+    if len(test)<MIN_EVAL:
+        raise ValueError("Insufficient held-out data")
+    model = dict(model)
+    t,_,_=gm.build_matrix(test,model["impute"])
     p=_distribution(model,t)
+    y=np.array([r["psa_grade"] for r in train])
     actual=np.array([r["psa_grade"] for r in test])
     truth=np.eye(10)[actual-1]
     baseline=np.bincount(y,minlength=11)[1:]/len(y)
@@ -67,6 +75,9 @@ def train_and_evaluate(train, calibration, test):
                         predicted=float(p[:,g-1].mean())) for g in range(1,11)])
     model["data_hash"]=hashlib.sha256(json.dumps([train,calibration,test],sort_keys=True,allow_nan=False).encode()).hexdigest()
     return model
+
+def train_and_evaluate(train, calibration, test):
+    return evaluate_candidate(fit_candidate(train, calibration), train, calibration, test)
 
 def research_distribution(model, features, ceiling):
     """Return raw research distribution and separately constrained decision; never renormalize."""
