@@ -23,20 +23,45 @@ def initialize(c):
         WHEN EXISTS(SELECT 1 FROM ordinal_identity_ledger WHERE kind=NEW.kind AND identity=NEW.identity)
         BEGIN SELECT RAISE(ABORT,'permanent cohort reservation'); END""")
 
+def expanded(c,rows):
+    from .identity_reconciliation import members
+    result=identities(rows)
+    tables={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for row in rows:
+        for uid in members(c,row["card_uid"]):
+            result.add(("card_uid",uid))
+            if "cards" in tables:
+                card=c.execute("SELECT group_key FROM cards WHERE card_uid=?",(uid,)).fetchone()
+                if card and card[0]:result.add(("group_key",card[0]))
+            if "card_images" in tables:
+                result.update(("analysis_id",r[0]) for r in c.execute("SELECT analysis_id FROM card_images WHERE card_uid=?",(uid,)))
+    return result
+
 def check(c,rows,role,owner=None):
     from .duplicate_review import quarantined
-    if any(quarantined(c,r["card_uid"]) for r in rows):
+    from .identity_reconciliation import members
+    if any(quarantined(c,uid) for r in rows for uid in members(c,r["card_uid"])):
         raise ValueError("Unresolved duplicate quarantine")
-    for kind,value in identities(rows):
+    for kind,value in expanded(c,rows):
         prior=c.execute("SELECT role,owner FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(kind,value)).fetchone()
         if prior and (prior[0]!=role or (role=="validation" and prior[1]!=owner)):
             raise ValueError("Permanent cohort leakage: "+kind)
 
 def reserve(c,rows,role,owner):
     check(c,rows,role,owner)
-    for kind,value in sorted(identities(rows)):
+    for kind,value in sorted(expanded(c,rows)):
         if not c.execute("SELECT 1 FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(kind,value)).fetchone():
             c.execute("INSERT INTO ordinal_identity_ledger VALUES (?,?,?,?)",(kind,value,role,owner))
+
+def historical_reserve(c,rows,role,owner):
+    # Preserve original reservations even after a card becomes quarantined.
+    # New uses still check the entire current identity component.
+    for kind,value in sorted(identities(rows)):
+        prior=c.execute("SELECT role,owner FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(kind,value)).fetchone()
+        if prior:
+            if prior[0]!=role or (role=="validation" and prior[1]!=owner):
+                raise ValueError("Conflicting historical cohort reservation")
+        else:c.execute("INSERT INTO ordinal_identity_ledger VALUES (?,?,?,?)",(kind,value,role,owner))
 
 def _decode(payload,sha):
     value=json.loads(payload)
@@ -51,13 +76,13 @@ def backfill(c):
         s=c.execute("SELECT payload FROM ordinal_snapshots WHERE id=?",(v["snapshot"],)).fetchone()
         if not s: raise ValueError("Missing historical snapshot")
         rows=_decode(s[0],v["snapshot"])
-        reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",v["id"])
+        historical_reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",v["id"])
         if v["status"] in ("testing","research_evaluated"):
-            reserve(c,[r for r in rows if r["partition"]=="test"],"validation",v["id"])
+            historical_reserve(c,[r for r in rows if r["partition"]=="test"],"validation",v["id"])
     if c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='prospective_predictions'").fetchone():
         for p in c.execute("SELECT payload,sha FROM prospective_predictions"):
             row=_decode(p[0],p[1])
-            reserve(c,[row],"validation","prospective:"+row["protocol"])
+            historical_reserve(c,[row],"validation","prospective:"+row["protocol"])
     for table,field in (("ordinal_test_cards","card_uid"),("ordinal_test_groups","group_key")):
         for row in (c.execute(f"SELECT {field},version FROM {table}") if table in tables else []):
             prior=c.execute("SELECT role,owner FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(field,row[0])).fetchone()
@@ -76,6 +101,6 @@ def backfill(c):
                 if not card: raise ValueError("Missing historical card identity")
                 r["group_key"]=card[0]
             owner="binary:"+v["version"]
-            reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",owner)
+            historical_reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",owner)
             if v["test_json"] or v["status"] in ("passed_test","failed_test","champion","retired","rolled_back"):
-                reserve(c,[r for r in rows if r["partition"]=="test"],"validation",owner)
+                historical_reserve(c,[r for r in rows if r["partition"]=="test"],"validation",owner)
