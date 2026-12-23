@@ -128,6 +128,7 @@ class Store:
         import hashlib
         from .evidence_backend import required
         remote=required()
+        derived={}
         original_bytes={}
         expected_originals={}
         # Only roll back files created by this request. Never overwrite an existing artifact.
@@ -146,8 +147,14 @@ class Store:
                 ok, image = cv2.imencode(".png", art["rect"])
                 if not ok:
                     raise ValueError("Image encoding failed")
-                write(self.dir / "images" / f"{aid}_{side}.png", image)
+                if remote:derived[f"rect/{side}"]=image.tobytes()
+                else:write(self.dir / "images" / f"{aid}_{side}.png", image)
                 for folder, entries in (("evidence", art["evidence"]), ("originals", art["originals"])):
+                    if remote and folder=="evidence":
+                        for name,data in entries.items():
+                            if not name or Path(name).name!=name or name in (".",".."):raise ValueError("Invalid artifact name")
+                            derived["crop/"+name]=bytes(data)
+                        continue
                     if remote and folder=="originals":
                         for name,data in entries.items():
                             if not name or Path(name).name!=name or name in (".",".."):raise ValueError("Invalid artifact name")
@@ -171,6 +178,8 @@ class Store:
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
                 from .evidence_manifest import seal_images
                 seal_images(c,self,aid,expected_originals,original_bytes if remote else None)
+                from .derived_evidence import seal
+                for name,data in derived.items():seal(c,aid,name,data)
                 self._publish(c,aid,result,authorization)
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
@@ -260,9 +269,29 @@ class Store:
             rows = c.execute("SELECT * FROM review_log WHERE analysis_id=? ORDER BY id", (aid,)).fetchall()
         return [{**dict(r), "payload": json.loads(r["payload"] or "{}")} for r in rows]
 
+    def evidence_bytes(self,aid,name):
+        if not aid.isalnum() or not re.fullmatch(r"(front|back)_[A-Za-z0-9_]+\.png",name or ""):return None
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import read
+            with self._conn() as c:return read(c,aid,"crop/"+name)
+        p=self.evidence_path(aid,name)
+        return p.read_bytes() if p else None
+
+    def image_bytes(self,aid,side):
+        if not aid.isalnum() or side not in ("front","back"):return None
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import read
+            with self._conn() as c:return read(c,aid,"rect/"+side)
+        p=self.image_path(aid,side)
+        return p.read_bytes() if p else None
+
     def evidence_path(self, aid: str, name: str) -> Path | None:
         if not aid.isalnum() or not re.fullmatch(r"(front|back)_[A-Za-z0-9_]+\.png", name or ""):
             return None
+        from .evidence_backend import required
+        if required():raise ValueError("Production evidence paths prohibited")
         p = self.dir / "evidence" / aid / name
         return p if p.is_file() else None
 
@@ -345,7 +374,8 @@ class Store:
                    "edge_left", "artwork", "ring_border", "other"}
         if target not in valid_t:
             raise ValueError("unknown target")
-        rect = cv2.imread(str(self.dir / "images" / f"{aid}_{side}.png"))
+        rect_bytes = self.image_bytes(aid,side)
+        rect = cv2.imdecode(np.frombuffer(rect_bytes,np.uint8),cv2.IMREAD_COLOR) if rect_bytes else None
         op = self.original_bytes(aid, side, "primary")
         orig = decode_image(op) if op else None
         if rect is None or orig is None:
@@ -361,8 +391,15 @@ class Store:
         files = write_evidence([f], side, rect, orig, M, s["detection"]["source_scale"], [], None, [],
                                [{"role": "primary", "sha256": s["detection"]["source_sha256"]}])
         ev = self.dir / "evidence" / aid
-        for name, data in files.items():
-            (ev / name).write_bytes(data)
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import seal
+            with self._conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                for name,data in files.items():seal(c,aid,"crop/"+name,data)
+        else:
+            for name, data in files.items():
+                (ev / name).write_bytes(data)
         f["status"] = "confirmed"
         f["review"] = {"action": "manual_entry", "reviewer": reviewer, "note": note[:1000],
                        "evidence_keys": ["primary_original", "primary_canvas"], "time": time.time()}
@@ -386,6 +423,8 @@ class Store:
     def image_path(self, aid: str, side: str) -> Path | None:
         if side not in ("front", "back") or not aid.isalnum():
             return None
+        from .evidence_backend import required
+        if required():raise ValueError("Production evidence paths prohibited")
         p = self.dir / "images" / f"{aid}_{side}.png"
         return p if p.exists() else None
 
