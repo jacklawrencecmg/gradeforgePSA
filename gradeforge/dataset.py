@@ -280,9 +280,11 @@ class Dataset:
                         raise ValueError(f"These exact photo files are already linked to card {r['card_uid']}: "
                                          "the same photo cannot belong to two cards.")
         from . import card_identity as identity
+        from . import duplicate_review as duplicates
         with self.store._conn() as c:
             c.execute("BEGIN IMMEDIATE")
             identity.initialize(c)
+            duplicates.initialize(c)
             # Screen existing originals too, including pre-migration links.
             for prior in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE card_uid<>?",(uid,)):
                 for side in ("front","back"):
@@ -293,7 +295,13 @@ class Dataset:
             for side in ("front","back"):
                 p=self.store.dir/"originals"/analysis_id/f"{side}_primary.bin"
                 if p.is_file():
-                    identity.screen(c,uid,analysis_id,side,identity.fingerprints(p))
+                    hashes=identity.fingerprints(p)
+                    for prior in c.execute("SELECT DISTINCT card_uid,analysis_id,hash FROM card_fingerprints WHERE card_uid<>? AND side=?",(uid,side)):
+                        if any(identity.similar(h,prior["hash"]) for h in hashes):
+                            duplicates.open_case(c,uid,prior["card_uid"],actor or "system",
+                                dict(method="dhash",side=side,analysis_id=analysis_id,other_analysis=prior["analysis_id"]))
+                    for h in set(hashes):
+                        c.execute("INSERT OR IGNORE INTO card_fingerprints VALUES (?,?,?,?)",(uid,analysis_id,side,h))
             c.execute("INSERT INTO card_images(card_uid, analysis_id, phase, captured_on, note, content_sha, linked) VALUES (?,?,?,?,?,?,?)",
                       (uid, analysis_id, phase, captured_on, note[:200], sha, time.time()))
             self._audit(c, uid, "image_linked", actor, {"analysis_id": analysis_id, "phase": phase, "captured_on": captured_on})
@@ -438,6 +446,9 @@ class Dataset:
             snap = c.execute("SELECT feature_version, frozen FROM gem_snapshots WHERE analysis_id=?",
                              (frz["analysis_id"],)).fetchone() if frz else None
             img = c.execute("SELECT * FROM card_images WHERE analysis_id=?", (frz["analysis_id"],)).fetchone() if frz else None
+        from . import duplicate_review as duplicates
+        with self.store._conn() as c:
+            if duplicates.quarantined(c,uid): why.append("unresolved physical-card duplicate quarantine")
         if not sub or not sub["grade"]:
             why.append("no PSA result recorded")
             return False, why
