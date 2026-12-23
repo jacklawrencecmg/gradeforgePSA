@@ -649,8 +649,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     ticket = acct.reserve(request)
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
+            selected_model = store.load_model()
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, reuse, submission)
+                                                   selected_model, store.reliability(), progress_id, store.intelligence, label, reuse, submission)
+            if selected_model is not None and store.load_model()!=selected_model:
+                raise HTTPException(409,"Model authorization changed during analysis; retry required")
             result["photos"] = shots.build_inventory(result, uploads)
             if progress_id:
                 progress = get_progress_tracker().get_progress(progress_id)
@@ -750,13 +753,17 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             fb = zf.read(sides["front"]) if "front" in sides else None
             bb = zf.read(sides["back"]) if "back" in sides else None
             try:
+                selected_model = store.load_model()
                 result, arts = await run_in_threadpool(analyze_card, fb, bb, None, None, None, None, None, None,
-                                                       store.load_model(), store.reliability(), None, store.intelligence, card)
+                                                       selected_model, store.reliability(), None, store.intelligence, card)
             except BaseException as e:
                 if acct and not rows:
                     acct.refund(ticket)
                 print(f"[GemGradeIQ] Batch analysis error {type(e).__name__}", flush=True)
                 raise
+            if selected_model is not None and store.load_model()!=selected_model:
+                if acct and not rows:acct.refund(ticket)
+                raise HTTPException(409,"Model authorization changed during analysis; retry required")
             aid = store.save(card[:120], result, arts, editor)
             store.log_prediction(aid, result)
             if acct:
