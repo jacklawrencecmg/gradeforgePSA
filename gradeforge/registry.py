@@ -220,6 +220,9 @@ class Registry:
             raise ValueError(f"Only a model that passed the test partition can be promoted (status is '{row['status']}').")
         if row["synthetic"] and not self.ds.allow_synthetic:
             raise ValueError("Models trained on synthetic data cannot be promoted.")
+        from .identity_reconciliation import validate_binary
+        with self.store._conn() as c:
+            validate_binary(c,row["snapshot_id"])
         model = self._load(version)
         cur = self.champion()
         comparison = None
@@ -245,9 +248,13 @@ class Registry:
         cur = self.champion()
         if not cur:
             raise ValueError("There is no champion to roll back.")
-        self._set(cur, status="rolled_back", retired_ts=time.time())
+        from .identity_reconciliation import validate_binary
         with self.store._conn() as c:
             prev = c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
+        if prev:
+            with self.store._conn() as c:
+                validate_binary(c,self._row(prev["version"])["snapshot_id"])
+        self._set(cur, status="rolled_back", retired_ts=time.time())
         champ = self.store.dir / "models" / "champion.json"
         if prev:
             self._set(prev["version"], status="champion", retired_ts=None)
