@@ -170,14 +170,15 @@ class Store:
                 if editor:
                     c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
                 if result.get("gem"):
-                    c.execute("INSERT OR REPLACE INTO gem_snapshots VALUES (?,?,?,?,?)",
+                    c.execute("INSERT INTO gem_snapshots VALUES (?,?,?,?,?) ON CONFLICT(analysis_id) DO UPDATE SET snapshot_json=excluded.snapshot_json,frozen=1,ts=excluded.ts WHERE gem_snapshots.frozen=0",
                               (aid, gem_model.FEATURE_VERSION, json.dumps(gem_model.snapshot(result["gem"], result)), 0, time.time()))
             pending.pop_all()
         return aid
 
     def _publish(self,c,aid,result,token):
         from .prediction_publication import record
-        epoch,model=token if token is not None else (None,None)
+        if token is None or not c.in_transaction:raise ValueError("Authorized publication transaction required")
+        epoch,model=token
         version=model.get("version") if model else None
         record(c,aid,"binary",version,epoch,model,result)
         self.log_prediction(aid,result,version,conn=c)
@@ -200,8 +201,12 @@ class Store:
             pred = {}
         thr = ((g.get("reliability") or {}).get("model") or {}).get("threshold")
         model_version = model_version or ((g.get("reliability") or {}).get("model") or {}).get("version")
+        from .publication_gate import digest
+        if conn is None or not conn.in_transaction:raise ValueError("Standalone prediction logging prohibited")
+        publication=conn.execute("SELECT result_sha,version FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(aid,)).fetchone()
+        if not publication or publication[0]!=digest(result) or publication[1]!=model_version:raise ValueError("Prediction audit requires matching publication")
         from contextlib import nullcontext
-        with (nullcontext(conn) if conn is not None else self._conn()) as c:
+        with nullcontext(conn) as c:
             c.execute("""INSERT INTO prediction_log(analysis_id, ts, model_version, p_psa10, threshold, rules_verdict, conservative, optimistic, most_likely)
                          VALUES (?,?,?,?,?,?,?,?,?)""",
                       (aid, time.time(), model_version, pred.get("p_psa10"), thr, (g.get("psa10_eligibility") or {}).get("status"),
@@ -231,8 +236,7 @@ class Store:
                       (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
 
     def _write_result(self, aid: str, result: dict):
-        with self._conn() as c:
-            c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result), aid))
+        raise ValueError("Direct result writes prohibited; use authorized refresh")
 
     def _log(self, aid, side, fid, action, reviewer, note, payload):
         with self._conn() as c:
@@ -375,13 +379,15 @@ class Store:
                                 FROM analyses a LEFT JOIN outcomes o ON o.analysis_id=a.id
                                 {scope} ORDER BY a.created DESC LIMIT ?""", args).fetchall()
         out = []
+        from .prediction_publication import public_result
         for r in rows:
-            full = json.loads(r["result_json"])
-            a = full["assessment"]
+            with self._conn() as c:
+                full = public_result(c,r["id"],json.loads(r["result_json"]))
+            a = full.get("assessment") or {}
             out.append({"id": r["id"], "created": r["created"], "label": r["label"],
                         "gem_verdict": (full.get("gem") or {}).get("psa10_eligibility", {}).get("status"),
-                        "status": a["prediction_status"], "conservative": a.get("conservative_ceiling"),
-                        "optimistic": a.get("optimistic_ceiling"), "psa10": a["psa10_eligibility"]["status"],
+                        "status": a.get("prediction_status","withheld"), "conservative": a.get("conservative_ceiling"),
+                        "optimistic": a.get("optimistic_ceiling"), "psa10": (a.get("psa10_eligibility") or {}).get("status"),
                         "actual_psa_grade": r["psa_grade"]})
         return out
 
@@ -395,6 +401,9 @@ class Store:
         res = rec["result"]
         snap = gem_model.snapshot(res["gem"], res) if res.get("gem") else None
         with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if self._has_table(c,"card_images") and c.execute("SELECT 1 FROM card_images WHERE analysis_id=?",(aid,)).fetchone():
+                raise ValueError("Use verified dataset outcome workflow for linked scientific evidence")
             c.execute("INSERT OR REPLACE INTO outcomes VALUES (?,?,?,?)", (aid, int(grade), note, time.time()))
             c.execute("INSERT OR REPLACE INTO outcome_meta VALUES (?,?,?,?,?,?,?,?)",
                       (aid, (qualifier or "")[:8], int(bool(pre_submission_photos)), (submitted_on or "")[:20], (service or "")[:40],
