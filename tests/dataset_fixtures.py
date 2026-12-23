@@ -15,8 +15,9 @@ def make_analysis(store, i, pct, flaws=0, finish="standard", lights=3):
     r["standards_version"] = None
     r["gem"] = evaluate_gem(r)
     r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    aid = store.save(f"card{i}", r, {})
-    store.log_prediction(aid, r)
+    from gradeforge.publication_gate import capture
+    _, authorization = capture(store)
+    aid = store.save(f"card{i}", r, {}, authorization=authorization)
     return aid, r
 
 
