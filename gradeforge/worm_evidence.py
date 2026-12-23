@@ -14,15 +14,16 @@ class WormEvidence:
     def put(self,data):
         data=bytes(data)
         sha=hashlib.sha256(data).hexdigest()
-        until=datetime.now(timezone.utc)+timedelta(days=self.days)
+        until=datetime.now(timezone.utc)+timedelta(days=self.days,minutes=10)
         response=self.client.put_object(Bucket=self.bucket,Key="evidence/"+sha,
             Body=data,ChecksumSHA256=base64.b64encode(bytes.fromhex(sha)).decode(),
             ObjectLockMode="COMPLIANCE",ObjectLockRetainUntilDate=until)
         version=response.get("VersionId")
         if not version or version=="null":raise ValueError("Versioned evidence required")
-        return {"sha256":sha,"bytes":len(data),"version_id":version,"retain_until":until.isoformat()}
+        return {"bucket":self.bucket,"sha256":sha,"bytes":len(data),"version_id":version,"retain_until":until.isoformat()}
 
     def read(self,meta):
+        if meta.get("bucket")!=self.bucket:raise ValueError("Evidence bucket mismatch")
         sha=meta["sha256"]
         if len(sha)!=64 or any(ch not in "0123456789abcdef" for ch in sha):
             raise ValueError("Invalid digest")
