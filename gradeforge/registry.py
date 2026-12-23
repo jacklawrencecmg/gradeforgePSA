@@ -105,6 +105,12 @@ class Registry:
         n_va, n10_va, n0_va = self._balance(va)
         if not ok or n_va < VAL_MIN_N or min(n10_va, n0_va) < VAL_MIN_PER_CLASS:
             return {"trained": False, "reason": why if not ok else "Validation partition too small in the frozen snapshot.", "snapshot": snap["id"]}
+        from . import ordinal_leakage as leakage
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.initialize(c)
+            leakage.backfill(c)
+            leakage.reserve(c,tr+va,"development","binary-training:"+snap["id"])
         x, y, impute = gm.build_matrix(tr)                        # imputation medians from TRAIN rows only
         xv, yv, _ = gm.build_matrix(va, impute)
         best, scores = None, {}
@@ -170,6 +176,14 @@ class Registry:
             self._set(version, synthetic=1)
             if not self.ds.allow_synthetic:
                 raise ValueError("Synthetic held-out cards cannot validate a production model.")
+        from . import ordinal_leakage as leakage
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.initialize(c)
+            leakage.backfill(c)
+            owner="binary:"+version
+            leakage.check(c,te,"validation")
+            leakage.reserve(c,te,"validation",owner)
         p, raw, _ = self.predict_rows(model, te)
         tr = self.ds.snapshot_rows(row["snapshot_id"], "train")
         perf = ev.performance(te, p, model["threshold"], baseline_rows=tr, p_uncalibrated=raw)
