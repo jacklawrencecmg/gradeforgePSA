@@ -10,7 +10,7 @@ def test_store_atomic_audit(tmp_path,monkeypatch):
     def fail(*args,**kwargs):raise RuntimeError("audit failed")
     monkeypatch.setattr(store,"log_prediction",fail)
     with pytest.raises(RuntimeError,match="audit failed"):
-        store.save("fixture",{}, {})
+        store.save("fixture",{}, {},authorization=gate.capture(store)[1])
     with store._conn() as c:
         assert c.execute("SELECT COUNT(*) FROM analyses").fetchone()[0]==0
         assert c.execute("SELECT COUNT(*) FROM prediction_log").fetchone()[0]==0
@@ -54,7 +54,7 @@ def test_actual_store_publication(tmp_path,monkeypatch):
     store=Store(tmp_path)
     from gradeforge import learning
     monkeypatch.setattr(learning,"freeze",lambda *args:None)
-    aid=store.save("fixture",{}, {})
+    aid=store.save("fixture",{}, {},authorization=gate.capture(store)[1])
     with store._conn() as c:
         assert c.execute("SELECT COUNT(*) FROM prediction_log WHERE analysis_id=?",(aid,)).fetchone()[0]==1
         assert c.execute("SELECT COUNT(*) FROM prediction_publications WHERE analysis_id=?",(aid,)).fetchone()[0]==1
