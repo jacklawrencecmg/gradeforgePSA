@@ -298,10 +298,10 @@ def register_artwork(template, moving, features, *, angled=False, diagnostics=No
             'coverage': float((valid > 0).mean())}
 
 
-def independent_landmark_validation(template, moving, transform, *, partial=False):
+def independent_landmark_validation(template, moving, transform, *, partial=False, macro_recovery=False):
     """Validate the fixed proposal; use unenhanced SIFT as a second witness with unchanged coverage rules."""
     result = _validate_landmarks(template, moving, transform, partial=partial)
-    if result["verified"] or result.get("reason") == "invalid_transform":
+    if result["verified"] or result.get("reason") == "invalid_transform" or (partial and not macro_recovery):
         return result
     alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False)
     if alternative["verified"]:
