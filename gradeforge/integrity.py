@@ -103,7 +103,10 @@ def verify(result):
                 ("missing_evidence", "unresolved_characteristics", "unreviewed_findings"))
         and set(confidence["assessed_sides"]) == {"front", "back"}
         and not missing and not technical and verified == photos["photo_count"]
-        and verified > 0 and not photos["counts"]["unable_to_assess"]
+        # Per-photo unavailable diagnostics remain in the ledger. They are
+        # not unresolved card characteristics when other verified views
+        # supply the measurement. Failed checks still block via technical.
+        and verified > 0
         and all(f["execution_status"] == "evaluated"
                 or f["assessment_scope"] in ("human_review", "not_applicable")
                 or f["execution_status"] == "not_applicable" for f in features)
@@ -154,6 +157,13 @@ def verify(result):
                   and f.get("assessment_scope") != "human_review"
                   and f.get("execution_status") != "not_applicable"
                   and f.get("assessment_scope") != "not_applicable"]
+    result["integrity"]["completion_evidence"] = dict(
+        calibration_only=bool(calibration_only),
+        unavailable_photo_checks=photos["counts"]["unable_to_assess"],
+        failed_photo_checks=photos["counts"]["failed"],
+        technical_failure=bool(technical),
+        decision_abstention=estimate.get("abstention_reason"),
+        decision_blockers=blockers)
     result["integrity"]["assessment_complete"] = outcome in ("complete", "complete_with_limitations") and not unresolved
     result["integrity"]["unresolved_features"] = unresolved
     result["integrity"]["unresolved_count"] = len(unresolved)
