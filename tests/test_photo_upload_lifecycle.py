@@ -1211,8 +1211,9 @@ def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypat
 
 
 @pytest.mark.parametrize("width", [390, 1440])
-def test_comprehensive_without_details_and_lost_response(chromium, app_url, width):
+def test_comprehensive_without_details_and_lost_response(chromium, app_url, width, record_property):
     """Real grading. Lose the first response after saving, then replay the identical request."""
+    import json
     from playwright.sync_api import expect
     from .synth import comprehensive_photos, reverse_exposure
     context = chromium.new_context(base_url=app_url, viewport={"width": width, "height": 844})
@@ -1231,14 +1232,19 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         # Reproduce a disconnect after the real server has committed a report.
         attempts = []
         delivered = []
+        def capture(saved, stage):
+            # Synthetic test data only; retain the complete actual API response.
+            record_property(f"assessment_{width}_{stage}", json.dumps(dict(status=saved.status, response=saved.json()), allow_nan=False))
         def deliver(route):
             attempts.append(route.request.headers["idempotency-key"])
             if len(attempts) == 1 and width == 390:
                 saved = route.fetch(timeout=120000)
+                capture(saved, "lost_response")
                 assert saved.ok, saved.status
                 route.abort()
             else:
                 saved = route.fetch(timeout=120000)
+                capture(saved, "delivered_response")
                 delivered.append(saved.json())
                 route.fulfill(response=saved)
         page.route("**/api/analyze?*", deliver)
