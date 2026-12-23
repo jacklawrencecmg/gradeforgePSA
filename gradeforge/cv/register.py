@@ -317,7 +317,11 @@ def independent_landmark_validation(template, moving, transform, *, partial=Fals
 def _akaze_landmarks(image):
     """Independent nonlinear scale-space landmarks, float descriptors for L2 matching."""
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    keys, desc = cv2.AKAZE_create(descriptor_type=cv2.AKAZE_DESCRIPTOR_KAZE).detectAndCompute(gray, None)
+    factory = getattr(cv2, "AKAZE_create", None)
+    descriptor = getattr(cv2, "AKAZE_DESCRIPTOR_KAZE", None)
+    if factory is None or descriptor is None:
+        return np.empty((0, 2), dtype=np.float32), None
+    keys, desc = factory(descriptor_type=descriptor).detectAndCompute(gray, None)
     return np.float32([key.pt for key in keys]).reshape(-1, 2), desc
 
 
