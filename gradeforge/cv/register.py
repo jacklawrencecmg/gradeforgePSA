@@ -355,8 +355,18 @@ def bidirectional_patch_validation(template, moving, transform):
             return float(np.clip(.5*(l-r)/d,-.5,.5)) if d < -1e-6 else 0.
         return np.array([x+u-search+offset(scores[v,u-1],scores[v,u],scores[v,u+1]),
                          y+v-search+offset(scores[v-1,u],scores[v,u],scores[v+1,u])])
-    for y in np.linspace(margin,h-margin-1,9).astype(int):
-        for x in np.linspace(margin,w-margin-1,9).astype(int):
+    # Choose one reference-textured anchor per disjoint spatial cell.
+    # Selection never uses moving-image correlation or transform residuals.
+    texture = cv2.boxFilter(a.astype(np.float32)**2, -1, (25,25)) - cv2.boxFilter(a.astype(np.float32), -1, (25,25))**2
+    ys = np.linspace(margin,h-margin,10).astype(int)
+    xs = np.linspace(margin,w-margin,10).astype(int)
+    for y0,y1 in zip(ys[:-1],ys[1:]):
+        for x0,x1 in zip(xs[:-1],xs[1:]):
+            if y1<=y0 or x1<=x0:
+                continue
+            cell = texture[y0:y1,x0:x1]
+            _, _, _, (dx,dy) = cv2.minMaxLoc(cell)
+            x,y = int(x0+dx),int(y0+dy)
             candidate = dict(point=[int(x),int(y)], forward={}, reverse={})
             candidates.append(candidate)
             if x<margin or y<margin or not valid[y-margin:y+margin+1,x-margin:x+margin+1].all():
