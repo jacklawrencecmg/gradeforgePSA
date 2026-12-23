@@ -140,8 +140,10 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path, record_prop
     out = st.train_model()
     record_property("legacy_training", json.dumps(out, default=lambda v: v.tolist()))
     assert out["trained"] and out["validated"]
-    model = st.load_model()
-    record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": model is not None, "registry_only": st.registry_only}))
+    active_model = st.load_model()
+    assert active_model is None  # synthetic research must never activate a production champion
+    model = out  # explicitly exercise the research model in memory, not the production loader
+    record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": active_model is not None, "registry_only": st.registry_only}))
     r = result(front=side("front", pct=50.5)); r["standards_version"] = None
     g = evaluate_gem(r, model=model, reliability=st.reliability())
     assert g["reliability"]["model_validated"] is True and g["most_likely"]["basis"] == "trained_model"
