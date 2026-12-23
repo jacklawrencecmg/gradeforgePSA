@@ -5,6 +5,7 @@ import uuid
 import sqlite3
 from .ordinal_release import authorize, assess, POLICY_VERSION
 from . import ordinal_model as om
+from . import ordinal_leakage as leakage
 
 def encode(value):
     return json.dumps(value,sort_keys=True,allow_nan=False,separators=(",",":"))
@@ -33,6 +34,9 @@ class OrdinalRegistry:
             CREATE TRIGGER IF NOT EXISTS ordinal_seals_no_delete BEFORE DELETE ON ordinal_seals
                 BEGIN SELECT RAISE(ABORT,'immutable seal'); END;
             """)
+            c.execute("BEGIN IMMEDIATE")
+            leakage.initialize(c)
+            leakage.backfill(c)
 
     def snapshot(self):
         rows=[]
@@ -49,6 +53,9 @@ class OrdinalRegistry:
         rows.sort(key=lambda r:r["card_uid"])
         sid=digest(rows)
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.check(c,[r for r in rows if r["partition"] in ("train","val")],"development")
+            leakage.check(c,[r for r in rows if r["partition"]=="test"],"validation")
             c.execute("INSERT OR IGNORE INTO ordinal_snapshots VALUES (?,?)",(sid,encode(rows)))
         return sid
 
@@ -64,8 +71,11 @@ class OrdinalRegistry:
 
     def train(self,sid):
         tr,va,_=self._partitions(sid)
-        model=om.fit_candidate(tr,va)
         version="ordinal-"+uuid.uuid4().hex
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.reserve(c,tr+va,"development",version)
+        model=om.fit_candidate(tr,va)
         with self.store._conn() as c:
             c.execute("INSERT INTO ordinal_versions VALUES (?,?,?,?,NULL)",
                       (version,sid,encode(model),"candidate"))
@@ -85,6 +95,8 @@ class OrdinalRegistry:
                 raise ValueError("Candidate required")
             tr,va,te=self._partitions(row["snapshot"])
             om._check((tr,va,te))
+            leakage.reserve(c,tr+va,"development",version)
+            leakage.reserve(c,te,"validation",version)
             # Reserve the entire test cohort before computing any metrics.
             # A failed or interrupted evaluation cannot reuse these cards.
             for r in te:
