@@ -249,9 +249,9 @@ class Dataset:
     def _content_sha(self, aid: str) -> str | None:
         parts = []
         for side in ("front", "back"):
-            p = self.store.dir / "originals" / aid / f"{side}_primary.bin"
-            if p.is_file():
-                parts.append(f"{side}:{hashlib.sha256(p.read_bytes()).hexdigest()}")
+            p = self.store.original_bytes(aid,side,"primary")
+            if p is not None:
+                parts.append(f"{side}:{hashlib.sha256(p).hexdigest()}")
         return "|".join(parts) or None
 
     def link_image(self, uid: str, analysis_id: str, phase: str, captured_on: str | None = None, note: str = "", actor: str = "") -> dict:
@@ -291,13 +291,13 @@ class Dataset:
             # Screen existing originals too, including pre-migration links.
             for prior in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE card_uid<>?",(uid,)):
                 for side in ("front","back"):
-                    p=self.store.dir/"originals"/prior["analysis_id"]/f"{side}_primary.bin"
-                    if p.is_file():
+                    p=self.store.original_bytes(prior["analysis_id"],side,"primary")
+                    if p is not None:
                         for h in identity.fingerprints(p):
                             c.execute("INSERT OR IGNORE INTO card_fingerprints VALUES (?,?,?,?)",(prior["card_uid"],prior["analysis_id"],side,h))
             for side in ("front","back"):
-                p=self.store.dir/"originals"/analysis_id/f"{side}_primary.bin"
-                if p.is_file():
+                p=self.store.original_bytes(analysis_id,side,"primary")
+                if p is not None:
                     hashes=identity.fingerprints(p)
                     candidates=set()
                     for prior in c.execute("SELECT DISTINCT card_uid,analysis_id,hash FROM card_fingerprints WHERE card_uid<>? AND side=?",(uid,side)):
