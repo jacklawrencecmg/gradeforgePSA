@@ -126,7 +126,7 @@ def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
     assert not st.set_outcome("nope", 9)
 
 
-def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
+def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path, record_property):
     st = Store(tmp_path)
     rng = np.random.default_rng(1)
     for i in range(320):
@@ -140,6 +140,7 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
     out = st.train_model()
     assert out["trained"] and out["validated"]
     model = st.load_model()
+    record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": model is not None, "registry_only": st.registry_only}))
     r = result(front=side("front", pct=50.5)); r["standards_version"] = None
     g = evaluate_gem(r, model=model, reliability=st.reliability())
     assert g["reliability"]["model_validated"] is True and g["most_likely"]["basis"] == "trained_model"
