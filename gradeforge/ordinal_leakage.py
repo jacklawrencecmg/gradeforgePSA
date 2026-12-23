@@ -43,7 +43,8 @@ def _decode(payload,sha):
 
 def backfill(c):
     """Recover all historical development and reserved validation identities."""
-    for v in c.execute("SELECT id,snapshot,status FROM ordinal_versions"):
+    tables={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    for v in (c.execute("SELECT id,snapshot,status FROM ordinal_versions") if "ordinal_versions" in tables else []):
         s=c.execute("SELECT payload FROM ordinal_snapshots WHERE id=?",(v["snapshot"],)).fetchone()
         if not s: raise ValueError("Missing historical snapshot")
         rows=_decode(s[0],v["snapshot"])
@@ -55,7 +56,23 @@ def backfill(c):
             row=_decode(p[0],p[1])
             reserve(c,[row],"validation","prospective:"+row["protocol"])
     for table,field in (("ordinal_test_cards","card_uid"),("ordinal_test_groups","group_key")):
-        for row in c.execute(f"SELECT {field},version FROM {table}"):
+        for row in (c.execute(f"SELECT {field},version FROM {table}") if table in tables else []):
             prior=c.execute("SELECT role,owner FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(field,row[0])).fetchone()
             if not prior or tuple(prior)!=("validation",row[1]):
                 raise ValueError("Unresolved historical test reservation")
+
+    if "model_versions" in tables:
+        for v in c.execute("SELECT version,snapshot_id,status,test_json FROM model_versions"):
+            s=c.execute("SELECT manifest_json,sha FROM dataset_snapshots WHERE id=?",(v["snapshot_id"],)).fetchone()
+            if not s: raise ValueError("Missing binary historical snapshot")
+            rows=json.loads(s[0])
+            if hashlib.sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest()!=s[1]:
+                raise ValueError("Binary historical snapshot integrity failure")
+            for r in rows:
+                card=c.execute("SELECT group_key FROM cards WHERE card_uid=?",(r["card_uid"],)).fetchone()
+                if not card: raise ValueError("Missing historical card identity")
+                r["group_key"]=card[0]
+            owner="binary:"+v["version"]
+            reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",owner)
+            if v["test_json"] or v["status"] in ("passed_test","failed_test","champion","retired","rolled_back"):
+                reserve(c,[r for r in rows if r["partition"]=="test"],"validation",owner)
