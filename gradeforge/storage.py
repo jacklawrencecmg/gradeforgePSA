@@ -93,6 +93,7 @@ class Store:
                              (json.dumps(result),aid,before))
             if change.rowcount != 1:
                 raise RuntimeError("Report changed. Reopen it before editing.")
+            self._publish(c,aid,result,token)
             self._record_identity(c,aid,result)
             c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
                       (json.dumps(gem_model.snapshot(result["gem"], result)),time.time(),aid))
@@ -151,6 +152,7 @@ class Store:
                 c.execute("BEGIN IMMEDIATE")
                 verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                self._publish(c,aid,result,authorization)
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
                                      (aid, attempt)).rowcount:
@@ -166,7 +168,22 @@ class Store:
             pending.pop_all()
         return aid
 
-    def log_prediction(self, aid: str, result: dict, model_version: str | None = None) -> None:
+    def _publish(self,c,aid,result,token):
+        from .prediction_publication import record
+        epoch,model=token if token is not None else (None,None)
+        version=model.get("version") if model else None
+        record(c,aid,"binary",version,epoch,model,result)
+        self.log_prediction(aid,result,version,conn=c)
+
+    def get_public(self,aid):
+        from .prediction_publication import public_result
+        rec=self.get(aid)
+        if rec:
+            with self._conn() as c:
+                rec["result"]=public_result(c,aid,rec["result"])
+        return rec
+
+    def log_prediction(self, aid: str, result: dict, model_version: str | None = None, *, conn=None) -> None:
         """Record what the system said at analysis time. Append-only: later reviews never rewrite it."""
         g = result.get("gem") or {}
         pred = ((g.get("reliability") or {}).get("model_prediction")) or {}
@@ -176,7 +193,8 @@ class Store:
             pred = {}
         thr = ((g.get("reliability") or {}).get("model") or {}).get("threshold")
         model_version = model_version or ((g.get("reliability") or {}).get("model") or {}).get("version")
-        with self._conn() as c:
+        from contextlib import nullcontext
+        with (nullcontext(conn) if conn is not None else self._conn()) as c:
             c.execute("""INSERT INTO prediction_log(analysis_id, ts, model_version, p_psa10, threshold, rules_verdict, conservative, optimistic, most_likely)
                          VALUES (?,?,?,?,?,?,?,?,?)""",
                       (aid, time.time(), model_version, pred.get("p_psa10"), thr, (g.get("psa10_eligibility") or {}).get("status"),
@@ -202,6 +220,7 @@ class Store:
             c.execute("BEGIN IMMEDIATE")
             verify(c,self,token)
             c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result),aid))
+            self._publish(c,aid,result,token)
             c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
                       (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
 
