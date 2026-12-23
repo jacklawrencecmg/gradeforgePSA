@@ -51,7 +51,9 @@ def test_failed_storage_transaction_cleans_all_new_assets(tmp_path):
     art = {"front":dict(rect=np.zeros((30,30,3),np.uint8), originals={"primary":b"sample"},
                         evidence={"detail.png":b"sample"})}
     with pytest.raises(TypeError):
-        store.save("sample",{"cannot_encode":object()},art)
+        from gradeforge.publication_gate import capture
+        _, authorization = capture(store)
+        store.save("sample",{"cannot_encode":object()},art,authorization=authorization)
     assert all(not list((tmp_path/d).iterdir()) for d in ("images","evidence","originals"))
     assert store.history()==[]
     assert store.db.stat().st_mode & 0o077 == 0
