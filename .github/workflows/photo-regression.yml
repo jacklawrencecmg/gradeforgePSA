@@ -51,7 +51,15 @@ jobs:
       - run: pip install -r requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
       - run: bash scripts/install-pillow-backport.sh
-      - name: Measure synthetic defect corroboration
+      - name: Verify mandatory defect accuracy gate regressions
+        run: python -m pytest tests/test_defect_accuracy_gate.py -v --junitxml=defect-accuracy-gate.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-accuracy-gate-junit
+          path: defect-accuracy-gate.xml
+      - name: Mandatory synthetic defect corroboration accuracy gate
+        if: always()
         run: |
           set -o pipefail
           python -m tests.benchmark_defect_resolution | tee defect-resolution.jsonl
