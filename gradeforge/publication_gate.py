@@ -14,7 +14,7 @@ def initialize(c):
     c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_no_delete BEFORE DELETE ON authorization_epoch BEGIN SELECT RAISE(ABORT,'authorization epoch cannot be deleted'); END")
     c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_no_replace BEFORE INSERT ON authorization_epoch WHEN EXISTS(SELECT 1 FROM authorization_epoch WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'authorization epoch cannot be replaced'); END")
     c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_monotonic BEFORE UPDATE ON authorization_epoch WHEN NEW.id!=OLD.id OR NEW.epoch!=OLD.epoch+1 BEGIN SELECT RAISE(ABORT,'authorization epoch must advance'); END")
-    for table in ("model_versions","ordinal_versions","ordinal_activation","ordinal_activation_history","model_revocations"):
+    for table in ("model_versions","ordinal_versions","binary_activation","binary_activation_history","binary_artifacts","ordinal_activation","ordinal_activation_history","model_revocations"):
         if table not in tables(c):continue
         for op in ("INSERT","UPDATE","DELETE"):
             c.execute(f"CREATE TRIGGER IF NOT EXISTS epoch_{table}_{op.lower()} AFTER {op} ON {table} BEGIN UPDATE authorization_epoch SET epoch=epoch+1 WHERE id=1; END")
@@ -46,13 +46,8 @@ def verify(c,store,token):
     if model is None:return
     version=model.get("version")
     require(c,"binary",version)
-    if not store.registry_only:
-        raise AuthorizationChanged("Unregistered local model cannot publish predictions")
-    if store.registry_only:
-        from .identity_reconciliation import validate_binary
-        row=c.execute("SELECT snapshot_id,status FROM model_versions WHERE version=?",(version,)).fetchone()
-        if not row or row["status"]!="champion":raise AuthorizationChanged("Champion unavailable")
-        try:validate_binary(c,row["snapshot_id"])
-        except (ValueError,TypeError,KeyError) as exc:raise AuthorizationChanged("Evidence invalidated") from exc
-        path=store.dir/"models"/"champion.json"
-        if json.loads(path.read_text())!=model:raise AuthorizationChanged("Model artifact changed")
+    from .binary_activation import active, verified
+    if active(c)!=version:raise AuthorizationChanged("Champion unavailable")
+    try:
+        if verified(c,version)!=model:raise AuthorizationChanged("Model artifact changed")
+    except (ValueError,TypeError,KeyError) as exc:raise AuthorizationChanged("Evidence invalidated") from exc
