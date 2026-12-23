@@ -197,6 +197,8 @@ class OrdinalRegistry:
         try:
             with self.store._conn() as c:
                 c.execute("BEGIN IMMEDIATE")
+                from .provenance_scan import scan
+                scan(c,self.store)
                 row=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
                 if not row:return None
                 try:return self._authorized(c,row["version"])
