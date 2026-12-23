@@ -408,9 +408,9 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     wrong_slot_candidate = None
                     methods = ("sift", "orb") if large else ("orb", "sift")
                     for method in methods:
-                        candidate = (register_artwork(rect, img, get_features("sift"))
+                        candidate = (register_artwork(rect, img, get_features("sift"), diagnostics=attempts)
                                      if method == "sift" else
-                                     register_orb(rect, img, features=get_features("orb")))
+                                     register_orb(rect, img, features=get_features("orb"), diagnostics=attempts))
                         if not candidate or not candidate.get("ok"):
                             attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
                             continue
@@ -458,7 +458,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v5") if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v6") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
