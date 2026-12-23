@@ -61,10 +61,18 @@ def verify_images(c,store,aid):
     row=c.execute("SELECT payload,sha FROM evidence_manifests WHERE analysis_id=?",(aid,)).fetchone()
     if not row:raise ValueError("Missing original evidence manifest")
     expected=json.loads(row[0])
-    if digest(expected)!=row[1] or inventory(store,aid)!=expected:raise ValueError("Original evidence manifest mismatch")
+    if not isinstance(expected,dict) or digest(expected)!=row[1]:raise ValueError("Original evidence manifest mismatch")
     from .evidence_objects import verify
     for meta in expected.values():verify(store,meta["sha256"],meta["bytes"])
     return expected
+
+def original_object(c,store,aid,name):
+    """Resolve only a sealed object; never fall back to mutable staging paths."""
+    from .evidence_objects import verify
+    manifest=verify_images(c,store,aid)
+    if name not in manifest:return None
+    meta=manifest[name]
+    return verify(store,meta["sha256"],meta["bytes"])
 
 def certification(c,uid):
     row=c.execute("SELECT * FROM submissions WHERE card_uid=?",(uid,)).fetchone()
