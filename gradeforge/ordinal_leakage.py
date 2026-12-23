@@ -24,6 +24,9 @@ def initialize(c):
         BEGIN SELECT RAISE(ABORT,'permanent cohort reservation'); END""")
 
 def check(c,rows,role,owner=None):
+    from .duplicate_review import quarantined
+    if any(quarantined(c,r["card_uid"]) for r in rows):
+        raise ValueError("Unresolved duplicate quarantine")
     for kind,value in identities(rows):
         prior=c.execute("SELECT role,owner FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(kind,value)).fetchone()
         if prior and (prior[0]!=role or (role=="validation" and prior[1]!=owner)):
