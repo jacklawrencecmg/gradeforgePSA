@@ -47,16 +47,18 @@ def inventory(store,aid):
         finally:os.close(fd)
     return out
 
-def seal_images(c,store,aid,expected):
+def seal_images(c,store,aid,expected,original_bytes=None):
     initialize(c)
-    actual=inventory(store,aid)
+    from .evidence_backend import required
+    if required() and original_bytes is None:raise ValueError('In-memory production evidence required')
+    actual=({name:{'sha256':hashlib.sha256(data).hexdigest(),'bytes':len(data)} for name,data in original_bytes.items()} if original_bytes is not None else inventory(store,aid))
     if actual!=expected:raise ValueError("Original evidence changed before sealing")
     from .evidence_objects import put
     from .evidence_backend import backend
     writer=backend(write=True)
     reader=backend() if writer else None
     for name,meta in actual.items():
-        data=(store.dir/"originals"/aid/name).read_bytes()
+        data=original_bytes[name] if original_bytes is not None else (store.dir/"originals"/aid/name).read_bytes()
         if writer:
             sealed=writer.put(data)
             if any(sealed[k]!=meta[k] for k in ("sha256","bytes")):
@@ -90,13 +92,21 @@ def original_object(c,store,aid,name):
     meta=manifest[name]
     from .evidence_backend import backend
     reader=backend()
-    if reader:
-        # Compatibility materialization only; remote version remains authoritative.
-        from .evidence_objects import put,path
-        data=reader.read(meta)
-        put(store,data)
-        return verify(store,meta["sha256"],meta["bytes"])
+    if reader:raise ValueError("Production evidence paths prohibited")
     return verify(store,meta["sha256"],meta["bytes"])
+
+def original_bytes(c,store,aid,name):
+    from .evidence_backend import backend
+    from .evidence_objects import verify
+    manifest=verify_images(c,store,aid)
+    if name not in manifest:return None
+    meta=manifest[name]
+    reader=backend()
+    if reader:return reader.read(meta)
+    data=verify(store,meta["sha256"],meta["bytes"]).read_bytes()
+    if len(data)!=meta["bytes"] or hashlib.sha256(data).hexdigest()!=meta["sha256"]:
+        raise ValueError("Evidence changed during read")
+    return data
 
 def certification(c,uid):
     row=c.execute("SELECT * FROM submissions WHERE card_uid=?",(uid,)).fetchone()
