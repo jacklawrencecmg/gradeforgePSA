@@ -6,6 +6,21 @@ def scan(c,store):
     from .model_revocation import tables
     if not {"card_images","frozen","gem_snapshots"}<=tables(c):return []
     bad=set()
+    from .evidence_manifest import verify_images, verify_certification
+    available=tables(c)
+    for row in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE phase='pre_grading'"):
+        try:
+            if "evidence_manifests" not in available or not verify_images(c,store,row["analysis_id"]):
+                raise ValueError("Missing original evidence")
+        except (ValueError,OSError,TypeError,KeyError):
+            bad.add(row["card_uid"])
+    if "submissions" in available:
+        for row in c.execute("SELECT card_uid FROM submissions WHERE verification_status='verified'"):
+            try:
+                if "certification_manifests" not in available:raise ValueError("Missing certification manifest")
+                verify_certification(c,row["card_uid"])
+            except (ValueError,TypeError,KeyError):
+                bad.add(row["card_uid"])
     for row in c.execute("SELECT card_uid,analysis_id,content_sha FROM card_images WHERE content_sha IS NOT NULL"):
         parts=[]
         for side in ("front","back"):
