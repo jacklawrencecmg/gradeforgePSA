@@ -435,50 +435,21 @@ class Store:
         return self.dir / "models" / "gem_model.json"
 
     def load_model(self) -> dict | None:
-        """The registry's champion (validated on a held-out test partition) wins; else the quick-feedback model."""
-        champ = self.dir / "models" / "champion.json"
+        from .binary_activation import active, verified
         try:
-            if champ.exists():
-                champion=json.loads(champ.read_text())
-                from .model_revocation import revoked
-                with self._conn() as c:
-                    if revoked(c,"binary",champion.get("version")):return None
-                if self.registry_only:
-                    if (champion.get("validated") is not True or champion.get("synthetic") is not False
-                            or champion.get("feature_version") != gem_model.FEATURE_VERSION
-                            or champion.get("reference_label") != "held-out test predictions"):
-                        return None
-                    # A file flag alone is not proof of a promoted, independently tested model.
-                    with self._conn() as c:
-                        row = c.execute("SELECT * FROM model_versions WHERE version=? AND status='champion'",
-                                        (champion.get("version"),)).fetchone()
-                    if not row or row["synthetic"] or row["snapshot_id"] != champion.get("snapshot_id"):
-                        return None
-                    from .identity_reconciliation import validate_binary
-                    with self._conn() as c:
-                        c.execute("BEGIN IMMEDIATE")
-                        try:validate_binary(c,row["snapshot_id"])
-                        except (ValueError,TypeError,KeyError):
-                            from .model_revocation import revoke
-                            revoke(c,"binary",row["version"],"Champion evidence invalidated")
-                            return None
-                    tested = json.loads(row["test_json"] or "{}")
-                    if (tested.get("evaluated") is not True or tested.get("synthetic") is not False
-                            or tested.get("validity", {}).get("passed") is not True
-                            or tested.get("snapshot") != row["snapshot_id"]):
-                        return None
-                    version_file = self.dir / "models" / "versions" / (row["version"] + ".json")
-                    if json.loads(version_file.read_text()) != champion:
-                        return None
-                return champion
-        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
-            pass
-        if self.registry_only:
-            return None
-        p = self._model_file()
-        try:
-            return json.loads(p.read_text()) if p.exists() else None
-        except (OSError, ValueError):
+            with self._conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                version=active(c)
+                if not version:return None
+                try:
+                    row=c.execute("SELECT status FROM model_versions WHERE version=?",(version,)).fetchone()
+                    if not row or row[0]!="champion":raise ValueError("Invalid activation")
+                    return verified(c,version)
+                except (ValueError,TypeError,KeyError):
+                    from .model_revocation import revoke
+                    revoke(c,"binary",version,"Active artifact or evidence invalidated")
+                    return None
+        except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
             return None
 
     def train_model(self) -> dict:
