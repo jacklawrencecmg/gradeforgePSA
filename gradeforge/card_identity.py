@@ -3,7 +3,8 @@ from PIL import Image, ImageOps
 import re
 
 def fingerprints(path):
-    with Image.open(path) as source:
+    from io import BytesIO
+    with Image.open(BytesIO(path) if isinstance(path,bytes) else path) as source:
         image=ImageOps.exif_transpose(source).convert("L")
         result=[]
         for angle in (0,90,180,270):
