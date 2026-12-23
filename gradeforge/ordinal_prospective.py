@@ -6,6 +6,7 @@ from .ordinal_registry import digest, encode
 from .ordinal_release import POLICY_VERSION, assess
 from . import ordinal_model as om
 from . import gem_model as gm
+from . import ordinal_leakage as leakage
 
 class ProspectiveRegistry:
     def __init__(self, registry):
@@ -79,6 +80,7 @@ class ProspectiveRegistry:
                 analysis_id=analysis_id,card_type=card["card_type"],finish=card["finish"],
                 snapshot=snap,prediction=prediction,frozen=time.time())
             key=digest(payload)
+            leakage.reserve(c,[payload],"validation","prospective:"+protocol_id)
             self._put(c,"prospective_predictions",key,payload)
             return key
     def record_outcome(self,prediction_id):
