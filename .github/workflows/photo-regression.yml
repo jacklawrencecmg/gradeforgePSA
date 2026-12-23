@@ -92,7 +92,7 @@ jobs:
             photographic-grade-ceiling.log
   perimeter-acceptance-benchmark:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -118,6 +118,15 @@ jobs:
         with:
           name: perimeter-recovery
           path: perimeter-recovery.xml
+      - name: Mandatory low-contrast macro recovery regressions
+        if: always()
+        run: python -m pytest tests/test_low_contrast_macro_recovery.py -v --junitxml=low-contrast-macro-recovery.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-contrast-macro-recovery-junit
+          path: low-contrast-macro-recovery.xml
+          if-no-files-found: error
       - name: Measure photographic perimeter acceptance and coordinate error
         if: always()
         run: |
