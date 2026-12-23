@@ -15,7 +15,7 @@ concurrency:
 jobs:
   upload-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -29,7 +29,19 @@ jobs:
       - run: bash scripts/install-pillow-backport.sh
       - run: python -m pip check
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q
+      - name: Browser and upload regressions
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q --junitxml=photo-upload.xml | tee photo-upload.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-upload-regression-evidence
+          path: |
+            photo-upload.xml
+            photo-upload.log
+          if-no-files-found: error
       - name: Single-submission completion benchmark
         if: always()
         run: |
