@@ -387,11 +387,26 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         for key, val in {"subject":"Shohei Ohtani","manufacturer":"Topps","year":"2024",
                          "product":"Chrome","number":"1","parallel":"Gold Wave","finish":"Chrome"}.items():
             page.locator(f'#ci-result [name="{key}"]').fill(val)
-        with page.expect_response("**/api/history/*/identity") as correction:
-            page.get_by_role("button",name="Save for this analysis").click()
-        assert correction.value.ok
-        assert correction.value.request.headers.get("fly-force-instance-id") == machine
-        updated = correction.value.json()
+        # Retain the actual upstream body before Chromium can evict it.
+        identity_responses = []
+        def retain_identity(route):
+            upstream = route.fetch(timeout=120000, max_redirects=0)
+            body = upstream.body()
+            identity_responses.append((upstream.status, body))
+            route.fulfill(response=upstream, body=body)
+        page.route("**/api/history/*/identity", retain_identity)
+        try:
+            with page.expect_response("**/api/history/*/identity") as correction:
+                page.get_by_role("button",name="Save for this analysis").click()
+            assert correction.value.ok
+            assert correction.value.request.headers.get("fly-force-instance-id") == machine
+            assert len(identity_responses) == 1
+            status, body = identity_responses[0]
+            assert 200 <= status < 300
+            import json
+            updated = json.loads(body)
+        finally:
+            page.unroute("**/api/history/*/identity", retain_identity)
         assert updated["identification"]["revision"] == 2
         assert "Refractor" in updated["inspection_profile"]["profiles"]
         assert updated["photo_analysis"] == ledger
