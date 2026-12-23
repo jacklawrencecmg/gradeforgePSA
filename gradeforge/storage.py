@@ -27,6 +27,8 @@ DATA_DIR = Path(os.environ.get("GRADEFORGE_DATA_DIR") or Path(__file__).resolve(
 
 class Store:
     def __init__(self, data_dir: Path | None = None):
+        from .evidence_backend import validate_configuration
+        validate_configuration()
         self.dir = Path(data_dir or DATA_DIR)
         for d in ("images", "evidence", "originals", "models"):
             directory = self.dir / d
