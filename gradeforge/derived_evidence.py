@@ -10,7 +10,9 @@ def initialize(c):
     c.execute("CREATE TRIGGER IF NOT EXISTS derived_no_replace BEFORE INSERT ON derived_evidence WHEN EXISTS(SELECT 1 FROM derived_evidence WHERE aid=NEW.aid AND name=NEW.name) BEGIN SELECT RAISE(ABORT,'immutable derived evidence'); END")
 
 def read(c,aid,name):
-    initialize(c)
+    # Reads must not acquire a second SQLite writer lock during publication.
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='derived_evidence'").fetchone():
+        return None
     row=c.execute("SELECT payload,sha FROM derived_evidence WHERE aid=? AND name=?",(aid,name)).fetchone()
     if not row:return None
     meta=json.loads(row[0])
@@ -47,7 +49,8 @@ def required_names(result):
     return names
 
 def manifest(c,aid,result):
-    initialize(c)
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='derived_evidence'").fetchone():
+        raise ValueError("Missing derived evidence table")
     rows=c.execute("SELECT name,sha FROM derived_evidence WHERE aid=? AND name NOT LIKE 'report/%' ORDER BY name",(aid,)).fetchall()
     entries=dict(rows)
     if not entries or not required_names(result)<=entries.keys():
@@ -69,7 +72,8 @@ def bind(c,key,aid,result,epoch):
     return sha
 
 def verify_binding(c,aid):
-    binding_table(c)
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='derived_bindings'").fetchone():
+        raise ValueError("Missing derived binding table")
     row=c.execute("SELECT id,result_sha,generation FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(aid,)).fetchone()
     current=c.execute("SELECT result_json FROM analyses WHERE id=?",(aid,)).fetchone()
     if not row or not current:raise ValueError("Missing assessment publication")
