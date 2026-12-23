@@ -19,6 +19,11 @@ def canonical(c,uid):
         if not row:return uid
         uid=row[0]
 
+def members(c,uid):
+    root=canonical(c,uid)
+    if not c.execute("SELECT 1 FROM sqlite_master WHERE name='canonical_aliases' AND type='table'").fetchone():return {root}
+    return {root}|{r[0] for r in c.execute("SELECT alias FROM canonical_aliases") if canonical(c,r[0])==root}
+
 def reconcile(c,a,b,reviewer,reason):
     initialize(c)
     if a==b or not reviewer or not reason.strip():raise ValueError("Distinct identities and documented reviewer required")
@@ -26,12 +31,19 @@ def reconcile(c,a,b,reviewer,reason):
         if not c.execute("SELECT 1 FROM cards WHERE card_uid=?",(uid,)).fetchone():raise ValueError("Unknown card")
     cases=c.execute("""SELECT d.id,d.actor,r.decision FROM duplicate_cases d LEFT JOIN duplicate_reviews r ON r.case_id=d.id WHERE (d.card_a=? AND d.card_b=?) OR (d.card_a=? AND d.card_b=?)""",(a,b,b,a)).fetchall()
     if not cases or not any(r["decision"]=="duplicate" for r in cases) or any(r["decision"]=="distinct" or r["actor"]==reviewer for r in cases):raise ValueError("Independent confirmed duplicate evidence required")
-    if canonical(c,a)!=a or canonical(c,b)!=b:raise ValueError("Existing aliases require separate reconciliation")
+    left,right=members(c,a),members(c,b)
+    root_a,root_b=canonical(c,a),canonical(c,b)
+    if root_a==root_b:return root_a
+    for row in c.execute("SELECT d.card_a,d.card_b,r.decision FROM duplicate_cases d JOIN duplicate_reviews r ON r.case_id=d.id WHERE r.decision='distinct'"):
+        if (row[0] in left and row[1] in right) or (row[1] in left and row[0] in right):
+            raise ValueError("Contradictory identity evidence across components")
     for r in cases:
         if r["decision"] is None:duplicates.review(c,r["id"],reviewer,"duplicate",reason)
-    c.execute("INSERT INTO canonical_aliases VALUES (?,?,?,?,?)",(b,a,reviewer,reason,time.time()))
+    c.execute("INSERT INTO canonical_aliases VALUES (?,?,?,?,?)",(root_b,root_a,reviewer,reason,time.time()))
+    from .model_revocation import revoke_cards
+    revoke_cards(c,left|right,"Canonical physical identity reconciled")
     # Both records remain quarantined; no historical cohort is rewritten.
-    return a
+    return root_a
 
 def validate_rows(c,rows):
     if not rows:raise ValueError("Missing scientific evidence")
