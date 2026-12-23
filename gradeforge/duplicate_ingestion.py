@@ -12,11 +12,11 @@ def compare_candidate(store, reference_id, moving_id, side, *, conn=None):
     try:
         images=[]
         for aid in (reference_id,moving_id):
-            path=store.image_path(aid,side)
+            path=store.image_bytes(aid,side)
             if path is None:
                 evidence["status"]="missing_rectified_image"
                 return evidence
-            data=path.read_bytes()
+            data=path
             evidence["source_hashes"][aid]=hashlib.sha256(data).hexdigest()
             image=cv2.imdecode(np.frombuffer(data,np.uint8),cv2.IMREAD_COLOR)
             if image is None:
