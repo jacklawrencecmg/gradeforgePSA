@@ -833,7 +833,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     sfind = []
     ring_assessed = False
     if ring is not None and quality["sufficient_for"]["ring_surface"]:
-        for use_lights in ([True, False] if aligned else [False]):
+        for use_lights in ([True, False] if aligned and stack.count == len(aligned) + 1 else [False]):
             try:
                 imgs = [rect] + (aligned if use_lights else [])
                 ring_stack = stack if use_lights or not aligned else build_stack(rect, mask, [], ppm)
