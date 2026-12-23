@@ -253,24 +253,32 @@ class Store:
         from .publication_gate import capture, verify, publication_transaction
         model,token=capture(self)
         reassess(result, model=model, reliability=self.reliability())
-        with publication_transaction(self) as c:
-            verify(c,self,token)
-            change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?", (json.dumps(result),aid,before))
-            if change.rowcount != 1:
-                raise RuntimeError("Report changed. Reopen it before editing.")
-            if files:
-                from .evidence_backend import required
-                if required():
-                    from .derived_evidence import seal
-                    for name,data in files.items():seal(c,aid,"crop/"+name,data)
-                else:
-                    for name,data in files.items():
-                        p=self.dir / "evidence" / aid / name
-                        with p.open("xb") as out:out.write(data)
-            self._log(aid,*review,conn=c)
-            self._publish(c,aid,result,token)
-            c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
-                      (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
+        created = []
+        try:
+            with publication_transaction(self) as c:
+                verify(c,self,token)
+                change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?", (json.dumps(result),aid,before))
+                if change.rowcount != 1:
+                    raise RuntimeError("Report changed. Reopen it before editing.")
+                if files:
+                    from .evidence_backend import required
+                    if required():
+                        from .derived_evidence import seal
+                        for name,data in files.items():seal(c,aid,"crop/"+name,data)
+                    else:
+                        for name,data in files.items():
+                            p=self.dir / "evidence" / aid / name
+                            with p.open("xb") as out:
+                                created.append(p)
+                                out.write(data)
+                self._log(aid,*review,conn=c)
+                self._publish(c,aid,result,token)
+                c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
+                          (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
+
+        except BaseException:
+            for p in created:p.unlink(missing_ok=True)
+            raise
 
     def _write_result(self, aid: str, result: dict):
         raise ValueError("Direct result writes prohibited; use authorized refresh")
