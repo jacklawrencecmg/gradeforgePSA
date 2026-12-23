@@ -292,12 +292,24 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         else:
             assert not page.locator("#form select:required").count()
         expect(page.locator("#go")).to_be_enabled(timeout=35000)
+        # Capture the real upstream response before delivering it to the page,
+        # which may immediately navigate and evict Chromium response bodies.
+        captured = []
+        def retain_analysis(route):
+            upstream = route.fetch(timeout=120000, max_redirects=0)
+            body = upstream.body()
+            captured.append((upstream.status, body))
+            route.fulfill(response=upstream, body=body)
+        page.route("**/api/analyze?*", retain_analysis)
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.locator("#go").click()
-        assert response.value.ok, response.value.text()[:300]
+        assert len(captured) == 1
+        status, body = captured[0]
+        assert response.value.ok and 200 <= status < 300, body[:300]
         assert response.value.request.headers.get("fly-force-instance-id") == machine
         assert polls and set(polls) == {machine}
-        result = response.value.json()
+        import json
+        result = json.loads(body)
         assert result["analysis_instance"] == machine
         assert result["integrity"]["requested"] == "comprehensive"
         assert result["integrity"]["verified_photos"] == 23
