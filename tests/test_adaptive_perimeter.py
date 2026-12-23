@@ -48,7 +48,7 @@ def test_orb_validation_failure_retries_sift(monkeypatch):
         return None
     monkeypatch.setattr(pipeline,"register_orb",orb)
     monkeypatch.setattr(pipeline,"register_artwork",sift)
-    monkeypatch.setattr(register,"refine_macro_artwork",lambda *args:None)
+    monkeypatch.setattr(register,"refine_macro_artwork",lambda *args,**kwargs:None)
     row,meta,_=pipeline._inspect_macro(("test",encode(img),"edge_top"),0,"front",card,mask,lambda _:None,False)
     assert calls==["orb","sift"]
     assert not row["usable"]
