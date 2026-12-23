@@ -138,6 +138,7 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path, record_prop
     assert rel["n_eligible"] == 320 and rel["training_gate"]["met"] and rel["model"] is None
     assert rel["rules_performance"]["n"] == 320 and rel["rules_validated"] is False
     out = st.train_model()
+    record_property("legacy_training", json.dumps(out, default=lambda v: v.tolist()))
     assert out["trained"] and out["validated"]
     model = st.load_model()
     record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": model is not None, "registry_only": st.registry_only}))
