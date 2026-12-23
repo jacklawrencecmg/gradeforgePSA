@@ -43,3 +43,24 @@ def test_physical_conflict_and_insufficient_groups():
     m=scientific_metrics(p,np.array([10,8]),np.ones(10)/10,rows)
     assert m["ceiling_conflicts"]==1 and m["ceiling_label_conflicts"]==1
     assert m["ceiling_missing"]==1 and m["exact_lower95"] is None
+
+@pytest.mark.parametrize("value",[None,[],{"metrics":None},{"metrics":{"per_grade":[None]*10}}])
+def test_malformed_report_fails_closed(value):
+    assert assess(value)["passed"] is False
+
+@pytest.mark.parametrize("key,value",[("n",200.5),("exact_lower95",1.1),
+    ("ceiling_missing",False),("within_one_lower95",2)])
+def test_invalid_metric_domains(key,value):
+    r=fixture_report()
+    r["metrics"][key]=value
+    assert not assess(r)["passed"]
+
+def test_inconsistent_grade_counts():
+    r=fixture_report()
+    r["metrics"]["per_grade"][0]["n"]=21
+    assert not assess(r)["passed"]
+
+def test_inconsistent_subgroup_counts():
+    r=fixture_report()
+    r["metrics"]["joint_subgroups"][0]["n"]=199
+    assert not assess(r)["passed"]
