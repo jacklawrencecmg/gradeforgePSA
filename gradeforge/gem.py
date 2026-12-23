@@ -605,6 +605,7 @@ def numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, mo
         outcome["note"] = "Not given: measurement uncertainty allows different grade ceilings."
     else:
         outcome["note"] = "Not given: photos cannot establish PSA 10 and no validated model exists."
+        outcome["abstention_reason"] = "validated_model_required"
     return outcome, sufficient
 
 
