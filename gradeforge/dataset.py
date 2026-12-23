@@ -279,7 +279,21 @@ class Dataset:
                     if set(r["content_sha"].split("|")) & set(sha.split("|")):
                         raise ValueError(f"These exact photo files are already linked to card {r['card_uid']}: "
                                          "the same photo cannot belong to two cards.")
+        from . import card_identity as identity
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            identity.initialize(c)
+            # Screen existing originals too, including pre-migration links.
+            for prior in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE card_uid<>?",(uid,)):
+                for side in ("front","back"):
+                    p=self.store.dir/"originals"/prior["analysis_id"]/f"{side}_primary.bin"
+                    if p.is_file():
+                        for h in identity.fingerprints(p):
+                            c.execute("INSERT OR IGNORE INTO card_fingerprints VALUES (?,?,?,?)",(prior["card_uid"],prior["analysis_id"],side,h))
+            for side in ("front","back"):
+                p=self.store.dir/"originals"/analysis_id/f"{side}_primary.bin"
+                if p.is_file():
+                    identity.screen(c,uid,analysis_id,side,identity.fingerprints(p))
             c.execute("INSERT INTO card_images(card_uid, analysis_id, phase, captured_on, note, content_sha, linked) VALUES (?,?,?,?,?,?,?)",
                       (uid, analysis_id, phase, captured_on, note[:200], sha, time.time()))
             self._audit(c, uid, "image_linked", actor, {"analysis_id": analysis_id, "phase": phase, "captured_on": captured_on})
@@ -376,6 +390,10 @@ class Dataset:
                     raise ValueError("grade must be 1-10")
                 c.execute("UPDATE submissions SET grade=? WHERE card_uid=?", (int(grade), uid))
             if cert is not None:
+                from . import card_identity as identity
+                identity.initialize(c)
+                identity.reserve_cert(c,uid,sub["cert"])
+                identity.reserve_cert(c,uid,re.sub(r"\s+", "", cert))
                 c.execute("UPDATE submissions SET cert=? WHERE card_uid=?", (re.sub(r"\s+", "", cert), uid))
             c.execute("UPDATE submissions SET verification_status='unverified', verified_by=NULL, verified_on=NULL WHERE card_uid=?", (uid,))
             self._audit(c, uid, "result_corrected", actor, {"reason": reason, "before": old, "grade": grade, "cert": cert})
@@ -392,6 +410,10 @@ class Dataset:
                 raise ValueError("Record the result first.")
             if not sub["cert"]:
                 raise ValueError("No certification number recorded: record the cert before verifying.")
+            from . import card_identity as identity
+            identity.initialize(c)
+            for existing in c.execute("SELECT card_uid,cert FROM submissions WHERE cert IS NOT NULL"):
+                identity.reserve_cert(c,existing["card_uid"],existing["cert"])
             seen = re.sub(r"\s+", "", cert_number_seen or "")
             ok = seen == sub["cert"] and int(cert_page_grade) == int(sub["grade"])
             status = "verified" if ok else "conflict"
@@ -454,7 +476,7 @@ class Dataset:
             if not (sub and sub["grade"] and snap):
                 continue
             s = json.loads(snap["snapshot_json"])
-            out.append({"card_uid": uid, "analysis_id": frz["analysis_id"], "partition": card["partition"], "psa_grade": sub["grade"],
+            out.append({"card_uid": uid, "analysis_id": frz["analysis_id"], "partition": card["partition"], "group_key": card["group_key"], "psa_grade": sub["grade"],
                         "qualifier": sub["qualifier"] or "", "card_type": card["card_type"], "finish": card["finish"],
                         "year": card["year"], "set_name": card["set_name"], "selection_basis": card["selection_basis"],
                         "quality_tier": frz["quality_tier"], "frozen_ts": frz["frozen_ts"], "snapshot": s, "features": s["features"],
