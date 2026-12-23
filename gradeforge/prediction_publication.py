@@ -17,20 +17,19 @@ def record(c,aid,registry,version,epoch,model,result):
     return key
 
 def historical_status(c,aid,result):
-    initialize(c)
+    from .model_revocation import tables
+    if "prediction_publications" not in tables(c):return "legacy_unverified"
     row=c.execute("SELECT * FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(aid,)).fetchone()
     if not row:return "legacy_unverified"
     if row["result_sha"]!=digest(result):return "modified_since_publication"
     if row["version"] and revoked(c,"binary",row["version"]):return "revoked"
-    return "historical_model_prediction" if row["version"] else "rules_only"
+    return "historical_model_prediction" if row["version"] else ("rules_only" if row["generation"] else "legacy_unverified")
 
 def public_result(c,aid,result):
     status=historical_status(c,aid,result)
     if status!="rules_only":
-        # Historical model outputs are audit evidence, never current estimates.
-        g=result.get("gem") or {}
-        g.pop("most_likely",None)
-        g.pop("reliability",None)
-        result.pop("market_analysis",None)
-    result["prediction_publication_status"]=status
-    return result
+        # No denylist can guarantee that nested model outputs are absent.
+        return {"prediction_publication_status":status,
+                "grade_available":False,"assessment_complete":False,
+                "gem":{"grade":None,"abstention_reason":"historical_prediction_withheld"}}
+    return dict(result,prediction_publication_status=status)
