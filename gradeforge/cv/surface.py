@@ -349,6 +349,8 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                     else:
                         cls = "indeterminate_angle_dependent"
                         reasons = ["Lighting change. Check this area under another light."]
+        initial_classification = cls
+        ambiguity = None
         if cls.startswith("physical"):
             ambiguity=relief_ambiguity(ys,xs,region.shape,ppm,stack.max_residual_px,stack.spec,envelope,noise)
             if ambiguity:
@@ -362,6 +364,19 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                 tgt, cat = f"corner_{name}", "corner_relief"
         f = _make(side, ctx, stack, cat, tgt, box, meas, sev, cls, reasons, f"surface.{cat}", summary, per, width_px)
         f["support"]["registration_residual_px"] = round(stack.max_residual_px, 2)
+        diagnostics = dict(initial_classification=initial_classification, ambiguity=ambiguity,
+                           registration_sensitive_fraction=sens, noise_sigma=float(noise),
+                           signal_median=float(np.median(stack.spec[ys,xs])),
+                           envelope_median=float(np.median(envelope[ys,xs])),
+                           footprint_pixels=int(len(xs)), per_view=[])
+        for k in range(stack.count):
+            valid = stack.valid[k][ys,xs] > 0
+            values = stack.dev[k][ys,xs][valid]
+            diagnostics["per_view"].append(dict(role=stack.roles[k], valid_fraction=float(valid.mean()),
+                positive_fraction=float((values >= 3*noise).mean()) if values.size else 0.,
+                negative_fraction=float((values <= -3*noise).mean()) if values.size else 0.,
+                median=float(np.median(values)) if values.size else None))
+        f["support"]["relief_diagnostics"] = diagnostics
         findings.append(f)
         claimed[ys, xs] = 1
         return True
