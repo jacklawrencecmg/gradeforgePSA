@@ -880,6 +880,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     ds, _ = dataset_api.register(app, store)
     from . import ordinal_api
     ordinal_api.register(app, ds, acct)
+    from . import defect_api
+    defect_api.register(app, store, acct)
 
     @app.exception_handler(404)
     async def page_not_found(request: Request, exc):
