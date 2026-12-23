@@ -15,8 +15,8 @@ def test_candidate_quarantine(tmp_path,monkeypatch,mode,expected):
     cv2.imwrite(str(p),np.zeros((32,32,3),np.uint8))
     if mode=="invalid":p.write_bytes(b"invalid")
     class Store:
-        def image_path(self,aid,side):
-            return None if mode=="missing" else p
+        def image_bytes(self,aid,side):
+            return None if mode=="missing" else p.read_bytes()
     def compare(*args):
         if mode=="exception":raise RuntimeError("fixture")
         return dict(registered=mode=="success",fingerprint_distance=0)
