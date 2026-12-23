@@ -877,7 +877,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         return Response(pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="gradeforge_{aid}.pdf"'})
 
-    dataset_api.register(app, store)
+    ds, _ = dataset_api.register(app, store)
+    from . import ordinal_api
+    ordinal_api.register(app, ds, acct)
 
     @app.exception_handler(404)
     async def page_not_found(request: Request, exc):
