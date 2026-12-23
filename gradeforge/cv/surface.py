@@ -301,6 +301,49 @@ def relief_ambiguity(ys, xs, shape, ppm, residual, spec, envelope, noise):
     return None
 
 
+def reversing_dipole_witness(stack, ys, xs, noise, registration_sensitive):
+    """Conservative spatial optical witness, not proof of physical damage."""
+    report = dict(verified=False, pairs=[])
+    if (stack.count < 3 or len(set(stack.roles)) != stack.count
+            or not np.isfinite(stack.max_residual_px)
+            or stack.max_residual_px >= .5 or registration_sensitive >= .1):
+        return report
+    threshold = max(3 * noise, 0.9)
+    # Require a third valid reference view. Two-view median subtraction
+    # produces opposite signs by construction and is not independent evidence.
+    for i in range(1, stack.count):
+        for j in range(i + 1, stack.count):
+            valid = ((stack.valid[0][ys, xs] > 0) &
+                     (stack.valid[i][ys, xs] > 0) &
+                     (stack.valid[j][ys, xs] > 0))
+            coverage = float(valid.mean())
+            if coverage < .7:
+                continue
+            a = stack.dev[i][ys, xs][valid]
+            b = stack.dev[j][ys, xs][valid]
+            ref = stack.dev[0][ys, xs][valid]
+            if not np.isfinite([a, b, ref]).all():
+                continue
+            ap, an = a >= threshold, a <= -threshold
+            bp, bn = b >= threshold, b <= -threshold
+            # Each sign must occupy a substantial part of both views,
+            # and both opposite-sign intersections must be substantial.
+            fractions = [float(m.mean()) for m in (ap, an, bp, bn)]
+            pn, np_ = float((ap & bn).mean()), float((an & bp).mean())
+            union = (ap | an | bp | bn)
+            reversal = float(((ap & bn) | (an & bp)).sum() / max(1, union.sum()))
+            quiet = float((np.abs(ref) < threshold).mean())
+            verified = (min(fractions) >= .2 and min(pn, np_) >= .15
+                        and reversal >= .7 and quiet >= .7)
+            report["pairs"].append(dict(roles=[stack.roles[i], stack.roles[j]],
+                coverage=coverage, lobe_fractions=fractions,
+                positive_to_negative=pn, negative_to_positive=np_,
+                reversal_fraction=reversal, reference_quiet_fraction=quiet,
+                verified=bool(verified)))
+            report["verified"] |= bool(verified)
+    return report
+
+
 def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
                         *, evaluated: set[str] | None = None) -> list:
     """Report completed comparisons separately from the candidates they produced."""
@@ -361,8 +404,14 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                         reasons = ["Lighting change. Check this area under another light."]
         initial_classification = cls
         ambiguity = None
+        dipole_witness = None
         if cls.startswith("physical"):
             ambiguity=relief_ambiguity(ys,xs,region.shape,ppm,stack.max_residual_px,stack.spec,envelope,noise)
+            if ambiguity == "indeterminate_angle_dependent" and cat == "surface_relief_dipole":
+                dipole_witness = reversing_dipole_witness(stack, ys, xs, noise, sens)
+                if dipole_witness["verified"]:
+                    ambiguity = None
+                    reasons = reasons + ["Spatially corresponding opposing optical lobes across registered lighting views; physical relief candidate."]
             if ambiguity:
                 cls=ambiguity
                 reasons=["Boundary registration or broad optical response cannot independently establish localized physical relief."]
@@ -378,7 +427,7 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                            registration_sensitive_fraction=sens, noise_sigma=float(noise),
                            signal_median=float(np.median(stack.spec[ys,xs])),
                            envelope_median=float(np.median(envelope[ys,xs])),
-                           footprint_pixels=int(len(xs)), per_view=[])
+                           footprint_pixels=int(len(xs)), dipole_witness=dipole_witness, per_view=[])
         for k in range(stack.count):
             valid = stack.valid[k][ys,xs] > 0
             values = stack.dev[k][ys,xs][valid]
