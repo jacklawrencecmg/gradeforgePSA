@@ -124,6 +124,8 @@ class Store:
 
     def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None, authorization=None) -> str:
         aid = uuid.uuid4().hex[:12]
+        import hashlib
+        expected_originals={}
         # Only roll back files created by this request. Never overwrite an existing artifact.
         with ExitStack() as pending:
             def write(path, data):
@@ -149,12 +151,16 @@ class Store:
                     for name, data in entries.items():
                         if not name or name in (".","..") or Path(name).name != name:
                             raise ValueError("Invalid artifact name")
+                        if folder=="originals":
+                            expected_originals[f"{side}_{name}.bin"]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
             with self._conn() as c:
                 from .publication_gate import verify
                 c.execute("BEGIN IMMEDIATE")
                 verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                from .evidence_manifest import seal_images
+                seal_images(c,self,aid,expected_originals)
                 self._publish(c,aid,result,authorization)
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
