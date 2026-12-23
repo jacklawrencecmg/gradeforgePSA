@@ -201,7 +201,11 @@ class Store:
         if token is None or not c.in_transaction:raise ValueError("Authorized publication transaction required")
         epoch,model=token
         version=model.get("version") if model else None
-        record(c,aid,"binary",version,epoch,model,result)
+        key=record(c,aid,"binary",version,epoch,model,result)
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import bind
+            bind(c,key,aid,result,epoch)
         self.log_prediction(aid,result,version,conn=c)
 
     def get_public(self,aid):
