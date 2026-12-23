@@ -40,3 +40,28 @@ def test_no_fallback(remote,monkeypatch):
         de.seal(c,"abc","rect/front",b"image")
         monkeypatch.setattr(de,"backend",lambda write=False:None)
         with pytest.raises(ValueError):de.read(c,"abc","rect/front")
+
+
+def test_read_does_not_initialize_schema_under_writer_lock(tmp_path):
+    db=tmp_path/"evidence.sqlite"
+    with sqlite3.connect(db) as writer:
+        writer.execute("CREATE TABLE unrelated(id INTEGER)")
+        writer.commit()
+        writer.execute("BEGIN IMMEDIATE")
+        with sqlite3.connect(db,timeout=.1) as reader:
+            assert de.read(reader,"abc","rect/front") is None
+            assert not reader.in_transaction
+            with pytest.raises(ValueError,match="Missing derived evidence table"):
+                de.manifest(reader,"abc",{})
+            with pytest.raises(ValueError,match="Missing derived binding table"):
+                de.verify_binding(reader,"abc")
+
+def test_existing_read_under_writer_lock(tmp_path,remote):
+    db=tmp_path/"sealed.sqlite"
+    with sqlite3.connect(db) as writer:
+        de.seal(writer,"abc","rect/front",b"image")
+        writer.commit()
+        writer.execute("BEGIN IMMEDIATE")
+        with sqlite3.connect(db,timeout=.1) as reader:
+            assert de.read(reader,"abc","rect/front")==b"image"
+            assert not reader.in_transaction
