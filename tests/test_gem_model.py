@@ -145,7 +145,10 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path, record_prop
     model = out  # explicitly exercise the research model in memory, not the production loader
     record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": active_model is not None, "registry_only": st.registry_only}))
     r = result(front=side("front", pct=50.5)); r["standards_version"] = None
-    g = evaluate_gem(r, model=model, reliability=st.reliability())
+    rows, total, excluded = st.training_rows()
+    research_reliability = gm.reliability_report(rows, model, total, excluded)
+    assert st.reliability()["model_validated"] is False
+    g = evaluate_gem(r, model=model, reliability=research_reliability)
     assert g["reliability"]["model_validated"] is True and g["most_likely"]["basis"] == "trained_model"
     assert g["reliability"]["model_prediction"]["observed_in_similar_cv_predictions"]["n"] > 0
     assert "pct" not in str(model.get("weights", "")) and len(st.training_csv().strip().splitlines()) == 321
