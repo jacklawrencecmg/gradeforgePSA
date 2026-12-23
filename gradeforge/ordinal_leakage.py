@@ -41,6 +41,7 @@ def check(c,rows,role,owner=None):
     from .duplicate_review import quarantined
     from .identity_reconciliation import members
     rows=list(rows)
+    identities(rows)  # Validate required identifiers before indexing or resolving aliases.
     from .identity_reconciliation import canonical
     roots=[canonical(c,r["card_uid"]) for r in rows]
     if len(roots)!=len(set(roots)):
