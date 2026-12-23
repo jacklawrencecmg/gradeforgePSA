@@ -416,10 +416,11 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
                             rect, img, candidate["to_template"], partial=True)
+                        attempts.append(dict(method=method, stage="proposal", proposal=candidate, validation=validation))
                         candidate = dict(candidate, landmark_validation=validation)
                         if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
                             from .register import refine_macro_artwork
-                            refined=refine_macro_artwork(rect,img,candidate["to_template"])
+                            refined=refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts)
                             if refined is not None:
                                 candidate=refined
                                 validation=refined["landmark_validation"]
@@ -435,10 +436,11 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             continue
                         if slot and slot.startswith(("corner_", "edge_")):
                             perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
+                            attempts.append(dict(method=method,stage="perimeter",perimeter=perimeter))
                             if not perimeter["verified"]:
                                 attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
                                 from .register import refine_macro_artwork
-                                refined = refine_macro_artwork(rect,img,candidate["to_template"]) if candidate.get("method")!="sift_refined" else None
+                                refined = refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts) if candidate.get("method")!="sift_refined" else None
                                 if refined is None or not refined["landmark_validation"]["verified"]:
                                     continue
                                 if not check_slot(slot,refined["footprint"],w,h,refined["polygon"])["ok"]:
@@ -456,7 +458,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v4") if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v5") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
