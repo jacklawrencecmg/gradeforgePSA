@@ -83,8 +83,12 @@ class Store:
         before = json.dumps(result)
         result["identification"] = self.intelligence.corrected(result["identification"],variant_id,fields)
         result.pop("market_analysis",None)
-        reassess(result, model=self.load_model(), reliability=self.reliability())
+        from .publication_gate import capture, verify
+        model,token=capture(self)
+        reassess(result, model=model, reliability=self.reliability())
         with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            verify(c,self,token)
             change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?",
                              (json.dumps(result),aid,before))
             if change.rowcount != 1:
@@ -114,7 +118,7 @@ class Store:
             return c.execute("SELECT 1 FROM ci_editors WHERE analysis_id=? AND capability_digest=?",
                              (aid, digest)).fetchone() is not None
 
-    def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None) -> str:
+    def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None, authorization=None) -> str:
         aid = uuid.uuid4().hex[:12]
         # Only roll back files created by this request. Never overwrite an existing artifact.
         with ExitStack() as pending:
@@ -143,6 +147,9 @@ class Store:
                             raise ValueError("Invalid artifact name")
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
             with self._conn() as c:
+                from .publication_gate import verify
+                c.execute("BEGIN IMMEDIATE")
+                verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
@@ -188,9 +195,13 @@ class Store:
 
     def _refresh(self, aid: str, result: dict):
         """Recompute assessment + Gem analysis. The frozen snapshot (if an outcome exists) is deliberately NOT touched."""
-        reassess(result, model=self.load_model(), reliability=self.reliability())
-        self._write_result(aid, result)
+        from .publication_gate import capture, verify
+        model,token=capture(self)
+        reassess(result, model=model, reliability=self.reliability())
         with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            verify(c,self,token)
+            c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result),aid))
             c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
                       (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
 
