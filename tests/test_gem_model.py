@@ -1,3 +1,4 @@
+import json
 """Tests of the model/feedback ARITHMETIC and plumbing using synthetic rows. They do not measure grading accuracy."""
 import numpy as np
 
@@ -116,9 +117,10 @@ def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
     rec = st.get(a)
     extra = finding("front", "corner_whitening", "corner_tl", "minor", status="confirmed")
     extra["id"] = "f900"
+    before_revision = json.dumps(rec["result"])
     rec["result"]["front"]["findings"].append(extra)
-    st._write_result(a, rec["result"])
-    st._refresh(a, rec["result"])
+    st._refresh(a, rec["result"], before=before_revision,
+                 review=("front", "f900", "manual_entry", "tester", "fixture review", {"post_outcome": True}))
     assert st.training_rows()[0][0]["snapshot"]["features"]["front_pct"] == frozen
     assert st.training_rows()[0][0]["snapshot"]["features"]["n_conf_minor"] == 0.0
     assert not st.set_outcome("nope", 9)
