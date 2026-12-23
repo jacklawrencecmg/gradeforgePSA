@@ -882,6 +882,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     ordinal_api.register(app, ds, acct)
     from . import defect_api
     defect_api.register(app, store, acct)
+    from . import duplicate_admin
+    duplicate_admin.register(app, store, acct)
 
     @app.exception_handler(404)
     async def page_not_found(request: Request, exc):
