@@ -21,6 +21,10 @@ jobs:
             test: tests/test_dataset_api.py::test_csv_import_requires_attestation_skips_bad_rows_and_never_verifies_on_its_own
           - case: model
             test: tests/test_gem_model.py::test_full_feedback_loop_trains_and_attaches_prediction
+          - case: comprehensive-desktop
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[1440]
+          - case: comprehensive-mobile
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[390]
     env:
       CASE: ${{ matrix.case }}
       TEST_NODE: ${{ matrix.test }}
@@ -37,6 +41,9 @@ jobs:
           sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev tesseract-ocr-eng tesseract-ocr
           bash scripts/install-pillow-backport.sh
           python -m pip check
+      - name: Install browser for comprehensive diagnostics
+        if: startsWith(matrix.case, 'comprehensive-')
+        run: python -m playwright install --with-deps chromium
       - name: Execute original regression
         timeout-minutes: 20
         run: |
