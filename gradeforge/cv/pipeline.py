@@ -293,12 +293,14 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
                         aligned = cv2.warpPerspective(moving, H, (w, h))
                         valid_mask = cv2.warpPerspective(moving_mask, H, (w, h), flags=cv2.INTER_NEAREST)
                         check = register_ecc(rect, aligned, mask, valid_mask)
+                        row["lighting_recovery_ecc"] = {k: v for k, v in check.items() if k in ("ok", "reason", "cc", "residual_shift_px", "interior_correlation", "rotation_deg")}
                         if check["ok"]:
                             final = check["to_template"] @ H
                             grid = np.float32([[[x,y] for x in (0,w/2,w-1) for y in (0,h/2,h-1)]])
                             shift = np.linalg.norm(cv2.perspectiveTransform(grid, final) -
                                                    cv2.perspectiveTransform(grid, match["to_template"]), axis=2)
                             final_witness = independent_landmark_validation(rect, moving, final)
+                            row["lighting_recovery_final"] = {"validation": final_witness, "max_shift_px": float(shift.max()) if np.isfinite(shift).all() else None}
                             if final_witness["verified"] and np.isfinite(shift).all() and shift.max() <= 8:
                                 aligned = cv2.warpPerspective(moving, final, (w,h))
                                 valid_mask = cv2.warpPerspective(moving_mask, final, (w,h), flags=cv2.INTER_NEAREST)
@@ -339,6 +341,9 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
                 match = _match_full(row, rect, mask, moving, moving_mask, duplicate)
+                info["full_view_witness"] = {key: row[key] for key in (
+                    "landmark_validation", "lighting_recovery_attempts", "lighting_recovery_validation",
+                    "lighting_recovery_ecc", "lighting_recovery_final") if key in row}
                 info.update({key: match[key] for key in ("reason", "cc", "residual_shift_px",
                                                          "rotation_deg", "interior_correlation") if key in match})
                 if match["ok"] and row["status"] == "evaluated":
