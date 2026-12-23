@@ -38,9 +38,31 @@ jobs:
         pip install -r requirements.txt playwright
         sudo apt-get update
         sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
-        bash scripts/install-pillow-backport.sh
-        python -m playwright install --with-deps chromium
         sudo apt-get install -y tesseract-ocr-eng tesseract-ocr
+
+    - name: Install and verify Pillow security backport
+      run: bash scripts/install-pillow-backport.sh
+
+    - name: Install Chromium
+      run: python -m playwright install --with-deps chromium
+
+    - name: Verify Chromium launch
+      run: |
+        python - <<'PY'
+        from importlib.metadata import version
+        from playwright.sync_api import sync_playwright
+        print("Playwright:", version("playwright"))
+        with sync_playwright() as p:
+            print("Chromium executable:", p.chromium.executable_path)
+            browser = p.chromium.launch()
+            try:
+                page = browser.new_page()
+                page.set_content("<title>CI browser preflight</title>")
+                assert page.title() == "CI browser preflight"
+                print("Chromium:", browser.version)
+            finally:
+                browser.close()
+        PY
 
     - name: Check precision modules and private file exclusions
       run: |
@@ -66,7 +88,7 @@ jobs:
         "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt --ignore-vuln CVE-2026-137940
 
     - name: Run tests
-      if: ${{ !cancelled() }}
+      if: ${{ success() }}
       shell: bash
       run: |
         mkdir -p core-evidence
