@@ -418,6 +418,9 @@ class Store:
                                         (champion.get("version"),)).fetchone()
                     if not row or row["synthetic"] or row["snapshot_id"] != champion.get("snapshot_id"):
                         return None
+                    from .identity_reconciliation import validate_binary
+                    with self._conn() as c:
+                        validate_binary(c,row["snapshot_id"])
                     tested = json.loads(row["test_json"] or "{}")
                     if (tested.get("evaluated") is not True or tested.get("synthetic") is not False
                             or tested.get("validity", {}).get("passed") is not True
