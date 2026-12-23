@@ -95,7 +95,9 @@ def make_analysis(store, i, pct, flaws=0, finish="standard", *, editor=None):
     r["standards_version"] = None
     r["gem"] = evaluate_gem(r)
     r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    return store.save(f"card{i}", r, {}, editor=editor)
+    from gradeforge.publication_gate import capture
+    _, authorization = capture(store)
+    return store.save(f"card{i}", r, {}, editor=editor, authorization=authorization)
 
 
 def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
