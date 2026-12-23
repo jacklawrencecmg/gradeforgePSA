@@ -21,6 +21,10 @@ def bound_inputs(c,store,analysis_id):
     pub=c.execute("SELECT id,result_sha,payload,generation FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(analysis_id,)).fetchone()
     if not pub or not pub[3] or digest(result)!=pub[1] or digest(json.loads(pub[2]))!=pub[1]:
         raise ValueError("Assessment publication mismatch")
+    from .evidence_backend import required
+    if required():
+        from .derived_evidence import verify_binding
+        verify_binding(c,analysis_id)
     manifest=verify_images(c,store,analysis_id)
     if not manifest:raise ValueError("Missing original evidence")
     gem=result["gem"]
