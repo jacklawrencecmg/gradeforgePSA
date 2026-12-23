@@ -267,7 +267,7 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
 
 
 @pytest.mark.parametrize("width", [390, 1440])
-def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, width):
+def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, width, record_property):
     """No API stubs. Check ordering, evidence and persistence through the actual mobile form."""
     from playwright.sync_api import expect
     from .synth import comprehensive_photos
@@ -423,12 +423,51 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
         economics = context.new_page()
         assert economics.context == page.context
+        from time import monotonic
+        from urllib.parse import urlsplit, parse_qs
+        started = monotonic()
+        requests, exceptions = [], []
+        def elapsed():
+            return round((monotonic() - started) * 1000, 2)
+        def relevant(req):
+            return "/api/history/" in req.url or "/static/identity.js" in req.url
+        def request_event(req):
+            if relevant(req):
+                requests.append(dict(event="request", url=req.url, method=req.method,
+                                     machine=req.headers.get("fly-force-instance-id"), ms=elapsed()))
+        def response_event(resp):
+            if relevant(resp.request):
+                requests.append(dict(event="response", url=resp.url, status=resp.status,
+                                     ms=elapsed(), timing=resp.request.timing))
+        def failed_event(req):
+            if relevant(req):
+                requests.append(dict(event="failed", url=req.url, failure=req.failure, ms=elapsed()))
+        economics.on("request", request_event)
+        economics.on("response", response_event)
+        economics.on("requestfailed", failed_event)
+        economics.on("pageerror", lambda error: exceptions.append(dict(error=str(error), ms=elapsed())))
+        economics.on("console", lambda msg: exceptions.append(dict(error=msg.text, ms=elapsed())) if msg.type == "error" else None)
         try:
             economics.goto(url)
             expect(economics.locator("#ci-economics-report")).to_contain_text("Shohei Ohtani")
             assert economics.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         finally:
-            economics.close()
+            try:
+                state = economics.evaluate("""() => {
+                    const p = document.getElementById('ci-economics-report');
+                    return {ready:document.readyState, identityScript:typeof window.GemIdentity,
+                            panel:p ? {hidden:p.hidden,text:p.textContent,html:p.innerHTML} : null};
+                }""")
+            except Exception as exc:
+                state = dict(snapshot_error=str(exc))
+            try:
+                record_property("card_economics_diagnostic", json.dumps(dict(
+                    viewport=width, saved_url=url, actual_url=economics.url,
+                    report_id=result["id"], fragment=parse_qs(urlsplit(url).fragment),
+                    expected_machine=machine, requests=requests, exceptions=exceptions,
+                    rendering=state, elapsed_ms=elapsed()), allow_nan=False))
+            finally:
+                economics.close()
         page.reload(wait_until="domcontentloaded")
         page.locator('[data-tab="card-intelligence"]').click()
         with page.expect_response("**/api/history/" + result["id"]) as history:
