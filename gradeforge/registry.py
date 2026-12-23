@@ -49,7 +49,8 @@ class Registry:
         return json.loads(p.read_text()) if p.exists() else None
 
     def _save(self, version: str, model: dict) -> None:
-        self._path(version).write_text(json.dumps(model))
+        from .binary_activation import atomic_write
+        atomic_write(self._path(version),model)
 
     def _row(self, version: str):
         with self.store._conn() as c:
@@ -64,9 +65,9 @@ class Registry:
             c.execute(f"UPDATE model_versions SET {cols} WHERE version=?", [*kw.values(), version])
 
     def champion(self) -> str | None:
+        from .binary_activation import active
         with self.store._conn() as c:
-            r = c.execute("SELECT version FROM model_versions WHERE status='champion'").fetchone()
-        return r["version"] if r else None
+            return active(c)
 
     # ---------------------------------------------------------------- helpers
     @staticmethod
@@ -206,7 +207,11 @@ class Registry:
             model["reference_bins"] = perf["calibration"]["bins"]
             model["reference_label"] = "held-out test predictions"
         self._save(version, model)
-        self._set(version, status=status, test_json=json.dumps(result))
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from .binary_activation import seal
+            seal(c,version,model,result)
+            c.execute("UPDATE model_versions SET status=?,test_json=? WHERE version=?",(status,json.dumps(result),version))
         with self.store._conn() as c:
             looks = c.execute("SELECT COUNT(DISTINCT version) n FROM test_looks WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()["n"]
         if looks > MAX_COMFORTABLE_TEST_LOOKS:
@@ -244,32 +249,29 @@ class Registry:
                           (time.time(), cur, row["snapshot_id"], "champion_comparison", len(te), json.dumps(comparison)))
             if bn > bc:
                 raise ValueError(f"The candidate (Brier {bn:.4f}) is worse than the current champion {cur} (Brier {bc:.4f}) on the same test cards.")
-            self._set(cur, status="retired", retired_ts=time.time())
-        self._set(version, status="champion", promoted_ts=time.time())
-        (self.store.dir / "models" / "champion.json").write_text(json.dumps(model))
+        from .binary_activation import activate, verified
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            current=c.execute("SELECT status FROM model_versions WHERE version=?",(version,)).fetchone()
+            if not current or current[0]!="passed_test":raise ValueError("Candidate status changed")
+            if verified(c,version)!=model:raise ValueError("Candidate artifact changed")
+            activate(c,version,cur,"promote")
+            if cur:c.execute("UPDATE model_versions SET status='retired',retired_ts=? WHERE version=?",(time.time(),cur))
+            c.execute("UPDATE model_versions SET status='champion',promoted_ts=? WHERE version=?",(time.time(),version))
         return {"promoted": version, "retired": cur, "comparison": comparison}
 
     def rollback(self) -> dict:
-        cur = self.champion()
-        if not cur:
-            raise ValueError("There is no champion to roll back.")
-        from .identity_reconciliation import validate_binary
+        from .binary_activation import active, activate
         with self.store._conn() as c:
-            prev = c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
-        if prev:
-            with self.store._conn() as c:
-                from .model_revocation import require
-                require(c,"binary",prev["version"])
-                validate_binary(c,self._row(prev["version"])["snapshot_id"])
-        self._set(cur, status="rolled_back", retired_ts=time.time())
-        champ = self.store.dir / "models" / "champion.json"
-        if prev:
-            self._set(prev["version"], status="champion", retired_ts=None)
-            champ.write_text(json.dumps(self._load(prev["version"])))
-        elif champ.exists():
-            champ.unlink()
-        return {"rolled_back": cur, "restored": prev["version"] if prev else None,
-                "now_active": prev["version"] if prev else "no registry model (rules only)"}
+            c.execute("BEGIN IMMEDIATE")
+            cur=active(c)
+            if not cur:raise ValueError("There is no champion to roll back.")
+            prev=c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
+            target=prev[0] if prev else None
+            activate(c,target,cur,"rollback")
+            c.execute("UPDATE model_versions SET status='rolled_back',retired_ts=? WHERE version=?",(time.time(),cur))
+            if target:c.execute("UPDATE model_versions SET status='champion',retired_ts=NULL WHERE version=?",(target,))
+        return {"rolled_back":cur,"restored":target,"now_active":target or "no registry model (rules only)"}
 
     def versions(self) -> list[dict]:
         with self.store._conn() as c:
