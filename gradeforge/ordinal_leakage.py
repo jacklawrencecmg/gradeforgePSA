@@ -40,6 +40,11 @@ def expanded(c,rows):
 def check(c,rows,role,owner=None):
     from .duplicate_review import quarantined
     from .identity_reconciliation import members
+    rows=list(rows)
+    from .identity_reconciliation import canonical
+    roots=[canonical(c,r["card_uid"]) for r in rows]
+    if len(roots)!=len(set(roots)):
+        raise ValueError("Repeated canonical physical card in cohort")
     if any(quarantined(c,uid) for r in rows for uid in members(c,r["card_uid"])):
         raise ValueError("Unresolved duplicate quarantine")
     for kind,value in expanded(c,rows):
@@ -48,6 +53,7 @@ def check(c,rows,role,owner=None):
             raise ValueError("Permanent cohort leakage: "+kind)
 
 def reserve(c,rows,role,owner):
+    rows=list(rows)
     check(c,rows,role,owner)
     for kind,value in sorted(expanded(c,rows)):
         if not c.execute("SELECT 1 FROM ordinal_identity_ledger WHERE kind=? AND identity=?",(kind,value)).fetchone():
@@ -99,7 +105,8 @@ def backfill(c):
             for r in rows:
                 card=c.execute("SELECT group_key FROM cards WHERE card_uid=?",(r["card_uid"],)).fetchone()
                 if not card: raise ValueError("Missing historical card identity")
-                r["group_key"]=card[0]
+                if r.get("group_key") and r["group_key"]!=card[0]:raise ValueError("Historical group identity changed")
+                r["group_key"]=r.get("group_key") or card[0]
             owner="binary:"+v["version"]
             historical_reserve(c,[r for r in rows if r["partition"] in ("train","val")],"development",owner)
             if v["test_json"] or v["status"] in ("passed_test","failed_test","champion","retired","rolled_back"):
