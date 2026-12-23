@@ -80,3 +80,29 @@ def test_physical_landmark_identity(case, expected):
         assert result["reason"] == "ambiguous_coordinate_correspondence"
     if case == "wrong_transform":
         assert result["raw_p95_error_px"] > 2
+
+
+@pytest.mark.parametrize("patch_verified", [True, False])
+def test_coordinate_ambiguity_preserves_independent_recovery(monkeypatch, patch_verified):
+    from gradeforge.cv import register
+    calls = []
+    def validate(*args, **kwargs):
+        if kwargs.get("detector") is not None:
+            calls.append("akaze")
+            return dict(verified=False, reason="insufficient_landmarks")
+        return dict(verified=False, reason="excessive_landmark_error" if kwargs.get("enhance") is False else "ambiguous_coordinate_correspondence")
+    def patch(*args):
+        calls.append("patch")
+        return dict(verified=patch_verified, reason=None if patch_verified else "insufficient_mutual_matches")
+    monkeypatch.setattr(register, "_validate_landmarks", validate)
+    monkeypatch.setattr(register, "bidirectional_patch_validation", patch)
+    image = np.zeros((100,100,3), dtype=np.uint8)
+    result = register.independent_landmark_validation(image, image, np.eye(3))
+    assert calls == ["akaze", "patch"]
+    assert result["verified"] is patch_verified
+    if patch_verified:
+        assert result["witness"] == "bidirectional_patch"
+        assert result["primary_validation"]["reason"] == "ambiguous_coordinate_correspondence"
+    else:
+        assert result["reason"] == "ambiguous_coordinate_correspondence"
+        assert not result["patch_validation"]["verified"]
