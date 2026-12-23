@@ -113,45 +113,64 @@ def macro_geometry(transform, source_shape, canvas_shape):
             "overlap": round(overlap / area, 4)}
 
 
-def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1., .5, .33, .25), *, features=None) -> dict:
+def register_orb(template: np.ndarray, moving: np.ndarray, scales=(1., .5, .33, .25), *, features=None, diagnostics=None) -> dict:
     """Homography from native close-up pixels to the primary canvas."""
     kt, dt = features if features is not None else orb_features(template)
     best = {"ok": False, "inliers": 0, "reason": "No consistent feature matches. Include textured artwork."}
+    def report(**details):
+        if diagnostics is not None:
+            diagnostics.append(dict(stage='orb_pyramid', **details))
     if dt is None or len(kt) < ORB_MIN_INLIERS:
+        report(reason='insufficient_reference_features', reference_features=len(kt))
         return best
     bf = cv2.BFMatcher(cv2.NORM_HAMMING, crossCheck=True)
     for s in scales:
+        info=dict(scale=s, reference_features=len(kt))
         if min(moving.shape[:2]) * s < 32:
+            report(**info, reason='image_too_small')
             continue
         m = cv2.resize(moving, None, fx=s, fy=s, interpolation=cv2.INTER_AREA) if s != 1. else moving
         km, dm = orb_features(m)
+        info['moving_features']=len(km)
         if dm is None or len(km) < ORB_MIN_INLIERS:
+            report(**info, reason='insufficient_moving_features')
             continue
         matches = sorted(bf.match(dm, dt), key=lambda x: x.distance)[:400]
+        info['matches']=len(matches)
         if len(matches) < ORB_MIN_INLIERS:
+            report(**info, reason='insufficient_matches')
             continue
         src = np.float32([km[x.queryIdx].pt for x in matches]).reshape(-1, 1, 2)
         dst = np.float32([kt[x.trainIdx].pt for x in matches]).reshape(-1, 1, 2)
         hom, inl = cv2.findHomography(src, dst, cv2.RANSAC, 4.0)
         if hom is None or inl is None or not np.isfinite(hom).all():
+            report(**info, reason='invalid_homography')
             continue
         n = int(inl.sum())
         ratio = n / len(matches)
+        info.update(inliers=n,inlier_ratio=ratio)
         if n < ORB_MIN_INLIERS or ratio < .12 or n <= best["inliers"]:
+            report(**info, reason='insufficient_or_noncompetitive_consensus')
             continue
         selected = inl.ravel().astype(bool)
+        info.update(source_hull_area=float(cv2.contourArea(cv2.convexHull(src[selected]))), target_hull_area=float(cv2.contourArea(cv2.convexHull(dst[selected]))))
         if (cv2.contourArea(cv2.convexHull(src[selected])) < max(64, m.shape[0] * m.shape[1] * .01)
                 or cv2.contourArea(cv2.convexHull(dst[selected])) < 64):
+            report(**info, reason='insufficient_spatial_coverage')
             continue
         sx, sy = m.shape[1] / moving.shape[1], m.shape[0] / moving.shape[0]
         H = hom @ np.diag([sx, sy, 1.])
         geometry = macro_geometry(H, moving.shape, template.shape)
         if geometry is None:
+            report(**info, reason='invalid_geometry')
             continue
         errors = cv2.perspectiveTransform(src[selected], hom) - dst[selected]
         residual = float(np.median(np.linalg.norm(errors, axis=2)))
+        info.update(geometry=geometry, reprojection_errors_px=np.linalg.norm(errors,axis=2).ravel().tolist(), residual_px=residual)
         if not np.isfinite(residual) or residual > 3.:
+            report(**info, reason='excessive_reprojection_error')
             continue
+        report(**info, reason='accepted_proposal')
         best = {"ok": True, "inliers": n, "inlier_ratio": round(ratio, 4), "scale_tried": s,
                 "residual_shift_px": round(residual, 3), "to_template": H, **geometry}
         # A broad, strong consensus needs no additional pyramid searches.
@@ -171,7 +190,7 @@ def artwork_features(image, limit=1900, *, enhance=True):
     return np.float32([key.pt for key in keys]).reshape(-1, 2) / scale, desc
 
 
-def register_artwork(template, moving, features, *, angled=False):
+def register_artwork(template, moving, features, *, angled=False, diagnostics=None):
     """Retry ambiguous ORB/ECC captures using distinctive artwork.
 
     A feature consensus is only a proposal. Check spatial spread, handedness,
@@ -179,12 +198,19 @@ def register_artwork(template, moving, features, *, angled=False):
     """
     from .optical import compare_registered
 
+    info = dict(stage='sift_proposal', angled=angled)
+    def report(reason):
+        if diagnostics is not None:
+            diagnostics.append(dict(info, reason=reason))
+        return None
     ref, descriptors = features
+    info['reference_features']=len(ref)
     if descriptors is None or len(ref) < 12 or min(moving.shape[:2]) < 80:
-        return None
+        return report('insufficient_reference_features')
     points, query = artwork_features(moving, 1500 if angled else 900)
+    info['moving_features']=len(points)
     if query is None or len(points) < 12:
-        return None
+        return report('insufficient_moving_features')
     pairs = cv2.BFMatcher().knnMatch(query, descriptors, k=2)
     good = [first for first, second in pairs if first.distance < .75 * second.distance]
     # Each feature on the reference can vote only once.
@@ -193,58 +219,66 @@ def register_artwork(template, moving, features, *, angled=False):
         if match.trainIdx not in best or match.distance < best[match.trainIdx].distance:
             best[match.trainIdx] = match
     matches = sorted(best.values(), key=lambda match: match.distance)
+    info['matches']=len(matches)
     minimum = 60 if angled else 12
     if len(matches) < minimum:
-        return None
+        return report('insufficient_matches')
     src = np.float32([points[x.queryIdx] for x in matches])
     dst = np.float32([ref[x.trainIdx] for x in matches])
     # Reserve deterministic spatially distributed matches before fitting.
     order=np.lexsort((dst[:,0],dst[:,1]))
     held=order[::4]
     train=np.setdiff1d(np.arange(len(src)),held)
+    info.update(training_matches=len(train),heldout_matches=len(held))
     if len(train)<minimum or len(held)<6:
-        return None
+        return report('insufficient_holdout')
     hold_src,hold_dst=src[held],dst[held]
     src,dst=src[train],dst[train]
     H, selected = cv2.findHomography(src, dst, cv2.USAC_MAGSAC, 3. if angled else 4.)
     if H is None or selected is None or not np.isfinite(H).all():
-        return None
+        return report('invalid_homography')
     keep = selected.ravel().astype(bool)
     n = int(keep.sum())
+    info['inliers']=n
     if n < minimum or n < .20 * len(matches):
-        return None
+        return report('insufficient_consensus')
     h, w = template.shape[:2]
     mh, mw = moving.shape[:2]
+    info.update(source_hull_area=float(cv2.contourArea(cv2.convexHull(src[keep]))),target_hull_area=float(cv2.contourArea(cv2.convexHull(dst[keep]))))
     if cv2.contourArea(cv2.convexHull(src[keep])) < (.20 if angled else .04) * mh * mw:
-        return None
+        return report('insufficient_source_coverage')
     if cv2.contourArea(cv2.convexHull(dst[keep])) < (.25 * w * h if angled else 256):
-        return None
+        return report('insufficient_target_coverage')
     errors = cv2.perspectiveTransform(src[keep][None], H)[0] - dst[keep]
     residual = float(np.median(np.linalg.norm(errors, axis=1)))
+    info.update(residual_px=residual,reprojection_errors_px=np.linalg.norm(errors,axis=1).tolist())
     if not np.isfinite(residual) or residual > ECC_MAX_RESIDUAL_PX:
-        return None
+        return report('excessive_reprojection_error')
     if angled:
         # Only the inverse projection of the card must be physically valid.
         # The camera frame may include extra background or clip a corner.
         geometry = macro_geometry(np.linalg.inv(H), template.shape, moving.shape)
         if geometry is None or geometry['overlap'] < .92:
-            return None
+            return report('invalid_full_geometry')
     else:
         geometry = macro_geometry(H, moving.shape, template.shape)
         if geometry is None:
-            return None
+            return report('invalid_macro_geometry')
     aligned = cv2.warpPerspective(moving, H, (w, h), borderMode=cv2.BORDER_REPLICATE)
     valid = cv2.warpPerspective(np.full((mh, mw), 255, np.uint8), H, (w, h), flags=cv2.INTER_NEAREST)
     scores = compare_registered(template, aligned, valid > 0)
+    info.update(geometry=geometry,pixel_scores=scores)
     correlation = scores.get('registered_gradient_agreement', 0.)
     if not (correlation >= .55 and scores.get('registered_ssim', 0.) >= .55):
-        return None
+        return report('pixel_agreement_failed')
     validation=heldout_registration_validation(H,hold_src,hold_dst,template.shape)
+    info["heldout_validation"]=validation
     if not validation["verified"]:
-        return None
+        return report('heldout_validation_failed')
     result = dict(ok=True, method='sift', landmark_validation=validation, inliers=n, inlier_ratio=round(n / len(matches), 4),
                   residual_shift_px=round(residual, 3), to_template=H)
     if not angled:
+        report('accepted_proposal')
         return {**result, **geometry}
 
     # Independent confirmation in the interior prevents matching a shared frame.
@@ -257,7 +291,8 @@ def register_artwork(template, moving, features, *, angled=False):
                                        cv2.TM_CCOEFF_NORMED)[0, 0])
     shift = float(np.hypot(*cv2.phaseCorrelate(a, b)[0]) * w / 900)
     if not np.isfinite([shift, interior]).all() or shift > ECC_MAX_RESIDUAL_PX or interior < ECC_MIN_CC:
-        return None
+        return report('interior_alignment_failed')
+    report('accepted_proposal')
     return {**result, 'cc': correlation, 'interior_correlation': interior, 'valid': valid,
             'aligned': aligned, 'residual_shift_px': max(residual, shift),
             'coverage': float((valid > 0).mean())}
