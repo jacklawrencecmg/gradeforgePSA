@@ -264,11 +264,11 @@ def register_artwork(template, moving, features, *, angled=False):
 
 
 def independent_landmark_validation(template, moving, transform, *, partial=False):
-    """Validate the fixed proposal; full views may use unenhanced SIFT as a second witness."""
+    """Validate the fixed proposal; use unenhanced SIFT as a second witness with unchanged coverage rules."""
     result = _validate_landmarks(template, moving, transform, partial=partial)
-    if result["verified"] or partial or result.get("reason") == "invalid_transform":
+    if result["verified"] or result.get("reason") == "invalid_transform":
         return result
-    alternative = _validate_landmarks(template, moving, transform, partial=False, enhance=False)
+    alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False)
     if alternative["verified"]:
         return dict(alternative, witness="unenhanced_sift", primary_validation=result)
     return dict(result, alternative_validation=alternative)
@@ -346,12 +346,20 @@ def heldout_registration_validation(H, source, target, canvas_shape):
 
 
 def refine_macro_artwork(template, moving, transform):
+    for enhance in (True, False):
+        candidate = _refine_macro_artwork(template, moving, transform, enhance=enhance)
+        if candidate is not None:
+            return candidate
+    return None
+
+
+def _refine_macro_artwork(template, moving, transform, *, enhance):
     """Refine a proposal using SIFT matches with disjoint spatial holdout.
     Only bounded corrections are allowed; downstream slot and outline checks remain mandatory.
     """
     H=np.asarray(transform,float)
-    ref,rd=artwork_features(template)
-    src,sd=artwork_features(moving)
+    ref,rd=artwork_features(template, enhance=enhance)
+    src,sd=artwork_features(moving, enhance=enhance)
     if rd is None or sd is None or min(len(rd),len(sd))<2:
         return None
     matcher=cv2.BFMatcher()
