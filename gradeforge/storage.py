@@ -439,6 +439,8 @@ class Store:
         try:
             with self._conn() as c:
                 c.execute("BEGIN IMMEDIATE")
+                from .provenance_scan import scan
+                scan(c,self)
                 version=active(c)
                 if not version:return None
                 try:
