@@ -416,7 +416,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
                             rect, img, candidate["to_template"], partial=True)
-                        attempts.append(dict(method=method, stage="proposal", proposal=candidate, validation=validation))
+                        attempts.append(dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation))
                         candidate = dict(candidate, landmark_validation=validation)
                         if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
                             from .register import refine_macro_artwork
@@ -436,7 +436,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             continue
                         if slot and slot.startswith(("corner_", "edge_")):
                             perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
-                            attempts.append(dict(method=method,stage="perimeter",perimeter=perimeter))
+                            attempts.append(dict(method=method,stage="perimeter",reason="Perimeter validation passed" if perimeter["verified"] else "Perimeter validation failed",perimeter=perimeter))
                             if not perimeter["verified"]:
                                 attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
                                 from .register import refine_macro_artwork
