@@ -416,7 +416,8 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
                             rect, img, candidate["to_template"], partial=True)
-                        attempts.append(dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation))
+                        proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
+                        attempts.append(proposal_record)
                         candidate = dict(candidate, landmark_validation=validation)
                         if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
                             from .register import refine_macro_artwork
@@ -425,8 +426,8 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                                 candidate=refined
                                 validation=refined["landmark_validation"]
                         if not validation.get("verified"):
-                            attempts.append(dict(method=method, reason="Independent macro landmark validation failed.",
-                                                 validation=validation))
+                            proposal_record.update(reason="Independent macro landmark validation failed.",
+                                                   validation=validation, stage="landmark_validation")
                             continue
                         h,w = mask.shape
                         if slot and not check_slot(slot,candidate["footprint"],w,h,candidate["polygon"])["ok"]:
