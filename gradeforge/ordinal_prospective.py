@@ -96,3 +96,42 @@ class ProspectiveRegistry:
             outcome=dict(prediction=prediction_id,submission=dict(sub),recorded=time.time())
             self._put(c,"prospective_outcomes",prediction_id,outcome)
             return outcome
+
+    def report(self,protocol_id):
+        import numpy as np
+        from .ordinal_statistics import scientific_metrics
+        with self.store._conn() as c:
+            protocol=self._get(c,"prospective_protocols",protocol_id)
+            predictions=[(r[0],self._get(c,"prospective_predictions",r[0])) for r in c.execute("SELECT id FROM prospective_predictions")]
+            predictions=[(k,p) for k,p in predictions if p["protocol"]==protocol_id]
+            if len(predictions)!=protocol["target_n"]:
+                raise ValueError("Preregistered cohort not fully enrolled")
+            rows=[]; probs=[]; labels=[]
+            for key,p in predictions:
+                outcome=self._get(c,"prospective_outcomes",key)
+                sub=outcome["submission"]
+                current=c.execute("SELECT * FROM submissions WHERE card_uid=?",(p["card_uid"],)).fetchone()
+                if not current or dict(current)!=sub:
+                    raise ValueError("Verified outcome changed; prospective evidence invalid")
+                rows.append(p)
+                probs.append([p["prediction"]["probabilities"][str(g)] for g in range(1,11)])
+                labels.append(sub["grade"])
+            snapshot=self._get_snapshot(c,protocol["snapshot"])
+        p=np.array(probs); y=np.array(labels)
+        train=[r["psa_grade"] for r in snapshot if r["partition"]=="train"]
+        if not train: raise ValueError("Missing training baseline")
+        baseline=np.bincount(train,minlength=11)[1:]/len(train)
+        metrics=scientific_metrics(p,y,baseline,rows)
+        metrics.update(n=len(rows),mean_absolute_error=float(np.mean(np.abs(p.argmax(1)+1-y))),
+                       per_grade=[dict(grade=g,n=int((y==g).sum())) for g in range(1,11)])
+        report=dict(policy_version=protocol["policy"],metrics=metrics,
+                    independent_registry_evidence=True,prospective_validation=True)
+        return dict(protocol=protocol_id,metrics=metrics,release_gates=assess(report),
+                    production_authorized=False)
+
+    def _get_snapshot(self,c,sid):
+        row=c.execute("SELECT payload FROM ordinal_snapshots WHERE id=?",(sid,)).fetchone()
+        if not row: raise ValueError("Missing development snapshot")
+        value=json.loads(row["payload"])
+        if digest(value)!=sid: raise ValueError("Snapshot integrity failure")
+        return value
