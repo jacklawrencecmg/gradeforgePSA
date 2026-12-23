@@ -144,9 +144,15 @@ def test_test_partition_is_left_untouched_when_it_is_too_small(tmp_path):
     assert t["trained"]
 
 
-def test_grouped_report_and_provenance_and_leakage_audit(big):
-    ds, reg = big
+def test_grouped_report_and_provenance_and_leakage_audit(tmp_path):
+    # Sharded execution must not depend on another test training a model.
+    ds = new_ds(tmp_path)
+    populate(ds, N, learnable=True, seed=1)
+    reg = Registry(ds)
+    trained = reg.retrain("provenance audit")
+    assert trained["trained"], trained
     v = reg.versions()[-1]["version"]
+    assert v == trained["version"]
     rep = reg.report(v, "card_type")
     assert rep["partition"] in ("test", "val") and rep["synthetic_warning"]
     assert {g["group"] for g in rep["by_group"]["groups"]} <= {"sports_modern_base", "sports_modern_chrome", "tcg_holo", "sports_vintage"}
