@@ -2,7 +2,7 @@
 import hashlib
 import json
 import uuid
-from .ordinal_release import authorize
+from .ordinal_release import authorize, assess, POLICY_VERSION
 from . import ordinal_model as om
 
 def encode(value):
@@ -93,7 +93,9 @@ class OrdinalRegistry:
             c.execute("UPDATE ordinal_versions SET status='testing' WHERE id=?",(version,))
         result=om.evaluate_candidate(json.loads(row["model"]),tr,va,te)
         report=dict(version=version,snapshot=row["snapshot"],metrics=result["heldout"],
-                    validated=False,production_authorized=False)
+                    validated=False,production_authorized=False,policy_version=POLICY_VERSION,
+                    independent_registry_evidence=True,prospective_validation=False)
+        report["release_gates"]=assess(report)
         with self.store._conn() as c:
             c.execute("UPDATE ordinal_versions SET status='research_evaluated',evaluation=? WHERE id=?",
                       (encode(report),version))
