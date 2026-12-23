@@ -9,7 +9,7 @@ log = logging.getLogger(__name__)
 def abstain(reason):
     return dict(grade=None, probabilities=None, abstention_reason=reason)
 
-def predict(registry, *, features, ceiling, evidence, finish, card_type):
+def predict(registry, *, features, ceiling, evidence, finish, card_type, analysis_id=None):
     """Evidence must be the server-generated assessment, not request JSON."""
     try:
         if type(ceiling) is not int or not 1 <= ceiling <= 10:
@@ -58,7 +58,11 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type):
             if generation(c)!=epoch:return abstain("authorization_changed")
             active=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
             if not active or registry._authorized(c,active[0])!=model:return abstain("authorization_changed")
-            return dict(grade=grade,probabilities=p,abstention_reason=None)
+            if not analysis_id or not c.execute("SELECT 1 FROM analyses WHERE id=?",(analysis_id,)).fetchone():return abstain("persisted_analysis_required")
+            from .prediction_publication import record
+            output=dict(grade=grade,probabilities=p,abstention_reason=None)
+            key=record(c,analysis_id,"ordinal",active[0],epoch,model,output)
+            return dict(output,publication_id=key)
     except Exception:
         log.exception("Ordinal inference withheld")
         return abstain("inference_integrity_failure")
