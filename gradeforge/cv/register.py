@@ -345,23 +345,27 @@ def heldout_registration_validation(H, source, target, canvas_shape):
                 landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(target,errors)])
 
 
-def refine_macro_artwork(template, moving, transform):
+def refine_macro_artwork(template, moving, transform, *, diagnostics=None):
     for enhance in (True, False):
-        candidate = _refine_macro_artwork(template, moving, transform, enhance=enhance)
+        candidate = _refine_macro_artwork(template, moving, transform, enhance=enhance, diagnostics=diagnostics)
         if candidate is not None:
             return candidate
     return None
 
 
-def _refine_macro_artwork(template, moving, transform, *, enhance):
+def _refine_macro_artwork(template, moving, transform, *, enhance, diagnostics=None):
     """Refine a proposal using SIFT matches with disjoint spatial holdout.
     Only bounded corrections are allowed; downstream slot and outline checks remain mandatory.
     """
+    def reject(reason, **details):
+        if diagnostics is not None:
+            diagnostics.append(dict(stage='refinement',enhance=enhance,reason=reason,**details))
+        return None
     H=np.asarray(transform,float)
     ref,rd=artwork_features(template, enhance=enhance)
     src,sd=artwork_features(moving, enhance=enhance)
     if rd is None or sd is None or min(len(rd),len(sd))<2:
-        return None
+        return reject("insufficient_descriptors")
     matcher=cv2.BFMatcher()
     def mutual(a,b):
         return {p[0].queryIdx:p[0].trainIdx for p in matcher.knnMatch(a,b,k=2)
@@ -369,7 +373,7 @@ def _refine_macro_artwork(template, moving, transform, *, enhance):
     forward,reverse=mutual(sd,rd),mutual(rd,sd)
     pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
     if len(pairs)<24:
-        return None
+        return reject("insufficient_mutual_matches", matches=len(pairs))
     a=np.float32([src[i] for i,j in pairs])
     b=np.float32([ref[j] for i,j in pairs])
     order=np.lexsort((b[:,0],b[:,1]))
@@ -377,22 +381,22 @@ def _refine_macro_artwork(template, moving, transform, *, enhance):
     train=np.setdiff1d(order,held)
     fitted,inliers=cv2.findHomography(a[train],b[train],cv2.USAC_MAGSAC,2.)
     if fitted is None or inliers is None or int(inliers.sum())<12:
-        return None
+        return reject("insufficient_fit_inliers")
     geometry=macro_geometry(fitted,moving.shape,template.shape)
     if geometry is None:
-        return None
+        return reject("invalid_geometry")
     mh,mw=moving.shape[:2]
     grid=np.float32([[[x,y] for x in (0,mw/2,mw-1) for y in (0,mh/2,mh-1)]])
     shift=np.linalg.norm(cv2.perspectiveTransform(grid,fitted)-cv2.perspectiveTransform(grid,H),axis=2)
     if not np.isfinite(shift).all() or shift.max()>8.:
-        return None
+        return reject("excessive_displacement", displacement_px=shift.tolist())
     validation=heldout_registration_validation(fitted,a[held],b[held],template.shape)
     if not validation["verified"]:
-        return None
+        return reject("heldout_validation_failed", validation=validation)
     hull=cv2.contourArea(cv2.convexHull(b[held]))
     footprint=cv2.perspectiveTransform(np.float32([[[0,0],[mw-1,0],[mw-1,mh-1],[0,mh-1]]]),fitted)[0]
     if hull<max(256.,.20*abs(cv2.contourArea(footprint))):
-        return None
+        return reject("insufficient_spatial_coverage", hull_area=hull, footprint_area=abs(cv2.contourArea(footprint)))
     return dict(ok=True,method="sift_refined",to_template=fitted,landmark_validation=validation,
                 inliers=int(inliers.sum()),inlier_ratio=float(inliers.mean()),
                 residual_shift_px=validation["p95_error_px"],**geometry)
