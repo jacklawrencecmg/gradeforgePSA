@@ -241,6 +241,8 @@ class Dataset:
             raise ValueError("A reason is required to exclude a card.")
         with self.store._conn() as c:
             c.execute("UPDATE cards SET excluded=1, exclude_reason=? WHERE card_uid=?", (reason[:200], uid))
+            from .model_revocation import revoke_cards
+            revoke_cards(c,[uid],"Dataset excluded")
             self._audit(c, uid, "excluded", actor, {"reason": reason})
 
     # ------------------------------------------------------------------ images
@@ -367,6 +369,12 @@ class Dataset:
         quality = photo_quality(rec["result"])
         now = time.time()
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from . import card_identity as identity
+            identity.initialize(c)
+            if cert:identity.reserve_cert(c,uid,cert)
+            if c.execute("SELECT 1 FROM submissions WHERE card_uid=? AND grade IS NOT NULL",(uid,)).fetchone():
+                raise ValueError("Result already recorded")
             c.execute("""INSERT INTO submissions(card_uid, submitted_on, service, cert, grade, qualifier, grade_date, result_recorded,
                          primary_analysis_id) VALUES (?,?,?,?,?,?,?,?,?)
                          ON CONFLICT(card_uid) DO UPDATE SET cert=excluded.cert, grade=excluded.grade, qualifier=excluded.qualifier,
@@ -378,6 +386,8 @@ class Dataset:
             c.execute("INSERT OR REPLACE INTO frozen VALUES (?,?,?,?,?,?,?)",
                       (uid, primary, now, hashlib.sha256(snap_json.encode()).hexdigest(), quality["tier"], json.dumps(quality),
                        self._initial_prediction_json(primary)))
+            from .model_revocation import revoke_cards
+            revoke_cards(c,[uid],"Dataset result_recorded")
             self._audit(c, uid, "result_recorded", actor, {"grade": grade, "qualifier": qualifier, "cert": cert, "primary": primary})
         return self.get_card(uid)
 
@@ -408,6 +418,8 @@ class Dataset:
                 identity.reserve_cert(c,uid,re.sub(r"\s+", "", cert))
                 c.execute("UPDATE submissions SET cert=? WHERE card_uid=?", (re.sub(r"\s+", "", cert), uid))
             c.execute("UPDATE submissions SET verification_status='unverified', verified_by=NULL, verified_on=NULL WHERE card_uid=?", (uid,))
+            from .model_revocation import revoke_cards
+            revoke_cards(c,[uid],"Dataset result_corrected")
             self._audit(c, uid, "result_corrected", actor, {"reason": reason, "before": old, "grade": grade, "cert": cert})
         return self.get_card(uid)
 
@@ -432,6 +444,9 @@ class Dataset:
             c.execute("""UPDATE submissions SET verification_status=?, verified_by=?, verified_on=?, verification_ref=?, cert_page_grade=?,
                          cert_page_checked_url=? WHERE card_uid=?""",
                       (status, verified_by[:60], _today(), reference[:200], int(cert_page_grade), cert_verification_url(seen), uid))
+            if sub["verification_status"]=="verified" or status=="conflict":
+                from .model_revocation import revoke_cards
+                revoke_cards(c,[uid],"Certification verification changed")
             self._audit(c, uid, "verification", verified_by, {"status": status, "cert_seen": seen, "page_grade": cert_page_grade})
         return self.get_card(uid)
 
