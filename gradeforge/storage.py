@@ -86,11 +86,10 @@ class Store:
         before = json.dumps(result)
         result["identification"] = self.intelligence.corrected(result["identification"],variant_id,fields)
         result.pop("market_analysis",None)
-        from .publication_gate import capture, verify
+        from .publication_gate import capture, verify, publication_transaction
         model,token=capture(self)
         reassess(result, model=model, reliability=self.reliability())
-        with self._conn() as c:
-            c.execute("BEGIN IMMEDIATE")
+        with publication_transaction(self) as c:
             verify(c,self,token)
             change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?",
                              (json.dumps(result),aid,before))
@@ -154,9 +153,8 @@ class Store:
                         if folder=="originals":
                             expected_originals[f"{side}_{name}.bin"]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
-            with self._conn() as c:
-                from .publication_gate import verify
-                c.execute("BEGIN IMMEDIATE")
+            from .publication_gate import verify, publication_transaction
+            with publication_transaction(self) as c:
                 verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
                 from .evidence_manifest import seal_images
@@ -222,11 +220,10 @@ class Store:
 
     def _refresh(self, aid: str, result: dict):
         """Recompute assessment + Gem analysis. The frozen snapshot (if an outcome exists) is deliberately NOT touched."""
-        from .publication_gate import capture, verify
+        from .publication_gate import capture, verify, publication_transaction
         model,token=capture(self)
         reassess(result, model=model, reliability=self.reliability())
-        with self._conn() as c:
-            c.execute("BEGIN IMMEDIATE")
+        with publication_transaction(self) as c:
             verify(c,self,token)
             c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result),aid))
             self._publish(c,aid,result,token)
