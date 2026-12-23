@@ -407,10 +407,27 @@ class Store:
         try:
             if champ.exists():
                 champion=json.loads(champ.read_text())
-                if self.registry_only and (champion.get("validated") is not True or champion.get("synthetic")):
-                    return None
+                if self.registry_only:
+                    if (champion.get("validated") is not True or champion.get("synthetic") is not False
+                            or champion.get("feature_version") != gem_model.FEATURE_VERSION
+                            or champion.get("reference_label") != "held-out test predictions"):
+                        return None
+                    # A file flag alone is not proof of a promoted, independently tested model.
+                    with self._conn() as c:
+                        row = c.execute("SELECT * FROM model_versions WHERE version=? AND status='champion'",
+                                        (champion.get("version"),)).fetchone()
+                    if not row or row["synthetic"] or row["snapshot_id"] != champion.get("snapshot_id"):
+                        return None
+                    tested = json.loads(row["test_json"] or "{}")
+                    if (tested.get("evaluated") is not True or tested.get("synthetic") is not False
+                            or tested.get("validity", {}).get("passed") is not True
+                            or tested.get("snapshot") != row["snapshot_id"]):
+                        return None
+                    version_file = self.dir / "models" / "versions" / (row["version"] + ".json")
+                    if json.loads(version_file.read_text()) != champion:
+                        return None
                 return champion
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError, KeyError, sqlite3.Error):
             pass
         if self.registry_only:
             return None
