@@ -25,6 +25,10 @@ jobs:
             test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[1440]
           - case: comprehensive-mobile
             test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[390]
+          - case: economics-desktop
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_browser_to_saved_report[1440]
+          - case: economics-mobile
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_browser_to_saved_report[390]
     env:
       CASE: ${{ matrix.case }}
       TEST_NODE: ${{ matrix.test }}
@@ -42,7 +46,7 @@ jobs:
           bash scripts/install-pillow-backport.sh
           python -m pip check
       - name: Install browser for comprehensive diagnostics
-        if: startsWith(matrix.case, 'comprehensive-')
+        if: startsWith(matrix.case, 'comprehensive-') || startsWith(matrix.case, 'economics-')
         run: python -m playwright install --with-deps chromium
       - name: Execute original regression
         timeout-minutes: 20
