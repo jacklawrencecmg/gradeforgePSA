@@ -1170,6 +1170,12 @@ def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypat
 
     env = tomllib.loads((Path(__file__).parents[1] / "fly.toml").read_text())["env"]
     monkeypatch.setenv("FLY_APP_NAME", "gradeforgepsa")
+    from gradeforge.evidence_backend import validate_configuration
+    for name in ("BUCKET", "RETENTION_DAYS", "INGESTION_ROLE", "INFERENCE_ROLE"):
+        monkeypatch.delenv("GRADEFORGE_WORM_" + name, raising=False)
+    with pytest.raises(ValueError, match="Missing WORM configuration"):
+        validate_configuration()
+    monkeypatch.delenv("FLY_APP_NAME")
     for flag in ("GRADEFORGE_SMART_CAPTURE", "GRADEFORGE_SMART_DEFAULT"):
         monkeypatch.setenv(flag, env[flag])
     with TestClient(create_app(tmp_path, Settings.from_env())) as api:
@@ -1212,6 +1218,7 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         assert not page.locator("#form select:required").count()
         # Reproduce a disconnect after the real server has committed a report.
         attempts = []
+        delivered = []
         def deliver(route):
             attempts.append(route.request.headers["idempotency-key"])
             if len(attempts) == 1 and width == 390:
@@ -1219,7 +1226,9 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
                 assert saved.ok, saved.status
                 route.abort()
             else:
-                route.continue_()
+                saved = route.fetch(timeout=120000)
+                delivered.append(saved.json())
+                route.fulfill(response=saved)
         page.route("**/api/analyze?*", deliver)
         if width == 390:
             page.click("#go")
@@ -1229,7 +1238,8 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.click("#go")
         assert response.value.ok
-        result = response.value.json()
+        assert len(delivered) == 1
+        result = delivered[0]
         assert len(attempts) == (2 if width == 390 else 1)
         assert len(set(attempts)) == 1
         assert result["integrity"]["requested"] == "comprehensive"
