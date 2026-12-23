@@ -443,10 +443,18 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         search.locator("input").first.fill("Bulbasaur #001/165")
         search.locator("input").last.fill("reverse holo")
         search.get_by_text("Search catalog", exact=True).click()
-        with page.expect_response("**/api/history/*/identity") as chosen:
-            search.get_by_text("Apply to this report", exact=True).click()
-        assert chosen.value.ok
-        revised = chosen.value.json()
+        identity_responses.clear()
+        page.route("**/api/history/*/identity", retain_identity)
+        try:
+            with page.expect_response("**/api/history/*/identity") as chosen:
+                search.get_by_text("Apply to this report", exact=True).click()
+            assert chosen.value.ok
+            assert len(identity_responses) == 1
+            status, body = identity_responses[0]
+            assert 200 <= status < 300
+            revised = json.loads(body)
+        finally:
+            page.unroute("**/api/history/*/identity", retain_identity)
         assert revised["identification"]["revision"] == 3
         assert revised["identification"]["identity"]["finish"] == ["Reverse Holofoil"]
         assert revised["photo_analysis"] == ledger
