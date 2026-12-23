@@ -13,7 +13,7 @@ class ProspectiveRegistry:
         self.ds=registry.ds
         self.store=registry.store
         with self.store._conn() as c:
-            for table in ("prospective_protocols","prospective_predictions","prospective_outcomes"):
+            for table in ("prospective_protocols","prospective_predictions","prospective_outcomes","prospective_reports"):
                 c.execute(f"CREATE TABLE IF NOT EXISTS {table}(id TEXT PRIMARY KEY, payload TEXT NOT NULL, sha TEXT NOT NULL)")
                 for op in ("UPDATE","DELETE"):
                     c.execute(f"CREATE TRIGGER IF NOT EXISTS {table}_{op.lower()} BEFORE {op} ON {table} BEGIN SELECT RAISE(ABORT,'immutable prospective evidence'); END")
@@ -37,6 +37,8 @@ class ProspectiveRegistry:
             seal=c.execute("SELECT * FROM ordinal_seals WHERE version=?",(version,)).fetchone()
             if not seal or digest(model)!=seal["model_sha"] or digest(report)!=seal["evaluation_sha"]:
                 raise ValueError("Candidate evidence integrity failure")
+            if any(self._get(c,"prospective_protocols",r[0])["version"]==version for r in c.execute("SELECT id FROM prospective_protocols")):
+                raise ValueError("Only one prospective protocol per model version")
             protocol=dict(version=version,snapshot=row["snapshot"],model_sha=digest(model),
                 policy=POLICY_VERSION,target_n=target_n,reviewer=reviewer,created=time.time(),
                 selection="consecutive eligible cards; no outcome-based exclusion")
@@ -98,25 +100,36 @@ class ProspectiveRegistry:
             return outcome
 
     def report(self,protocol_id):
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            report=self._report(c,protocol_id)
+            existing=c.execute("SELECT id FROM prospective_reports WHERE id=?",(protocol_id,)).fetchone()
+            if existing:
+                if self._get(c,"prospective_reports",protocol_id)!=report:
+                    raise ValueError("Prospective report changed")
+            else:
+                self._put(c,"prospective_reports",protocol_id,report)
+            return report
+
+    def _report(self,c,protocol_id):
         import numpy as np
         from .ordinal_statistics import scientific_metrics
-        with self.store._conn() as c:
-            protocol=self._get(c,"prospective_protocols",protocol_id)
-            predictions=[(r[0],self._get(c,"prospective_predictions",r[0])) for r in c.execute("SELECT id FROM prospective_predictions")]
-            predictions=[(k,p) for k,p in predictions if p["protocol"]==protocol_id]
-            if len(predictions)!=protocol["target_n"]:
-                raise ValueError("Preregistered cohort not fully enrolled")
-            rows=[]; probs=[]; labels=[]
-            for key,p in predictions:
-                outcome=self._get(c,"prospective_outcomes",key)
-                sub=outcome["submission"]
-                current=c.execute("SELECT * FROM submissions WHERE card_uid=?",(p["card_uid"],)).fetchone()
-                if not current or dict(current)!=sub:
-                    raise ValueError("Verified outcome changed; prospective evidence invalid")
-                rows.append(p)
-                probs.append([p["prediction"]["probabilities"][str(g)] for g in range(1,11)])
-                labels.append(sub["grade"])
-            snapshot=self._get_snapshot(c,protocol["snapshot"])
+        protocol=self._get(c,"prospective_protocols",protocol_id)
+        predictions=[(r[0],self._get(c,"prospective_predictions",r[0])) for r in c.execute("SELECT id FROM prospective_predictions")]
+        predictions=[(k,p) for k,p in predictions if p["protocol"]==protocol_id]
+        if len(predictions)!=protocol["target_n"]:
+            raise ValueError("Preregistered cohort not fully enrolled")
+        rows=[]; probs=[]; labels=[]
+        for key,p in predictions:
+            outcome=self._get(c,"prospective_outcomes",key)
+            sub=outcome["submission"]
+            current=c.execute("SELECT * FROM submissions WHERE card_uid=?",(p["card_uid"],)).fetchone()
+            if not current or dict(current)!=sub:
+                raise ValueError("Verified outcome changed; prospective evidence invalid")
+            rows.append(p)
+            probs.append([p["prediction"]["probabilities"][str(g)] for g in range(1,11)])
+            labels.append(sub["grade"])
+        snapshot=self._get_snapshot(c,protocol["snapshot"])
         p=np.array(probs); y=np.array(labels)
         train=[r["psa_grade"] for r in snapshot if r["partition"]=="train"]
         if not train: raise ValueError("Missing training baseline")
@@ -126,8 +139,8 @@ class ProspectiveRegistry:
                        per_grade=[dict(grade=g,n=int((y==g).sum())) for g in range(1,11)])
         report=dict(policy_version=protocol["policy"],metrics=metrics,
                     independent_registry_evidence=True,prospective_validation=True)
-        return dict(protocol=protocol_id,metrics=metrics,release_gates=assess(report),
-                    production_authorized=False)
+        return dict(report,protocol=protocol_id,version=protocol["version"],snapshot=protocol["snapshot"],
+                    model_sha=protocol["model_sha"],release_gates=assess(report),production_authorized=False)
 
     def _get_snapshot(self,c,sid):
         row=c.execute("SELECT payload FROM ordinal_snapshots WHERE id=?",(sid,)).fetchone()
