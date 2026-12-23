@@ -315,12 +315,39 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
         strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
         peak=strength.argmax(axis=1)+1
         good=(strength.max(axis=1)>=25)&(peak>=3)&(peak<=13)
+        aperture=2
         if good.sum()<12 or good.mean()<.75:
-            return dict(verified=False,reason="weak_outline_transition")
+            # A blurred step spreads contrast across several native samples.
+            # Compare symmetric three-sample means separated by a two-sample
+            # gap; retain the original absolute contrast and support gates.
+            # The center of each comparison is still the measured boundary.
+            left=(pixels[:,:-6]+pixels[:,1:-5]+pixels[:,2:-4])/3.
+            right=(pixels[:,4:-2]+pixels[:,5:-1]+pixels[:,6:])/3.
+            wide=np.linalg.norm(right-left,axis=2)
+            wide_peak=wide.argmax(axis=1)+3
+            wide_good=(wide.max(axis=1)>=25)&(wide_peak>=3)&(wide_peak<=13)
+            # Require consistent signed color transition and exterior stability
+            # to avoid promoting isolated texture peaks.
+            delta=right[np.arange(len(right)),wide_peak-3]-left[np.arange(len(left)),wide_peak-3]
+            direction=np.median(delta[wide_good],axis=0) if wide_good.any() else np.zeros(3)
+            norm=np.linalg.norm(direction)
+            if norm>0:
+                wide_good &= (delta@direction >= .7*norm*np.linalg.norm(delta,axis=1))
+            else:
+                wide_good[:]=False
+            exterior=pixels[:,:3]
+            wide_good &= np.linalg.norm(exterior-exterior.mean(axis=1,keepdims=True),axis=2).max(axis=1)<=12.
+            if wide_good.sum()<12 or wide_good.mean()<.75:
+                return dict(verified=False,reason="weak_outline_transition",edge=name,
+                            narrow_support=float(good.mean()),wide_support=float(wide_good.mean()),
+                            narrow_peak_strength=strength.max(axis=1).tolist(),
+                            wide_peak_strength=wide.max(axis=1).tolist())
+            strength,peak,good=wide,wide_peak,wide_good
+            aperture=6
         observed=[]
-        for profile,k in zip(strength[good],peak[good]-1):
+        for profile,k in zip(strength[good],peak[good]-aperture//2):
             ids=np.arange(max(0,k-1),min(len(profile),k+2))
-            observed.append(float(np.average(offsets[ids+1],weights=profile[ids])))
+            observed.append(float(np.average(offsets[ids+aperture//2],weights=profile[ids])))
         observed=np.asarray(observed)
         outline_error=float(np.percentile(np.abs(observed),95))
         midpoint=centers[valid][good].mean(axis=0)
@@ -335,6 +362,6 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
         error=max(outline_error,artwork_error)
         errors.append(error)
         diagnostics.append(dict(edge=name,outline_error_px=outline_error,
-                                artwork_error_px=artwork_error,samples=int(good.sum())))
+                                artwork_error_px=artwork_error,samples=int(good.sum()), aperture=aperture))
     return dict(verified=bool(max(errors)<=2.),local_error_px=max(errors),
                 edges=diagnostics,method="outline_and_local_artwork",grade_effect=None)
