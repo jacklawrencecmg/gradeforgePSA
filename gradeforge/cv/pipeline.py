@@ -280,8 +280,37 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
             from .register import independent_landmark_validation
             row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"])
             if not row["landmark_validation"]["verified"]:
-                row.pop("view_to_card", None)
-                return dict(ok=False, reason="Independent ECC landmark validation failed.")
+                from .register import refine_macro_artwork
+                attempts = []
+                refined = refine_macro_artwork(rect, moving, match["to_template"], diagnostics=attempts)
+                row["lighting_recovery_attempts"] = attempts
+                if refined is not None:
+                    H = refined["to_template"]
+                    witness = independent_landmark_validation(rect, moving, H)
+                    row["lighting_recovery_validation"] = witness
+                    if witness["verified"]:
+                        h, w = rect.shape[:2]
+                        aligned = cv2.warpPerspective(moving, H, (w, h))
+                        valid_mask = cv2.warpPerspective(moving_mask, H, (w, h), flags=cv2.INTER_NEAREST)
+                        check = register_ecc(rect, aligned, mask, valid_mask)
+                        if check["ok"]:
+                            final = check["to_template"] @ H
+                            grid = np.float32([[[x,y] for x in (0,w/2,w-1) for y in (0,h/2,h-1)]])
+                            shift = np.linalg.norm(cv2.perspectiveTransform(grid, final) -
+                                                   cv2.perspectiveTransform(grid, match["to_template"]), axis=2)
+                            final_witness = independent_landmark_validation(rect, moving, final)
+                            if final_witness["verified"] and np.isfinite(shift).all() and shift.max() <= 8:
+                                aligned = cv2.warpPerspective(moving, final, (w,h))
+                                valid_mask = cv2.warpPerspective(moving_mask, final, (w,h), flags=cv2.INTER_NEAREST)
+                                match = dict(check, to_template=final, warp3=np.linalg.inv(final),
+                                             aligned=aligned, valid=valid_mask,
+                                             rotation_deg=match["rotation_deg"])
+                                row["view_to_card"] = final.tolist()
+                                row["landmark_validation"] = final_witness
+                                valid = (mask > 0) & (match["valid"] > 0)
+                if not row["landmark_validation"]["verified"]:
+                    row.pop("view_to_card", None)
+                    return dict(ok=False, reason="Independent ECC landmark validation failed.")
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
