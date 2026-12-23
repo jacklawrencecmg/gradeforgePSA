@@ -2,6 +2,7 @@
 import hashlib
 import json
 import uuid
+from .ordinal_release import authorize
 from . import ordinal_model as om
 
 def encode(value):
@@ -21,6 +22,15 @@ class OrdinalRegistry:
                 model TEXT NOT NULL, status TEXT NOT NULL, evaluation TEXT);
             CREATE TABLE IF NOT EXISTS ordinal_test_cards(card_uid TEXT PRIMARY KEY, version TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS ordinal_test_groups(group_key TEXT PRIMARY KEY, version TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS ordinal_seals(version TEXT PRIMARY KEY, model_sha TEXT NOT NULL,
+                evaluation_sha TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS ordinal_activation(id INTEGER PRIMARY KEY CHECK(id=1), version TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS ordinal_activation_history(seq INTEGER PRIMARY KEY AUTOINCREMENT,
+                version TEXT NOT NULL, previous TEXT, operation TEXT NOT NULL);
+            CREATE TRIGGER IF NOT EXISTS ordinal_seals_no_update BEFORE UPDATE ON ordinal_seals
+                BEGIN SELECT RAISE(ABORT,'immutable seal'); END;
+            CREATE TRIGGER IF NOT EXISTS ordinal_seals_no_delete BEFORE DELETE ON ordinal_seals
+                BEGIN SELECT RAISE(ABORT,'immutable seal'); END;
             """)
 
     def snapshot(self):
@@ -87,11 +97,60 @@ class OrdinalRegistry:
         with self.store._conn() as c:
             c.execute("UPDATE ordinal_versions SET status='research_evaluated',evaluation=? WHERE id=?",
                       (encode(report),version))
+            c.execute("INSERT INTO ordinal_seals VALUES (?,?,?)", (version,digest(json.loads(row["model"])),digest(report)))
         return report
 
+    def _authorized(self,c,version):
+        row=c.execute("SELECT * FROM ordinal_versions WHERE id=?",(version,)).fetchone()
+        seal=c.execute("SELECT * FROM ordinal_seals WHERE version=?",(version,)).fetchone()
+        if not row or not seal or row["status"]!="research_evaluated":
+            raise ValueError("Ordinal promotion blocked: sealed evaluation required")
+        model=json.loads(row["model"])
+        report=json.loads(row["evaluation"])
+        if digest(model)!=seal["model_sha"] or digest(report)!=seal["evaluation_sha"]:
+            raise ValueError("Ordinal artifact integrity failure")
+        snap=c.execute("SELECT payload FROM ordinal_snapshots WHERE id=?",(row["snapshot"],)).fetchone()
+        if not snap or digest(json.loads(snap["payload"]))!=row["snapshot"]:
+            raise ValueError("Ordinal snapshot integrity failure")
+        if report.get("version")!=version or report.get("snapshot")!=row["snapshot"]:
+            raise ValueError("Ordinal evaluation identity mismatch")
+        if authorize(model,report) is not True:
+            raise ValueError("Ordinal release denied")
+        return model
+
+    def _activate(self,c,version,operation):
+        self._authorized(c,version)
+        current=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
+        previous=current["version"] if current else None
+        if previous==version:
+            return version
+        c.execute("INSERT INTO ordinal_activation VALUES (1,?) ON CONFLICT(id) DO UPDATE SET version=excluded.version",(version,))
+        c.execute("INSERT INTO ordinal_activation_history(version,previous,operation) VALUES (?,?,?)",
+                  (version,previous,operation))
+        return version
+
     def promote(self,version):
-        raise ValueError("Ordinal promotion blocked: scientific release gates not implemented")
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            return self._activate(c,version,"promote")
 
     def rollback(self):
-        # No ordinal model is authorized yet. Never modify the binary champion.
-        raise ValueError("No authorized ordinal champion")
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            current=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
+            if not current:
+                raise ValueError("No authorized ordinal champion")
+            history=c.execute("SELECT previous FROM ordinal_activation_history WHERE version=? ORDER BY seq DESC LIMIT 1",
+                              (current["version"],)).fetchone()
+            if not history or not history["previous"]:
+                raise ValueError("No previous ordinal champion")
+            return self._activate(c,history["previous"],"rollback")
+
+    def load_champion(self):
+        try:
+            with self.store._conn() as c:
+                c.execute("BEGIN")
+                row=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
+                return self._authorized(c,row["version"]) if row else None
+        except (ValueError,TypeError,KeyError):
+            return None
