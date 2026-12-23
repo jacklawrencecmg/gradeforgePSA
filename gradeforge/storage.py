@@ -407,6 +407,9 @@ class Store:
         try:
             if champ.exists():
                 champion=json.loads(champ.read_text())
+                from .model_revocation import revoked
+                with self._conn() as c:
+                    if revoked(c,"binary",champion.get("version")):return None
                 if self.registry_only:
                     if (champion.get("validated") is not True or champion.get("synthetic") is not False
                             or champion.get("feature_version") != gem_model.FEATURE_VERSION
@@ -420,7 +423,12 @@ class Store:
                         return None
                     from .identity_reconciliation import validate_binary
                     with self._conn() as c:
-                        validate_binary(c,row["snapshot_id"])
+                        c.execute("BEGIN IMMEDIATE")
+                        try:validate_binary(c,row["snapshot_id"])
+                        except (ValueError,TypeError,KeyError):
+                            from .model_revocation import revoke
+                            revoke(c,"binary",row["version"],"Champion evidence invalidated")
+                            return None
                     tested = json.loads(row["test_json"] or "{}")
                     if (tested.get("evaluated") is not True or tested.get("synthetic") is not False
                             or tested.get("validity", {}).get("passed") is not True
