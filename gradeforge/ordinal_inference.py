@@ -9,9 +9,51 @@ log = logging.getLogger(__name__)
 def abstain(reason):
     return dict(grade=None, probabilities=None, abstention_reason=reason)
 
+def bound_inputs(c,store,analysis_id):
+    import json
+    from .publication_gate import digest
+    from .evidence_manifest import verify_images
+    if not isinstance(analysis_id,str) or not analysis_id.isalnum():
+        raise ValueError("Invalid analysis identity")
+    row=c.execute("SELECT result_json FROM analyses WHERE id=?",(analysis_id,)).fetchone()
+    if not row:raise ValueError("Missing assessment")
+    result=json.loads(row[0])
+    pub=c.execute("SELECT id,result_sha,payload,generation FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(analysis_id,)).fetchone()
+    if not pub or not pub[3] or digest(result)!=pub[1] or digest(json.loads(pub[2]))!=pub[1]:
+        raise ValueError("Assessment publication mismatch")
+    manifest=verify_images(c,store,analysis_id)
+    if not manifest:raise ValueError("Missing original evidence")
+    gem=result["gem"]
+    snap=gm.snapshot(gem,result)
+    confidence=result["analysis_confidence"]
+    integrity=result["integrity"]
+    # Independent verification must be explicitly recorded by the assessment.
+    # Never infer it from completion or a successful model prediction.
+    evidence={"projection_supported":confidence.get("projection_supported"),
+              "assessment_complete":integrity.get("assessment_complete"),
+              "independent_verification":integrity.get("independent_verification")}
+    for k in ("missing_evidence","unresolved_characteristics","unreviewed_findings"):
+        evidence[k]=gem.get(k)
+    if integrity.get("unresolved_features")!=[]:raise ValueError("Unresolved features")
+    traits=gem["card_traits"]
+    card_type=traits.get("card_type")
+    finish=snap["finish"]
+    if not isinstance(card_type,str) or not card_type or not isinstance(finish,str) or not finish:
+        raise ValueError("Missing applicability metadata")
+    return {"features":snap["features"],"ceiling":snap["grade_ceiling"]["conservative"],
+            "evidence":evidence,"finish":finish,"card_type":card_type,
+            "assessment_publication_id":pub[0],"assessment_sha":pub[1],"manifest_sha":digest(manifest)}
+
 def predict(registry, *, features, ceiling, evidence, finish, card_type, analysis_id=None):
     """Evidence must be the server-generated assessment, not request JSON."""
     try:
+        supplied=dict(features=features,ceiling=ceiling,evidence=evidence,finish=finish,card_type=card_type)
+        from .publication_gate import digest
+        with registry.store._conn() as c:
+            bound=bound_inputs(c,registry.store,analysis_id)
+        if digest(supplied)!=digest({k:bound[k] for k in supplied}):
+            return abstain("assessment_input_mismatch")
+        features,ceiling,evidence,finish,card_type=(bound[k] for k in ("features","ceiling","evidence","finish","card_type"))
         if type(ceiling) is not int or not 1 <= ceiling <= 10:
             return abstain("invalid_physical_ceiling")
         if (evidence.get("projection_supported") is not True
@@ -58,10 +100,9 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type, analysi
             active=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
             if not active or registry._authorized(c,active[0])!=model:return abstain("authorization_changed")
             if not analysis_id or not c.execute("SELECT 1 FROM analyses WHERE id=?",(analysis_id,)).fetchone():return abstain("persisted_analysis_required")
-            from .evidence_manifest import verify_images
-            if not verify_images(c,registry.store,analysis_id):return abstain("missing_original_evidence")
+            if digest(bound_inputs(c,registry.store,analysis_id))!=digest(bound):return abstain("assessment_changed")
             from .prediction_publication import record
-            output=dict(grade=grade,probabilities=p,abstention_reason=None)
+            output=dict(grade=grade,probabilities=p,abstention_reason=None,assessment_publication_id=bound["assessment_publication_id"],assessment_sha=bound["assessment_sha"],manifest_sha=bound["manifest_sha"])
             key=record(c,analysis_id,"ordinal",active[0],epoch,model,output)
             return dict(output,publication_id=key)
     except Exception:
