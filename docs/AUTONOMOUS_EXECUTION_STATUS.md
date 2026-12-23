@@ -1,0 +1,2 @@
+# Execution status
+2026-12-23: PR25 head 0709900 verified; merge SHA d5e4ca9cebf6796460cf3b238a97f066dbe8a731 matches four targeted artifacts. Dent and CSV pass. Model and albedo fail. Commits 52d067f (research test isolation) and a5b7e40 (bounded ECC recovery) pushed; not verified. Next: inspect latest CI, add recovery controls, verify registry lifecycle, audit all remaining requirements. No merge or deployment.
