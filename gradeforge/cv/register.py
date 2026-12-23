@@ -327,7 +327,7 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
     forward,reverse=unique(sd,rd),unique(rd,sd)
     pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
     if len(pairs)<12:
-        return dict(verified=False,reason="insufficient_mutual_matches",landmarks=[])
+        return dict(verified=False,reason="insufficient_mutual_matches",landmarks=[], mutual_matches=len(pairs), reference_features=len(ref), moving_features=len(src))
     a=np.float32([src[i] for i,j in pairs])
     b=np.float32([ref[j] for i,j in pairs])
     projected=cv2.perspectiveTransform(a[None],H)[0]
@@ -345,6 +345,8 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
         spread_ok=coverage>=.2
     verified=bool(np.isfinite(errors).all() and spread_ok and p95<=2.)
     return dict(verified=verified,coverage=coverage,p95_error_px=p95,
+                mutual_matches=len(pairs), spatial_coverage_passed=bool(spread_ok),
+                reason=None if verified else ("nonfinite_error" if not np.isfinite(errors).all() else "insufficient_spatial_coverage" if not spread_ok else "excessive_landmark_error"),
                 landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(b,errors)])
 
 
