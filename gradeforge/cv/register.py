@@ -400,8 +400,30 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
                 if len(p)==2 and p[0].distance<.7*p[1].distance}
     forward,reverse=unique(sd,rd),unique(rd,sd)
     pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
-    if len(pairs)<12:
-        return dict(verified=False,reason="insufficient_mutual_matches",landmarks=[], mutual_matches=len(pairs), reference_features=len(ref), moving_features=len(src))
+    # Physical identity is independent of the proposed transform. SIFT may
+    # emit multiple orientations at exactly the same location.
+    groups = {}
+    source_targets, target_sources = {}, {}
+    for i,j in pairs:
+        u,v = tuple(map(float,src[i])),tuple(map(float,ref[j]))
+        groups.setdefault((u,v),[]).append((i,j))
+        source_targets.setdefault(u,set()).add(v)
+        target_sources.setdefault(v,set()).add(u)
+    raw_a=np.float32([src[i] for i,j in pairs]).reshape(-1,2)
+    raw_b=np.float32([ref[j] for i,j in pairs]).reshape(-1,2)
+    raw_errors=np.linalg.norm(cv2.perspectiveTransform(raw_a[None],H)[0]-raw_b,axis=1) if pairs else np.empty(0)
+    raw_p95=float(np.percentile(raw_errors,95)) if pairs and np.isfinite(raw_errors).all() else None
+    raw_landmarks=[dict(source_point=u.tolist(),point=v.tolist(),error_px=float(e) if np.isfinite(e) else None)
+                   for u,v,e in zip(raw_a,raw_b,raw_errors)]
+    ambiguous=sum(len(source_targets[u])!=1 or len(target_sources[v])!=1 for u,v in groups)
+    evidence=dict(raw_mutual_matches=len(pairs),raw_landmarks=raw_landmarks,
+                  raw_p95_error_px=raw_p95,ambiguous_coordinate_pairs=ambiguous,
+                  duplicate_coordinate_matches=len(pairs)-len(groups))
+    pairs=[indices[0] for (u,v),indices in groups.items()
+           if len(source_targets[u])==1 and len(target_sources[v])==1]
+    if ambiguous or len(pairs)<12:
+        return dict(verified=False,reason="ambiguous_coordinate_correspondence" if ambiguous else "insufficient_mutual_matches",
+                    landmarks=[],mutual_matches=len(pairs),reference_features=len(ref),moving_features=len(src),**evidence)
     a=np.float32([src[i] for i,j in pairs])
     b=np.float32([ref[j] for i,j in pairs])
     projected=cv2.perspectiveTransform(a[None],H)[0]
@@ -417,11 +439,11 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
         spread_ok=footprint_area>0 and area>=max(256.,.20*footprint_area)
     else:
         spread_ok=coverage>=.2
-    verified=bool(np.isfinite(errors).all() and spread_ok and p95<=2.)
+    verified=bool(np.isfinite(errors).all() and spread_ok and p95<=2. and raw_p95 is not None and raw_p95<=2.)
     return dict(verified=verified,coverage=coverage,p95_error_px=p95,
                 mutual_matches=len(pairs), spatial_coverage_passed=bool(spread_ok),
                 reason=None if verified else ("nonfinite_error" if not np.isfinite(errors).all() else "insufficient_spatial_coverage" if not spread_ok else "excessive_landmark_error"),
-                landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(b,errors)])
+                landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(b,errors)], **evidence)
 
 
 def local_landmark_error(validation, box, radius_px=100.):
