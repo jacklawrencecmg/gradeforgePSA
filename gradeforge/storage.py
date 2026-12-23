@@ -126,6 +126,9 @@ class Store:
     def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None, authorization=None) -> str:
         aid = uuid.uuid4().hex[:12]
         import hashlib
+        from .evidence_backend import required
+        remote=required()
+        original_bytes={}
         expected_originals={}
         # Only roll back files created by this request. Never overwrite an existing artifact.
         with ExitStack() as pending:
@@ -145,6 +148,13 @@ class Store:
                     raise ValueError("Image encoding failed")
                 write(self.dir / "images" / f"{aid}_{side}.png", image)
                 for folder, entries in (("evidence", art["evidence"]), ("originals", art["originals"])):
+                    if remote and folder=="originals":
+                        for name,data in entries.items():
+                            if not name or Path(name).name!=name or name in (".",".."):raise ValueError("Invalid artifact name")
+                            key=f"{side}_{name}.bin"
+                            original_bytes[key]=bytes(data)
+                            expected_originals[key]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+                        continue
                     directory = self.dir / folder / aid
                     if not directory.exists():
                         directory.mkdir(mode=0o700)
@@ -160,7 +170,7 @@ class Store:
                 verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
                 from .evidence_manifest import seal_images
-                seal_images(c,self,aid,expected_originals)
+                seal_images(c,self,aid,expected_originals,original_bytes if remote else None)
                 self._publish(c,aid,result,authorization)
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
@@ -263,6 +273,11 @@ class Store:
         with self._conn() as c:
             return original_object(c,self,aid,f"{side}_{role}.bin")
 
+    def original_bytes(self,aid,side,role):
+        if not aid.isalnum() or side not in ("front","back") or not re.fullmatch(r"(primary|light\d+|macro\d+)",role):return None
+        from .evidence_manifest import original_bytes
+        with self._conn() as c:return original_bytes(c,self,aid,f"{side}_{role}.bin")
+
     # ---------------- review workflow ----------------
     def _find(self, rec: dict, side: str, fid: str):
         s = rec["result"].get(side)
@@ -331,8 +346,8 @@ class Store:
         if target not in valid_t:
             raise ValueError("unknown target")
         rect = cv2.imread(str(self.dir / "images" / f"{aid}_{side}.png"))
-        op = self.original_path(aid, side, "primary")
-        orig = decode_image(op.read_bytes()) if op else None
+        op = self.original_bytes(aid, side, "primary")
+        orig = decode_image(op) if op else None
         if rect is None or orig is None:
             raise ValueError("Stored photos are not available for this analysis.")
         reviewer = (reviewer or "").strip()[:80] or "unnamed reviewer"
