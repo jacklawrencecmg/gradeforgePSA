@@ -639,7 +639,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if previous is not None:
                     print(json.dumps(dict(event="analysis_retry", state="saved" if previous else "conflict")), flush=True)
                     if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
-                        saved = store.get(previous)
+                        saved = store.get_public(previous)
                         if saved:
                             return {"id":previous, "label":saved["label"], **saved["result"], **_analysis_route()}
                     raise HTTPException(409, "This request is already in progress or unavailable. Check saved reports before retrying.")
@@ -679,7 +679,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                                   missing=result["integrity"]["missing_core"],
                                   failures=[f["component"] for f in result["processing_failures"]],
                                   seconds=result["processing"]["total_pipeline_seconds"])), flush=True)
-            store.log_prediction(aid, result)
         except Exception as e:
             if acct:
                 acct.refund(ticket)
@@ -767,7 +766,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if acct and not rows:acct.refund(ticket)
                 raise HTTPException(409,"Model authorization changed during analysis; retry required")
             aid = store.save(card[:120], result, arts, editor, authorization=authorization)
-            store.log_prediction(aid, result)
             if acct:
                 acct.set_owner(aid, ticket, None, user)
                 acct.log_grade(aid, "batch", request, user)
@@ -793,7 +791,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}")
     def history_item(aid: str):
-        rec = store.get(aid)
+        rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
         return rec
@@ -878,7 +876,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/report.pdf")
     def report(aid: str):
-        rec = store.get(aid)
+        rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
         paths = {s: store.image_path(aid, s) for s in ("front", "back")}
