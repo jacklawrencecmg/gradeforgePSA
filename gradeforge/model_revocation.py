@@ -24,6 +24,8 @@ def revoke(c,registry,version,reason):
         c.execute("INSERT INTO model_revocations VALUES (?,?,?,?)",(registry,version,reason,time.time()))
     if registry=="binary" and "model_versions" in tables(c):
         c.execute("UPDATE model_versions SET status='revoked' WHERE version=?",(version,))
+    if registry=="binary" and "binary_activation" in tables(c):
+        c.execute("DELETE FROM binary_activation WHERE version=?",(version,))
     if registry=="ordinal" and "ordinal_activation" in tables(c):
         c.execute("DELETE FROM ordinal_activation WHERE version=?",(version,))
 
