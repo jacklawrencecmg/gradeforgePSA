@@ -50,6 +50,9 @@ class Store:
             c.execute("""CREATE TABLE IF NOT EXISTS prediction_log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, ts REAL, model_version TEXT, p_psa10 REAL,
                 threshold REAL, rules_verdict TEXT, conservative INTEGER, optimistic INTEGER, most_likely INTEGER)""")
+            for op in ("UPDATE","DELETE"):
+                c.execute(f"CREATE TRIGGER IF NOT EXISTS prediction_log_{op.lower()} BEFORE {op} ON prediction_log BEGIN SELECT RAISE(ABORT,'immutable prediction audit'); END")
+            c.execute("CREATE TRIGGER IF NOT EXISTS prediction_log_replace BEFORE INSERT ON prediction_log WHEN EXISTS(SELECT 1 FROM prediction_log WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'immutable prediction audit'); END")
             c.execute("""CREATE TABLE IF NOT EXISTS review_log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, side TEXT, finding_id TEXT, action TEXT,
                 reviewer TEXT, note TEXT, payload TEXT, ts REAL)""")
