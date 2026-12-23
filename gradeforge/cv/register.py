@@ -306,18 +306,31 @@ def independent_landmark_validation(template, moving, transform, *, partial=Fals
     alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False)
     if alternative["verified"]:
         return dict(alternative, witness="unenhanced_sift", primary_validation=result)
+    if not partial and result.get("reason") == "excessive_landmark_error" and alternative.get("reason") == "excessive_landmark_error":
+        independent = _validate_landmarks(template, moving, transform, detector=_akaze_landmarks)
+        if independent["verified"]:
+            return dict(independent, witness="akaze", primary_validation=result, alternative_validation=alternative)
+        return dict(result, alternative_validation=alternative, akaze_validation=independent)
     return dict(result, alternative_validation=alternative)
 
 
-def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True):
+def _akaze_landmarks(image):
+    """Independent nonlinear scale-space landmarks, float descriptors for L2 matching."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    keys, desc = cv2.AKAZE_create(descriptor_type=cv2.AKAZE_DESCRIPTOR_KAZE).detectAndCompute(gray, None)
+    return np.float32([key.pt for key in keys]).reshape(-1, 2), desc
+
+
+def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True, detector=None):
     """Check a fixed proposed transform against separately matched SIFT landmarks.
     Diagnostic empirical errors, not calibrated confidence intervals.
     """
     H=np.asarray(transform,dtype=float)
     if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
         return dict(verified=False,reason="invalid_transform",landmarks=[])
-    ref,rd=artwork_features(template) if enhance else artwork_features(template, enhance=False)
-    src,sd=artwork_features(moving) if enhance else artwork_features(moving, enhance=False)
+    features = detector if detector is not None else (artwork_features if enhance else lambda image: artwork_features(image, enhance=False))
+    ref,rd=features(template)
+    src,sd=features(moving)
     if rd is None or sd is None or len(rd)<2 or len(sd)<2:
         return dict(verified=False,reason="insufficient_landmarks",landmarks=[])
     matcher=cv2.BFMatcher()
