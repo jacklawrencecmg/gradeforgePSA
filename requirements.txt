@@ -10,3 +10,5 @@ scipy
 requests>=2.31
 # CVE-2026-137940 affects releases through 13.0.0. Keep the audit blocking.
 Pillow>=13.0.0,<14
+
+boto3>=1.35,<2
