@@ -845,10 +845,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/original/{side}/{role}")
     def original(aid: str, side: str, role: str):
-        p = store.original_path(aid, side, role)
+        p = store.original_bytes(aid, side, role)
         if p is None:
             raise HTTPException(404, "No such original")
-        return FileResponse(p, media_type="application/octet-stream")
+        from fastapi.responses import Response
+        return Response(p, media_type="application/octet-stream")
 
     @app.post("/api/history/{aid}/{side}/findings/{fid}/review")
     def review(aid: str, side: str, fid: str, body: Review):
