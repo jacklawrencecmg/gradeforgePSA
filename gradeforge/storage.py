@@ -257,8 +257,9 @@ class Store:
     def original_path(self, aid: str, side: str, role: str) -> Path | None:
         if not aid.isalnum() or side not in ("front", "back") or not re.fullmatch(r"(primary|light\d+|macro\d+)", role):
             return None
-        p = self.dir / "originals" / aid / f"{side}_{role}.bin"
-        return p if p.is_file() else None
+        from .evidence_manifest import original_object
+        with self._conn() as c:
+            return original_object(c,self,aid,f"{side}_{role}.bin")
 
     # ---------------- review workflow ----------------
     def _find(self, rec: dict, side: str, fid: str):
