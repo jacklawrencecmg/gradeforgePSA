@@ -129,6 +129,8 @@ class OrdinalRegistry:
             raise ValueError("Ordinal snapshot integrity failure")
         if report.get("version")!=version or report.get("snapshot")!=row["snapshot"]:
             raise ValueError("Ordinal evaluation identity mismatch")
+        from .identity_reconciliation import validate_rows
+        validate_rows(c,json.loads(snap["payload"]))
         prospective=self._prospective_evidence(c,version,row["snapshot"],seal["model_sha"])
         if authorize(model,report,prospective) is not True:
             raise ValueError("Ordinal release denied")
@@ -154,6 +156,9 @@ class OrdinalRegistry:
         sealed=reader._get(c,"prospective_reports",key)
         if (sealed.get("version"),sealed.get("snapshot"),sealed.get("model_sha"),sealed.get("policy_version"),sealed.get("protocol"))!=(version,snapshot,model_sha,POLICY_VERSION,key):
             raise ValueError("Prospective report identity mismatch")
+        from .identity_reconciliation import validate_rows
+        predictions=[reader._get(c,"prospective_predictions",r[0]) for r in c.execute("SELECT id FROM prospective_predictions")]
+        validate_rows(c,[p for p in predictions if p["protocol"]==key])
         if reader._report(c,key)!=sealed:
             raise ValueError("Prospective evidence changed")
         return sealed
