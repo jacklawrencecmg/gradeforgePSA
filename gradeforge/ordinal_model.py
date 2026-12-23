@@ -73,6 +73,16 @@ def evaluate_candidate(model, train, calibration, test):
         exact_accuracy=float(np.mean(p.argmax(1)+1==actual)),
         per_grade=[dict(grade=g,n=int((actual==g).sum()),observed=float((actual==g).mean()),
                         predicted=float(p[:,g-1].mean())) for g in range(1,11)])
+    pred=p.argmax(1)+1
+    model["heldout"]["within_one_accuracy"]=float(np.mean(np.abs(pred-actual)<=1))
+    model["heldout"]["cumulative_calibration_error"]=float(np.mean(np.abs(
+        np.cumsum(p,axis=1).mean(0)[:-1]-np.cumsum(truth,axis=1).mean(0)[:-1])))
+    model["heldout"]["subgroups"]={}
+    for key in ("finish","card_type"):
+        for value in sorted({str(r.get(key) or "unknown") for r in test}):
+            ix=np.array([str(r.get(key) or "unknown")==value for r in test])
+            model["heldout"]["subgroups"][key+":"+value]=dict(n=int(ix.sum()),
+                within_one_accuracy=float(np.mean(np.abs(pred[ix]-actual[ix])<=1)))
     model["data_hash"]=hashlib.sha256(json.dumps([train,calibration,test],sort_keys=True,allow_nan=False).encode()).hexdigest()
     return model
 
