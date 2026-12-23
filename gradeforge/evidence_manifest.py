@@ -52,8 +52,18 @@ def seal_images(c,store,aid,expected):
     actual=inventory(store,aid)
     if actual!=expected:raise ValueError("Original evidence changed before sealing")
     from .evidence_objects import put
+    from .evidence_backend import backend
+    writer=backend(write=True)
+    reader=backend() if writer else None
     for name,meta in actual.items():
-        if put(store,(store.dir/"originals"/aid/name).read_bytes())!=meta:
+        data=(store.dir/"originals"/aid/name).read_bytes()
+        if writer:
+            sealed=writer.put(data)
+            if any(sealed[k]!=meta[k] for k in ("sha256","bytes")):
+                raise ValueError("Evidence changed during object creation")
+            reader.read(sealed)
+            actual[name]=sealed
+        elif put(store,data)!=meta:
             raise ValueError("Evidence changed during object creation")
     c.execute("INSERT INTO evidence_manifests VALUES (?,?,?)",(aid,encode(actual),digest(actual)))
 
@@ -63,7 +73,13 @@ def verify_images(c,store,aid):
     expected=json.loads(row[0])
     if not isinstance(expected,dict) or digest(expected)!=row[1]:raise ValueError("Original evidence manifest mismatch")
     from .evidence_objects import verify
-    for meta in expected.values():verify(store,meta["sha256"],meta["bytes"])
+    from .evidence_backend import backend
+    reader=backend()
+    for meta in expected.values():
+        if reader:reader.read(meta)
+        else:
+            if "version_id" in meta:raise ValueError("Remote evidence backend required")
+            verify(store,meta["sha256"],meta["bytes"])
     return expected
 
 def original_object(c,store,aid,name):
@@ -72,6 +88,14 @@ def original_object(c,store,aid,name):
     manifest=verify_images(c,store,aid)
     if name not in manifest:return None
     meta=manifest[name]
+    from .evidence_backend import backend
+    reader=backend()
+    if reader:
+        # Compatibility materialization only; remote version remains authoritative.
+        from .evidence_objects import put,path
+        data=reader.read(meta)
+        put(store,data)
+        return verify(store,meta["sha256"],meta["bytes"])
     return verify(store,meta["sha256"],meta["bytes"])
 
 def certification(c,uid):
