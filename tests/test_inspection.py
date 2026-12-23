@@ -145,8 +145,11 @@ def test_review_flow_requires_evidence_and_changes_the_assessment(client):
     assert client.post(url, json={"action": "reject"}).status_code == 422
     ev = client.get(f"/api/history/{aid}/evidence/{f['evidence']['files']['primary_original']['file']}")
     assert ev.status_code == 200 and ev.headers["content-type"] == "image/png"
+    evidence_files = f["evidence"]["files"]
+    light_keys = [key for key in evidence_files if key.startswith("light_")]
+    assert light_keys, "A relief finding must retain lighting evidence"
     r = client.post(url, json={"action": "confirm", "reviewer": "JL", "severity": "moderate",
-                               "evidence_keys": ["primary_original", "light_light1"], "note": "visible hairline"})
+                               "evidence_keys": [evidence_files["primary_original"]["file"], evidence_files[light_keys[0]]["file"]], "note": "visible hairline"})
     assert r.status_code == 200, r.text
     out = r.json()
     fc = next(x for x in out["findings"] if x["id"] == f["id"])
