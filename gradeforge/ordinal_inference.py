@@ -22,9 +22,10 @@ def bound_inputs(c,store,analysis_id):
     if not pub or not pub[3] or digest(result)!=pub[1] or digest(json.loads(pub[2]))!=pub[1]:
         raise ValueError("Assessment publication mismatch")
     from .evidence_backend import required
+    derived_binding = None
     if required():
         from .derived_evidence import verify_binding
-        verify_binding(c,analysis_id)
+        derived_binding = digest(verify_binding(c,analysis_id))
     manifest=verify_images(c,store,analysis_id)
     if not manifest:raise ValueError("Missing original evidence")
     gem=result["gem"]
@@ -46,7 +47,7 @@ def bound_inputs(c,store,analysis_id):
         raise ValueError("Missing applicability metadata")
     return {"features":snap["features"],"ceiling":snap["grade_ceiling"]["conservative"],
             "evidence":evidence,"finish":finish,"card_type":card_type,
-            "assessment_publication_id":pub[0],"assessment_sha":pub[1],"manifest_sha":digest(manifest)}
+            "assessment_publication_id":pub[0],"assessment_sha":pub[1],"manifest_sha":digest(manifest),"derived_binding_sha":derived_binding}
 
 def predict(registry, *, features, ceiling, evidence, finish, card_type, analysis_id=None):
     """Evidence must be the server-generated assessment, not request JSON."""
@@ -106,7 +107,7 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type, analysi
             if not analysis_id or not c.execute("SELECT 1 FROM analyses WHERE id=?",(analysis_id,)).fetchone():return abstain("persisted_analysis_required")
             if digest(bound_inputs(c,registry.store,analysis_id))!=digest(bound):return abstain("assessment_changed")
             from .prediction_publication import record
-            output=dict(grade=grade,probabilities=p,abstention_reason=None,assessment_publication_id=bound["assessment_publication_id"],assessment_sha=bound["assessment_sha"],manifest_sha=bound["manifest_sha"])
+            output=dict(grade=grade,probabilities=p,abstention_reason=None,assessment_publication_id=bound["assessment_publication_id"],assessment_sha=bound["assessment_sha"],manifest_sha=bound["manifest_sha"],derived_binding_sha=bound.get("derived_binding_sha"))
             key=record(c,analysis_id,"ordinal",active[0],epoch,model,output)
             return dict(output,publication_id=key)
     except Exception:
