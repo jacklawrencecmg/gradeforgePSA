@@ -8,14 +8,26 @@ class AuthorizationChanged(RuntimeError):pass
 def digest(model):
     return hashlib.sha256(json.dumps(model,sort_keys=True,allow_nan=False).encode()).hexdigest()
 
+def initialize(c):
+    c.execute("CREATE TABLE IF NOT EXISTS authorization_epoch(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER NOT NULL CHECK(epoch>=0))")
+    c.execute("INSERT INTO authorization_epoch SELECT 1,0 WHERE NOT EXISTS(SELECT 1 FROM authorization_epoch WHERE id=1)")
+    c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_no_delete BEFORE DELETE ON authorization_epoch BEGIN SELECT RAISE(ABORT,'authorization epoch cannot be deleted'); END")
+    c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_no_replace BEFORE INSERT ON authorization_epoch WHEN EXISTS(SELECT 1 FROM authorization_epoch WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'authorization epoch cannot be replaced'); END")
+    c.execute("CREATE TRIGGER IF NOT EXISTS authorization_epoch_monotonic BEFORE UPDATE ON authorization_epoch WHEN NEW.id!=OLD.id OR NEW.epoch!=OLD.epoch+1 BEGIN SELECT RAISE(ABORT,'authorization epoch must advance'); END")
+    for table in ("model_versions","ordinal_versions","ordinal_activation","ordinal_activation_history","model_revocations"):
+        if table not in tables(c):continue
+        for op in ("INSERT","UPDATE","DELETE"):
+            c.execute(f"CREATE TRIGGER IF NOT EXISTS epoch_{table}_{op.lower()} AFTER {op} ON {table} BEGIN UPDATE authorization_epoch SET epoch=epoch+1 WHERE id=1; END")
+
 def generation(c):
+    initialize(c)
     t=tables(c)
     # Include activation history and binary status timestamps to detect ABA changes.
     queries={"model_versions":"SELECT version,status,promoted_ts,retired_ts FROM model_versions ORDER BY version",
              "ordinal_activation_history":"SELECT * FROM ordinal_activation_history ORDER BY seq",
              "ordinal_activation":"SELECT * FROM ordinal_activation ORDER BY id",
              "model_revocations":"SELECT * FROM model_revocations ORDER BY registry,version"}
-    return digest({k:[list(r) for r in c.execute(q)] for k,q in queries.items() if k in t})
+    return digest({"epoch":c.execute("SELECT epoch FROM authorization_epoch WHERE id=1").fetchone()[0],"state":{k:[list(r) for r in c.execute(q)] for k,q in queries.items() if k in t}})
 
 def capture(store):
     with store._conn() as c:
@@ -28,13 +40,14 @@ def capture(store):
 
 def verify(c,store,token):
     if token is None:
-        if store.registry_only:raise AuthorizationChanged("Publication token required")
-        return
+        raise AuthorizationChanged("Publication token required")
     epoch,model=token
     if generation(c)!=epoch:raise AuthorizationChanged("Model generation changed")
     if model is None:return
     version=model.get("version")
     require(c,"binary",version)
+    if not store.registry_only:
+        raise AuthorizationChanged("Unregistered local model cannot publish predictions")
     if store.registry_only:
         from .identity_reconciliation import validate_binary
         row=c.execute("SELECT snapshot_id,status FROM model_versions WHERE version=?",(version,)).fetchone()
