@@ -52,23 +52,51 @@ def measure(kind,seed):
                           for x in findings])
 
 
-def main():
-    cv2.setNumThreads(1)
+SCENARIOS = tuple((kind, seed) for seed in (3,17) for kind in
+                  ("scratch","dent","clean","print","glare","dust","registration","reflective"))
+
+def run_controls(measure_fn=measure, emit=None):
     rows=[]
-    for seed in (3,17):
-        for kind in ("scratch","dent","clean","print","glare","dust","registration","reflective"):
-            row=measure(kind,seed)
-            rows.append(row)
-            print(json.dumps(row),flush=True)
+    for kind,seed in SCENARIOS:
+        expected=kind in ("scratch","dent")
+        try:
+            row=measure_fn(kind,seed)
+            if (row["control"],row["seed"])!=(kind,seed) or row["expected_damage"] is not expected:
+                raise ValueError("Scenario identity or label mismatch")
+            detected=row["corroborated"]
+            if type(detected) is not bool or type(row["front_ok"]) is not bool:
+                raise ValueError("Invalid scenario outcome")
+            if row["false_positive"] is not (detected and not expected) or row["false_negative"] is not (expected and not detected):
+                raise ValueError("Inconsistent scenario outcome")
+            row=dict(row,runtime_exception=False)
+        except Exception as exc:
+            row=dict(control=kind,seed=seed,expected_damage=expected,corroborated=None,
+                     false_positive=False,false_negative=False,front_ok=False,
+                     runtime_exception=True,error_type=type(exc).__name__,error=str(exc))
+        rows.append(row)
+        if emit is not None:emit(row)
     positives=sum(r["expected_damage"] for r in rows)
     negatives=len(rows)-positives
     fp=sum(r["false_positive"] for r in rows)
     fn=sum(r["false_negative"] for r in rows)
-    print(json.dumps(dict(summary=True,synthetic_only=True,scene_level=True,positives=positives,negatives=negatives,
-                          false_positives=fp,false_negatives=fn,false_positive_rate=fp/negatives,
-                          false_negative_rate=fn/positives,failed_fronts=sum(not r["front_ok"] for r in rows),
-                          physical_validation=False)),flush=True)
+    exceptions=sum(r["runtime_exception"] for r in rows)
+    failed=sum(not r["front_ok"] for r in rows)
+    complete=tuple((r["control"],r["seed"]) for r in rows)==SCENARIOS
+    gates=dict(all_scenarios_attempted=complete and len(rows)==16,
+               zero_false_positives=fp==0,zero_false_negatives=fn==0,
+               zero_runtime_exceptions=exceptions==0,all_fronts_successful=failed==0)
+    summary=dict(summary=True,synthetic_only=True,scene_level=True,positives=positives,negatives=negatives,
+                 scenarios_attempted=len(rows),scenarios_expected=16,runtime_exceptions=exceptions,
+                 false_positives=fp,false_negatives=fn,false_positive_rate=fp/negatives,
+                 false_negative_rate=fn/positives,failed_fronts=failed,physical_validation=False,
+                 gates=gates,passed=all(gates.values()))
+    if emit is not None:emit(summary)
+    return rows,summary
 
+def main():
+    cv2.setNumThreads(1)
+    _,summary=run_controls(emit=lambda row:print(json.dumps(row,allow_nan=False),flush=True))
+    return 0 if summary["passed"] else 1
 
 if __name__=="__main__":
-    main()
+    raise SystemExit(main())
