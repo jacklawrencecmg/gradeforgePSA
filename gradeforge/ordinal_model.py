@@ -83,6 +83,8 @@ def evaluate_candidate(model, train, calibration, test):
             ix=np.array([str(r.get(key) or "unknown")==value for r in test])
             model["heldout"]["subgroups"][key+":"+value]=dict(n=int(ix.sum()),
                 within_one_accuracy=float(np.mean(np.abs(pred[ix]-actual[ix])<=1)))
+    from .ordinal_statistics import scientific_metrics
+    model["heldout"].update(scientific_metrics(p,actual,baseline,test))
     model["data_hash"]=hashlib.sha256(json.dumps([train,calibration,test],sort_keys=True,allow_nan=False).encode()).hexdigest()
     return model
 
