@@ -33,3 +33,48 @@ def seal(c,aid,name,data):
     if reader.read(meta)!=data:raise ValueError("Derived evidence mismatch")
     c.execute("INSERT INTO derived_evidence VALUES (?,?,?,?)",(aid,name,json.dumps(meta,sort_keys=True),digest(meta)))
     return data
+
+def required_names(result):
+    names=set()
+    for side in ("front","back"):
+        s=result.get(side)
+        if not isinstance(s,dict):continue
+        names.add("rect/"+side)
+        for finding in s.get("findings",[]):
+            for item in finding.get("evidence",{}).get("files",{}).values():
+                if isinstance(item,dict) and item.get("file"):
+                    names.add("crop/"+item["file"])
+    return names
+
+def manifest(c,aid,result):
+    initialize(c)
+    rows=c.execute("SELECT name,sha FROM derived_evidence WHERE aid=? AND name NOT LIKE 'report/%' ORDER BY name",(aid,)).fetchall()
+    entries=dict(rows)
+    if not entries or not required_names(result)<=entries.keys():
+        raise ValueError("Required derived evidence missing")
+    for name in entries:
+        if read(c,aid,name) is None:raise ValueError("Derived artifact missing")
+    return entries
+
+def binding_table(c):
+    c.execute("CREATE TABLE IF NOT EXISTS derived_bindings(publication_id TEXT PRIMARY KEY,aid TEXT,revision TEXT,generation TEXT,manifest_sha TEXT)")
+    for op in ("UPDATE","DELETE"):
+        c.execute(f"CREATE TRIGGER IF NOT EXISTS derived_binding_no_{op.lower()} BEFORE {op} ON derived_bindings BEGIN SELECT RAISE(ABORT,'immutable binding'); END")
+    c.execute("CREATE TRIGGER IF NOT EXISTS derived_binding_no_replace BEFORE INSERT ON derived_bindings WHEN EXISTS(SELECT 1 FROM derived_bindings WHERE publication_id=NEW.publication_id) BEGIN SELECT RAISE(ABORT,'immutable binding'); END")
+
+def bind(c,key,aid,result,epoch):
+    binding_table(c)
+    sha=digest(manifest(c,aid,result))
+    c.execute("INSERT INTO derived_bindings VALUES (?,?,?,?,?)",(key,aid,digest(result),epoch,sha))
+    return sha
+
+def verify_binding(c,aid):
+    binding_table(c)
+    row=c.execute("SELECT id,result_sha,generation FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(aid,)).fetchone()
+    current=c.execute("SELECT result_json FROM analyses WHERE id=?",(aid,)).fetchone()
+    if not row or not current:raise ValueError("Missing assessment publication")
+    result=json.loads(current[0])
+    expected=(aid,digest(result),row[2],digest(manifest(c,aid,result)))
+    bound=c.execute("SELECT aid,revision,generation,manifest_sha FROM derived_bindings WHERE publication_id=?",(row[0],)).fetchone()
+    if not bound or tuple(bound)!=expected or row[1]!=expected[1]:raise ValueError("Derived publication binding mismatch")
+    return (row[0],*expected)
