@@ -51,6 +51,10 @@ def seal_images(c,store,aid,expected):
     initialize(c)
     actual=inventory(store,aid)
     if actual!=expected:raise ValueError("Original evidence changed before sealing")
+    from .evidence_objects import put
+    for name,meta in actual.items():
+        if put(store,(store.dir/"originals"/aid/name).read_bytes())!=meta:
+            raise ValueError("Evidence changed during object creation")
     c.execute("INSERT INTO evidence_manifests VALUES (?,?,?)",(aid,encode(actual),digest(actual)))
 
 def verify_images(c,store,aid):
@@ -58,6 +62,8 @@ def verify_images(c,store,aid):
     if not row:raise ValueError("Missing original evidence manifest")
     expected=json.loads(row[0])
     if digest(expected)!=row[1] or inventory(store,aid)!=expected:raise ValueError("Original evidence manifest mismatch")
+    from .evidence_objects import verify
+    for meta in expected.values():verify(store,meta["sha256"],meta["bytes"])
     return expected
 
 def certification(c,uid):
