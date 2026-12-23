@@ -386,8 +386,6 @@ class Dataset:
             c.execute("INSERT OR REPLACE INTO frozen VALUES (?,?,?,?,?,?,?)",
                       (uid, primary, now, hashlib.sha256(snap_json.encode()).hexdigest(), quality["tier"], json.dumps(quality),
                        self._initial_prediction_json(primary)))
-            from .model_revocation import revoke_cards
-            revoke_cards(c,[uid],"Dataset result_recorded")
             self._audit(c, uid, "result_recorded", actor, {"grade": grade, "qualifier": qualifier, "cert": cert, "primary": primary})
         return self.get_card(uid)
 
