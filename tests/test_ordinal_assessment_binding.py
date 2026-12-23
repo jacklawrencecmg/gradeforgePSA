@@ -57,7 +57,12 @@ def test_modified_assessment(fixture):
 
 def test_modified_photo(fixture):
     store,_=fixture
-    (store.dir/"originals"/"a"/"front_primary.bin").write_bytes(b"changed")
+    from gradeforge.evidence_objects import path
+    import hashlib
+    obj=path(store,hashlib.sha256(b"a").hexdigest())
+    obj.chmod(0o600)
+    obj.write_bytes(b"changed")
+    obj.chmod(0o400)
     with store._conn() as c:
         with pytest.raises(ValueError):oi.bound_inputs(c,store,"a")
 
