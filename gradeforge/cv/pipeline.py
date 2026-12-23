@@ -654,6 +654,45 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
     return rows, lights, evidence, registration, closeups, originals
 
 
+def recover_full_back_exposure(rect, mask, rows, macros, originals, ppm):
+    """Reuse independently verified full-card close-ups, never partial crops."""
+    primary_hash = sha256(originals["primary"])
+    for meta in macros:
+        role = f"macro{meta['index'] + 1}"
+        row = next((r for r in rows if r["role"] == role), {})
+        if (meta.get("slot") or meta.get("method") != "ecc" or not meta.get("registered")
+                or not meta.get("slot_valid") or not row.get("usable") or row.get("duplicate_of")
+                or not row.get("landmark_validation", {}).get("verified")
+                or not row.get("sha256") or row["sha256"] == primary_hash):
+            continue
+        try:
+            data = originals[role]
+            if sha256(data) != row["sha256"]:
+                continue
+            img = _safe_decode(data)
+            det = detect_card(img) if img is not None else None
+            if not det or not det.ok or det.warnings or det.rectangularity < .93:
+                continue
+            h, w = mask.shape
+            H = np.asarray(meta["to_canvas"], dtype=np.float64)
+            residual = float(meta["residual_shift_px"])
+            if not np.isfinite(H).all() or not np.isfinite(residual) or not 0 <= residual <= ECC_MAX_RESIDUAL_PX:
+                continue
+            _, native_rect, transform = rectify(img, det, w, with_transform=True)
+            valid = cv2.warpPerspective(native_rect, H @ np.linalg.inv(transform), (w, h), flags=cv2.INTER_NEAREST)
+            if not np.all(valid[mask > 0] > 0):
+                continue
+            aligned = cv2.warpPerspective(img, H, (w, h))
+            match = dict(ok=True, role=role, aligned=aligned, valid=valid, coverage=1.,
+                         cc=meta["cc"], residual_shift_px=residual)
+            if not build_stack(rect, mask, [match], ppm).diversity_ok:
+                continue
+            return match, dict(role=role, img=img, to_canvas=H, scale=meta["scale"])
+        except PHOTO_ERRORS:
+            continue
+    return None, None
+
+
 def duplicate_roles(inputs):
     """Reserve each original once, preferring full views over detail uploads."""
     seen = {}
@@ -811,6 +850,15 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None, on_closeup)
     views = [primary] + extra
     originals["primary"] = data
+    recovered_exposure = None
+    if side == "back" and not light_dicts:
+        match, evidence = recover_full_back_exposure(rect, mask, extra, macro_out, originals, ppm)
+        if match is not None:
+            light_dicts.append(match)
+            evidence_lights.append(evidence)
+            recovered_exposure = match["role"]
+            reg_info.append(dict(role=recovered_exposure, ok=True, source="full_card_closeup",
+                                 cc=match["cc"], residual_shift_px=match["residual_shift_px"]))
     sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]
     if light_dicts:
         _independent_full_view(primary, rect, mask, cen, quality, det, side, ppm)
@@ -887,6 +935,8 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
             primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": recovery[-1]["error"]})
             for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
                 primary["checks"][key] = {"status": "failed", "reason": recovery[-1]["error"]}
+    if recovered_exposure:
+        recovery.append(dict(component="lighting_stack", status="recovered", source_role=recovered_exposure))
     primary["autonomous_recovery"] = recovery
     if not ring_assessed:
         taken = [np.zeros((h, w), np.uint8)]
@@ -932,7 +982,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     from .uncertainty import annotate_finding, interval
     from .register import local_landmark_error
-    registered_rows=[r for r in extra if r.get("usable") and r["role"].startswith("light")]
+    registered_rows=[r for r in extra if r.get("usable") and (r["role"].startswith("light") or r["role"] == recovered_exposure)]
     for finding in findings:
         if registered_rows and finding.get("category") in ("surface_linear_mark","surface_relief_line","corner_relief","corner_fray","corner_rounding","corner_missing_stock","edge_notch","edge_whitening"):
             errors=[local_landmark_error(r.get("landmark_validation",{}),finding["box"]) for r in registered_rows]
