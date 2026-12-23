@@ -386,6 +386,8 @@ class Dataset:
             c.execute("INSERT OR REPLACE INTO frozen VALUES (?,?,?,?,?,?,?)",
                       (uid, primary, now, hashlib.sha256(snap_json.encode()).hexdigest(), quality["tier"], json.dumps(quality),
                        self._initial_prediction_json(primary)))
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "result_recorded", actor, {"grade": grade, "qualifier": qualifier, "cert": cert, "primary": primary})
         return self.get_card(uid)
 
@@ -418,6 +420,8 @@ class Dataset:
             c.execute("UPDATE submissions SET verification_status='unverified', verified_by=NULL, verified_on=NULL WHERE card_uid=?", (uid,))
             from .model_revocation import revoke_cards
             revoke_cards(c,[uid],"Dataset result_corrected")
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "result_corrected", actor, {"reason": reason, "before": old, "grade": grade, "cert": cert})
         return self.get_card(uid)
 
@@ -445,6 +449,8 @@ class Dataset:
             if sub["verification_status"]=="verified" or status=="conflict":
                 from .model_revocation import revoke_cards
                 revoke_cards(c,[uid],"Certification verification changed")
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "verification", verified_by, {"status": status, "cert_seen": seen, "page_grade": cert_page_grade})
         return self.get_card(uid)
 
