@@ -2,6 +2,7 @@
 import hashlib
 import json
 import uuid
+import sqlite3
 from .ordinal_release import authorize, assess, POLICY_VERSION
 from . import ordinal_model as om
 
@@ -95,7 +96,7 @@ class OrdinalRegistry:
         report=dict(version=version,snapshot=row["snapshot"],metrics=result["heldout"],
                     validated=False,production_authorized=False,policy_version=POLICY_VERSION,
                     independent_registry_evidence=True,prospective_validation=False)
-        report["release_gates"]=assess(report)
+        report["release_gates"]=assess(report,prospective=False)
         with self.store._conn() as c:
             c.execute("UPDATE ordinal_versions SET status='research_evaluated',evaluation=? WHERE id=?",
                       (encode(report),version))
@@ -116,9 +117,34 @@ class OrdinalRegistry:
             raise ValueError("Ordinal snapshot integrity failure")
         if report.get("version")!=version or report.get("snapshot")!=row["snapshot"]:
             raise ValueError("Ordinal evaluation identity mismatch")
-        if authorize(model,report) is not True:
+        prospective=self._prospective_evidence(c,version,row["snapshot"],seal["model_sha"])
+        if authorize(model,report,prospective) is not True:
             raise ValueError("Ordinal release denied")
         return model
+
+    def _prospective_evidence(self,c,version,snapshot,model_sha):
+        from .ordinal_prospective import ProspectiveRegistry
+        # Reuse the activation transaction; do not open another writer.
+        reader=object.__new__(ProspectiveRegistry)
+        tables={r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        if not {"prospective_protocols","prospective_predictions","prospective_outcomes","prospective_reports"}<=tables:
+            raise ValueError("Prospective evidence required")
+        protocols=[]
+        for r in c.execute("SELECT id FROM prospective_protocols"):
+            protocol=reader._get(c,"prospective_protocols",r[0])
+            if protocol["version"]==version:
+                protocols.append((r[0],protocol))
+        if len(protocols)!=1:
+            raise ValueError("Exactly one prospective protocol required")
+        key,protocol=protocols[0]
+        if digest(protocol)!=key or protocol["snapshot"]!=snapshot or protocol["model_sha"]!=model_sha or protocol["policy"]!=POLICY_VERSION:
+            raise ValueError("Prospective protocol identity mismatch")
+        sealed=reader._get(c,"prospective_reports",key)
+        if (sealed.get("version"),sealed.get("snapshot"),sealed.get("model_sha"),sealed.get("policy_version"),sealed.get("protocol"))!=(version,snapshot,model_sha,POLICY_VERSION,key):
+            raise ValueError("Prospective report identity mismatch")
+        if reader._report(c,key)!=sealed:
+            raise ValueError("Prospective evidence changed")
+        return sealed
 
     def _activate(self,c,version,operation):
         self._authorized(c,version)
@@ -154,5 +180,5 @@ class OrdinalRegistry:
                 c.execute("BEGIN")
                 row=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
                 return self._authorized(c,row["version"]) if row else None
-        except (ValueError,TypeError,KeyError):
+        except (ValueError,TypeError,KeyError,AttributeError,RuntimeError,sqlite3.Error):
             return None
