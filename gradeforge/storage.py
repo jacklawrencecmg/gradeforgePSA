@@ -248,14 +248,26 @@ class Store:
     def _has_table(c, name: str) -> bool:
         return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 
-    def _refresh(self, aid: str, result: dict):
+    def _refresh(self, aid: str, result: dict, *, before, review, files=None):
         """Recompute assessment + Gem analysis. The frozen snapshot (if an outcome exists) is deliberately NOT touched."""
         from .publication_gate import capture, verify, publication_transaction
         model,token=capture(self)
         reassess(result, model=model, reliability=self.reliability())
         with publication_transaction(self) as c:
             verify(c,self,token)
-            c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result),aid))
+            change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?", (json.dumps(result),aid,before))
+            if change.rowcount != 1:
+                raise RuntimeError("Report changed. Reopen it before editing.")
+            if files:
+                from .evidence_backend import required
+                if required():
+                    from .derived_evidence import seal
+                    for name,data in files.items():seal(c,aid,"crop/"+name,data)
+                else:
+                    for name,data in files.items():
+                        p=self.dir / "evidence" / aid / name
+                        with p.open("xb") as out:out.write(data)
+            self._log(aid,*review,conn=c)
             self._publish(c,aid,result,token)
             c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
                       (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
@@ -263,8 +275,10 @@ class Store:
     def _write_result(self, aid: str, result: dict):
         raise ValueError("Direct result writes prohibited; use authorized refresh")
 
-    def _log(self, aid, side, fid, action, reviewer, note, payload):
-        with self._conn() as c:
+    def _log(self, aid, side, fid, action, reviewer, note, payload, *, conn):
+        from contextlib import nullcontext
+        if not conn.in_transaction:raise ValueError("Review transaction required")
+        with nullcontext(conn) as c:
             c.execute("INSERT INTO review_log(analysis_id, side, finding_id, action, reviewer, note, payload, ts) "
                       "VALUES (?,?,?,?,?,?,?,?)", (aid, side, fid, action, reviewer, note, json.dumps(payload), time.time()))
 
@@ -327,6 +341,7 @@ class Store:
         rec = self.get(aid)
         if rec is None:
             raise KeyError(aid)
+        before = json.dumps(rec["result"])
         f = self._find(rec, side, fid)
         reviewer = (reviewer or "").strip()[:80] or "unnamed reviewer"
         if action == "confirm":
@@ -350,9 +365,8 @@ class Store:
             f["review"] = None
         else:
             raise ValueError("action must be confirm, reject or reset")
-        self._log(aid, side, fid, action, reviewer, note, {"evidence_keys": evidence_keys, "severity": severity,
-                                                           "post_outcome": self._post_outcome(aid, rec)})
-        self._refresh(aid, rec["result"])
+        self._refresh(aid, rec["result"], before=before, review=(side, fid, action, reviewer, note, {"evidence_keys": evidence_keys, "severity": severity,
+                                                           "post_outcome": self._post_outcome(aid, rec)}))
         return rec["result"]
 
     def add_manual_finding(self, aid: str, side: str, box: list[int], target: str, severity: str, note: str,
@@ -361,6 +375,7 @@ class Store:
         rec = self.get(aid)
         if rec is None:
             raise KeyError(aid)
+        before = json.dumps(rec["result"])
         s = rec["result"].get(side)
         if not s or not s.get("ok"):
             raise ValueError(f"no analyzed {side} side")
@@ -394,23 +409,12 @@ class Store:
         M = np.array(s["detection"]["transform_original_to_canvas"], np.float64)
         files = write_evidence([f], side, rect, orig, M, s["detection"]["source_scale"], [], None, [],
                                [{"role": "primary", "sha256": s["detection"]["source_sha256"]}])
-        ev = self.dir / "evidence" / aid
-        from .evidence_backend import required
-        if required():
-            from .derived_evidence import seal
-            with self._conn() as c:
-                c.execute("BEGIN IMMEDIATE")
-                for name,data in files.items():seal(c,aid,"crop/"+name,data)
-        else:
-            for name, data in files.items():
-                (ev / name).write_bytes(data)
         f["status"] = "confirmed"
         f["review"] = {"action": "manual_entry", "reviewer": reviewer, "note": note[:1000],
                        "evidence_keys": ["primary_original", "primary_canvas"], "time": time.time()}
         s["findings"].append(f)
-        self._log(aid, side, f["id"], "manual_entry", reviewer, note, {"box": [x, y, bw, bh], "target": target,
-                                                                      "post_outcome": self._post_outcome(aid, rec)})
-        self._refresh(aid, rec["result"])
+        self._refresh(aid, rec["result"], before=before, files=files, review=(side, f["id"], "manual_entry", reviewer, note, {"box": [x, y, bw, bh], "target": target,
+                                                                      "post_outcome": self._post_outcome(aid, rec)}))
         return rec["result"]
 
     def get(self, aid: str) -> dict | None:
