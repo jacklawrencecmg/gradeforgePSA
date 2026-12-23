@@ -19,7 +19,7 @@ class Store:
 
 @pytest.fixture
 def registry(tmp_path):
-    row=dict(card_uid="fixture",eligible=True,synthetic=False,partition="train",
+    row=dict(card_uid="fixture",analysis_id="fixture-analysis",eligible=True,synthetic=False,partition="train",
              psa_grade=8,features={"fixture":1})
     card=dict(eligible_for_training=True,origin="real_physical_card",partition="train",
               group_key="fixture-group",submission=dict(verification_status="verified",grade=8))
