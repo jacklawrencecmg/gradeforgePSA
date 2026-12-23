@@ -167,7 +167,9 @@ def test_annotations_blindness_and_detector_evaluation(tmp_path):
     from tests.gem_fixtures import result, side
     r = result(front=side("front", findings=[f1, f2])); r["standards_version"] = None
     r["gem"] = evaluate_gem(r); r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    aid = ds.store.save("a", r, {})
+    from gradeforge.publication_gate import capture
+    _, authorization = capture(ds.store)
+    aid = ds.store.save("a", r, {}, authorization=authorization)
     ds.link_image(c, aid, "pre_grading", "2026-01-01")
     with pytest.raises(ValueError, match="annotator"):
         ds.add_annotation(c, aid, "front", "corner_whitening", [95, 95, 50, 50], annotator="")
