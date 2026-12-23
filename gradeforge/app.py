@@ -649,7 +649,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     ticket = acct.reserve(request)
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
-            selected_model = store.load_model()
+            from .publication_gate import capture
+            selected_model, authorization = capture(store)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
                                                    selected_model, store.reliability(), progress_id, store.intelligence, label, reuse, submission)
             if selected_model is not None and store.load_model()!=selected_model:
@@ -659,7 +660,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 progress = get_progress_tracker().get_progress(progress_id)
                 if progress:
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
-            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
+            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim, authorization=authorization)
             ledger = result["photo_analysis"]
             # Untrusted pilot diagnostics stay outside billing, request identity and grading.
             metrics = request.headers.get("X-Capture-Summary", "")
@@ -753,7 +754,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             fb = zf.read(sides["front"]) if "front" in sides else None
             bb = zf.read(sides["back"]) if "back" in sides else None
             try:
-                selected_model = store.load_model()
+                from .publication_gate import capture
+                selected_model, authorization = capture(store)
                 result, arts = await run_in_threadpool(analyze_card, fb, bb, None, None, None, None, None, None,
                                                        selected_model, store.reliability(), None, store.intelligence, card)
             except BaseException as e:
@@ -764,7 +766,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             if selected_model is not None and store.load_model()!=selected_model:
                 if acct and not rows:acct.refund(ticket)
                 raise HTTPException(409,"Model authorization changed during analysis; retry required")
-            aid = store.save(card[:120], result, arts, editor)
+            aid = store.save(card[:120], result, arts, editor, authorization=authorization)
             store.log_prediction(aid, result)
             if acct:
                 acct.set_owner(aid, ticket, None, user)
