@@ -33,9 +33,9 @@ def register(app,store,acct):
         e=d["evidence"]
         return e.get("reference_analysis",e.get("other_analysis")),e.get("moving_analysis",e.get("analysis_id")),e.get("side")
     def image(aid,side,expected=None):
-        path=store.image_path(aid,side) if isinstance(aid,str) else None
+        path=store.image_bytes(aid,side) if isinstance(aid,str) else None
         if path is None:raise HTTPException(404,"Image unavailable")
-        data=path.read_bytes()
+        data=path
         sha=hashlib.sha256(data).hexdigest()
         if expected and expected!=sha:raise HTTPException(409,"Source image changed")
         return data,sha
