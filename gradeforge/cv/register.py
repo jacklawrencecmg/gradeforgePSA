@@ -329,18 +329,26 @@ def bidirectional_patch_validation(template, moving, transform):
     radius, search = 12, 10
     margin = radius + 2*search + 2
     points = []
+    candidates = []
+    diagnostic = None
     def locate(source, target, x, y):
         patch = source[y-radius:y+radius+1,x-radius:x+radius+1]
         region = target[y-radius-search:y+radius+search+1,x-radius-search:x+radius+search+1]
+        diagnostic.update(texture_std=float(patch.std()), region_shape=list(region.shape))
         if patch.std() < 8 or region.shape != (2*(radius+search)+1,)*2:
+            diagnostic['reason'] = 'low_texture' if patch.std() < 8 else 'invalid_region'
             return None
         scores = cv2.matchTemplate(region, patch, cv2.TM_CCOEFF_NORMED)
         _, peak, _, (u,v) = cv2.minMaxLoc(scores)
+        diagnostic.update(peak=float(peak) if np.isfinite(peak) else None, peak_position=[u,v])
         if not np.isfinite(peak) or peak < .90 or not (0<u<2*search and 0<v<2*search):
+            diagnostic['reason'] = 'low_correlation' if not np.isfinite(peak) or peak < .90 else 'boundary_peak'
             return None
         other = scores.copy()
         other[max(0,v-2):v+3,max(0,u-2):u+3] = -1
+        diagnostic['peak_separation'] = float(peak-float(other.max()))
         if peak-float(other.max()) < .035:
+            diagnostic['reason'] = 'ambiguous_peak'
             return None
         def offset(l,c,r):
             d=l-2*c+r
@@ -349,25 +357,35 @@ def bidirectional_patch_validation(template, moving, transform):
                          y+v-search+offset(scores[v-1,u],scores[v,u],scores[v+1,u])])
     for y in np.linspace(margin,h-margin-1,9).astype(int):
         for x in np.linspace(margin,w-margin-1,9).astype(int):
+            candidate = dict(point=[int(x),int(y)], forward={}, reverse={})
+            candidates.append(candidate)
             if x<margin or y<margin or not valid[y-margin:y+margin+1,x-margin:x+margin+1].all():
+                candidate['reason'] = 'invalid_support'
                 continue
+            diagnostic = candidate['forward']
             q=locate(a,b,x,y)
             if q is None:
+                candidate['reason'] = 'forward_rejected'
                 continue
             qx,qy=np.rint(q).astype(int)
+            diagnostic = candidate['reverse']
             p=locate(b,a,qx,qy)
             if p is None:
+                candidate['reason'] = 'reverse_rejected'
                 continue
             cycle=np.linalg.norm(p-np.array([x,y])+(q-[qx,qy]))
+            candidate['cycle_error_px'] = float(cycle)
             if cycle>1.:
+                candidate['reason'] = 'cycle_error'
                 continue
+            candidate['reason'] = 'accepted'
             points.append(dict(point=[int(x),int(y)],error_px=float(np.linalg.norm(q-[x,y])),cycle_error_px=float(cycle)))
     n=len(points)
     coverage=float(cv2.contourArea(cv2.convexHull(np.float32([p["point"] for p in points])))/(w*h)) if n>=3 else 0.
     p95=float(np.percentile([p["error_px"] for p in points],95)) if n else None
     ok=n>=12 and coverage>=.2 and p95<=2.
     return dict(verified=bool(ok),method="bidirectional_patch",mutual_matches=n,coverage=coverage,
-                spatial_coverage_passed=coverage>=.2,p95_error_px=p95,landmarks=points,
+                spatial_coverage_passed=coverage>=.2,p95_error_px=p95,landmarks=points,candidate_diagnostics=candidates,
                 reason=None if ok else "insufficient_mutual_matches" if n<12 else "insufficient_spatial_coverage" if coverage<.2 else "excessive_landmark_error")
 
 
