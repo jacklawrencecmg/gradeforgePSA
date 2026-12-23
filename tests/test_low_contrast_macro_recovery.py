@@ -1,3 +1,4 @@
+import json
 import cv2
 import numpy as np
 import pytest
@@ -13,10 +14,12 @@ def source(request):
 
 @pytest.mark.parametrize("slot",["corner_tl","corner_tr","edge_top"])
 @pytest.mark.parametrize("case",["low_contrast","wrong_card","wrong_slot","clipped"])
-def test_macro_recovery(source,slot,case):
+def test_macro_recovery(source,slot,case,record_property):
     card,mask,features,seed=source
     row=measure(card,mask,features,slot,case,seed)
-    assert row["accepted"] is (case=="low_contrast"),row
+    diagnostic=json.dumps(row,default=lambda x:x.tolist(),sort_keys=True)
+    record_property("registration_diagnostics",diagnostic)
+    assert row["accepted"] is (case=="low_contrast"),diagnostic
     if case=="low_contrast":
         errors=row["errors_mm"]
         assert valid_coordinate_errors(errors),row
