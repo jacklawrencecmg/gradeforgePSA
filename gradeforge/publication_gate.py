@@ -63,4 +63,14 @@ def publication_transaction(store):
         if invalid:
             c.commit()
             raise AuthorizationChanged("Scientific provenance invalidated")
+        c.execute("SAVEPOINT publication_writes")
         yield c
+        invalid=scan(c,store)
+        if invalid:
+            c.execute("ROLLBACK TO publication_writes")
+            c.execute("RELEASE publication_writes")
+            from .model_revocation import revoke_cards
+            revoke_cards(c,invalid,"Evidence invalidated during publication")
+            c.commit()
+            raise AuthorizationChanged("Scientific provenance invalidated during publication")
+        c.execute("RELEASE publication_writes")
