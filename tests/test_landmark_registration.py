@@ -41,3 +41,42 @@ def test_local_uncertainty_requires_surrounding_landmarks():
                                    for x,y in [(0,0),(10,0),(10,10),(0,10)]])
     assert local_landmark_error(v,[2,2,4,4])==.5
     assert local_landmark_error(v,[20,20,4,4]) is None
+
+
+@pytest.mark.parametrize("case,expected", [
+    ("unique", True), ("duplicates", True), ("too_few", False),
+    ("conflict", False), ("wrong_transform", False),
+])
+def test_physical_landmark_identity(case, expected):
+    from gradeforge.cv.register import _validate_landmarks
+    points = np.float32([(x,y) for x in (10,35,65,90) for y in (10,35,65,90)])
+    if case == "too_few":
+        points = points[:8]
+    if case in ("duplicates", "too_few", "conflict"):
+        points = np.repeat(points, 2, axis=0)
+    source = points.copy()
+    target = points.copy()
+    if case == "conflict":
+        target[1] = [15, 15]
+    descriptors = np.eye(len(points), dtype=np.float32)
+    template = np.zeros((100,100,3), dtype=np.uint8)
+    moving = template.copy()
+    def detector(image):
+        return (target if image is template else source), descriptors
+    H = np.eye(3)
+    if case == "wrong_transform":
+        H[0,2] = 15
+    result = _validate_landmarks(template, moving, H, detector=detector)
+    assert result["verified"] is expected, result
+    assert result["raw_mutual_matches"] == len(points)
+    assert len(result["raw_landmarks"]) == len(points)
+    if case == "duplicates":
+        assert result["mutual_matches"] == 16
+        assert result["duplicate_coordinate_matches"] == 16
+    if case == "too_few":
+        assert result["mutual_matches"] == 8
+        assert result["reason"] == "insufficient_mutual_matches"
+    if case == "conflict":
+        assert result["reason"] == "ambiguous_coordinate_correspondence"
+    if case == "wrong_transform":
+        assert result["raw_p95_error_px"] > 2
