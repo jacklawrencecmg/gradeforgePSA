@@ -9,7 +9,7 @@ from tests.gem_fixtures import finding, result, side
 TYPES = ["sports_modern_base", "sports_modern_chrome", "tcg_holo", "sports_vintage"]
 
 
-def make_analysis(store, i, pct, flaws=0, finish="standard", lights=3):
+def make_analysis(store, i, pct, flaws=0, finish="standard", lights=3, photo=None):
     fs = [finding("front", "corner_whitening", "corner_tr", "minor", status="confirmed", length_mm=0.5) for _ in range(flaws)]
     r = result(front=side("front", pct=pct, findings=fs, lights=lights), finish=finish)
     r["standards_version"] = None
@@ -17,7 +17,13 @@ def make_analysis(store, i, pct, flaws=0, finish="standard", lights=3):
     r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
     from gradeforge.publication_gate import capture
     _, authorization = capture(store)
-    aid = store.save(f"card{i}", r, {}, authorization=authorization)
+    # Seal distinct, decodable synthetic photographs at ingestion, not after save.
+    import cv2
+    rect = np.random.default_rng(i).integers(0, 256, (96, 64, 3), dtype=np.uint8)
+    if photo is None:
+        photo = cv2.imencode(".png", rect)[1].tobytes()
+    arts = {"front": {"rect": rect, "evidence": {}, "originals": {"primary": photo}}}
+    aid = store.save(f"card{i}", r, arts, authorization=authorization)
     return aid, r
 
 
