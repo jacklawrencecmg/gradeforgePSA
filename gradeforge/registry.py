@@ -58,6 +58,9 @@ class Registry:
     def _set(self, version: str, **kw) -> None:
         cols = ", ".join(f"{k}=?" for k in kw)
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from .model_revocation import require
+            require(c,"binary",version)
             c.execute(f"UPDATE model_versions SET {cols} WHERE version=?", [*kw.values(), version])
 
     def champion(self) -> str | None:
@@ -222,6 +225,8 @@ class Registry:
             raise ValueError("Models trained on synthetic data cannot be promoted.")
         from .identity_reconciliation import validate_binary
         with self.store._conn() as c:
+            from .model_revocation import require
+            require(c,"binary",version)
             validate_binary(c,row["snapshot_id"])
         model = self._load(version)
         cur = self.champion()
@@ -253,6 +258,8 @@ class Registry:
             prev = c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
         if prev:
             with self.store._conn() as c:
+                from .model_revocation import require
+                require(c,"binary",prev["version"])
                 validate_binary(c,self._row(prev["version"])["snapshot_id"])
         self._set(cur, status="rolled_back", retired_ts=time.time())
         champ = self.store.dir / "models" / "champion.json"
