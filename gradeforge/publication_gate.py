@@ -42,6 +42,12 @@ def verify(c,store,token):
     if token is None:
         raise AuthorizationChanged("Publication token required")
     epoch,model=token
+    # Called immediately after BEGIN IMMEDIATE, before any publication writes.
+    from .provenance_scan import scan
+    if scan(c,store):
+        if generation(c)!=epoch:
+            c.commit()  # persist revocation, not a prediction
+            raise AuthorizationChanged("Scientific provenance invalidated")
     if generation(c)!=epoch:raise AuthorizationChanged("Model generation changed")
     if model is None:return
     version=model.get("version")
