@@ -1,6 +1,7 @@
 """Database generation token; publication must hold the SQLite writer lock."""
 import hashlib
 import json
+from contextlib import contextmanager
 from .model_revocation import tables, require
 
 class AuthorizationChanged(RuntimeError):pass
@@ -42,12 +43,6 @@ def verify(c,store,token):
     if token is None:
         raise AuthorizationChanged("Publication token required")
     epoch,model=token
-    # Called immediately after BEGIN IMMEDIATE, before any publication writes.
-    from .provenance_scan import scan
-    if scan(c,store):
-        if generation(c)!=epoch:
-            c.commit()  # persist revocation, not a prediction
-            raise AuthorizationChanged("Scientific provenance invalidated")
     if generation(c)!=epoch:raise AuthorizationChanged("Model generation changed")
     if model is None:return
     version=model.get("version")
@@ -57,3 +52,15 @@ def verify(c,store,token):
     try:
         if verified(c,version)!=model:raise AuthorizationChanged("Model artifact changed")
     except (ValueError,TypeError,KeyError) as exc:raise AuthorizationChanged("Evidence invalidated") from exc
+
+@contextmanager
+def publication_transaction(store):
+    """Own the writer transaction; commit revocations before yielding any write access."""
+    from .provenance_scan import scan
+    with store._conn() as c:
+        c.execute("BEGIN IMMEDIATE")
+        invalid=scan(c,store)
+        if invalid:
+            c.commit()
+            raise AuthorizationChanged("Scientific provenance invalidated")
+        yield c
