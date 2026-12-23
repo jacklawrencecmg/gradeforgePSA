@@ -1,5 +1,6 @@
 """API and import flows through the REAL image pipeline on synthetic photographs (plumbing only)."""
 import csv
+import json
 
 import pytest
 from fastapi.testclient import TestClient
@@ -69,7 +70,7 @@ def test_end_to_end_collection_flow_through_the_api(client):
     assert client.get("/static/dataset.js").status_code == 200
 
 
-def test_csv_import_requires_attestation_skips_bad_rows_and_never_verifies_on_its_own(tmp_path):
+def test_csv_import_requires_attestation_skips_bad_rows_and_never_verifies_on_its_own(tmp_path, record_property):
     photos = tmp_path / "photos"; photos.mkdir()
     for n in ("a", "b"):
         (photos / f"{n}_f.jpg").write_bytes(jpg(seed=1 if n == "a" else 7))
@@ -87,6 +88,9 @@ def test_csv_import_requires_attestation_skips_bad_rows_and_never_verifies_on_it
     rep = import_csv(path, photos, Store(tmp_path / "d1"), rights_attested=True)
     assert [x["card_ref"] for x in rep["imported"]] == ["a", "b"]
     assert {x["card_ref"] for x in rep["skipped"]} == {"c", "d"} and rep["unverified"] == 1
+    from gradeforge.dataset import Dataset
+    ds = Dataset(Store(tmp_path / "d1"))
+    record_property("csv_eligibility", json.dumps([{"card_uid": x["card_uid"], "eligibility": ds.eligibility(x["card_uid"])} for x in rep["imported"]]))
     assert rep["summary"]["eligible"] == 1 and rep["summary"]["verified"] == 1          # only the row with a human cert check
     again = import_csv(path, photos, Store(tmp_path / "d1"), rights_attested=True)
     assert not again["imported"] and any(s["reason"] == "already imported" for s in again["skipped"])
