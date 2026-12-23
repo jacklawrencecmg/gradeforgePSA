@@ -8,10 +8,13 @@ def scan(c,store):
     bad=set()
     from .evidence_manifest import verify_images, verify_certification
     available=tables(c)
+    from .evidence_backend import required
+    from .derived_evidence import verify_binding
     for row in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE phase='pre_grading'"):
         try:
             if "evidence_manifests" not in available or not verify_images(c,store,row["analysis_id"]):
                 raise ValueError("Missing original evidence")
+            if required():verify_binding(c,row["analysis_id"])
         except (ValueError,OSError,TypeError,KeyError):
             bad.add(row["card_uid"])
     if "submissions" in available:
