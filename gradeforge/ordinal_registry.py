@@ -116,6 +116,8 @@ class OrdinalRegistry:
         return report
 
     def _authorized(self,c,version):
+        from .model_revocation import require
+        require(c,"ordinal",version)
         row=c.execute("SELECT * FROM ordinal_versions WHERE id=?",(version,)).fetchone()
         seal=c.execute("SELECT * FROM ordinal_seals WHERE version=?",(version,)).fetchone()
         if not row or not seal or row["status"]!="research_evaluated":
@@ -194,8 +196,13 @@ class OrdinalRegistry:
     def load_champion(self):
         try:
             with self.store._conn() as c:
-                c.execute("BEGIN")
+                c.execute("BEGIN IMMEDIATE")
                 row=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
-                return self._authorized(c,row["version"]) if row else None
+                if not row:return None
+                try:return self._authorized(c,row["version"])
+                except (ValueError,TypeError,KeyError,AttributeError,RuntimeError):
+                    from .model_revocation import revoke
+                    revoke(c,"ordinal",row["version"],"Champion evidence authorization failed")
+                    return None
         except (ValueError,TypeError,KeyError,AttributeError,RuntimeError,sqlite3.Error):
             return None
