@@ -306,7 +306,7 @@ def independent_landmark_validation(template, moving, transform, *, partial=Fals
     alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False)
     if alternative["verified"]:
         return dict(alternative, witness="unenhanced_sift", primary_validation=result)
-    if not partial and result.get("reason") == "excessive_landmark_error" and alternative.get("reason") == "excessive_landmark_error":
+    if not partial and all(v.get("reason") in ("excessive_landmark_error", "ambiguous_coordinate_correspondence") for v in (result, alternative)):
         independent = _validate_landmarks(template, moving, transform, detector=_akaze_landmarks)
         if independent["verified"]:
             return dict(independent, witness="akaze", primary_validation=result, alternative_validation=alternative)
