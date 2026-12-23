@@ -96,3 +96,16 @@ def register(app,store,acct):
                 review.review(c,key,user["id"],body.decision,body.reason)
             return {"recorded":True}
         except (ValueError,sqlite3.IntegrityError) as exc:raise HTTPException(422,str(exc)) from exc
+
+    @app.post(prefix+"/{key}/reconcile")
+    def reconcile_case(key:str,body:Decision,user=Depends(admin)):
+        from .identity_reconciliation import reconcile
+        try:
+            with store._conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                d=case(c,key)
+                if body.decision not in (d["card_a"],d["card_b"]):raise ValueError("Select canonical card")
+                other=d["card_b"] if body.decision==d["card_a"] else d["card_a"]
+                uid=reconcile(c,body.decision,other,user["id"],body.reason)
+            return {"canonical":uid,"alias":other,"quarantine_retained":True}
+        except (ValueError,sqlite3.IntegrityError) as exc:raise HTTPException(422,str(exc)) from exc
