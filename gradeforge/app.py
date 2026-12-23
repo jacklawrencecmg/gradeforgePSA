@@ -831,17 +831,17 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/image/{side}")
     def image(aid: str, side: str):
-        p = store.image_path(aid, side)
+        p = store.image_bytes(aid, side)
         if p is None:
             raise HTTPException(404, "No such image")
-        return FileResponse(p, media_type="image/png")
+        return Response(p, media_type="image/png")
 
     @app.get("/api/history/{aid}/evidence/{name}")
     def evidence(aid: str, name: str):
-        p = store.evidence_path(aid, name)
+        p = store.evidence_bytes(aid, name)
         if p is None:
             raise HTTPException(404, "No such evidence file")
-        return FileResponse(p, media_type="image/png")
+        return Response(p, media_type="image/png")
 
     @app.get("/api/history/{aid}/original/{side}/{role}")
     def original(aid: str, side: str, role: str):
@@ -880,8 +880,15 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
-        paths = {s: store.image_path(aid, s) for s in ("front", "back")}
-        pdf = build_pdf(rec, paths, store.dir / "evidence" / aid)
+        paths = {s: store.image_bytes(aid, s) for s in ("front", "back")}
+        pdf = build_pdf(rec, paths, lambda name:store.evidence_bytes(aid,name))
+        from .evidence_backend import required
+        if required():
+            import hashlib
+            from .derived_evidence import seal
+            with store._conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                pdf=seal(c,aid,"report/"+hashlib.sha256(pdf).hexdigest(),pdf)
         return Response(pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="gradeforge_{aid}.pdf"'})
 
