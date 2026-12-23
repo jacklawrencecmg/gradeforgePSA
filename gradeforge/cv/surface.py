@@ -66,13 +66,18 @@ def _ring_resid(lab: np.ndarray, ring: np.ndarray, ppm: float):
         return ch - cv2.medianBlur(filled, k).astype(np.float32)
 
     rl_raw = resid(lab[..., 0])
-    rc_raw = np.hypot(resid(lab[..., 1]), resid(lab[..., 2]))
+    ra_raw, rb_raw = resid(lab[..., 1]), resid(lab[..., 2])
+    ra_raw[~inring] = 0
+    rb_raw[~inring] = 0
+    ra = cv2.GaussianBlur(ra_raw, (0, 0), 0.8)
+    rb = cv2.GaussianBlur(rb_raw, (0, 0), 0.8)
+    rc_raw = np.hypot(ra_raw, rb_raw)
     rl_raw[~inring] = 0
     rc_raw[~inring] = 0
     rl = cv2.GaussianBlur(rl_raw, (0, 0), 0.8)
     rc = cv2.GaussianBlur(rc_raw, (0, 0), 0.8)
     sl, sc = robust_sigma(rl[inring]), robust_sigma(rc[inring])
-    return {"rl_raw": rl_raw, "rl": rl, "rc": rc, "thr_l": max(8.0, 6.0 * sl), "thr_c": max(6.0, 6.0 * sc),
+    return {"rl_raw": rl_raw, "rl": rl, "rc": rc, "ra": ra, "rb": rb, "thr_l": max(8.0, 6.0 * sl), "thr_c": max(6.0, 6.0 * sc),
             "sigma_l": sl, "sigma_c": sc}
 
 
@@ -81,6 +86,7 @@ def _per_image(pts_idx, stack: LightingStack, resid_list, ring_boxes_clip):
     ys, xs = pts_idx
     for k, res in enumerate(resid_list):
         valid_frac = float(stack.valid[k][ys, xs].mean()) if len(ys) else 0.0
+        usable = stack.valid[k][ys, xs] > 0
         vl, vc = np.abs(res["rl"][ys, xs]), res["rc"][ys, xs]
         pl, pc = float(np.percentile(vl, 90)), float(np.percentile(vc, 90))
         present = pl >= 0.8 * res["thr_l"] or pc >= 0.8 * res["thr_c"]
@@ -88,7 +94,11 @@ def _per_image(pts_idx, stack: LightingStack, resid_list, ring_boxes_clip):
         if abs(signed) < 1.0:
             signed = float(np.median(vc)) * (1 if pc > pl else 0.0) or signed
         out.append({"role": stack.roles[k], "valid": valid_frac >= 0.7, "present": bool(present),
-                    "signed": round(signed, 2), "p90_L": round(pl, 1), "p90_C": round(pc, 1)})
+                    "signed": round(signed, 2), "p90_L": round(pl, 1), "p90_C": round(pc, 1),
+                    "valid_fraction": valid_frac, "threshold_L": float(res["thr_l"]),
+                    "threshold_C": float(res["thr_c"]),
+                    "valid_signed_lab": [float(np.median(res[ch][ys, xs][usable])) for ch in ("rl","ra","rb")] if usable.any() else None,
+                    "registration": next((dict(row) for row in stack.reg if row.get("role")==stack.roles[k]), None)})
     return out
 
 
