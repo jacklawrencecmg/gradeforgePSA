@@ -48,7 +48,8 @@ def measure(kind,seed):
                 false_positive=detected and not expected,false_negative=expected and not detected,
                 front_ok=bool(front.get("ok")),seconds=round(perf_counter()-start,3),
                 findings=[dict(id=x.get("id"),category=x.get("category"),box=x.get("box"),
-                               classification=x.get("classification"),resolution=x.get("automatic_resolution"))
+                               classification=x.get("classification"),resolution=x.get("automatic_resolution"),
+                               relief_diagnostics=x.get("support",{}).get("relief_diagnostics"))
                           for x in findings])
 
 
