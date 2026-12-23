@@ -33,7 +33,7 @@ jobs:
         timeout-minutes: 25
         run: |
           set -o pipefail
-          python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q --junitxml=photo-upload.xml | tee photo-upload.log
+          python -m pytest tests/test_back_exposure_recovery.py tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q --junitxml=photo-upload.xml | tee photo-upload.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
