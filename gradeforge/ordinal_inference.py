@@ -20,7 +20,7 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type, analysi
                 or any(evidence.get(k) != [] for k in
                        ("missing_evidence","unresolved_characteristics","unreviewed_findings"))):
             return abstain("unresolved_evidence")
-        from .publication_gate import generation
+        from .publication_gate import generation, publication_transaction
         with registry.store._conn() as c:
             epoch=generation(c)
         model=registry.load_champion()
@@ -53,12 +53,13 @@ def predict(registry, *, features, ceiling, evidence, finish, card_type, analysi
         grade=max(range(1,11),key=lambda g:p[str(g)])
         if grade>ceiling:
             return abstain("physical_ceiling_conflict")
-        with registry.store._conn() as c:
-            c.execute("BEGIN IMMEDIATE")
+        with publication_transaction(registry.store) as c:
             if generation(c)!=epoch:return abstain("authorization_changed")
             active=c.execute("SELECT version FROM ordinal_activation WHERE id=1").fetchone()
             if not active or registry._authorized(c,active[0])!=model:return abstain("authorization_changed")
             if not analysis_id or not c.execute("SELECT 1 FROM analyses WHERE id=?",(analysis_id,)).fetchone():return abstain("persisted_analysis_required")
+            from .evidence_manifest import verify_images
+            if not verify_images(c,registry.store,analysis_id):return abstain("missing_original_evidence")
             from .prediction_publication import record
             output=dict(grade=grade,probabilities=p,abstention_reason=None)
             key=record(c,analysis_id,"ordinal",active[0],epoch,model,output)
