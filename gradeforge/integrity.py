@@ -93,8 +93,25 @@ def verify(result):
         estimate.get("note") or "No supported grade estimate was issued.")
     if not available and confidence["grading_status"] == "projected":
         confidence["grading_status"] = "partial" if confidence["assessed_sides"] else "insufficient_evidence"
+    # A calibration-only abstention is not an unfinished photographic inspection.
+    blockers = estimate.get("decision_blockers")
+    calibration_only = (
+        supported and not available and estimate.get("grade") is None
+        and estimate.get("abstention_reason") == "validated_model_required"
+        and isinstance(blockers, dict)
+        and all(blockers.get(k) == [] for k in
+                ("missing_evidence", "unresolved_characteristics", "unreviewed_findings"))
+        and set(confidence["assessed_sides"]) == {"front", "back"}
+        and not missing and not technical and verified == photos["photo_count"]
+        and verified > 0 and not photos["counts"]["unable_to_assess"]
+        and all(f["execution_status"] == "evaluated"
+                or f["assessment_scope"] in ("human_review", "not_applicable")
+                or f["execution_status"] == "not_applicable" for f in features)
+    )
     if not confidence["assessed_sides"]:
         outcome = "recoverable_failure" if technical else "insufficient_evidence"
+    elif calibration_only:
+        outcome = "complete_with_limitations"
     elif not supported or confidence["grading_status"] != "projected":
         outcome = "partial"
     elif (missing or recoveries or technical or verified != photos["photo_count"] or photos["counts"]["unable_to_assess"]
@@ -137,6 +154,7 @@ def verify(result):
                   and f.get("assessment_scope") != "human_review"
                   and f.get("execution_status") != "not_applicable"
                   and f.get("assessment_scope") != "not_applicable"]
+    result["integrity"]["assessment_complete"] = outcome in ("complete", "complete_with_limitations") and not unresolved
     result["integrity"]["unresolved_features"] = unresolved
     result["integrity"]["unresolved_count"] = len(unresolved)
     # Reverse lighting is an optional supplemental view in either mode.
