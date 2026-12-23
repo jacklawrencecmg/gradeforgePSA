@@ -3,7 +3,7 @@ import math
 POLICY_VERSION="ordinal-science-v1"
 POLICY_APPROVED=False
 
-def _assess(report):
+def _assess(report, *, prospective=True):
     failures=[]
     def require(name,condition):
         if not condition: failures.append(name)
@@ -36,21 +36,22 @@ def _assess(report):
         and count(g.get("n"),50) and probability(g.get("within_one_lower95"),.80)
         and at_most(g.get("max_threshold_ece"),.08) for g in groups) and sum(g["n"] for g in groups)==m.get("n")
         and len({(g["card_type"],g["finish"]) for g in groups})==len(groups))
-    require("prospective_validation",report.get("prospective_validation") is True)
+    require("prospective_validation",report.get("prospective_validation") is prospective)
     return dict(policy_version=POLICY_VERSION,passed=not failures,failures=failures)
 
-def assess(report):
+def assess(report, *, prospective=True):
     """Malformed evidence must fail closed rather than crash administration."""
     try:
-        return _assess(report)
+        return _assess(report, prospective=prospective)
     except (TypeError, ValueError, AttributeError, KeyError, OverflowError):
         return dict(policy_version=POLICY_VERSION,passed=False,failures=["malformed_evidence"])
 
-def authorize(model,report):
-    result=assess(report)
-    if not POLICY_APPROVED or not result["passed"]:
-        raise ValueError("Ordinal promotion blocked: "+", ".join(result["failures"] or ["policy approval required"]))
-    # Scope must be part of the sealed artifact; never infer it from a flag.
+def authorize(model,report,prospective_report=None):
+    heldout=assess(report,prospective=False)
+    prospective=assess(prospective_report)
+    failures=["heldout:"+x for x in heldout["failures"]]+["prospective:"+x for x in prospective["failures"]]
+    if not POLICY_APPROVED or failures:
+        raise ValueError("Ordinal promotion blocked: "+", ".join(failures or ["policy approval required"]))
     if not model.get("validated_scope"):
         raise ValueError("Ordinal promotion blocked: validated applicability scope missing")
     return True
