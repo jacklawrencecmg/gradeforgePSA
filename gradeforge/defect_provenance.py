@@ -20,9 +20,9 @@ def digest(value):
 def observe(c,store,aid,side,kind,point,reviewer,expected_hash,corroborates=None):
     if not reviewer or side not in ("front","back") or kind not in ("scratch","dent","stain","edge_damage","corner_damage"):
         raise ValueError("Invalid observation")
-    path=store.image_path(aid,side)
+    path=store.image_bytes(aid,side)
     if path is None:raise ValueError("Missing rectified image")
-    data=path.read_bytes()
+    data=path
     sha=hashlib.sha256(data).hexdigest()
     if sha!=expected_hash:raise ValueError("Image changed")
     im=cv2.imdecode(np.frombuffer(data,np.uint8),cv2.IMREAD_COLOR)
