@@ -10,7 +10,7 @@ def setup(tmp_path):
     path=tmp_path/"image.png"
     cv2.imwrite(str(path),np.zeros((40,40,3),np.uint8))
     class Store:
-        def image_path(self,aid,side):return path
+        def image_bytes(self,aid,side):return path.read_bytes()
     with sqlite3.connect(":memory:") as c:
         p.initialize(c)
         yield c,Store(),hashlib.sha256(path.read_bytes()).hexdigest()
