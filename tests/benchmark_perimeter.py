@@ -66,6 +66,10 @@ def measure(card,mask,features,slot,case,seed):
                 false_reject=expected and not accepted,errors_mm=errors,
                 reason=meta.get("reason"),method=meta.get("method"),
                 perimeter_validation=meta.get("perimeter_validation"),
+                registration_attempts=meta.get("registration_attempts",[]),
+                landmark_validation=meta.get("landmark_validation"),
+                registered=meta.get("registered"),slot_valid=meta.get("slot_valid"),
+                view_requests=row.get("requests"),
                 seconds=time.perf_counter()-start)
 
 def valid_coordinate_errors(values):
