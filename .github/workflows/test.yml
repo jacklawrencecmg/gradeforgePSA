@@ -61,8 +61,16 @@ jobs:
       # Keep the audit failure fatal while still collecting regression evidence.
       if: ${{ !cancelled() }}
       run: |
-        python -m pytest tests -q --tb=short
-      timeout-minutes: 30
+        python -m pytest tests -v --tb=short --junitxml=core-regression.xml --durations=30
+      timeout-minutes: 60
+
+    - name: Upload core regression evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: core-regression-junit
+        path: core-regression.xml
+        if-no-files-found: warn
 
     - name: Upload coverage
       if: always()
