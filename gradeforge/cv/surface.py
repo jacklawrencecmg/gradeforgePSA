@@ -277,6 +277,20 @@ def _split_crossing(candidate, ppm, z):
     return parts if covered.mean() >= .85 else [candidate]
 
 
+def relief_ambiguity(ys, xs, shape, ppm, residual, spec, envelope, noise):
+    """Distinguish unsupported boundary and broad optical response from localized relief."""
+    h,w=shape
+    margin=max(3,int(np.ceil(residual))+3)
+    boundary=(xs<margin)|(xs>=w-margin)|(ys<margin)|(ys>=h-margin)
+    if boundary.mean()>=.5:
+        return "artifact_registration"
+    signal=spec[ys,xs]
+    broad=envelope[ys,xs]
+    if np.median(broad)>max(12.,8*noise) and np.median(signal)<1.5*np.median(broad):
+        return "indeterminate_angle_dependent"
+    return None
+
+
 def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
                         *, evaluated: set[str] | None = None) -> list:
     """Report completed comparisons separately from the candidates they produced."""
@@ -291,6 +305,7 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
     reg_sens = _reg_sensitive(stack, ppm)
     noise = max(stack.noise_sigma, 0.3)
     claimed = cv2.dilate(ring_taken, np.ones((7, 7), np.uint8))
+    envelope=cv2.GaussianBlur(stack.spec,(0,0),max(2.,1.5*ppm))
 
     def per_image_dev(ys, xs):
         out = []
@@ -334,6 +349,11 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                     else:
                         cls = "indeterminate_angle_dependent"
                         reasons = ["Lighting change. Check this area under another light."]
+        if cls.startswith("physical"):
+            ambiguity=relief_ambiguity(ys,xs,region.shape,ppm,stack.max_residual_px,stack.spec,envelope,noise)
+            if ambiguity:
+                cls=ambiguity
+                reasons=["Boundary registration or broad optical response cannot independently establish localized physical relief."]
         reasons = reasons + (reasons_extra or [])
         cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
         tgt = "artwork"
