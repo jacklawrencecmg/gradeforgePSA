@@ -877,6 +877,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/report.pdf")
     def report(aid: str):
+        from .evidence_backend import required
+        from .derived_evidence import verify_binding
+        from .publication_gate import generation, digest, publication_transaction
+        binding=None
+        if required():
+            with store._conn() as c:
+                binding=(verify_binding(c,aid),generation(c))
         rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
@@ -886,9 +893,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         if required():
             import hashlib
             from .derived_evidence import seal
-            with store._conn() as c:
-                c.execute("BEGIN IMMEDIATE")
-                pdf=seal(c,aid,"report/"+hashlib.sha256(pdf).hexdigest(),pdf)
+            with publication_transaction(store) as c:
+                if binding!=(verify_binding(c,aid),generation(c)):
+                    raise HTTPException(409,"Assessment or authorization changed")
+                pdf=seal(c,aid,"report/"+digest(binding)+"/"+hashlib.sha256(pdf).hexdigest(),pdf)
         return Response(pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="gradeforge_{aid}.pdf"'})
 
