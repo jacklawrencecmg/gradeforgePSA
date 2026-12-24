@@ -357,7 +357,15 @@ def bidirectional_patch_validation(template, moving, transform):
                          y+v-search+offset(scores[v-1,u],scores[v,u],scores[v+1,u])])
     # Choose one reference-textured anchor per disjoint spatial cell.
     # Selection never uses moving-image correlation or transform residuals.
-    texture = cv2.boxFilter(a.astype(np.float32)**2, -1, (25,25)) - cv2.boxFilter(a.astype(np.float32), -1, (25,25))**2
+    # Rank by the weaker eigenvalue of the local gradient structure tensor:
+    # strong one-dimensional edges alone cannot dominate anchor selection.
+    gray = a.astype(np.float32)
+    gx = cv2.Sobel(gray, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(gray, cv2.CV_32F, 0, 1, ksize=3)
+    xx = cv2.boxFilter(gx*gx, -1, (25,25))
+    yy = cv2.boxFilter(gy*gy, -1, (25,25))
+    xy = cv2.boxFilter(gx*gy, -1, (25,25))
+    texture = np.maximum(0., .5*(xx+yy-np.sqrt((xx-yy)**2+4*xy**2)))
     ys = np.linspace(margin,h-margin,10).astype(int)
     xs = np.linspace(margin,w-margin,10).astype(int)
     for y0,y1 in zip(ys[:-1],ys[1:]):
