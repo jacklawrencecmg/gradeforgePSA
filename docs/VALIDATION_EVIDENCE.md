@@ -1,2 +1,14 @@
 # Validation evidence
 Head 0709900; merge d5e4ca9. Targeted artifacts 17633500681 CSV pass, 17632756872 dent pass (reversal 0.8957215), 17632671981 albedo fail, 17632427473 model fail. Perimeter artifact 17634010118 independently parsed: 160 unique scenarios, zero FA/FR, 1970 coordinate samples, mean 0.0253099097 mm, P95 0.0578286164 mm, max 0.1036919653 mm, no accepted missing errors. Summary zero exceptions. Defect artifact 17633396308 summary 16 scenarios zero FP/FN/exceptions; synthetic only. Precision artifact 17632353747 23-photo run 2 baseline 9.1089s candidate 23.9505s; performance unresolved. Pillow artifact 17632512531 ZIP contains wheel and patch; runtime security not independently verified.
+
+## PR 25 at 9402b63
+
+GitHub commit API lists 06ba9a6 and 9402b63 as parents of 55a5aa79f77886c09aa49a83cea836956ba08145. All six core checkout files and candidate.sha match this merge. PR head and execution SHA differ by design.
+
+Independently checked 42 available ZIPs from the two workflow batches and original dent diagnostic. SHA-256, size, ZIP CRC and JSONL parsing passed. Run python -m scripts.audit_ci_evidence with downloaded GitHub artifact list JSON paths and adjacent ID.zip files. JUnit counts below are test executions and may overlap between jobs.
+
+- Tests 51494027628 — 1,041 cases, 1,039 passed, two failures, no errors or skips. See R1 and R2 in PLANS.md.
+- Photo 51494027669 — 219 passing XML cases. Perimeter 160 unique, 112 positive, 48 negative, no exceptions, false accepts or false rejects. 1,970 coordinate samples, mean 0.02526 mm, p95 0.05724 mm, max 0.10369 mm. Synthetic fixtures only.
+- Diagnostics 51494027641 — eight passing cases. Pillow workflow 51494027646 passed.
+- Precision 51494027648 — three runs per count. 23-photo median/p95 33.848/33.921 s vs baseline 6732127 at 9.986/10.052 s. 13-photo 12.808/12.848 s vs 5.481/5.532 s. These small samples do not establish production tail latency.
+- Single submissions took 0.842/29.356/31.350 s for 2/23/24 photos. Only 24 supplied directional reverse lighting and cleared the two unresolved back characteristics. No numerical grades. The 24-view clean control has equal ceilings of ten, which require a validated prediction for a numerical ten.
