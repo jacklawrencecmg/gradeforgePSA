@@ -160,3 +160,40 @@ def test_independent_recovery_after_sparse_sift(monkeypatch, reason, partial):
     assert calls == (["sift"] if partial else ["sift", "sift", "akaze", "patch"])
     if not partial:
         assert not result["patch_validation"]["verified"]
+
+
+@pytest.mark.parametrize("case", ["repetitive_pattern", "wrong_artwork", "distinct_artwork"])
+def test_two_dimensional_anchor_distinctiveness(case):
+    from gradeforge.cv.register import bidirectional_patch_validation
+    rng = np.random.default_rng(20261223)
+    if case == "repetitive_pattern":
+        tile = np.uint8([[30, 220], [220, 30]])
+        gray = np.tile(tile, (450, 450))
+        reference = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
+    else:
+        reference = rng.integers(0, 256, (900, 900, 3), dtype=np.uint8)
+    moving = (rng.integers(0, 256, reference.shape, dtype=np.uint8)
+              if case == "wrong_artwork" else reference.copy())
+    result = bidirectional_patch_validation(reference, moving, np.eye(3))
+    assert result["verified"] is (case == "distinct_artwork"), result
+    if case == "distinct_artwork":
+        assert result["mutual_matches"] >= 12
+        assert result["coverage"] >= .2
+        assert result["p95_error_px"] <= 2.
+    else:
+        assert result["mutual_matches"] < 12
+    if case == "repetitive_pattern":
+        assert any(c["forward"].get("reason") in ("ambiguous_peak", "boundary_peak")
+                   for c in result["candidate_diagnostics"])
+
+
+def test_anchor_selection_does_not_depend_on_moving_artwork():
+    from gradeforge.cv.register import bidirectional_patch_validation
+    rng = np.random.default_rng(23)
+    reference = rng.integers(0, 256, (900, 900, 3), dtype=np.uint8)
+    unrelated = rng.integers(0, 256, reference.shape, dtype=np.uint8)
+    good = bidirectional_patch_validation(reference, reference.copy(), np.eye(3))
+    bad = bidirectional_patch_validation(reference, unrelated, np.eye(3))
+    assert good["verified"] and not bad["verified"]
+    assert [c["point"] for c in good["candidate_diagnostics"]] == [
+        c["point"] for c in bad["candidate_diagnostics"]]
