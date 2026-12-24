@@ -64,6 +64,7 @@ def measure(card,mask,features,slot,case,seed):
     return dict(seed=seed,slot=slot,actual_slot=actual,case=case,expected=expected,
                 accepted=accepted,false_accept=accepted and not expected,
                 false_reject=expected and not accepted,errors_mm=errors,
+                detector_error=bool(meta.get("error")),
                 reason=meta.get("reason"),method=meta.get("method"),
                 perimeter_validation=meta.get("perimeter_validation"),
                 registration_attempts=meta.get("registration_attempts",[]),
@@ -77,10 +78,16 @@ def valid_coordinate_errors(values):
             and all(type(e) in (int, float) and np.isfinite(e) and e >= 0 for e in values))
 
 
+def detector_failed(row):
+    # Older artifacts recorded caught exceptions only in the reason field.
+    return bool(row.get("detector_error") or
+                (row.get("reason") or "").startswith("Close-up registration failed:"))
+
+
 def summarize(rows):
     attempted=len(rows)
     expected_positive=sum(r["expected"] for r in rows)
-    exceptions=sum(bool(r.get("runtime_error")) for r in rows)
+    exceptions=sum(bool(r.get("runtime_error")) or detector_failed(r) for r in rows)
     rows=[r for r in rows if not r.get("runtime_error")]
     pos=sum(r["expected"] for r in rows)
     neg=len(rows)-pos
@@ -116,6 +123,8 @@ def accuracy_gate(rows):
         if r.get("runtime_error"):
             failures.append(f"Runtime exception: {key}: {r['runtime_error']['type']}")
             continue
+        if detector_failed(r):
+            failures.append(f"Registration exception: {key}")
         expected=CASES[r["case"]][-1]
         accepted=r["accepted"]
         if (r["expected"] is not expected or type(accepted) is not bool

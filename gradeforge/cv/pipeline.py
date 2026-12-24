@@ -327,7 +327,7 @@ def _finish_view(row, used, reason):
         row["requests"].append(reason or "Retake this view with more of the card visible.")
 
 
-def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None):
+def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None, *, witness_features=None):
     img = _safe_decode(data)
     row = None
     info = {"role": role, "ok": False, "sha256": sha256(data)}
@@ -340,7 +340,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             if rect is None:
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
-                match = _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features)
+                match = _match_full(row, rect, mask, moving, moving_mask, duplicate, witness_features)
                 info["full_view_witness"] = {key: row[key] for key in (
                     "landmark_validation", "lighting_recovery_attempts", "lighting_recovery_validation",
                     "lighting_recovery_ecc", "lighting_recovery_final") if key in row}
@@ -400,7 +400,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
     return row, info, None, None
 
 
-def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None):
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None, *, witness_features=None):
     role = f"macro{index + 1}"
     name, data, *rest = item if isinstance(item, tuple) else (role, item)
     slot = rest[0] if rest else None
@@ -420,7 +420,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
                 row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name, reuse_key[0] if reuse_key else None)
                 if rect is not None:
-                    match = _match_full(row, rect, mask, moving, moving_mask, False, get_features)
+                    match = _match_full(row, rect, mask, moving, moving_mask, False, witness_features)
                     if match["ok"]:
                         scale = det.card_width_px / cw
                         meta.update(method="ecc", registered=True, slot_valid=True,
@@ -449,7 +449,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
-                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, reference_features=get_features)
+                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, reference_features=witness_features)
                         proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
                         attempts.append(proposal_record)
                         candidate = dict(candidate, landmark_validation=validation)
@@ -640,7 +640,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
 
     for i, data in enumerate(lighting or []):
         role = f"light{i + 1}"
-        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None)
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None, witness_features=get_features)
         registration.append(info)
         if match:
             lights.append(match)
@@ -649,7 +649,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         rows.append(row)
         report(row)
     def inspect(i):
-        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup)
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup, witness_features=get_features)
 
     for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"

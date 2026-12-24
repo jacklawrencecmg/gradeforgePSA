@@ -74,3 +74,13 @@ def test_runtime_exception_fails_even_when_completed_metrics_pass(monkeypatch,fa
     gate=bench.accuracy_gate(data)
     assert not gate["passed"]
     assert any("Runtime exception" in f for f in gate["failures"])
+
+
+@pytest.mark.parametrize("fault", [{"detector_error": True},
+                                   {"reason": "Close-up registration failed: KeyError"}])
+def test_caught_detector_failure_cannot_count_as_correct_rejection(fault):
+    data = rows()
+    next(r for r in data if not r["expected"]).update(fault)
+    gate = accuracy_gate(data)
+    assert not gate["passed"]
+    assert any("Registration exception" in reason for reason in gate["failures"])

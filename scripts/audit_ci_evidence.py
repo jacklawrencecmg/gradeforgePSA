@@ -7,17 +7,17 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
-from tests.benchmark_perimeter import accuracy_gate
+from tests.benchmark_perimeter import accuracy_gate, detector_failed
 
 
 def perimeter(rows):
     cases = [r for r in rows if "expected" in r]
     positives = sum(r["expected"] for r in cases)
-    fa = sum(r["accepted"] and not r["expected"] for r in cases)
+    fa = sum(bool(r["accepted"]) and not r["expected"] for r in cases)
     fr = sum(r["expected"] and not r["accepted"] for r in cases)
     errors = [abs(x) for r in cases for x in (r["errors_mm"] or [])]
     unique = {(r["case"], r["seed"], r["slot"]) for r in cases}
-    exceptions = sum(bool(r.get("runtime_error") or r.get("exception") or r.get("error")) for r in rows)
+    exceptions = sum(bool(detector_failed(r) or r.get("runtime_error") or r.get("exception") or r.get("error")) for r in rows)
     stats = dict(attempts=len(cases), unique=len(unique), exceptions=exceptions,
                  positive=positives, false_accept=fa, false_reject=fr, samples=len(errors))
     if errors:

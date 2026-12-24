@@ -18,3 +18,9 @@ Independently checked 42 available ZIPs from the two workflow batches and origin
 Six XML shards totaled 1,051 core executions with one failure. Photo upload XML showed 127/128 passed. The failing mobile calculator saw HTTP 200 at 5,013 ms from navigation but had not rendered the card. Dedicated diagnostics passed in isolation. Perimeter had 160/160 attempted, 0 false accepts, 0 false rejects, 0 exceptions, mean/p95/max 0.02526/0.05724/0.10369 mm. CI 23-photo timing was 45.04/45.23 s median/p95 across three trials before descriptor reuse.
 
 Local corrective checks (overlapping selections, not cumulative totals): 52 registration and exposure checks, 52 precision/Smart controls, 18 Smart and privacy checks, one independent training lifecycle passed. A synthetic 23-photo run with a directional back close-up recovered both back signals, while unchanged illumination remained partial. No calibrated grade inferred. Two local comprehensive browser widths failed before final serialization changes, beginning with a 120-second analysis timeout. Retain original browser timeouts and require fresh CI.
+
+## Correction after 50e4d70
+
+Local Chromium 390 and 1440 saved-report journeys passed with the original assertions. Economics panel diagnostics ended at 1.45 and 1.82 seconds from navigation. Emulation only.
+
+Run 51613886607 at merge ea02603 failed perimeter acceptance. Artifact 17779992483 recorded 112 false rejects and no coordinates. A strict proposal-feature lookup received a key intended for the optional landmark cache. The original summary missed 144 handled registration exceptions. The revised audit detects these in existing archives and the mandatory gate rejects even a negative control affected by a detector exception. No scenario or numerical tolerance changed. After separating the optional callback, 33 local low-contrast and landmark tests plus 14 perimeter gate tests passed. Fresh full CI is required.
