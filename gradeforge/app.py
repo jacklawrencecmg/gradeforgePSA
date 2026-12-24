@@ -76,7 +76,7 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
         response.headers['X-XSS-Protection'] = '1; mode=block'
         
         # Enable compression
-        response.headers['Vary'] = 'Accept-Encoding'
+        response.headers.add_vary_header('Accept-Encoding')
         
         return response
 
@@ -532,6 +532,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         std = load_standards()
         return {"meta": std.meta(), "grades": std.data["grades"], "leeway_note": std.data.get("leeway_note")}
 
+    def analysis_response(payload, response):
+        # Stored reports already passed strict JSON serialization at publication.
+        # Avoid recursively rebuilding large landmark arrays on the event loop.
+        result = JSONResponse(payload)
+        result.raw_headers.extend(response.raw_headers)  # preserve every Set-Cookie
+        return result
+
     @app.post("/api/analyze")
     async def analyze(request: Request, response: Response, front: UploadFile = File(...), back: UploadFile | None = File(None),
                       front_light: list[UploadFile] = File(default=[]), back_light: list[UploadFile] = File(default=[]),
@@ -641,7 +648,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
                         saved = store.get_public(previous)
                         if saved:
-                            return {"id":previous, "label":saved["label"], **saved["result"], **_analysis_route()}
+                            return await run_in_threadpool(analysis_response, {"id": previous, "label": saved["label"], **saved["result"], **_analysis_route()}, response)
                     raise HTTPException(409, "This request is already in progress or unavailable. Check saved reports before retrying.")
                 claim = token
             if acct:
@@ -716,7 +723,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             progress = tracker.get_progress(progress_id)
             if progress:
                 result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
-        return {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}
+        return await run_in_threadpool(analysis_response, {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}, response)
 
     @app.post("/api/batch")
     async def batch(request: Request, response: Response, archive: UploadFile = File(...)):
@@ -790,11 +797,30 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         return {"items": items}
 
     @app.get("/api/history/{aid}")
-    def history_item(aid: str):
+    def history_item(aid: str, request: Request, response: Response):
         rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
-        return rec
+        response.headers["Vary"] = "Accept"
+        response.headers["Cache-Control"] = "private, no-store"
+        if request.headers.get("accept") == "application/vnd.gemgradeiq.economics+json":
+            # Project only after ownership and publication checks. Never transmit
+            # the full landmark arrays, evidence ledger or outcomes to the calculator.
+            result = rec["result"]
+            confidence = result.get("analysis_confidence") or {}
+            decision = (result.get("gem") or {}).get("most_likely") or {}
+            supported = (confidence.get("projection_supported") is True
+                         and confidence.get("grade_available") is True)
+            summary = {
+                "analysis_confidence": {"projection_supported": supported},
+                "gem": {"most_likely": {"grade": decision.get("grade") if supported else None}},
+            }
+            identity = result.get("identification")
+            if identity:
+                summary["identification"] = {key: identity.get(key) for key in
+                    ("identity", "revision", "requires_confirmation", "market_query")}
+            return {"id": aid, "result": summary}
+        return analysis_response(rec, response)
 
     @app.post("/api/history/{aid}/outcome")
     def outcome(aid: str, body: Outcome):
