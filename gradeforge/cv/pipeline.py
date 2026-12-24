@@ -579,6 +579,9 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     # edge matches have no authority to supply a card-level identifier.
     if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
         on_closeup(side+"_closeup", moving)
+    if side == "back" and meta.get("method") == "ecc" and row["usable"] and not slot:
+        # Transient only. Preserve the exact pixels independently witnessed by ECC.
+        meta["_exposure"] = (match["aligned"], match["valid"], img)
     return row, meta, data
 
 
@@ -654,7 +657,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
     return rows, lights, evidence, registration, closeups, originals
 
 
-def recover_full_back_exposure(rect, mask, rows, macros, originals, ppm):
+def recover_full_back_exposure(rect, mask, rows, macros, originals, ppm, *, interior_only=False):
     """Reuse independently verified full-card close-ups, never partial crops."""
     primary_hash = sha256(originals["primary"])
     for meta in macros:
@@ -669,24 +672,41 @@ def recover_full_back_exposure(rect, mask, rows, macros, originals, ppm):
             data = originals[role]
             if sha256(data) != row["sha256"]:
                 continue
-            img = _safe_decode(data)
-            det = detect_card(img) if img is not None else None
-            if not det or not det.ok or det.warnings or det.rectangularity < .93:
-                continue
-            h, w = mask.shape
             H = np.asarray(meta["to_canvas"], dtype=np.float64)
             residual = float(meta["residual_shift_px"])
             if not np.isfinite(H).all() or not np.isfinite(residual) or not 0 <= residual <= ECC_MAX_RESIDUAL_PX:
                 continue
-            _, native_rect, transform = rectify(img, det, w, with_transform=True)
-            valid = cv2.warpPerspective(native_rect, H @ np.linalg.inv(transform), (w, h), flags=cv2.INTER_NEAREST)
-            if not np.all(valid[mask > 0] > 0):
+            if "_exposure" in meta:
+                aligned, valid, img = meta["_exposure"]
+            else:
+                img = _safe_decode(data)
+                det = detect_card(img) if img is not None else None
+                if not det or not det.ok or det.warnings or det.rectangularity < .93:
+                    continue
+                h, w = mask.shape
+                _, native_rect, transform = rectify(img, det, w, with_transform=True)
+                valid = cv2.warpPerspective(native_rect, H @ np.linalg.inv(transform), (w, h), flags=cv2.INTER_NEAREST)
+                aligned = cv2.warpPerspective(img, H, (w, h))
+            required = mask
+            if interior_only:
+                if meta.get("_same_light"):
+                    continue
+                # Same physical inset as detect_differential. Require every pixel
+                # of this interior, even when the outline masks differ slightly.
+                if "_exposure" not in meta:
+                    continue
+                width = 2 * int(.6 * ppm) + 1
+                required = cv2.erode(mask, np.ones((width, width), np.uint8),
+                                     borderType=cv2.BORDER_CONSTANT, borderValue=0)
+            if not np.any(required) or not np.all(valid[required > 0] > 0):
                 continue
-            aligned = cv2.warpPerspective(img, H, (w, h))
-            match = dict(ok=True, role=role, aligned=aligned, valid=valid, coverage=1.,
+            match = dict(ok=True, role=role, aligned=aligned, valid=valid, coverage=float(np.mean(valid[mask > 0] > 0)),
                          cc=meta["cc"], residual_shift_px=residual)
-            if not build_stack(rect, mask, [match], ppm).diversity_ok:
+            verified_stack = build_stack(rect, mask, [match], ppm)
+            if not verified_stack.diversity_ok:
+                meta["_same_light"] = True
                 continue
+            match["_verified_stack"] = verified_stack
             return match, dict(role=role, img=img, to_canvas=H, scale=meta["scale"])
         except PHOTO_ERRORS:
             continue
@@ -851,9 +871,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     views = [primary] + extra
     originals["primary"] = data
     recovered_exposure = None
+    verified_stack = None
     if side == "back" and not light_dicts:
         match, evidence = recover_full_back_exposure(rect, mask, extra, macro_out, originals, ppm)
         if match is not None:
+            verified_stack = match.pop("_verified_stack")
             light_dicts.append(match)
             evidence_lights.append(evidence)
             recovered_exposure = match["role"]
@@ -907,7 +929,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # Bounded recovery: keep the original pixels and never invent lighting diversity.
     recovery = []
     try:
-        stack = build_stack(rect, mask, light_dicts, ppm)
+        stack = verified_stack or build_stack(rect, mask, light_dicts, ppm)
     except PHOTO_ERRORS as exc:
         recovery.append(dict(component="lighting_stack", error=type(exc).__name__,
                              fallback="primary_only"))
@@ -935,6 +957,21 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
             primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": recovery[-1]["error"]})
             for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
                 primary["checks"][key] = {"status": "failed", "reason": recovery[-1]["error"]}
+    if side == "back" and not stack.diversity_ok:
+        match, source = recover_full_back_exposure(
+            rect, mask, extra, macro_out, originals, ppm, interior_only=True)
+        if match is not None:
+            # Do not use a limited mask as perimeter or ring evidence.
+            stack = match.pop("_verified_stack")
+            recovered_exposure = match["role"]
+            aligned = [match["aligned"]]
+            evidence_lights.append(source)
+            reg_info.append(dict(role=recovered_exposure, ok=True, source="registered_interior",
+                                 coverage=match["coverage"], cc=match["cc"],
+                                 residual_shift_px=match["residual_shift_px"]))
+    for meta in macro_out:
+        meta.pop("_exposure", None)
+        meta.pop("_same_light", None)
     if recovered_exposure:
         recovery.append(dict(component="lighting_stack", status="recovered", source_role=recovered_exposure))
     primary["autonomous_recovery"] = recovery

@@ -40,3 +40,46 @@ def test_recover_full_back_exposure(monkeypatch, case, accepted):
         assert match["role"] == evidence["role"] == "macro1"
         assert match["coverage"] == 1.
         assert np.array_equal(match["valid"], mask)
+
+
+@pytest.mark.parametrize("directional", [True, False])
+def test_back_interior_recovery_with_registered_same_light(directional):
+    from tests.synth import comprehensive_photos, reverse_exposure
+    photos = comprehensive_photos()
+    close = reverse_exposure() if directional else photos["back_closeup"]
+    result, _ = p.analyze_side(photos["back_full"], "back", [photos["back_closeup"]],
+                               [("back_closeup", close, None)])
+    primary, light, macro = result["view_analysis"]
+    assert light["usable"] and light["landmark_validation"]["verified"]
+    assert bool(result["surface"]["artwork_relief_assessed"]) is directional
+    assert result["registration"]["lighting_stack"]["images"] == 2
+    events = primary["autonomous_recovery"]
+    if directional:
+        assert macro["landmark_validation"]["verified"]
+        assert any(e.get("source_role") == "macro1" for e in events)
+        assert primary["checks"]["surface_relief_line"]["compared_views"] == ["primary", "macro1"]
+    else:
+        assert macro["duplicate_of"] and not macro["usable"]
+        assert not any(e.get("source_role") == "macro1" for e in events)
+    assert "_exposure" not in result["registration"]["macros"][0]
+
+
+@pytest.mark.parametrize("missing", ["interior", "outline"])
+def test_masked_recovery_requires_entire_inspection_area(monkeypatch, missing):
+    mask = np.full((48, 36), 255, np.uint8)
+    valid = mask.copy()
+    valid[24 if missing == "interior" else 0, 16] = 0
+    rect = np.zeros((*mask.shape, 3), np.uint8)
+    row = dict(role="macro1", usable=True, sha256=p.sha256(b"other"),
+               landmark_validation={"verified": True})
+    meta = dict(index=0, method="ecc", registered=True, slot_valid=True,
+                to_canvas=np.eye(3), cc=.99, scale=1., residual_shift_px=.01,
+                _exposure=(rect, valid, rect))
+    monkeypatch.setattr(p, "build_stack", lambda *args: SimpleNamespace(diversity_ok=True))
+    args = (rect, mask, [row], [meta], {"primary": b"original", "macro1": b"other"}, 5.)
+    assert p.recover_full_back_exposure(*args) == (None, None)
+    match, _ = p.recover_full_back_exposure(*args, interior_only=True)
+    if missing == "interior":
+        assert match is None
+    else:
+        assert match["coverage"] < 1 and match["valid"][0, 16] == 0
