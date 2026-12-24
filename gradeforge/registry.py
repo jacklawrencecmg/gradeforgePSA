@@ -5,7 +5,7 @@ Lifecycle:  candidate --(one-shot test)--> passed_test | failed_test --(promote)
 * Validation partition: chooses the L2 strength, fits the probability calibration and the decision threshold.
   Numbers measured there are optimistic and are labeled so.
 * Test partition: touched once per model version, and only if it holds enough cards of each class. Every touch is logged.
-* A model trained on synthetic cards is marked synthetic and can never be promoted by a normal dataset.
+* A model trained on synthetic cards is marked synthetic and can never be promoted.
 """
 from __future__ import annotations
 
@@ -226,7 +226,7 @@ class Registry:
             raise KeyError("unknown model version")
         if row["status"] != "passed_test":
             raise ValueError(f"Only a model that passed the test partition can be promoted (status is '{row['status']}').")
-        if row["synthetic"] and not self.ds.allow_synthetic:
+        if row["synthetic"]:
             raise ValueError("Models trained on synthetic data cannot be promoted.")
         from .identity_reconciliation import validate_binary
         with self.store._conn() as c:

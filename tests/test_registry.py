@@ -70,20 +70,71 @@ def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big):
     with pytest.raises(ValueError, match="synthetic"):
         reg.promote(v)
     ds.allow_synthetic = True
-    out = reg.promote(v)
-    assert out["promoted"] == v and reg.champion() == v
-    assert ds.store.load_model()["version"] == v and ds.store.load_model()["validated"] is True
-    # second model: must not be worse than the champion on the same test cards
+    with pytest.raises(ValueError, match="synthetic"):
+        reg.promote(v)
+    assert reg.champion() is None and ds.store.load_model() is None
+    with pytest.raises(ValueError, match="no champion"):
+        reg.rollback()
     t2 = reg.retrain("second")
     r2 = reg.evaluate_on_test(t2["version"], confirm=True)
     assert r2["evaluated"]
     if r2["status"] == "passed_test":
-        try:
+        with pytest.raises(ValueError, match="synthetic"):
             reg.promote(t2["version"])
-        except ValueError as e:
-            assert "worse than" in str(e)
+    assert any(x["version"] == v for x in reg.versions())
+
+
+def test_authorized_registry_transitions(tmp_path, monkeypatch):
+    """Isolated contract simulation. No fitted coefficients, deployable models or accuracy data."""
+    from gradeforge import binary_activation, gem_model
+    from tests.dataset_fixtures import make_analysis
+
+    ds = new_ds(tmp_path, synthetic=False)
+    reg = Registry(ds)
+    # Simulate the authorized input contract independently of the synthetic training store.
+    for i in range(50):
+        card = ds.create_card(label="contract fixture", card_type="sports_modern_base",
+                              rights_attested=True, group_key=f"contract-{i}",
+                              origin="real_physical_card", selection_basis="all_owned_cards")
+        if card["partition"] == "test":
+            break
+    assert card["partition"] == "test"
+    uid = card["card_uid"]
+    aid, _ = make_analysis(ds.store, i, 51)
+    ds.link_image(uid, aid, "pre_grading", "2026-01-05")
+    ds.record_submission(uid, "2026-02-01", "Regular")
+    ds.record_result(uid, 9, cert="50000001")
+    ds.verify_result(uid, verified_by="contract fixture", cert_number_seen="50000001", cert_page_grade=9)
+    snap = ds.create_snapshot("isolated registry contract")
+    assert len(snap["manifest"]) == 1
+    sid = snap["id"]
+    v = "contract-first"
+    for name in (v, "contract-worse", "contract-better"):
+        model = dict(version=name, feature_version=gem_model.FEATURE_VERSION, synthetic=False,
+                     validated=True, snapshot_id=sid, reference_label="held-out test predictions")
+        report = dict(evaluated=True, synthetic=False, validity={"passed": True}, snapshot=sid,
+                      performance={"n": 1, "model": {"auc": None, "brier_improvement": None}})
+        reg._save(name, model)
+        with ds.store._conn() as c:
+            c.execute("""INSERT INTO model_versions(version,status,synthetic,snapshot_id,test_json)
+                         VALUES (?,'passed_test',0,?,?)""", (name, sid, json.dumps(report)))
+            binary_activation.seal(c, name, model, report)
+
+    def scores(model, rows):
+        assert [r["card_uid"] for r in rows] == [uid]
+        score = {v: .3, "contract-worse": .7, "contract-better": .1}[model["version"]]
+        return np.array([score]), None, np.array([0])
+
+    monkeypatch.setattr(reg, "predict_rows", scores)
+    out = reg.promote(v)
+    assert out["promoted"] == v and reg.champion() == v
+    assert ds.store.load_model()["version"] == v and ds.store.load_model()["validated"] is True
+    with pytest.raises(ValueError, match="worse than"):
+        reg.promote("contract-worse")
+    assert reg.champion() == v
+    assert reg.promote("contract-better")["retired"] == v
     rb = reg.rollback()
-    assert rb["rolled_back"] and (ds.store.load_model() is None or ds.store.load_model()["version"] != rb["rolled_back"])
+    assert rb["rolled_back"] == "contract-better" and ds.store.load_model()["version"] == v
     assert any(x["version"] == v for x in reg.versions())
 
 
