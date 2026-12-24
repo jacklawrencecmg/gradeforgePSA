@@ -12,7 +12,7 @@ from tests.dataset_fixtures import add_card, new_ds, populate
 N = 900
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture()
 def big(tmp_path_factory):
     ds = new_ds(tmp_path_factory.mktemp("big"))
     populate(ds, N, learnable=True, seed=1)
@@ -39,7 +39,7 @@ def test_unverified_cards_do_not_count_toward_readiness(tmp_path):
     assert Registry(ds).retrain()["trained"] is False
 
 
-def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big):
+def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big, tmp_path):
     ds, reg = big
     ready = reg.readiness()
     assert ready["ready_to_train"] and ready["ready_to_test"], ready
@@ -75,12 +75,22 @@ def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big):
     assert reg.champion() is None and ds.store.load_model() is None
     with pytest.raises(ValueError, match="no champion"):
         reg.rollback()
-    t2 = reg.retrain("second")
-    r2 = reg.evaluate_on_test(t2["version"], confirm=True)
+    reused = reg.retrain("attempted cohort reuse")
+    with pytest.raises(ValueError, match="Permanent cohort leakage"):
+        reg.evaluate_on_test(reused["version"], confirm=True)
+    # Use genuinely different synthetic originals, identifiers and groups for
+    # the second one-shot evaluation. Never reset a reservation ledger.
+    second = new_ds(tmp_path / "independent")
+    populate(second, N, seed=2, start=N)
+    challenger = Registry(second)
+    t2 = challenger.retrain("second")
+    assert t2["trained"] and t2["synthetic"]
+    assert {r["group_key"] for r in ds.rows()}.isdisjoint(r["group_key"] for r in second.rows())
+    r2 = challenger.evaluate_on_test(t2["version"], confirm=True)
     assert r2["evaluated"]
     if r2["status"] == "passed_test":
         with pytest.raises(ValueError, match="synthetic"):
-            reg.promote(t2["version"])
+            challenger.promote(t2["version"])
     assert any(x["version"] == v for x in reg.versions())
 
 

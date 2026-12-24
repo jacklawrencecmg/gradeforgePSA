@@ -28,8 +28,8 @@ def make_analysis(store, i, pct, flaws=0, finish="standard", lights=3, photo=Non
 
 
 def add_card(ds, i, grade, pct=51.0, flaws=0, *, verified=True, captured="2026-01-05", submitted="2026-02-01", card_type=None,
-             basis="all_owned_cards", finish="standard", year=None, lights=3, **extra):
-    aid, r = make_analysis(ds.store, i, pct, flaws, finish, lights)
+             basis="all_owned_cards", finish="standard", year=None, lights=3, prepared_id=None, **extra):
+    aid = prepared_id or make_analysis(ds.store, i, pct, flaws, finish, lights)[0]
     extra.setdefault("group_key", f"fixture-{i}")      # deterministic partition under the fixed test salt
     c = ds.create_card(label=f"c{i}", card_type=card_type or TYPES[i % 4], finish=finish, rights_attested=True,
                        origin="synthetic_test", selection_basis=basis, year=year, **extra)
@@ -44,15 +44,18 @@ def add_card(ds, i, grade, pct=51.0, flaws=0, *, verified=True, captured="2026-0
 
 def populate(ds, n, learnable=True, seed=0, start=0):
     rng = np.random.default_rng(seed)
-    uids = []
+    pending = []
     for k in range(n):
         i = start + k
         pct = float(rng.uniform(50, 62)); flaws = int(rng.integers(0, 3))
         score = (56 - pct) * 0.8 - flaws * 1.5 + rng.normal(0, 0.8)
         win = score > 0 if learnable else bool(rng.integers(0, 2))
         grade = 10 if win else (8 if rng.random() < 0.25 else 9)
-        uids.append(add_card(ds, i, grade, pct, flaws)[0])
-    return uids
+        # Capture the whole synthetic batch before recording any outcomes.
+        # This avoids repeatedly scanning a growing cohort during collection.
+        aid, _ = make_analysis(ds.store, i, pct, flaws)
+        pending.append((i, grade, aid))
+    return [add_card(ds, i, grade, prepared_id=aid)[0] for i, grade, aid in pending]
 
 
 def new_ds(tmp_path, synthetic=True, salt="fixture-salt-1"):
