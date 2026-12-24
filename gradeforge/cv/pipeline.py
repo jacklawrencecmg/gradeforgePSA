@@ -269,7 +269,7 @@ def _comparison(row, rect, aligned, valid):
             row["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
 
 
-def _match_full(row, rect, mask, moving, moving_mask, duplicate):
+def _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features=None):
     if duplicate:
         return {"ok": False, "reason": "Duplicate photograph. Supply a different exposure."}
     try:
@@ -278,7 +278,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
             valid = (mask > 0) & (match["valid"] > 0)
             row["view_to_card"] = match["to_template"].tolist()
             from .register import independent_landmark_validation
-            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"])
+            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"], reference_features=get_features)
             if not row["landmark_validation"]["verified"]:
                 from .register import refine_macro_artwork
                 attempts = []
@@ -286,7 +286,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
                 row["lighting_recovery_attempts"] = attempts
                 if refined is not None:
                     H = refined["to_template"]
-                    witness = independent_landmark_validation(rect, moving, H)
+                    witness = independent_landmark_validation(rect, moving, H, reference_features=get_features)
                     row["lighting_recovery_validation"] = witness
                     if witness["verified"]:
                         h, w = rect.shape[:2]
@@ -299,7 +299,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
                             grid = np.float32([[[x,y] for x in (0,w/2,w-1) for y in (0,h/2,h-1)]])
                             shift = np.linalg.norm(cv2.perspectiveTransform(grid, final) -
                                                    cv2.perspectiveTransform(grid, match["to_template"]), axis=2)
-                            final_witness = independent_landmark_validation(rect, moving, final)
+                            final_witness = independent_landmark_validation(rect, moving, final, reference_features=get_features)
                             row["lighting_recovery_final"] = {"validation": final_witness, "max_shift_px": float(shift.max()) if np.isfinite(shift).all() else None}
                             if final_witness["verified"] and np.isfinite(shift).all() and shift.max() <= 8:
                                 aligned = cv2.warpPerspective(moving, final, (w,h))
@@ -340,7 +340,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             if rect is None:
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
-                match = _match_full(row, rect, mask, moving, moving_mask, duplicate)
+                match = _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features)
                 info["full_view_witness"] = {key: row[key] for key in (
                     "landmark_validation", "lighting_recovery_attempts", "lighting_recovery_validation",
                     "lighting_recovery_ecc", "lighting_recovery_final") if key in row}
@@ -420,7 +420,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
                 row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name, reuse_key[0] if reuse_key else None)
                 if rect is not None:
-                    match = _match_full(row, rect, mask, moving, moving_mask, False)
+                    match = _match_full(row, rect, mask, moving, moving_mask, False, get_features)
                     if match["ok"]:
                         scale = det.card_width_px / cw
                         meta.update(method="ecc", registered=True, slot_valid=True,
@@ -449,7 +449,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
-                            rect, img, candidate["to_template"], partial=True, macro_recovery=True)
+                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, reference_features=get_features)
                         proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
                         attempts.append(proposal_record)
                         candidate = dict(candidate, landmark_validation=validation)
@@ -631,8 +631,11 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
 
     def cached(method):
         if method not in features:
-            extract = artwork_features if method == "sift" else orb_features
-            features[method] = extract(rect)
+            if method in ("witness_sift", "witness_raw"):
+                features[method] = artwork_features(rect, enhance=method == "witness_sift")
+            else:
+                extract = artwork_features if method == "sift" else orb_features
+                features[method] = extract(rect)
         return features[method]
 
     for i, data in enumerate(lighting or []):

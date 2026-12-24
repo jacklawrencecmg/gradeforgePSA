@@ -61,3 +61,29 @@ def test_explicit_macro_recovery_witness(primary,alternative,calls,verified):
         assert call.kwargs["partial"] is True
     if calls==2:
         assert validate.call_args.kwargs["enhance"] is False
+
+
+def test_reference_reuse_preserves_independent_validation():
+    from gradeforge.cv import register
+    rng = np.random.default_rng(412)
+    template = rng.integers(0, 256, (260, 200, 3), dtype=np.uint8)
+    other = rng.integers(0, 256, template.shape, dtype=np.uint8)
+    shifted = np.eye(3)
+    shifted[0, 2] = 18
+    descriptors = {}
+
+    def reference(key):
+        if key not in descriptors:
+            descriptors[key] = register.artwork_features(template, enhance=key == "witness_sift")
+        return descriptors[key]
+
+    for moving, transform, expected in (
+        (template.copy(), np.eye(3), True),
+        (other, np.eye(3), False),
+        (template.copy(), shifted, False),
+    ):
+        direct = independent_landmark_validation(template, moving, transform)
+        reused = independent_landmark_validation(template, moving, transform, reference_features=reference)
+        assert direct == reused
+        assert reused["verified"] is expected
+    assert set(descriptors) == {"witness_sift", "witness_raw"}

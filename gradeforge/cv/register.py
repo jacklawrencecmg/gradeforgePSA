@@ -298,12 +298,12 @@ def register_artwork(template, moving, features, *, angled=False, diagnostics=No
             'coverage': float((valid > 0).mean())}
 
 
-def independent_landmark_validation(template, moving, transform, *, partial=False, macro_recovery=False):
+def independent_landmark_validation(template, moving, transform, *, partial=False, macro_recovery=False, reference_features=None):
     """Validate the fixed proposal; use unenhanced SIFT as a second witness with unchanged coverage rules."""
-    result = _validate_landmarks(template, moving, transform, partial=partial)
+    result = _validate_landmarks(template, moving, transform, partial=partial, reference_features=reference_features)
     if result["verified"] or result.get("reason") == "invalid_transform" or (partial and not macro_recovery):
         return result
-    alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False)
+    alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False, reference_features=reference_features)
     if alternative["verified"]:
         return dict(alternative, witness="unenhanced_sift", primary_validation=result)
     if not partial and all(v.get("reason") != "invalid_transform" for v in (result, alternative)):
@@ -418,7 +418,7 @@ def _akaze_landmarks(image):
     return np.float32([key.pt for key in keys]).reshape(-1, 2), desc
 
 
-def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True, detector=None):
+def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True, detector=None, reference_features=None):
     """Check a fixed proposed transform against separately matched SIFT landmarks.
     Diagnostic empirical errors, not calibrated confidence intervals.
     """
@@ -426,7 +426,12 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
     if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
         return dict(verified=False,reason="invalid_transform",landmarks=[])
     features = detector if detector is not None else (artwork_features if enhance else lambda image: artwork_features(image, enhance=False))
-    ref,rd=features(template)
+    # Only cache the immutable reference descriptors. Every moving exposure,
+    # reciprocal correspondence and proposed transform is checked independently.
+    cached = None
+    if reference_features is not None and detector is None:
+        cached = reference_features("witness_sift" if enhance else "witness_raw")
+    ref, rd = features(template) if cached is None else cached
     src,sd=features(moving)
     if rd is None or sd is None or len(rd)<2 or len(sd)<2:
         return dict(verified=False,reason="insufficient_landmarks",landmarks=[])
