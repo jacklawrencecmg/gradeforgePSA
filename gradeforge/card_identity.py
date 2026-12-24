@@ -8,7 +8,7 @@ def fingerprints(path):
         image=ImageOps.exif_transpose(source).convert("L")
         result=[]
         for angle in (0,90,180,270):
-            pixels=list(image.rotate(angle,expand=True).resize((9,8),Image.Resampling.LANCZOS).getdata())
+            pixels = image.rotate(angle, expand=True).resize((9, 8), Image.Resampling.LANCZOS).tobytes()
             bits=0
             for y in range(8):
                 for x in range(8):

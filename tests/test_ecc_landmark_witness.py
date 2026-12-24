@@ -1,5 +1,5 @@
 """Full-view landmark fallback must never bypass independent verification."""
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import numpy as np
 import pytest
 from gradeforge.cv.register import independent_landmark_validation
@@ -16,9 +16,23 @@ def test_independent_witness_selection(partial, primary, alternative, calls, ver
     transform = np.eye(3)
     first = dict(verified=primary, landmarks=[])
     second = dict(verified=alternative, landmarks=[])
-    with patch("gradeforge.cv.register._validate_landmarks", side_effect=[first, second]) as validate:
+    validate = Mock(side_effect=[first, second])
+    akaze = Mock(return_value=dict(verified=False, landmarks=[]))
+
+    def witness(*args, **kwargs):
+        detector = akaze if kwargs.get("detector") is not None else validate
+        return detector(*args, **kwargs)
+
+    with patch("gradeforge.cv.register._validate_landmarks", side_effect=witness), patch(
+        "gradeforge.cv.register.bidirectional_patch_validation", return_value={"verified": False}
+    ) as patches:
         result = independent_landmark_validation(image, image, transform, partial=partial)
     assert result["verified"] is verified
+    fallback = int(not partial and not primary and not alternative)
+    assert akaze.call_count == patches.call_count == fallback
+    if fallback:
+        assert akaze.call_args.args[2] is patches.call_args.args[2] is transform
+        assert akaze.call_args.kwargs["detector"].__name__ == "_akaze_landmarks"
     assert validate.call_count == calls
     for call in validate.call_args_list:
         assert call.args[2] is transform

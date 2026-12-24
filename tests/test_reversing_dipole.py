@@ -5,6 +5,8 @@ import pytest
 from gradeforge.cv.surface import reversing_dipole_witness
 
 @pytest.mark.parametrize("mode,expected", [
+    ("negative_residual", False), ("nan_sensitive", False),
+    ("negative_noise", False), ("infinite_mask", False), ("nan_noise", False),
     ("reversal", True), ("same_sign", False), ("displaced", False),
     ("single_highlight", False), ("one_lobe", False), ("invalid", False),
     ("registration", False), ("sensitive", False), ("two_views", False),
@@ -19,6 +21,12 @@ def test_spatial_dipole_witness(mode, expected):
     valid = [np.ones_like(a) for _ in range(3)]
     residual = .01
     sensitive = 0.
+    noise = .7
+    if mode == "negative_residual": residual = -1
+    if mode == "nan_sensitive": sensitive = np.nan
+    if mode == "negative_noise": noise = -1
+    if mode == "nan_noise": noise = np.nan
+    if mode == "infinite_mask": valid[0][:] = np.inf
     if mode == "same_sign": b = a.copy()
     if mode == "displaced": b = np.rot90(b).copy()
     if mode == "single_highlight": b[:] = 0
@@ -36,7 +44,7 @@ def test_spatial_dipole_witness(mode, expected):
         stack.dev = stack.dev[:2]
         stack.valid = stack.valid[:2]
     ys, xs = np.indices(a.shape)
-    result = reversing_dipole_witness(stack, ys.ravel(), xs.ravel(), .7, sensitive)
+    result = reversing_dipole_witness(stack, ys.ravel(), xs.ravel(), noise, sensitive)
     assert result["verified"] is expected
     if expected:
         assert result["pairs"][0]["reversal_fraction"] == 1.

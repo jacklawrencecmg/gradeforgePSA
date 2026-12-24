@@ -306,7 +306,9 @@ def reversing_dipole_witness(stack, ys, xs, noise, registration_sensitive):
     report = dict(verified=False, pairs=[])
     if (stack.count < 3 or len(set(stack.roles)) != stack.count
             or not np.isfinite(stack.max_residual_px)
-            or stack.max_residual_px >= .5 or registration_sensitive >= .1):
+            or not 0 <= stack.max_residual_px < .5
+            or not 0 <= registration_sensitive < .1
+            or not np.isfinite(noise) or noise < 0 or not np.size(ys)):
         return report
     threshold = max(3 * noise, 0.9)
     # Require a third valid reference view. Two-view median subtraction
@@ -316,6 +318,8 @@ def reversing_dipole_witness(stack, ys, xs, noise, registration_sensitive):
             valid = ((stack.valid[0][ys, xs] > 0) &
                      (stack.valid[i][ys, xs] > 0) &
                      (stack.valid[j][ys, xs] > 0))
+            for view in (0, i, j):
+                valid &= np.isfinite(stack.valid[view][ys, xs])
             coverage = float(valid.mean())
             if coverage < .7:
                 continue
