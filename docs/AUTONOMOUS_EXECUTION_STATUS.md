@@ -8,3 +8,11 @@ Refreshed head 9402b63. Inspected six core JUnit shards and benchmark archives. 
 - 5b0bd62 — reuse verified ECC pixels for directional back comparison, even after a same-light registration. Local 15 recovery cases passed. Preserve whole-outline requirements for perimeter evidence.
 - Registry work separates synthetic rejection from isolated activation metadata contract checks. No fitted artifact or customer data is used in the positive activation fixture. Follow new CI before closing.
 - 7fa62c3 — eight isolated activation and registry checks passed locally. Full training lifecycle running at checkpoint.
+
+## Corrective pass after 13abe8d
+
+The PR merge 06c4435 included head 13abe8d and base 06ba9a6. Core 51541242981 failed on permanent cohort reuse. Photo 51541242975 failed on mobile Card Economics rendering. Diagnostics, Pillow and baseline jobs passed.
+
+- fba4cbe reused template descriptors within a single side. Independent moving-view and transform checks remain mandatory.
+- eba6a32 isolated the second evaluation from permanently reserved cards. A repeated evaluation on the used cohort must fail.
+- 8e5fa9b narrowed the economics response after authorization and historical publication checks and avoided redundant serialization.

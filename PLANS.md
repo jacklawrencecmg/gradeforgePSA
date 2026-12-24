@@ -13,3 +13,5 @@ Start at 9402b6331bac391cdcb6a22dbdc1312df4839373. See docs/VALIDATION_EVIDENCE.
 | R7 | Release | Verify current CI, archive hashes, benchmark metrics, device and account workflows, backup and rollback before merge |
 
 Repeat the evidence audit after branch or base changes. Record failures and limitations even if a rerun passes.
+
+R8 — Recheck saved-report loading on both browser widths after compact economics projection. Require identical authorization, unchanged full report access and the original five-second rendering assertion.

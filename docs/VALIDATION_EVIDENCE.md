@@ -12,3 +12,9 @@ Independently checked 42 available ZIPs from the two workflow batches and origin
 - Diagnostics 51494027641 — eight passing cases. Pillow workflow 51494027646 passed.
 - Precision 51494027648 — three runs per count. 23-photo median/p95 33.848/33.921 s vs baseline 6732127 at 9.986/10.052 s. 13-photo 12.808/12.848 s vs 5.481/5.532 s. These small samples do not establish production tail latency.
 - Single submissions took 0.842/29.356/31.350 s for 2/23/24 photos. Only 24 supplied directional reverse lighting and cleared the two unresolved back characteristics. No numerical grades. The 24-view clean control has equal ceilings of ten, which require a validated prediction for a numerical ten.
+
+## Follow-up after 13abe8d
+
+Six XML shards totaled 1,051 core executions with one failure. Photo upload XML showed 127/128 passed. The failing mobile calculator saw HTTP 200 at 5,013 ms from navigation but had not rendered the card. Dedicated diagnostics passed in isolation. Perimeter had 160/160 attempted, 0 false accepts, 0 false rejects, 0 exceptions, mean/p95/max 0.02526/0.05724/0.10369 mm. CI 23-photo timing was 45.04/45.23 s median/p95 across three trials before descriptor reuse.
+
+Local corrective checks (overlapping selections, not cumulative totals): 52 registration and exposure checks, 52 precision/Smart controls, 18 Smart and privacy checks, one independent training lifecycle passed. A synthetic 23-photo run with a directional back close-up recovered both back signals, while unchanged illumination remained partial. No calibrated grade inferred. Two local comprehensive browser widths failed before final serialization changes, beginning with a 120-second analysis timeout. Retain original browser timeouts and require fresh CI.
