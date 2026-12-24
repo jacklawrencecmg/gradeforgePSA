@@ -139,3 +139,24 @@ def test_texture_aware_patch_witness(case):
         assert result["p95_error_px"] <= 2
     if case == "wrong_transform" and result["mutual_matches"] >= 12 and result["coverage"] >= .2:
         assert result["p95_error_px"] > 2
+
+
+@pytest.mark.parametrize("reason", ["insufficient_landmarks", "insufficient_mutual_matches", "insufficient_spatial_coverage"])
+@pytest.mark.parametrize("partial", [False, True])
+def test_independent_recovery_after_sparse_sift(monkeypatch, reason, partial):
+    from gradeforge.cv import register
+    calls = []
+    def validate(*args, **kwargs):
+        calls.append("akaze" if kwargs.get("detector") else "sift")
+        return dict(verified=False, reason=reason)
+    def patch(*args):
+        calls.append("patch")
+        return dict(verified=False, reason="insufficient_mutual_matches")
+    monkeypatch.setattr(register, "_validate_landmarks", validate)
+    monkeypatch.setattr(register, "bidirectional_patch_validation", patch)
+    image = np.zeros((100,100,3), dtype=np.uint8)
+    result = register.independent_landmark_validation(image, image, np.eye(3), partial=partial)
+    assert not result["verified"]
+    assert calls == (["sift"] if partial else ["sift", "sift", "akaze", "patch"])
+    if not partial:
+        assert not result["patch_validation"]["verified"]
