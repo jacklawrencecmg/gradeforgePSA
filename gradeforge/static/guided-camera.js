@@ -1,6 +1,7 @@
 /* Preview coordinates only. The saved frame never includes the guide or sample canvas. */
 (() => {
   'use strict';
+  const slotFor = target => target.dataset.slot || target.id;
   const slots = document.querySelectorAll('#form .upload-area input[type=file]');
   if (!slots.length || !window.HTMLDialogElement?.prototype.showModal) return;
   const dialog = document.createElement('dialog');
@@ -211,7 +212,7 @@
     return false;
   }
 
-  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video,id=input?.id) {
+  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video,id=input?.dataset.slot || input?.id) {
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
@@ -333,7 +334,7 @@
     sample.height=lines.height=Math.max(1,Math.round(h*k));
     previous=null; locked=0; lastTime=-1; meter.value=0;
     feedback('Hold steady.');
-    outline(layout(input.id,sample.width,sample.height),false);
+    outline(layout(slotFor(input),sample.width,sample.height),false);
     return true;
   }
   video.addEventListener('loadedmetadata',syncFrame);
@@ -396,9 +397,9 @@
         if(!next)return close();
         input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
-        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(input.id,1,1).help;
+        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(slotFor(input),1,1).help;
         previous=null; lastTime=-1; lastSample=0;
-        outline(layout(input.id,lines.width,lines.height),false);
+        outline(layout(slotFor(input),lines.width,lines.height),false);
         waiting=switcher.disabled=false;
         say('Show the next view.');
       } catch { if(mine===session)fail(); }
@@ -410,13 +411,13 @@
     if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
-    const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still,liveContext,automatic===true);
+    const issue=evaluate(layout(slotFor(input),sample.width,sample.height),sample.width,sample.height,still,liveContext,automatic===true);
     if(issue && automatic===true) {
       locked=0; meter.value=0; feedback(issue);
       return;
     }
     capturedLight=lighting;
-    still.dataset.warning=issue || resolutionHint(input.id,still.width,still.height);
+    still.dataset.warning=issue || resolutionHint(slotFor(input),still.width,still.height);
     still.dataset.method=automatic===true?'automatic':'manual';
     if(!issue && (continuous || lighting?.p.kind==='directional'))return advance();
     stop();
@@ -429,7 +430,7 @@
     const now=performance.now();
     if(now-lastSample>rules.maxGap) {
       previous=null; locked=0; meter.value=0;
-      if(lastSample) { outline(layout(input.id,lines.width,lines.height),false); feedback('Hold steady.'); }
+      if(lastSample) { outline(layout(slotFor(input),lines.width,lines.height),false); feedback('Hold steady.'); }
     }
     if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
     syncFrame();
@@ -438,7 +439,7 @@
     lastTime=video.currentTime;
     const w=sample.width, h=sample.height;
     frame.hidden=false; shoot.disabled=false;
-    const guide=layout(input.id,w,h);
+    const guide=layout(slotFor(input),w,h);
     const hint=evaluate(guide,w,h);
     outline(guide,feedback(hint));
     locked=hint?0:(locked || now);
@@ -454,7 +455,7 @@
     frame.style.aspectRatio='3/4';
     frame.style.setProperty('--gc-ratio',.75);
     lines.width=240; lines.height=320;
-    outline(layout(input.id,240,320),false);
+    outline(layout(slotFor(input),240,320),false);
     again.hidden=use.hidden=still.hidden=true;
     lines.hidden=video.hidden=shoot.hidden=meter.hidden=false;
     use.disabled=false;
@@ -505,15 +506,18 @@
   };
   function bindCamera(target) {
     const launch=document.createElement('button');
+    if(target.dataset.captureId) launch.id=target.dataset.captureId;
     launch.type='button'; launch.className='gc-launch';
     launch.textContent='Take a photo';
     const title=target.getAttribute('aria-label') || target.id.replaceAll('_',' ');
     launch.setAttribute('aria-label','Take a photo — '+title);
     launch.onclick=()=>{
+      const nativeCamera=document.getElementById(target.dataset.nativeCamera);
+      if(!navigator.mediaDevices?.getUserMedia && nativeCamera)return nativeCamera.click();
       continuous=guided || (window.smartCapture?.active && !target.files.length && target.id==='front_full');
       input=target;
       el('#gc-title').textContent=title;
-      el('#gc-help').textContent=layout(input.id,1,1).help+' Hold still for auto capture.';
+      el('#gc-help').textContent=layout(slotFor(input),1,1).help+' Hold still for auto capture.';
       dialog.showModal();
       start();
     };

@@ -7,3 +7,5 @@ The main-only Fly workflow requires both reusable suites before deployment and c
 The earlier a03c6c8 candidate passed 21 checks. This does not certify subsequent changes. Hold for fresh checks, original-incident validation and confirmation of production immutable storage and access. The observed live identity.js matched main at 06ba9a6, which is insufficient to attest the running backend.
 
 The previous f5889ce merge candidate passed all 21 checks. Revalidate the combined centering and lighting changes on the new merge revision. Existing Fly storage prerequisites and physical device sign-off remain open.
+
+Front-only uploader change requires fresh merge checks. Production health returned 0.12.1 before push. No release attempted.

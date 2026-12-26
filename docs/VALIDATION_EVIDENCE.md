@@ -46,3 +46,5 @@ Centering follow-up. Retain one supported axis, check signed agreement before re
 
 Local lighting controls. Seven guided-camera, geometry and continuous capture tests passed. Four new controls passed for relative direction, insufficient overlap, global gain and offset, duplicate and distinct back lighting, and simulated browser hardware and regional illumination. No customer photographs used. These are synthetic and Chromium checks only.
 The 44-case Smart, inspection and exposure suite passed. In the camera subset 12 passed and the simulated hardware test clicked during the new constraint timeout race. It passed after waiting for actual control re-enablement and preserving the hardware request assertions.
+
+Front-only parity: 21 local centering and lifecycle checks passed. The first camera simulation stalled on patterned artwork. Dense interior contrast sampling retained the threshold and all seven camera, lighting and parity cases passed. Chromium simulated video and viewport sizes do not validate physical optics.

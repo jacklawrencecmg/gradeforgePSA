@@ -41,7 +41,21 @@
       bottom=sides.includes('bottom')?a[1]:sides.includes('top')?a[1]+extent*h:.92*h;
     }
     const tiles=[];
-    let n=0,white=0,black=0,total=0,contrast=0;
+    let n=0,white=0,black=0,total=0;
+    // Sparse exposure samples can miss every transition on repeating artwork.
+    // Measure adjacent contrast across the preview interior, excluding the outline.
+    let differences=0,pixels=0;
+    const span=right-left;
+    for(let x=Math.max(1,Math.ceil(left+.025*span));x<Math.min(w,right-.025*span);x++){
+      const start=guide.angle?a[1]+(b[1]-a[1])*(x-left)/span:top;
+      const extent=guide.angle?h-2*start:bottom-start;
+      for(let y=Math.max(1,Math.ceil(start+.025*extent));y<Math.min(h,start+.975*extent);y++){
+        const k=y*w+x;
+        differences+=Math.abs(gray[k]-gray[k-1])+Math.abs(gray[k]-gray[k-w]);
+        pixels++;
+      }
+    }
+    const contrast=differences/Math.max(1,pixels);
     for(let j=0;j<5;j++)for(let i=0;i<5;i++){
       let sum=0,hi=0,lo=0,red=0,blue=0;
       const x=left+(right-left)*(i+.5)/5;
@@ -54,7 +68,7 @@
         const l=gray[k];
         sum+=l; hi+=Number(Math.min(rgba[4*k],rgba[4*k+1],rgba[4*k+2])>=250);
         lo+=Number(l<=9); red+=rgba[k*4];blue+=rgba[k*4+2];
-        contrast+=Math.abs(l-gray[k-1])+Math.abs(l-gray[k-w]);n++;
+        n++;
       }
       tiles.push({x,y,mean:sum/49,clip:hi/49,shadow:lo/49,color:(red-blue)/49});
       white+=hi;black+=lo;total+=sum;
@@ -72,8 +86,8 @@
       issue='Light the shaded area.';arrow=dark.x<w/2?'←':'→';
     }else if(p.kind!=='directional' && peak-dark.mean>160 && dark.mean<48 && mean>100){
       issue='Spread the light evenly across the card.';
-    }else if(contrast/n<1.1)issue='Image blurry — hold still.';
-    return {p,mean,clip,shadow,color:tiles.reduce((sum,t)=>sum+t.color,0)/tiles.length,contrast:contrast/n,tiles,risky,issue,arrow,level:issue&&level==='ready'?'far':level};
+    }else if(contrast<1.1)issue='Image blurry — hold still.';
+    return {p,mean,clip,shadow,color:tiles.reduce((sum,t)=>sum+t.color,0)/tiles.length,contrast,tiles,risky,issue,arrow,level:issue&&level==='ready'?'far':level};
   }
 
   // Never infer support from the browser name. Verify settings after every request.

@@ -21,3 +21,5 @@ P0. Trace every submitted original separately from its measurement roles. Reuse 
 
 ## Lighting and centering
 Keep preview guidance local and separate from evidence. Check registered illumination on the backend, retain localized detector evidence even when a broad lighting gradient is inconclusive, and require physical device testing before release. Keep axis-only results outside grade ceilings.
+
+Free Centering uses the shared Analysis uploader and full-card guidance for one required front. Keep back and detail views exclusive to Analysis.

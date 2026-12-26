@@ -1,14 +1,4 @@
 /* GemGradeIQ analysis: scoped styles; no changes to other pages. */
-#form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items:start; background:#fff; }
-#form .ggiq-upload-card { min-width:0; border:1px solid var(--gf-border); border-radius:16px; padding:12px; background:var(--gf-white); box-shadow:var(--gf-shadow); }
-#form .ggiq-upload-card label.upload-area { border-color:var(--gf-control-border); background:var(--gf-frost-white); }
-#form .ggiq-upload-card.has-photo label.upload-area { border:1px solid var(--gf-border); background:white; }
-#form .upload-frame { background:var(--gf-upload-background); min-height:280px; }
-#form .upload-frame img { max-height:600px; width:100%; object-fit:contain; }
-#form .photo-actions .remove-photo-btn { background:var(--gf-danger); border-color:var(--gf-danger); color:white; width:100%; font-weight:600; }
-#form .photo-actions .remove-photo-btn:hover { background:#b91c1c; }
-#form .photo-quality-gauge { accent-color:var(--gf-mint-text); height:12px; }
-#form .ggiq-upload-card > button { width:100%; min-height:44px; }
 .ggiq-summary { padding:24px; border:1px solid transparent; background:var(--gf-frame); border-radius:20px; box-shadow:var(--gf-shadow); color:var(--gf-slate-navy); margin-bottom:24px; overflow-wrap:anywhere; }
 .ggiq-summary .ggiq-report-brand { position:static; background:none; box-shadow:none; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:0 0 18px; border-bottom:1px solid var(--gf-border); }
 .ggiq-report-brand strong { font-size:22px; background:var(--gf-brand-gradient); background-clip:text; color:transparent; }
@@ -34,15 +24,12 @@
 .ggiq-mini progress { width:100%; min-width:0; height:10px; }
 .ggiq-mini span { white-space:nowrap; font-weight:600; }
 .ggiq-note { color:var(--gf-text-muted); font-size:12px; margin-top:12px; }
-@media(max-width:768px) { #form .upload-item { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:480px) { .ggiq-summary { padding:12px; } .ggiq-hero { gap:8px; } .ggiq-hero .ggiq-grade { font-size:56px; } .ggiq-ring { width:100px;height:100px; } .ggiq-ring>div{width:84px;height:84px;} .ggiq-ring strong{font-size:22px;} .ggiq-counts strong{font-size:18px;} .ggiq-category-table{font-size:11px;} .ggiq-mini{flex-wrap:wrap;} }
 
 /* Prevent added dataset navigation from widening tablet layouts. */
 .tab-navigation { flex-wrap:wrap; min-width:0; max-width:100%; row-gap:16px; }
 .tab-navigation .tab-button { min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; margin-bottom:0; }
 #form, .tab-content, .photo-section, #form .upload-item, #form .upload-item-left, #form .upload-item-right { min-width:0; max-width:100%; }
-#form .upload-frame { grid-template-columns:minmax(0,1fr); }
-#form .upload-frame img { max-width:100%; }
 @media(max-width:1024px) {
   .tab-navigation { column-gap:16px; }
   header .header-left { min-width:0; flex-wrap:wrap; }
@@ -106,11 +93,6 @@
 #form .ggiq-ready-coverage strong{display:block;font-size:24px;font-weight:800;color:var(--gf-mint-text);font-variant-numeric:tabular-nums;line-height:1.2}
 #form .ggiq-ready-coverage span{display:block;font-size:12px;color:var(--gf-text-secondary);line-height:1.4;margin-top:5px;overflow-wrap:anywhere}
 #form .ggiq-ready-progress-label{font-size:12px;font-weight:650;color:var(--gf-text-secondary);margin:0 0 7px}
-#form .upload-hint.ggiq-photo-tag{display:inline-flex;align-items:center;justify-content:center;align-self:start;justify-self:start;width:fit-content;max-width:100%;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.4;letter-spacing:.015em;margin:3px 0}
-#form .upload-hint.ggiq-photo-required{background:var(--gf-mint-background);border:1px solid var(--gf-glacier-mint);color:var(--gf-mint-text)}
-#form .upload-hint.ggiq-photo-optional{background:var(--gf-lavender-background);border:1px solid var(--gf-border);color:var(--gf-text-secondary)}
-#form .upload-hint.ggiq-photo-required::before{content:"*";font-weight:900;font-size:15px;line-height:1}
-#form .ggiq-upload-card[data-photo-requirement="required"]{background:var(--gf-frame);border-color:transparent}
 @media(max-width:600px){#form .ggiq-ready-coverage{gap:6px}#form .ggiq-ready-coverage>div{padding:10px 4px}#form .ggiq-ready-coverage strong{font-size:19px}#form .ggiq-ready-coverage span{font-size:10px}}
 
 /* Analysis workspace, including controls created after a tool opens. */
@@ -183,13 +165,6 @@
 .gg-analysis .upload-item-diagram { background:var(--gf-frost-white); border-color:var(--gf-ice-blue); }
 .upload-item-diagram [stroke="#0FA182"] { stroke:var(--gf-blue-text); }
 .upload-item-diagram [fill="#0FA182"] { fill:var(--gf-mint-text); }
-#form .upload-item { border-color:var(--gf-border); }
-#form .upload-placeholder, #form .photo-status[data-state="ready"] { color:var(--gf-mint-text); }
-#form .upload-instruction { color:var(--gg-muted); }
-#form .ggiq-upload-card.has-photo { border-color:var(--gf-glacier-mint); }
-#form .ggiq-upload-card label.upload-area:is(:hover,:focus-within) {
-  border-color:var(--gf-blue-text); box-shadow:0 0 0 3px var(--gf-ice-blue);
-}
 #form .photo-actions button:not(.remove-photo-btn),
 .gg-analysis .btn:not(.btn-primary,.btn-secondary) { background:var(--gf-tint); border-color:var(--gf-control-border); color:var(--gg-ink); }
 .gg-analysis .btn:not(:disabled):active, #ds button:active { box-shadow:inset 0 0 0 2px var(--gf-blue-text); }
@@ -199,7 +174,7 @@
 .gg-analysis .analysis-progress-modal { background:var(--gf-frame); }
 .gg-analysis .confidence-panel, .gg-analysis .feature-confidence { border-color:var(--gf-border); }
 .gg-analysis :is(.confidence-panel,.feature-confidence) summary:hover { color:var(--gf-blue-text); }
-.gg-analysis .ggiq-mini progress, .gg-analysis .confidence-gauge, #form .photo-quality-gauge {
+.gg-analysis .ggiq-mini progress, .gg-analysis .confidence-gauge {
   appearance:none; border-color:var(--gf-border); background:var(--gf-frost-white);
 }
 .gg-analysis progress::-webkit-progress-bar { background:var(--gf-frost-white); }
@@ -229,13 +204,6 @@
   .gg-catalog-row { flex-direction:column; align-items:stretch; }
   .gg-catalog .btn { white-space:normal; }
 }
-#photo-viewer {margin:auto;width:min(94vw,880px);padding:12px;border:1px solid var(--gf-border);border-radius:16px}
-#photo-viewer::backdrop {background:#18223688}
-#photo-viewer form {display:flex;justify-content:space-between;margin-bottom:8px}
-#photo-viewer div {overflow:auto;max-height:72vh;max-height:72dvh}
-#photo-viewer img {display:block;width:100%;max-height:72vh;object-fit:contain}
-#photo-viewer img.magnified {width:240%;max-width:none;max-height:none}
-#form .upload-frame img[role=button] {cursor:zoom-in}
 #photo-brief {font-size:14px;color:var(--gg-ink);line-height:1.6}
 .report-lead,.condition-grid {display:grid;gap:12px;align-items:center}
 .report-lead {grid-template-columns:auto minmax(0,1fr);overflow-wrap:anywhere}

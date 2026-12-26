@@ -47,27 +47,6 @@
       gap: var(--space-4);
     }
 
-    .upload-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--space-3);
-    }
-
-    .upload-buttons .btn {
-      flex: 1;
-      min-width: 150px;
-    }
-
-    @media (max-width: 768px) {
-      .upload-buttons {
-        flex-direction: column;
-      }
-
-      .upload-buttons .btn {
-        min-width: auto;
-      }
-    }
-
     /* Image Canvas Container */
     .image-container {
       position: relative;
@@ -412,14 +391,9 @@
       }
     }
     [hidden]{display:none!important}
-    .front-only-label{display:inline-block;margin-bottom:var(--space-4);color:var(--color-primary);font-weight:700}
-    .upload-controls .upload-area{width:100%;cursor:pointer;color:var(--color-text);font:inherit;text-align:center}
-    .upload-controls .upload-area span{display:block}
-    .upload-controls .upload-buttons .btn{min-width:0;flex:1 1 125px}
     .side-status{padding:12px 14px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-panel);font-weight:600}
     .side-status[data-state="front"]{border-color:#B4DECE;background:#E8F8F0;color:#12694F}
     .side-status[data-state="back"],.side-status[data-state="unknown"],.side-status[data-state="error"]{background:#FFF0F0;border-color:#EDC0C0;color:#9B2626}
-    .upload-buttons .remove-photo{border-color:#E7B9BD;color:#9B2626;background:white}
     #canvas[data-measurable="false"]{cursor:default}
     #canvas[data-measurable="true"]{touch-action:manipulation}
     .calculator-container>.container{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8)}
@@ -433,6 +407,11 @@
   <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
   <link rel="stylesheet" href="/static/gemgradeiq-samples.css?v=1">
   <link rel="stylesheet" href="/static/site.css">
+  <link rel="stylesheet" href="/static/photo-upload.css?v=1">
+  <link rel="stylesheet" href="/static/guided-camera.css?v=5">
+  <script src="/static/photo-upload.js?v=1"></script>
+  <script defer src="/static/capture-lighting.js?v=2"></script>
+  <script defer src="/static/guided-camera.js?v=13"></script>
   <script src="/static/site.js" defer></script>
 </head>
 <body class="gg-card-page gg-page gg-calculator">
@@ -473,20 +452,17 @@
       <div class="container">
         <!-- Left: Upload and Canvas -->
         <div>
-          <div class="front-only-label">Front of card only · Required</div>
           <div class="upload-controls">
-            <button class="upload-area" id="uploadArea" type="button" aria-describedby="photoHelp">
-              <span class="upload-icon" aria-hidden="true">📸</span>
-              <span class="upload-title">Upload front photo</span>
-              <span class="upload-hint">Choose a photo or drag and drop</span>
-            </button>
-            <input type="file" id="fileInput" accept="image/*" hidden aria-label="Choose front photo">
-            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden aria-label="Capture front photo">
-            <div class="upload-buttons">
-              <button class="btn btn-primary" type="button" id="captureBtn">Take front photo</button>
-              <button class="btn btn-secondary" type="button" id="chooseBtn">Choose photo</button>
-              <button class="btn btn-secondary remove-photo" type="button" id="removeBtn" hidden>Remove photo</button>
+            <div id="form" data-purpose="centering">
+              <div class="upload-item-left">
+                <label class="upload-area" id="uploadArea">
+                  <input type="file" id="fileInput" data-slot="front_full" required accept="image/*"
+                    data-native-camera="cameraInput" data-remove-id="removeBtn" data-capture-id="captureBtn" data-drop
+                    aria-label="Front of Card" aria-describedby="photoHelp">
+                </label>
+              </div>
             </div>
+            <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden aria-label="Capture front photo">
             <p id="photoHelp" class="text-secondary">Use a clear, upright front photo. Card backs and unverified photos cannot be measured.</p>
             <p class="side-status" id="sideStatus" role="status" aria-live="polite" data-state="empty">No photo selected.</p>
             <div class="image-container">
@@ -712,8 +688,8 @@ Total = 100% ✓
   const $ = id => document.getElementById(id);
   const canvas = $('canvas'), ctx = canvas.getContext('2d');
   const fileInput = $('fileInput'), cameraInput = $('cameraInput');
-  const uploadArea = $('uploadArea'), sideStatus = $('sideStatus');
-  let image = null, side = 'empty', generation = 0, activeRequest = null;
+  const sideStatus = $('sideStatus');
+  let image = null, side = 'empty';
   let guides = {outer: null, inner: null}, firstPoint = null, measurements = null;
   const standards = [
     {company:'PSA', grade:10, front:'55/45'}, {company:'PSA', grade:9, front:'60/40'},
@@ -736,73 +712,37 @@ Total = 100% ✓
     updateResults();
     $('guideStatus').textContent = measurable() ? 'Tap the top-left, then bottom-right outer card corners.' : '';
   }
-  function clearPhoto() {
-    generation++;
-    if (activeRequest) activeRequest.abort();
-    activeRequest = null;
-    image = null;
-    fileInput.value = ''; cameraInput.value = '';
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    canvas.hidden = true; $('emptyState').hidden = false;
-    $('removeBtn').hidden = true;
-    setStatus('empty','No photo selected.');
-    resetGuides();
-  }
-  function decode(file) {
-    return new Promise((resolve,reject) => {
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Unreadable image')); };
-      img.src = url;
-    });
-  }
-  async function loadPhoto(file) {
-    if (!file) return;
-    clearPhoto();
-    const ticket = generation;
-    $('removeBtn').hidden = false;
-    setStatus('checking','Checking that this is the front of the card…');
-    try {
-      if (file.size > 30 * 1024 * 1024) throw new Error('Photo exceeds 30 MB');
-      const decoded = await decode(file);
-      if (ticket !== generation) return;
-      image = decoded; canvas.hidden = false; $('emptyState').hidden = true;
-      resizeCanvas(); redraw();
-      const request = new AbortController(); activeRequest = request;
-      const data = new FormData(); data.append('photo',file);
-      const response = await fetch('/api/centering/check-front',{method:'POST',body:data,signal:request.signal});
-      if (!response.ok) throw new Error('Side verification unavailable');
-      const result = await response.json();
-      if (ticket !== generation) return;
-      activeRequest = null;
-      const state = ['front','back','unknown'].includes(result.side) ? result.side : 'unknown';
-      setStatus(state, result.reason || 'The front could not be verified. Retake a front photo.');
-      resetGuides(); redraw();
-    } catch (error) {
-      if (ticket !== generation) return;
-      activeRequest = null;
-      setStatus('error','Photo or side verification failed. Remove it and try a clear front photo.');
+  const verified = result => result.side==='front' && result.accepted!==false;
+  GemPhotos.mount($('form'), {
+    endpoint:'/api/centering/check-front', primaryOnly:true, accepted:verified,
+    readyText:'Ready for centering.', timeoutText:'Front verification timed out. Replace the photo to retry.',
+    onStatus(input,state,preview) {
+      image=state.decoded ? preview : null;
+      canvas.hidden=!image;
+      $('emptyState').hidden=!!image;
+      if(!image)ctx.clearRect(0,0,canvas.width,canvas.height);
+      const result=state.verdict;
+      if(state.status==='empty')setStatus('empty','No photo selected.');
+      else if(state.status==='pending')setStatus('checking','Checking the card front and borders…');
+      else if(result && verified(result))setStatus('front',result.reason || 'Front verified. Mark the card borders.');
+      else if(result)setStatus(result.side==='back'?'back':'unknown',result.reason || 'Use a clear front photo.');
+      else setStatus('error','Front verification failed. Replace the photo to try again.');
       resetGuides();
+      if(image){resizeCanvas();redraw();}
     }
-  }
-  const choose = () => { fileInput.value = ''; fileInput.click(); };
-  const capture = () => { cameraInput.value = ''; cameraInput.click(); };
-  uploadArea.addEventListener('click',choose);
-  $('chooseBtn').addEventListener('click',choose);
-  $('captureBtn').addEventListener('click',capture);
-  $('removeBtn').addEventListener('click',clearPhoto);
-  [fileInput,cameraInput].forEach(input => input.addEventListener('change',() => loadPhoto(input.files[0])));
-  uploadArea.addEventListener('dragover',e => {e.preventDefault();uploadArea.classList.add('drag-over');});
-  uploadArea.addEventListener('dragleave',() => uploadArea.classList.remove('drag-over'));
-  uploadArea.addEventListener('drop',e => {e.preventDefault();uploadArea.classList.remove('drag-over');loadPhoto(e.dataTransfer.files[0]);});
+  });
+  cameraInput.addEventListener('change',()=>{
+    GemPhotos.select(fileInput,cameraInput.files[0]);
+    cameraInput.value='';
+  });
   $('clearBtn').addEventListener('click',() => {resetGuides();redraw();});
   $('rotateBtn').addEventListener('click',() => {
     if (!measurable()) return;
     const temp = document.createElement('canvas');
-    temp.width = image.height;temp.height = image.width;
+    temp.width = (image.naturalHeight || image.height);temp.height = (image.naturalWidth || image.width);
     const tc = temp.getContext('2d');
     tc.translate(temp.width/2,temp.height/2);tc.rotate(Math.PI/2);
-    tc.drawImage(image,-image.width/2,-image.height/2);
+    tc.drawImage(image,-(image.naturalWidth || image.width)/2,-(image.naturalHeight || image.height)/2);
     image = temp;resetGuides();resizeCanvas();redraw();
   });
   function resizeCanvas() {
@@ -810,9 +750,9 @@ Total = 100% ✓
     const container = document.querySelector('.image-container');
     const style = getComputedStyle(container);
     const available = Math.max(1,container.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
-    const scale = Math.min(available/image.width,600/image.height,1);
-    canvas.width = Math.max(1,Math.round(image.width*scale));
-    canvas.height = Math.max(1,Math.round(image.height*scale));
+    const scale = Math.min(available/(image.naturalWidth || image.width),600/(image.naturalHeight || image.height),1);
+    canvas.width = Math.max(1,Math.round((image.naturalWidth || image.width)*scale));
+    canvas.height = Math.max(1,Math.round((image.naturalHeight || image.height)*scale));
   }
   function drawRect(r,color) {
     ctx.strokeStyle=color;ctx.lineWidth=2;
@@ -894,7 +834,7 @@ Total = 100% ✓
     $('standardsDisplay').style.display='block';
   }
   window.addEventListener('resize',()=>{if(image){resizeCanvas();redraw();}});
-  clearPhoto();
+  resetGuides();
 })();
   </script>
 </body>

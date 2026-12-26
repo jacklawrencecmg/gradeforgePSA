@@ -1588,3 +1588,110 @@ def test_capture_lighting_regions_and_controls(chromium, static_url):
         assert all(results[key] for key in ("corner", "edge"))
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("width", [390, 768, 1440])
+def test_free_front_uses_analysis_photo_component(chromium, static_url, width):
+    """Compare rendered controls before and after attaching the exact same bytes."""
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.route("**/api/photo/capture-check", lambda r: r.fulfill(json={"accepted": True}))
+    page.route("**/api/centering/check-front", lambda r: r.fulfill(json={"side": "front", "accepted": True}))
+
+    def styles():
+        return page.locator(".ggiq-upload-card").first.evaluate("""root=>{
+            const selectors=['.upload-area','.upload-label','.upload-hint','.upload-placeholder',
+                '.upload-frame','.upload-frame img','.gc-launch','.gc-library','.photo-status',
+                '.photo-quality-gauge','.remove-photo-btn','.btn'];
+            const keys='width height padding margin font color background border borderRadius boxShadow objectFit gap'.split(' ');
+            return [root,...selectors.map(q=>root.querySelector(q))].map(el=>{
+                const style=getComputedStyle(el);
+                return Object.fromEntries(keys.map(key=>[key,style[key]]));
+            });
+        }""")
+    try:
+        rendered = []
+        for path, count in (("index.html", 23), ("calculator.html", 1)):
+            page.goto(static_url.replace("index.html", path))
+            page.evaluate("document.fonts.ready")
+            expect(page.locator(".ggiq-upload-card")).to_have_count(count)
+            assert page.locator("#form .upload-area input:required").count() == (13 if count == 23 else 1)
+            assert page.locator("script[src^='/static/photo-upload.js']").count() == 1
+            assert page.locator("#guided-camera").count() == 1
+            page.wait_for_timeout(300)  # allow the CSS transitions on mounting to finish
+            empty = styles()
+            with page.expect_file_chooser() as chooser:
+                page.locator(".gc-library").first.click()
+            chooser.value.set_files(make_photo())
+            host = page.locator(".ggiq-upload-card").first
+            expect(host.locator(".upload-frame img")).to_be_visible()
+            expect(host.locator(".photo-status")).to_have_attribute("data-state", re.compile("warning|ready"))
+            expect(host.locator(".remove-photo-btn")).to_be_visible()
+            expect(host.get_by_role("button", name="Replace Photo")).to_be_visible()
+            page.mouse.move(0, 0)
+            page.wait_for_timeout(300)
+            rendered.append((empty, styles()))
+            if count == 1:
+                expect(page.locator("#canvas")).to_have_attribute("data-measurable", "true")
+                host.locator(".upload-frame img").click()
+                expect(page.locator("#photo-viewer")).to_be_visible()
+                page.keyboard.press("Escape")
+                host.locator(".remove-photo-btn").click()
+                expect(page.locator("#canvas")).to_be_hidden()
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        assert rendered[0] == rendered[1]
+        assert not errors
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("width,automatic", [(390, True), (1440, False)])
+def test_free_front_camera_lighting_and_retake(chromium, static_url, width, automatic):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": width, "height": 900})
+    checks = []
+    def verify(route):
+        checks.append(route.request.url)
+        route.fulfill(json={"side":"front", "accepted":True})
+    page.route("**/api/centering/check-front", verify)
+    try:
+        page.goto(static_url.replace("index.html", "calculator.html"))
+        page.evaluate("""()=>{
+            const c=document.createElement('canvas'), g=c.getContext('2d');
+            c.width=1600;c.height=2000;g.scale(2,2);
+            window.lit=false;
+            setInterval(()=>{
+                g.fillStyle='#222';g.fillRect(0,0,800,1000);
+                if(!window.lit)return;
+                g.fillStyle='#ddd';g.fillRect(114,100,572,800);
+                g.fillStyle='#345';
+                for(let i=140;i<660;i+=20)for(let j=125;j<880;j+=20)g.fillRect(i,j,9,9);
+            },50);
+            navigator.mediaDevices.getUserMedia=async()=>window.testStream=c.captureStream(20);
+        }""")
+        page.click("#captureBtn")
+        expect(page.locator("#gc-status")).to_contain_text("Too dark")
+        if automatic:
+            page.evaluate("window.lit=true")
+            expect(page.locator("#guided-camera")).to_have_attribute("data-signal","ready")
+        else:
+            page.click("#gc-shoot")
+            expect(page.locator("#gc-status")).to_contain_text("Review recommended")
+            page.click("#gc-again")
+            page.evaluate("window.lit=true")
+            expect(page.locator("#gc-shoot")).to_be_enabled()
+            page.click("#gc-shoot")
+        expect(page.locator("#gc-use")).to_be_visible()
+        assert page.evaluate("testStream.getTracks().every(t=>t.readyState==='ended')")
+        page.click("#gc-use")
+        expect(page.locator("#canvas")).to_have_attribute("data-measurable","true")
+        assert page.locator(".upload-frame img").evaluate("im=>[im.naturalWidth, im.naturalHeight]")==[1600,2000]
+        assert len(checks)==1
+        page.get_by_role("button",name="Replace Photo").click()
+        expect(page.locator("#guided-camera")).to_be_visible()
+        page.click("#gc-close")
+        expect(page.locator("#canvas")).to_have_attribute("data-measurable","true")
+    finally:
+        page.close()

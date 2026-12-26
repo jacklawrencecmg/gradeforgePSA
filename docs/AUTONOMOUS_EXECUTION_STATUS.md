@@ -25,3 +25,5 @@ Verified a mismatch between the label for primary photograph visibility and the 
 8f660de passed 21 GitHub checks with 1,289 reported test executions. Follow-up work preserves joint border readings on the reference view and links limited photo screens to the nine human-review questions. New revisions need fresh CI.
 
 Centering c37952d retains individual axes and reports the available answers per characteristic. Lighting changes sample guide interiors, support capability-based camera controls, and compare illumination on unclipped registered pixels in the existing lighting stack. Relative brightness direction is an estimate in image coordinates. It is not a calibrated light-source position.
+
+Extracted shared photo controls, styles and preview lifecycle. The calculator keeps manual border measurement and validates only the front. Fixed contrast sampling aliasing on regular artwork in the shared preview.
