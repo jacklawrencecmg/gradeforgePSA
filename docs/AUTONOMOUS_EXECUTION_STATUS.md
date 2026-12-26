@@ -23,3 +23,5 @@ The PR merge 06c4435 included head 13abe8d and base 06ba9a6. Core 51541242981 fa
 Verified a mismatch between the label for primary photograph visibility and the combined surface measurement. Individual condition cells read a null score. Front close-ups were excluded from the full-frame reverse lighting fallback. Extended that fallback to both sides under the existing independent registration and lighting tests. Count each original once. Surface limitations and unmatched photographs now have separate feedback.
 
 8f660de passed 21 GitHub checks with 1,289 reported test executions. Follow-up work preserves joint border readings on the reference view and links limited photo screens to the nine human-review questions. New revisions need fresh CI.
+
+Centering c37952d retains individual axes and reports the available answers per characteristic. Lighting changes sample guide interiors, support capability-based camera controls, and compare illumination on unclipped registered pixels in the existing lighting stack. Relative brightness direction is an estimate in image coordinates. It is not a calibrated light-source position.

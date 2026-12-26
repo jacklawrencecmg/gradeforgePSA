@@ -39,6 +39,9 @@ def advise(side, result, supplied, profiles):
     layered = bool(profiles & {"Thick cardstock", "Premium memorabilia"})
     special_outline = bool(profiles & {"Die-cut", "Borderless"})
     registration = result.get("registration") or {}
+    stack = registration.get("lighting_stack") or {}
+    changes = stack.get("illumination") or {}
+    directional = any(change.get("directional") for change in changes.values())
     failed_slots = {side+"_"+m["slot"] for m in registration.get("macros", [])
                     if m.get("slot") and not (m.get("registered") and m.get("slot_valid", True))}
 
@@ -74,13 +77,19 @@ def advise(side, result, supplied, profiles):
                 warnings[slot] = "Keep the card still and move the light to one side."
             else:
                 warnings[slot] = "Could not match this region. Include more surrounding artwork."
+        lights = [k for k in (("angled_1", "angled_2") if side == "front" else ("back_light_1",))
+                  if k in supplied]
+        for index, slot in enumerate(lights, 1):
+            change = changes.get(f"light{index}")
+            if change and (not change.get("directional") or not stack.get("diversity_ok")):
+                warnings.setdefault(slot, "Keep the card flat and move the light to a different side.")
         ranked = []
         seen = set()
         for suggestion in sorted(suggestions, key=lambda r: -r["priority"]):
             if suggestion["slot"] not in seen:
                 ranked.append(suggestion)
                 seen.add(suggestion["slot"])
-        return dict(ready=categories, suggestions=ranked, limitations=limitations, photo_warnings=warnings)
+        return dict(ready=categories, suggestions=ranked, limitations=limitations, photo_warnings=warnings, illumination=changes)
 
     limitations = []
 
@@ -132,7 +141,7 @@ def advise(side, result, supplied, profiles):
         categories[group] = ok
     if side == "front":
         glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
-        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
+        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes" and (not changes or directional)
         reflective = bool(REFLECTIVE.intersection(profiles))
         surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
         categories["surface"] = relief and not glare and not surface_flag and bool(result["surface"].get("ring", {}).get("assessed"))
@@ -158,7 +167,7 @@ def advise(side, result, supplied, profiles):
             ask(70, "detail", "surface", "Show the front surface mark closely in diffuse light.")
     else:
         glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
-        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes"
+        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes" and (not changes or directional)
         categories["surface"] = relief and not glare and result["surface"]["ring"]["assessed"]
         if not relief or glare:
             ask(89 if glare else 74, "back_light_1", "surface",

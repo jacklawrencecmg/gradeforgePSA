@@ -474,6 +474,14 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                           optics["laplacian_variance"] >= 20 and
                           optics["highlight_fraction"] <= .10 and optics["shadow_fraction"] <= .35)
             accepted = accepted and bool(row.get("usable")) and optical_ok
+            if lighting and accepted:
+                stack = registration.get("lighting_stack") or {}
+                comparison = stack.get("illumination", {}).get(role, {})
+                verified = bool(stack.get("diversity_ok") and comparison.get("directional")
+                                and row.get("landmark_validation", {}).get("verified"))
+                return dict(accepted=verified, optics=optics, source_resolution=native,
+                            lighting=comparison, reason="" if verified else
+                            "Keep the card flat and move the light to a different side.")
             return dict(accepted=accepted, optics=optics, source_resolution=native, reason="" if accepted else
                         "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
         return await run_in_threadpool(inspect)

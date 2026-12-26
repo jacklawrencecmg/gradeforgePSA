@@ -289,6 +289,14 @@
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
     window.smartCapture={draft,
+        priorLight(id){
+            if(!['angled_1','angled_2'].includes(id))return null;
+            const slots=['angled_1','angled_2'].filter(k=>file(k));
+            const other=slots.find(k=>k!==id);
+            if(!other || assessed.get(other)!==file(other) || assessed.get('front_full')!==file('front_full'))return null;
+            return advice.front?.illumination?.['light'+(slots.indexOf(other)+1)]?.direction;
+        },
+        get lightingProfiles(){return profiles.slice();},
         get active(){return active;},refresh,blockReason,
         offer(slot){
             if(slot==='back_light_1')reverseLight(true);

@@ -1528,3 +1528,63 @@ def test_capture_preflight_pixel_degradation(client, degradation):
             assert response.json()["source_resolution"] == [240, 320]
         decisions.append(response.json()["accepted"])
     assert decisions == [False, False]
+
+
+def test_capture_lighting_regions_and_controls(chromium, static_url):
+    """Browser hardware is simulated. Exercise real guide analysis and fallback."""
+    page = chromium.new_page()
+    try:
+        page.goto(static_url)
+        results = page.evaluate("""async () => {
+            const api=window.captureLighting, w=200,h=200;
+            const guide={segments:[[[40,40],[160,40]],[[160,40],[160,160]],[[160,160],[40,160]]]};
+            function inspect(id,light,profiles=[],sides=[]){
+                const gray=new Uint8Array(w*h),rgba=new Uint8Array(w*h*4);
+                for(let i=0;i<gray.length;i++){
+                    const value=light(i%w,Math.floor(i/w));
+                    gray[i]=value;rgba.fill(value,i*4,i*4+3);
+                }
+                return api.inspect(id,{...guide,sides},w,h,gray,rgba,profiles);
+            }
+            const paper=(x,y)=>x<40||x>160||y<40||y>160?255:110+(x+y)%24;
+            const patch=(x,y)=>x<85&&y<65?255:paper(x,y);
+            const shade=(x,y)=>x<70&&y<70?0:paper(x,y);
+            const button=document.createElement('button'),note=document.createElement('span');
+            const unsupported=api.control({},button,note);
+            const hidden=button.hidden;
+            unsupported.stop();
+            const requests=[],state={torch:false,exposureCompensation:0};
+            const controls=api.control({getSettings:()=>state,getCapabilities:()=>({
+                torch:true,focusMode:['continuous'],exposureCompensation:{min:-1,max:1,step:.5}}),
+                applyConstraints:async c=>{requests.push(c.advanced[0]);Object.assign(state,c.advanced[0]);}
+            },button,note);
+            // Wait for the hardware request and the settings readback.
+            async function settled(){
+                for(let i=0;i<100 && button.disabled;i++)
+                    await new Promise(resolve=>setTimeout(resolve,10));
+                if(button.disabled) throw Error('Camera settings did not settle');
+            }
+            await settled();
+            button.click();await settled();
+            button.click();await settled();
+            button.click();await settled();
+            controls.stop();
+            return {hidden,requests,off:!state.torch,
+                good:inspect('front_full',paper).issue,
+                dark:inspect('back_full',()=>20).issue,
+                hot:inspect('front_full',()=>255).issue,
+                foil:inspect('angled_1',patch,['Chrome']).issue,
+                uneven:inspect('front_full',(x,y)=>x<67?32:200+x%9).issue,
+                corner:inspect('front_corner_tl',shade,[],['top','left']).issue,
+                edge:inspect('back_edge_left',shade,[],['left']).issue};
+        }""")
+        assert results["hidden"] and results["off"]
+        assert {"torch": True} in results["requests"]
+        assert {"focusMode": "continuous"} in results["requests"]
+        assert not results["good"]
+        assert "dark" in results["dark"]
+        assert all("Glare" in results[key] for key in ("hot", "foil"))
+        assert "evenly" in results["uneven"]
+        assert all(results[key] for key in ("corner", "edge"))
+    finally:
+        page.close()

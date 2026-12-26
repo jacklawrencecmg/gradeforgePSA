@@ -18,3 +18,6 @@ R8 — Recheck saved-report loading on both browser widths after compact economi
 
 ## Smart seven-photo incident
 P0. Trace every submitted original separately from its measurement roles. Reuse verified directional evidence on either side, distinguish visibility from assessed condition, and preserve abstention. Require original incident replay, current merge-ref checks and verified production storage before sign-off.
+
+## Lighting and centering
+Keep preview guidance local and separate from evidence. Check registered illumination on the backend, retain localized detector evidence even when a broad lighting gradient is inconclusive, and require physical device testing before release. Keep axis-only results outside grade ceilings.

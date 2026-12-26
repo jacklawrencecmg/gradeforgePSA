@@ -15,7 +15,9 @@
     </div>
     <p role="status" id="gc-status"></p>
     <progress max="1" value="0" aria-label="Hold steady for automatic capture"></progress>
+    <small id="gc-adjust" role="status"></small>
     <footer>
+      <button type="button" id="gc-torch" hidden>Torch · Off</button>
       <button type="button" id="gc-shoot" disabled>Take photo now</button>
       <button type="button" id="gc-again" hidden>Retake</button>
       <button type="button" id="gc-use" hidden>Use photo</button>
@@ -30,6 +32,7 @@
   let session=0, stream, timer, input, previous, locked, lastTime;
   const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
 
+  let lighting,controls,capturedLight;
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
   const rules={holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
   let lastSample=0, deviceId='';
@@ -57,9 +60,9 @@
   }
   const near='Too close. Move back slightly.', far='Too far away. Move closer.';
   function feedback(text) {
-    const state=text===near?'close':text===far?'far':text?'adjust':'ready';
+    const state=lighting?.issue && text===lighting.issue?lighting.level:text===near?'close':text===far?'far':text?'adjust':'ready';
     dialog.dataset.signal=state;
-    say(text || 'Perfect — hold still.');
+    say((lighting?.arrow && text===lighting.issue?lighting.arrow+' ':'')+(text || 'Perfect — hold still.'));
     return state;
   }
 
@@ -81,11 +84,13 @@
     const ratio=detail ? 1 : angle ? .65 : 5/7;
     const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : .80;
     const width=Math.min(w,h*ratio)*fill, height=width/ratio;
+    const prior=angle && window.smartCapture?.priorLight?.(id);
+    const opposite={left:'right',right:'left',top:'bottom',bottom:'top'}[prior];
     const tilt=angle?(id==='angled_1'?1:-1)*.065:0;
     const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
       [(w+x*width)/2,h/2+y*height*(.5+x*tilt)]);
     return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
-      help:id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
+      help:opposite?'Keep the card still. Move the light toward the '+opposite+'.':id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
@@ -98,6 +103,15 @@
     pen.lineCap='round';
     pen.setLineDash([1,6]);
     pen.lineWidth=5; pen.strokeStyle='#182236'; pen.stroke();
+    if(lighting && state && state!=='ready'){
+      pen.save();pen.setLineDash([]);pen.lineWidth=2;
+      for(const tile of lighting.risky.slice(0,6)){
+        pen.beginPath();pen.strokeStyle=tile.clip>.36?colors.close:colors.far;
+        pen.arc(tile.x,tile.y,6,0,2*Math.PI);pen.stroke();
+      }
+      pen.restore();pen.beginPath();
+      for(const [a,b] of guide.segments){pen.moveTo(...a);pen.lineTo(...b);}
+    }
     pen.lineWidth=3; pen.strokeStyle=colors[state] || '#76C7FF'; pen.stroke();
   }
 
@@ -197,7 +211,7 @@
     return false;
   }
 
-  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video) {
+  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video,id=input?.id) {
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
@@ -210,10 +224,16 @@
       if(v>=251) glare++;
       if(Math.abs(v-gray[i-1])+Math.abs(v-gray[i-w])>28) sharp++;
     }
+    const sampleLight=window.captureLighting?.inspect(id,guide,w,h,gray,rgba,window.smartCapture?.lightingProfiles);
+    const colorShift=lighting && sampleLight && Math.abs(lighting.color-sampleLight.color)>12;
+    if(source===video || source===still) lighting=sampleLight;
+    if(sampleLight && source!==video && source!==still)
+      window.captureLighting.remember(document.getElementById(id)?.files?.[0],sampleLight);
+    const adjusting=source===video && sampleLight && controls?.update(sampleLight);
     const steady=!checkMotion || steadyFrame(gray,w,h,light/count);
     if(source===video && (!locked || !steady)) previous={gray,mean:light/count};
     // Compare the central artwork on every frame, even after an intervening hand.
-    if(continuous) {
+    if(continuous && (source===video || source===still)) {
       signature=[];
       for(let y=2;y<14;y++) for(let x=3;x<13;x++) {
         let sum=0;
@@ -223,11 +243,12 @@
       }
       const mean=signature.reduce((a,b)=>a+b)/signature.length;
       signature=signature.map(v=>v-mean);
-      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<12)
+      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<(sampleLight?.p.kind==='directional'?2:12))
         return input.id==='back_full'?'Flip your card over.':'Show the next view.';
     }
-    if(light/count<38) return 'Too dark — add more light.';
-    if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
+    if(sampleLight?.level==='close')return sampleLight.issue;
+    if(!sampleLight && light/count<38) return 'Too dark — add more light.';
+    if(!sampleLight && (glare/count>(guide.angle ? .36 : .28) || light/count>236)) return 'Glare detected — adjust the angle.';
     if(!guide.detail) {
       const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
       const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
@@ -245,6 +266,16 @@
     const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);
     if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
     if(sharp/count<.018) return 'Image blurry — hold still.';
+    if(sampleLight?.issue)return sampleLight.issue;
+    if(sampleLight?.p.kind==='directional'){
+      const references=id==='back_light_1'?['back_full']:['front_full',id==='angled_1'?'angled_2':'angled_1'];
+      if(references.some(k=>window.captureLighting.unchanged(document.getElementById(k)?.files?.[0],sampleLight))){
+        sampleLight.issue='Keep the card flat and move the light sideways.';
+        sampleLight.level='far';
+        return sampleLight.issue;
+      }
+    }
+    if(adjusting || (checkMotion && colorShift))return 'Hold steady.';
     return steady?'':'Hold steady.';
   }
 
@@ -263,10 +294,11 @@
     const w=canvas.width=Math.round(img.naturalWidth*scale);
     const h=canvas.height=Math.round(img.naturalHeight*scale);
     if(Math.min(w,h)<16) return 'Include more of the surrounding area.';
-    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d')) || resolutionHint(id,img.naturalWidth,img.naturalHeight);
+    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d'),false,id) || resolutionHint(id,img.naturalWidth,img.naturalHeight);
   };
 
   function stop() {
+    controls?.stop();controls=null;lighting=null;
     session++;
     switcher.hidden=true;
     delete dialog.dataset.signal;
@@ -278,7 +310,7 @@
   let continuous=false, waiting=false, anchor=null, signature;
   function close() {
     continuous=waiting=switcher.disabled=false;
-    anchor=null;
+    anchor=null;capturedLight=null;
     stop(); input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
@@ -312,6 +344,7 @@
     const files=new DataTransfer();
     files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
     target.files=files.files;
+    window.captureLighting?.remember(target.files[0],capturedLight);
     if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
@@ -347,13 +380,13 @@
           finally { clearTimeout(timeout); }
           if(mine!==session)return;
           if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
-          if(warning){
+          if(warning || !continuous){
             still.dataset.warning=warning;
             waiting=switcher.disabled=false;
             stop();
             video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
             still.hidden=again.hidden=use.hidden=false;
-            say('Review recommended. '+warning+' Retake or use this photo.');
+            say(warning?'Review recommended. '+warning+' Retake or use this photo.':'Photo captured.');
             return;
           }
         }
@@ -382,9 +415,10 @@
       locked=0; meter.value=0; feedback(issue);
       return;
     }
+    capturedLight=lighting;
     still.dataset.warning=issue || resolutionHint(input.id,still.width,still.height);
     still.dataset.method=automatic===true?'automatic':'manual';
-    if(continuous && !issue)return advance();
+    if(!issue && (continuous || lighting?.p.kind==='directional'))return advance();
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
@@ -399,7 +433,7 @@
     }
     if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
     syncFrame();
-    if(video.currentTime===lastTime) return;
+    if(video.currentTime===lastTime || (lighting?.issue && now-lastSample<170)) return;
     lastSample=now;
     lastTime=video.currentTime;
     const w=sample.width, h=sample.height;
@@ -435,6 +469,7 @@
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
+      controls=window.captureLighting?.control(s.getVideoTracks()[0],el('#gc-torch'),el('#gc-adjust'));
       await video.play();
       if(session===mine) listCameras(mine,preferred);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);

@@ -7,3 +7,5 @@
 
 ## Seven-photo production report
 The aggregate counts do not identify the five exclusions. Need the saved result and authorized original exposures for replay. Fly authentication is required to compare the running backend with the deployment workflow. Production startup requires a verified S3 Object Lock configuration and two separate trusted identities. See infra/worm/README.md. Do not provision or lock customer data without approved retention and infrastructure.
+
+Verify exposure, torch, white balance, battery consumption and capture stability on physical Safari and Android devices. The on-device preview is a guide-region estimate. Registered direction uses the brighter side relative to the primary exposure, with residual scatter as a comparison diagnostic. It cannot prove source angle or distinguish every reflective pattern. Validate thresholds on authorized physical submissions before release.

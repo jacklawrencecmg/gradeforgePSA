@@ -55,3 +55,5 @@
 #guided-camera[data-signal="ready"] #gc-status::before {content:"✓ "}
 #guided-camera[data-signal="close"] #gc-status {color:var(--gf-danger)}
 #guided-camera[data-signal="far"] #gc-status {color:#875000}
+#guided-camera #gc-adjust:empty {display:none}
+#guided-camera #gc-adjust {display:block;color:#182236;margin-bottom:6px}

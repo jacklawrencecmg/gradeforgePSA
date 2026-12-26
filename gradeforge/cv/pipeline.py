@@ -1162,6 +1162,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                                "none are reported as physical damage."},
         "quality": quality, "centering": cen, "wear": wear, "surface": surface,
         "registration": {"lighting": reg_info, "lighting_stack": {
+            "illumination": stack.illumination,
             "images": stack.count, "diversity_ratio": round(float(stack.diversity_ratio), 2), "diversity_ok": stack.diversity_ok,
             "noise_sigma": round(float(stack.noise_sigma), 3), "max_residual_px": round(float(stack.max_residual_px), 2)},
             "macros": macro_out},
