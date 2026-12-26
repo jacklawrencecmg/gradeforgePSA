@@ -27,6 +27,8 @@ DATA_DIR = Path(os.environ.get("GRADEFORGE_DATA_DIR") or Path(__file__).resolve(
 
 class Store:
     def __init__(self, data_dir: Path | None = None):
+        from .evidence_backend import validate_configuration
+        validate_configuration()
         self.dir = Path(data_dir or DATA_DIR)
         for d in ("images", "evidence", "originals", "models"):
             directory = self.dir / d
@@ -50,6 +52,9 @@ class Store:
             c.execute("""CREATE TABLE IF NOT EXISTS prediction_log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, ts REAL, model_version TEXT, p_psa10 REAL,
                 threshold REAL, rules_verdict TEXT, conservative INTEGER, optimistic INTEGER, most_likely INTEGER)""")
+            for op in ("UPDATE","DELETE"):
+                c.execute(f"CREATE TRIGGER IF NOT EXISTS prediction_log_{op.lower()} BEFORE {op} ON prediction_log BEGIN SELECT RAISE(ABORT,'immutable prediction audit'); END")
+            c.execute("CREATE TRIGGER IF NOT EXISTS prediction_log_replace BEFORE INSERT ON prediction_log WHEN EXISTS(SELECT 1 FROM prediction_log WHERE id=NEW.id) BEGIN SELECT RAISE(ABORT,'immutable prediction audit'); END")
             c.execute("""CREATE TABLE IF NOT EXISTS review_log(
                 id INTEGER PRIMARY KEY AUTOINCREMENT, analysis_id TEXT, side TEXT, finding_id TEXT, action TEXT,
                 reviewer TEXT, note TEXT, payload TEXT, ts REAL)""")
@@ -83,12 +88,16 @@ class Store:
         before = json.dumps(result)
         result["identification"] = self.intelligence.corrected(result["identification"],variant_id,fields)
         result.pop("market_analysis",None)
-        reassess(result, model=self.load_model(), reliability=self.reliability())
-        with self._conn() as c:
+        from .publication_gate import capture, verify, publication_transaction
+        model,token=capture(self)
+        reassess(result, model=model, reliability=self.reliability())
+        with publication_transaction(self) as c:
+            verify(c,self,token)
             change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?",
                              (json.dumps(result),aid,before))
             if change.rowcount != 1:
                 raise RuntimeError("Report changed. Reopen it before editing.")
+            self._publish(c,aid,result,token)
             self._record_identity(c,aid,result)
             c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
                       (json.dumps(gem_model.snapshot(result["gem"], result)),time.time(),aid))
@@ -114,8 +123,14 @@ class Store:
             return c.execute("SELECT 1 FROM ci_editors WHERE analysis_id=? AND capability_digest=?",
                              (aid, digest)).fetchone() is not None
 
-    def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None) -> str:
+    def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None, authorization=None) -> str:
         aid = uuid.uuid4().hex[:12]
+        import hashlib
+        from .evidence_backend import required
+        remote=required()
+        derived={}
+        original_bytes={}
+        expected_originals={}
         # Only roll back files created by this request. Never overwrite an existing artifact.
         with ExitStack() as pending:
             def write(path, data):
@@ -132,8 +147,21 @@ class Store:
                 ok, image = cv2.imencode(".png", art["rect"])
                 if not ok:
                     raise ValueError("Image encoding failed")
-                write(self.dir / "images" / f"{aid}_{side}.png", image)
+                if remote:derived[f"rect/{side}"]=image.tobytes()
+                else:write(self.dir / "images" / f"{aid}_{side}.png", image)
                 for folder, entries in (("evidence", art["evidence"]), ("originals", art["originals"])):
+                    if remote and folder=="evidence":
+                        for name,data in entries.items():
+                            if not name or Path(name).name!=name or name in (".",".."):raise ValueError("Invalid artifact name")
+                            derived["crop/"+name]=bytes(data)
+                        continue
+                    if remote and folder=="originals":
+                        for name,data in entries.items():
+                            if not name or Path(name).name!=name or name in (".",".."):raise ValueError("Invalid artifact name")
+                            key=f"{side}_{name}.bin"
+                            original_bytes[key]=bytes(data)
+                            expected_originals[key]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
+                        continue
                     directory = self.dir / folder / aid
                     if not directory.exists():
                         directory.mkdir(mode=0o700)
@@ -141,9 +169,18 @@ class Store:
                     for name, data in entries.items():
                         if not name or name in (".","..") or Path(name).name != name:
                             raise ValueError("Invalid artifact name")
+                        if folder=="originals":
+                            expected_originals[f"{side}_{name}.bin"]={"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data)}
                         write(directory / (name if folder=="evidence" else f"{side}_{name}.bin"), data)
-            with self._conn() as c:
+            from .publication_gate import verify, publication_transaction
+            with publication_transaction(self) as c:
+                verify(c,self,authorization)
                 c.execute("INSERT INTO analyses VALUES (?,?,?,?)", (aid, time.time(), label, json.dumps(result)))
+                from .evidence_manifest import seal_images
+                seal_images(c,self,aid,expected_originals,original_bytes if remote else None)
+                from .derived_evidence import seal
+                for name,data in derived.items():seal(c,aid,name,data)
+                self._publish(c,aid,result,authorization)
                 if attempt:
                     if not c.execute("UPDATE analysis_attempts SET aid=? WHERE token=? AND aid IS NULL",
                                      (aid, attempt)).rowcount:
@@ -154,12 +191,32 @@ class Store:
                 if editor:
                     c.execute("INSERT INTO ci_editors VALUES (?,?)", (aid,editor))
                 if result.get("gem"):
-                    c.execute("INSERT OR REPLACE INTO gem_snapshots VALUES (?,?,?,?,?)",
+                    c.execute("INSERT INTO gem_snapshots VALUES (?,?,?,?,?) ON CONFLICT(analysis_id) DO UPDATE SET snapshot_json=excluded.snapshot_json,frozen=1,ts=excluded.ts WHERE gem_snapshots.frozen=0",
                               (aid, gem_model.FEATURE_VERSION, json.dumps(gem_model.snapshot(result["gem"], result)), 0, time.time()))
             pending.pop_all()
         return aid
 
-    def log_prediction(self, aid: str, result: dict, model_version: str | None = None) -> None:
+    def _publish(self,c,aid,result,token):
+        from .prediction_publication import record
+        if token is None or not c.in_transaction:raise ValueError("Authorized publication transaction required")
+        epoch,model=token
+        version=model.get("version") if model else None
+        key=record(c,aid,"binary",version,epoch,model,result)
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import bind
+            bind(c,key,aid,result,epoch)
+        self.log_prediction(aid,result,version,conn=c)
+
+    def get_public(self,aid):
+        from .prediction_publication import public_result
+        rec=self.get(aid)
+        if rec:
+            with self._conn() as c:
+                rec["result"]=public_result(c,aid,rec["result"])
+        return rec
+
+    def log_prediction(self, aid: str, result: dict, model_version: str | None = None, *, conn=None) -> None:
         """Record what the system said at analysis time. Append-only: later reviews never rewrite it."""
         g = result.get("gem") or {}
         pred = ((g.get("reliability") or {}).get("model_prediction")) or {}
@@ -169,7 +226,12 @@ class Store:
             pred = {}
         thr = ((g.get("reliability") or {}).get("model") or {}).get("threshold")
         model_version = model_version or ((g.get("reliability") or {}).get("model") or {}).get("version")
-        with self._conn() as c:
+        from .publication_gate import digest
+        if conn is None or not conn.in_transaction:raise ValueError("Standalone prediction logging prohibited")
+        publication=conn.execute("SELECT result_sha,version FROM prediction_publications WHERE analysis_id=? AND registry='binary' ORDER BY rowid DESC LIMIT 1",(aid,)).fetchone()
+        if not publication or publication[0]!=digest(result) or publication[1]!=model_version:raise ValueError("Prediction audit requires matching publication")
+        from contextlib import nullcontext
+        with nullcontext(conn) as c:
             c.execute("""INSERT INTO prediction_log(analysis_id, ts, model_version, p_psa10, threshold, rules_verdict, conservative, optimistic, most_likely)
                          VALUES (?,?,?,?,?,?,?,?,?)""",
                       (aid, time.time(), model_version, pred.get("p_psa10"), thr, (g.get("psa10_eligibility") or {}).get("status"),
@@ -186,20 +248,45 @@ class Store:
     def _has_table(c, name: str) -> bool:
         return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
 
-    def _refresh(self, aid: str, result: dict):
+    def _refresh(self, aid: str, result: dict, *, before, review, files=None):
         """Recompute assessment + Gem analysis. The frozen snapshot (if an outcome exists) is deliberately NOT touched."""
-        reassess(result, model=self.load_model(), reliability=self.reliability())
-        self._write_result(aid, result)
-        with self._conn() as c:
-            c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
-                      (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
+        from .publication_gate import capture, verify, publication_transaction
+        model,token=capture(self)
+        reassess(result, model=model, reliability=self.reliability())
+        created = []
+        try:
+            with publication_transaction(self) as c:
+                verify(c,self,token)
+                change=c.execute("UPDATE analyses SET result_json=? WHERE id=? AND result_json=?", (json.dumps(result),aid,before))
+                if change.rowcount != 1:
+                    raise RuntimeError("Report changed. Reopen it before editing.")
+                if files:
+                    from .evidence_backend import required
+                    if required():
+                        from .derived_evidence import seal
+                        for name,data in files.items():seal(c,aid,"crop/"+name,data)
+                    else:
+                        for name,data in files.items():
+                            p=self.dir / "evidence" / aid / name
+                            with p.open("xb") as out:
+                                created.append(p)
+                                out.write(data)
+                self._log(aid,*review,conn=c)
+                self._publish(c,aid,result,token)
+                c.execute("UPDATE gem_snapshots SET snapshot_json=?, ts=? WHERE analysis_id=? AND frozen=0",
+                          (json.dumps(gem_model.snapshot(result["gem"], result)), time.time(), aid))
+
+        except BaseException:
+            for p in created:p.unlink(missing_ok=True)
+            raise
 
     def _write_result(self, aid: str, result: dict):
-        with self._conn() as c:
-            c.execute("UPDATE analyses SET result_json=? WHERE id=?", (json.dumps(result), aid))
+        raise ValueError("Direct result writes prohibited; use authorized refresh")
 
-    def _log(self, aid, side, fid, action, reviewer, note, payload):
-        with self._conn() as c:
+    def _log(self, aid, side, fid, action, reviewer, note, payload, *, conn):
+        from contextlib import nullcontext
+        if not conn.in_transaction:raise ValueError("Review transaction required")
+        with nullcontext(conn) as c:
             c.execute("INSERT INTO review_log(analysis_id, side, finding_id, action, reviewer, note, payload, ts) "
                       "VALUES (?,?,?,?,?,?,?,?)", (aid, side, fid, action, reviewer, note, json.dumps(payload), time.time()))
 
@@ -208,17 +295,43 @@ class Store:
             rows = c.execute("SELECT * FROM review_log WHERE analysis_id=? ORDER BY id", (aid,)).fetchall()
         return [{**dict(r), "payload": json.loads(r["payload"] or "{}")} for r in rows]
 
+    def evidence_bytes(self,aid,name):
+        if not aid.isalnum() or not re.fullmatch(r"(front|back)_[A-Za-z0-9_]+\.png",name or ""):return None
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import read
+            with self._conn() as c:return read(c,aid,"crop/"+name)
+        p=self.evidence_path(aid,name)
+        return p.read_bytes() if p else None
+
+    def image_bytes(self,aid,side):
+        if not aid.isalnum() or side not in ("front","back"):return None
+        from .evidence_backend import required
+        if required():
+            from .derived_evidence import read
+            with self._conn() as c:return read(c,aid,"rect/"+side)
+        p=self.image_path(aid,side)
+        return p.read_bytes() if p else None
+
     def evidence_path(self, aid: str, name: str) -> Path | None:
         if not aid.isalnum() or not re.fullmatch(r"(front|back)_[A-Za-z0-9_]+\.png", name or ""):
             return None
+        from .evidence_backend import required
+        if required():raise ValueError("Production evidence paths prohibited")
         p = self.dir / "evidence" / aid / name
         return p if p.is_file() else None
 
     def original_path(self, aid: str, side: str, role: str) -> Path | None:
         if not aid.isalnum() or side not in ("front", "back") or not re.fullmatch(r"(primary|light\d+|macro\d+)", role):
             return None
-        p = self.dir / "originals" / aid / f"{side}_{role}.bin"
-        return p if p.is_file() else None
+        from .evidence_manifest import original_object
+        with self._conn() as c:
+            return original_object(c,self,aid,f"{side}_{role}.bin")
+
+    def original_bytes(self,aid,side,role):
+        if not aid.isalnum() or side not in ("front","back") or not re.fullmatch(r"(primary|light\d+|macro\d+)",role):return None
+        from .evidence_manifest import original_bytes
+        with self._conn() as c:return original_bytes(c,self,aid,f"{side}_{role}.bin")
 
     # ---------------- review workflow ----------------
     def _find(self, rec: dict, side: str, fid: str):
@@ -236,6 +349,7 @@ class Store:
         rec = self.get(aid)
         if rec is None:
             raise KeyError(aid)
+        before = json.dumps(rec["result"])
         f = self._find(rec, side, fid)
         reviewer = (reviewer or "").strip()[:80] or "unnamed reviewer"
         if action == "confirm":
@@ -259,9 +373,8 @@ class Store:
             f["review"] = None
         else:
             raise ValueError("action must be confirm, reject or reset")
-        self._log(aid, side, fid, action, reviewer, note, {"evidence_keys": evidence_keys, "severity": severity,
-                                                           "post_outcome": self._post_outcome(aid, rec)})
-        self._refresh(aid, rec["result"])
+        self._refresh(aid, rec["result"], before=before, review=(side, fid, action, reviewer, note, {"evidence_keys": evidence_keys, "severity": severity,
+                                                           "post_outcome": self._post_outcome(aid, rec)}))
         return rec["result"]
 
     def add_manual_finding(self, aid: str, side: str, box: list[int], target: str, severity: str, note: str,
@@ -270,6 +383,7 @@ class Store:
         rec = self.get(aid)
         if rec is None:
             raise KeyError(aid)
+        before = json.dumps(rec["result"])
         s = rec["result"].get(side)
         if not s or not s.get("ok"):
             raise ValueError(f"no analyzed {side} side")
@@ -287,9 +401,10 @@ class Store:
                    "edge_left", "artwork", "ring_border", "other"}
         if target not in valid_t:
             raise ValueError("unknown target")
-        rect = cv2.imread(str(self.dir / "images" / f"{aid}_{side}.png"))
-        op = self.original_path(aid, side, "primary")
-        orig = decode_image(op.read_bytes()) if op else None
+        rect_bytes = self.image_bytes(aid,side)
+        rect = cv2.imdecode(np.frombuffer(rect_bytes,np.uint8),cv2.IMREAD_COLOR) if rect_bytes else None
+        op = self.original_bytes(aid, side, "primary")
+        orig = decode_image(op) if op else None
         if rect is None or orig is None:
             raise ValueError("Stored photos are not available for this analysis.")
         reviewer = (reviewer or "").strip()[:80] or "unnamed reviewer"
@@ -302,16 +417,12 @@ class Store:
         M = np.array(s["detection"]["transform_original_to_canvas"], np.float64)
         files = write_evidence([f], side, rect, orig, M, s["detection"]["source_scale"], [], None, [],
                                [{"role": "primary", "sha256": s["detection"]["source_sha256"]}])
-        ev = self.dir / "evidence" / aid
-        for name, data in files.items():
-            (ev / name).write_bytes(data)
         f["status"] = "confirmed"
         f["review"] = {"action": "manual_entry", "reviewer": reviewer, "note": note[:1000],
                        "evidence_keys": ["primary_original", "primary_canvas"], "time": time.time()}
         s["findings"].append(f)
-        self._log(aid, side, f["id"], "manual_entry", reviewer, note, {"box": [x, y, bw, bh], "target": target,
-                                                                      "post_outcome": self._post_outcome(aid, rec)})
-        self._refresh(aid, rec["result"])
+        self._refresh(aid, rec["result"], before=before, files=files, review=(side, f["id"], "manual_entry", reviewer, note, {"box": [x, y, bw, bh], "target": target,
+                                                                      "post_outcome": self._post_outcome(aid, rec)}))
         return rec["result"]
 
     def get(self, aid: str) -> dict | None:
@@ -328,6 +439,8 @@ class Store:
     def image_path(self, aid: str, side: str) -> Path | None:
         if side not in ("front", "back") or not aid.isalnum():
             return None
+        from .evidence_backend import required
+        if required():raise ValueError("Production evidence paths prohibited")
         p = self.dir / "images" / f"{aid}_{side}.png"
         return p if p.exists() else None
 
@@ -339,13 +452,15 @@ class Store:
                                 FROM analyses a LEFT JOIN outcomes o ON o.analysis_id=a.id
                                 {scope} ORDER BY a.created DESC LIMIT ?""", args).fetchall()
         out = []
+        from .prediction_publication import public_result
         for r in rows:
-            full = json.loads(r["result_json"])
-            a = full["assessment"]
+            with self._conn() as c:
+                full = public_result(c,r["id"],json.loads(r["result_json"]))
+            a = full.get("assessment") or {}
             out.append({"id": r["id"], "created": r["created"], "label": r["label"],
                         "gem_verdict": (full.get("gem") or {}).get("psa10_eligibility", {}).get("status"),
-                        "status": a["prediction_status"], "conservative": a.get("conservative_ceiling"),
-                        "optimistic": a.get("optimistic_ceiling"), "psa10": a["psa10_eligibility"]["status"],
+                        "status": a.get("prediction_status","withheld"), "conservative": a.get("conservative_ceiling"),
+                        "optimistic": a.get("optimistic_ceiling"), "psa10": (a.get("psa10_eligibility") or {}).get("status"),
                         "actual_psa_grade": r["psa_grade"]})
         return out
 
@@ -359,6 +474,9 @@ class Store:
         res = rec["result"]
         snap = gem_model.snapshot(res["gem"], res) if res.get("gem") else None
         with self._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            if self._has_table(c,"card_images") and c.execute("SELECT 1 FROM card_images WHERE analysis_id=?",(aid,)).fetchone():
+                raise ValueError("Use verified dataset outcome workflow for linked scientific evidence")
             c.execute("INSERT OR REPLACE INTO outcomes VALUES (?,?,?,?)", (aid, int(grade), note, time.time()))
             c.execute("INSERT OR REPLACE INTO outcome_meta VALUES (?,?,?,?,?,?,?,?)",
                       (aid, (qualifier or "")[:8], int(bool(pre_submission_photos)), (submitted_on or "")[:20], (service or "")[:40],
@@ -402,22 +520,23 @@ class Store:
         return self.dir / "models" / "gem_model.json"
 
     def load_model(self) -> dict | None:
-        """The registry's champion (validated on a held-out test partition) wins; else the quick-feedback model."""
-        champ = self.dir / "models" / "champion.json"
+        from .binary_activation import active, verified
         try:
-            if champ.exists():
-                champion=json.loads(champ.read_text())
-                if self.registry_only and (champion.get("validated") is not True or champion.get("synthetic")):
+            with self._conn() as c:
+                c.execute("BEGIN IMMEDIATE")
+                from .provenance_scan import scan
+                scan(c,self)
+                version=active(c)
+                if not version:return None
+                try:
+                    row=c.execute("SELECT status FROM model_versions WHERE version=?",(version,)).fetchone()
+                    if not row or row[0]!="champion":raise ValueError("Invalid activation")
+                    return verified(c,version)
+                except (ValueError,TypeError,KeyError):
+                    from .model_revocation import revoke
+                    revoke(c,"binary",version,"Active artifact or evidence invalidated")
                     return None
-                return champion
-        except (OSError, ValueError):
-            pass
-        if self.registry_only:
-            return None
-        p = self._model_file()
-        try:
-            return json.loads(p.read_text()) if p.exists() else None
-        except (OSError, ValueError):
+        except (OSError,ValueError,TypeError,KeyError,sqlite3.Error):
             return None
 
     def train_model(self) -> dict:

@@ -82,3 +82,29 @@ def assign_ids(findings: list[dict], side: str) -> list[dict]:
     for i, f in enumerate(findings, 1):
         f["id"] = f"{side[0]}{i:03d}"
     return findings
+
+
+def resolve_automatic_evidence(finding, views, lighting_stack):
+    """Record corroboration separately from human review and validated damage labels."""
+    result = {"state": "unresolved", "sources": [], "validated": False,
+              "grade_confirmation": False}
+    if (finding.get("classification") != "physical_probable_relief"
+            or finding.get("category") not in ("surface_relief_line", "surface_relief_dipole", "corner_relief")
+            or finding.get("resolvability", {}).get("at_resolution_limit") is not False
+            or not lighting_stack.get("diversity_ok")):
+        return result
+    by_role = {v["role"]: v for v in views if v.get("usable") and not v.get("duplicate_of")
+               and v.get("sha256") and (v["role"] == "primary" or v.get("view_to_card"))}
+    seen = set()
+    for observation in finding.get("support", {}).get("per_image", []):
+        row = by_role.get(observation.get("role"))
+        if not row or not observation.get("valid") or not observation.get("present"):
+            continue
+        if row["sha256"] in seen:
+            continue
+        seen.add(row["sha256"])
+        result["sources"].append({"role": row["role"], "sha256": row["sha256"],
+                                  "signed": observation.get("signed")})
+    if len(seen) >= 2:
+        result["state"] = "corroborated_candidate"
+    return result

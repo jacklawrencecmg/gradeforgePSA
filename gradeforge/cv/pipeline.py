@@ -23,10 +23,10 @@ from .detect import CARD_W_MM, choose_canvas_width, decode_image, detect_card, r
 from .edges import analyze_edges
 from .evidence import write_evidence
 from .lighting import build_stack
-from .local_inspection import inspect_corner_crop
+from .local_inspection import inspect_corner_crop, native_perimeter_signals
 from .prep import sha256
 from .quality import assess_quality
-from .register import artwork_features, orb_features, register_artwork, register_ecc, register_orb
+from .register import ECC_MAX_RESIDUAL_PX, artwork_features, orb_features, register_artwork, register_ecc, register_orb
 from . import surface as surf
 from .view_analysis import new_view, inspect_pixels, record
 from .optical import compare_registered
@@ -132,6 +132,11 @@ def _geometry(row, det, cen=None, quality=None):
         record(row, "rectangularity", det.rectangularity)
         if quality:
             record(row, "perspective_skew", quality.get("perspective_skew"))
+        for key, axis in (("centering_horizontal", "lr"), ("centering_vertical", "tb")):
+            partial = (cen or {}).get("partial_axes", {}).get(axis)
+            if partial:
+                record(row, key, max(partial["split"]))
+                row["checks"][key]["uncertainty_pct"] = partial["uncertainty_pct"]
         if cen and cen.get("measurable"):
             record(row, "centering_horizontal", cen.get("lr_share_pct"))
             record(row, "centering_vertical", cen.get("tb_share_pct"))
@@ -142,26 +147,48 @@ def _independent_full_view(row, rect, mask, cen, quality, det, side, ppm):
     """Run the classical condition detectors on this individual full view.
     These findings are advisory; the existing multi-light assessment remains authoritative.
     """
-    if not quality.get("sufficient_for", {}).get("corners") or quality.get("sharpness_var",0)<20:
+    if quality.get("sharpness_var", 0) < 20:
         return
-    try:
-        measurable=bool(cen.get("measurable"))
-        ctx=make_ctx(rect,mask,cen.get("border_lab",[128.,128.,128.]),ppm,
-                     det.card_width_px/CARD_W_MM,measurable)
-        corners,cf,excl=analyze_corners(ctx,side,[])
-        edges,ef=analyze_edges(ctx,side,[],excl)
-        # The individual detectors can only support negative results where they measured the region.
-        all_candidates=cf+ef
-        local_ring=surf.build_ring(mask,cen,ppm) if measurable else None
-        ring_ok=local_ring is not None and quality["sufficient_for"].get("ring_surface")
-        if ring_ok and local_ring.any():
-            stack=build_stack(rect,mask,[],ppm)
-            resid=[surf._ring_resid(cv2.cvtColor(rect,cv2.COLOR_BGR2LAB).astype(np.float32),local_ring,ppm)]
-            sf,_=surf.detect_ring(ctx,local_ring,stack,side,resid)
-            all_candidates+=sf
-        _record_condition(row, rect, corners, edges, all_candidates, ring_ok)
-    except PHOTO_ERRORS as exc:
-        row["requests"].append("Independent condition inspection unavailable: "+type(exc).__name__)
+    measurable = bool(cen.get("measurable"))
+    ctx = make_ctx(rect, mask, cen.get("border_lab", [128.,128.,128.]), ppm,
+                   det.card_width_px/CARD_W_MM, measurable)
+    corners, edges, excl, candidates = [], [], {}, []
+    ring_ok = False
+
+    def attempt(component, run, fallback):
+        try:
+            value = run()
+            row.setdefault("independent_execution", {})[component] = "evaluated"
+            return value
+        except PHOTO_ERRORS as exc:
+            row.setdefault("independent_execution", {})[component] = "failed"
+            row.setdefault("detector_failures", []).append(
+                {"component": component, "error": type(exc).__name__})
+            row["requests"].append("Independent " + component + " inspection interrupted.")
+            return fallback
+
+    sufficient = quality.get("sufficient_for", {})
+    if sufficient.get("corners"):
+        corners, cf, excl = attempt("corners", lambda: analyze_corners(ctx, side, []), ([], [], {}))
+        candidates.extend(cf)
+    if sufficient.get("edges"):
+        edges, ef = attempt("edges", lambda: analyze_edges(ctx, side, [], excl), ([], []))
+        candidates.extend(ef)
+
+    def inspect_ring():
+        local_ring = surf.build_ring(mask, cen, ppm)
+        if local_ring is None or not local_ring.any():
+            return [], False
+        stack = build_stack(rect, mask, [], ppm)
+        resid = [surf._ring_resid(cv2.cvtColor(rect, cv2.COLOR_BGR2LAB).astype(np.float32), local_ring, ppm)]
+        sf, _ = surf.detect_ring(ctx, local_ring, stack, side, resid)
+        return sf, True
+
+    if measurable and sufficient.get("ring_surface"):
+        sf, ring_ok = attempt("border_surface", inspect_ring, ([], False))
+        candidates.extend(sf)
+    _record_condition(row, rect, corners, edges, candidates, ring_ok)
+    row["independent_wear"] = to_py({"corners": corners, "edges": edges})
 
 
 def _record_condition(row, rect, corners, edges, all_candidates, ring_ok):
@@ -211,6 +238,10 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
         ring = None
     glare = surf.glare_report(rect, mask, ring, ppm)
     quality = assess_quality(det, rect, mask, cen, glare)
+    if cen.get("partial_axes") and (quality["resolution_class"] == "insufficient"
+            or quality["perspective_skew"] > .15 or quality["sharpness_var"] < 20
+            or glare["border_overexposed"] or glare["clipped_fraction"] > .04):
+        cen.pop("partial_axes")
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad, reuse_scope=reuse_scope)
@@ -221,6 +252,10 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     if role == "primary":
         row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
+    if role != "primary" and cen.get("partial_axes"):
+        row["partial_centering"] = to_py(cen["partial_axes"])
+    if role != "primary" and cen.get("measurable") and quality["sufficient_for"].get("centering") and quality["sharpness_var"] >= 20:
+        row["alternative_centering"] = to_py(cen)
     if cen.get("failure"):
         row["detector_failures"] = [{"component": "centering", "error": cen["failure"]}]
         for key in ("centering_horizontal", "centering_vertical", "centering_uncertainty"):
@@ -245,7 +280,7 @@ def _comparison(row, rect, aligned, valid):
             row["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
 
 
-def _match_full(row, rect, mask, moving, moving_mask, duplicate):
+def _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features=None):
     if duplicate:
         return {"ok": False, "reason": "Duplicate photograph. Supply a different exposure."}
     try:
@@ -253,6 +288,42 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate):
         if match["ok"]:
             valid = (mask > 0) & (match["valid"] > 0)
             row["view_to_card"] = match["to_template"].tolist()
+            from .register import independent_landmark_validation
+            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"], reference_features=get_features)
+            if not row["landmark_validation"]["verified"]:
+                from .register import refine_macro_artwork
+                attempts = []
+                refined = refine_macro_artwork(rect, moving, match["to_template"], diagnostics=attempts)
+                row["lighting_recovery_attempts"] = attempts
+                if refined is not None:
+                    H = refined["to_template"]
+                    witness = independent_landmark_validation(rect, moving, H, reference_features=get_features)
+                    row["lighting_recovery_validation"] = witness
+                    if witness["verified"]:
+                        h, w = rect.shape[:2]
+                        aligned = cv2.warpPerspective(moving, H, (w, h))
+                        valid_mask = cv2.warpPerspective(moving_mask, H, (w, h), flags=cv2.INTER_NEAREST)
+                        check = register_ecc(rect, aligned, mask, valid_mask)
+                        row["lighting_recovery_ecc"] = {k: v for k, v in check.items() if k in ("ok", "reason", "cc", "residual_shift_px", "interior_correlation", "rotation_deg")}
+                        if check["ok"]:
+                            final = check["to_template"] @ H
+                            grid = np.float32([[[x,y] for x in (0,w/2,w-1) for y in (0,h/2,h-1)]])
+                            shift = np.linalg.norm(cv2.perspectiveTransform(grid, final) -
+                                                   cv2.perspectiveTransform(grid, match["to_template"]), axis=2)
+                            final_witness = independent_landmark_validation(rect, moving, final, reference_features=get_features)
+                            row["lighting_recovery_final"] = {"validation": final_witness, "max_shift_px": float(shift.max()) if np.isfinite(shift).all() else None}
+                            if final_witness["verified"] and np.isfinite(shift).all() and shift.max() <= 8:
+                                aligned = cv2.warpPerspective(moving, final, (w,h))
+                                valid_mask = cv2.warpPerspective(moving_mask, final, (w,h), flags=cv2.INTER_NEAREST)
+                                match = dict(check, to_template=final, warp3=np.linalg.inv(final),
+                                             aligned=aligned, valid=valid_mask,
+                                             rotation_deg=match["rotation_deg"])
+                                row["view_to_card"] = final.tolist()
+                                row["landmark_validation"] = final_witness
+                                valid = (mask > 0) & (match["valid"] > 0)
+                if not row["landmark_validation"]["verified"]:
+                    row.pop("view_to_card", None)
+                    return dict(ok=False, reason="Independent ECC landmark validation failed.")
             record(row, "registered_region_comparison", match["cc"])
             _comparison(row, rect, match["aligned"], valid)
         return match
@@ -267,7 +338,7 @@ def _finish_view(row, used, reason):
         row["requests"].append(reason or "Retake this view with more of the card visible.")
 
 
-def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None):
+def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_scope=None, *, witness_features=None):
     img = _safe_decode(data)
     row = None
     info = {"role": role, "ok": False, "sha256": sha256(data)}
@@ -280,7 +351,10 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             if rect is None:
                 info["reason"] = "Primary card unavailable. This exposure was inspected independently."
             else:
-                match = _match_full(row, rect, mask, moving, moving_mask, duplicate)
+                match = _match_full(row, rect, mask, moving, moving_mask, duplicate, witness_features)
+                info["full_view_witness"] = {key: row[key] for key in (
+                    "landmark_validation", "lighting_recovery_attempts", "lighting_recovery_validation",
+                    "lighting_recovery_ecc", "lighting_recovery_final") if key in row}
                 info.update({key: match[key] for key in ("reason", "cc", "residual_shift_px",
                                                          "rotation_deg", "interior_correlation") if key in match})
                 if match["ok"] and row["status"] == "evaluated":
@@ -299,13 +373,27 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
             # Rectification can lose the artwork when an angled shot clips an
             # edge. Fit directly to the original, using only overlapping pixels.
             match = register_artwork(rect, img, get_features("sift"), angled=True)
-            if match:
+            if match and match.get("landmark_validation",{}).get("verified"):
                 H = match["to_template"]
+                # A good artwork fit alone cannot explain artwork that has
+                # shifted relative to a separately detected full card outline.
+                if det and det.ok and not det.warnings and det.rectangularity >= .93:
+                    h, w = rect.shape[:2]
+                    center = np.float32([[[w/2, h/2]]])
+                    mapped = cv2.perspectiveTransform(center, H @ np.linalg.inv(transform))
+                    residual = float(np.linalg.norm(mapped - center))
+                    if np.isfinite(residual) and residual > ECC_MAX_RESIDUAL_PX:
+                        info.update(reason="Artwork and card outline disagree.",
+                                    residual_shift_px=residual, method="outline_check")
+                        _finish_view(row, False, info["reason"])
+                        return row, info, None, None
                 native = cv2.warpPerspective(mask, np.linalg.inv(H), img.shape[1::-1], flags=cv2.INTER_NEAREST)
                 row = _view(data, side, role, img, mask=native, reuse_scope=reuse_scope)
                 valid = (match["valid"] > 0) & (mask > 0)
                 record(row, "registered_region_comparison", match["cc"])
                 row["view_to_card"] = H.tolist()
+                row["landmark_validation"] = match["landmark_validation"]
+                info["landmark_validation"] = match["landmark_validation"]
                 _comparison(row, rect, match["aligned"], valid)
                 _finish_view(row, True, None)
                 if row["usable"]:
@@ -323,7 +411,7 @@ def _inspect_light(data, side, role, rect, mask, duplicate, get_features, reuse_
     return row, info, None, None
 
 
-def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None):
+def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse_key=None, on_closeup=None, *, witness_features=None):
     role = f"macro{index + 1}"
     name, data, *rest = item if isinstance(item, tuple) else (role, item)
     slot = rest[0] if rest else None
@@ -343,7 +431,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 cw = rect.shape[1] if rect is not None else choose_canvas_width(det)
                 row, moving, moving_mask, transform, *_ = _full_view(data, side, role, img, det, cw, name, reuse_key[0] if reuse_key else None)
                 if rect is not None:
-                    match = _match_full(row, rect, mask, moving, moving_mask, False)
+                    match = _match_full(row, rect, mask, moving, moving_mask, False, witness_features)
                     if match["ok"]:
                         scale = det.card_width_px / cw
                         meta.update(method="ecc", registered=True, slot_valid=True,
@@ -359,18 +447,70 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 # running four ORB pyramid levels on the original photograph.
                 large = max(img.shape[:2]) > max(2400, 1.25 * max(rect.shape[:2]))
                 def compute():
-                    match = register_artwork(rect, img, get_features("sift")) if large else None
-                    if match is None:
-                        match = register_orb(rect, img, features=get_features("orb"))
-                    if not large and not match["ok"]:
-                        match = register_artwork(rect, img, get_features("sift")) or match
-                    return match
+                    from .register import independent_landmark_validation
+                    from .local_inspection import validate_perimeter_registration
+                    attempts = []
+                    wrong_slot_candidate = None
+                    methods = ("sift", "orb") if large else ("orb", "sift")
+                    for method in methods:
+                        candidate = (register_artwork(rect, img, get_features("sift"), diagnostics=attempts)
+                                     if method == "sift" else
+                                     register_orb(rect, img, features=get_features("orb"), diagnostics=attempts))
+                        if not candidate or not candidate.get("ok"):
+                            attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
+                            continue
+                        validation = candidate.get("landmark_validation") or independent_landmark_validation(
+                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, reference_features=witness_features)
+                        proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
+                        attempts.append(proposal_record)
+                        candidate = dict(candidate, landmark_validation=validation)
+                        if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
+                            from .register import refine_macro_artwork
+                            refined=refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts)
+                            if refined is not None:
+                                candidate=refined
+                                validation=refined["landmark_validation"]
+                        if not validation.get("verified"):
+                            proposal_record.update(reason="Independent macro landmark validation failed.",
+                                                   validation=validation, stage="landmark_validation")
+                            continue
+                        h,w = mask.shape
+                        if slot and not check_slot(slot,candidate["footprint"],w,h,candidate["polygon"])["ok"]:
+                            attempts.append(dict(method=method,reason="Incorrect perimeter slot"))
+                            if wrong_slot_candidate is None:
+                                wrong_slot_candidate = candidate
+                            continue
+                        if slot and slot.startswith(("corner_", "edge_")):
+                            perimeter = validate_perimeter_registration(rect,img,candidate["to_template"],slot,validation)
+                            attempts.append(dict(method=method,stage="perimeter",reason="Perimeter validation passed" if perimeter["verified"] else "Perimeter validation failed",perimeter=perimeter))
+                            if not perimeter["verified"]:
+                                attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
+                                from .register import refine_macro_artwork
+                                refined = refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts) if candidate.get("method")!="sift_refined" else None
+                                if refined is None or not refined["landmark_validation"]["verified"]:
+                                    continue
+                                if not check_slot(slot,refined["footprint"],w,h,refined["polygon"])["ok"]:
+                                    attempts.append(dict(method="sift_refined",reason="Incorrect perimeter slot"))
+                                    continue
+                                refined_perimeter=validate_perimeter_registration(rect,img,refined["to_template"],slot,refined["landmark_validation"])
+                                if not refined_perimeter["verified"]:
+                                    attempts.append(dict(method="sift_refined",reason="Perimeter validation failed",perimeter=refined_perimeter))
+                                    continue
+                                candidate=refined
+                        return dict(candidate,registration_attempts=attempts)
+                    if wrong_slot_candidate is not None:
+                        # Diagnostic comparison only; the downstream slot check rejects credit.
+                        return dict(wrong_slot_candidate, registration_attempts=attempts)
+                    return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
+                                registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"]) if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v6") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True
-                meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0))
+                meta.update(method=match.get("method", "orb"), inliers=match.get("inliers", 0),
+                            registration_attempts=match.get("registration_attempts",[]))
+                meta["landmark_validation"]=match.get("landmark_validation")
                 if not match["ok"]:
                     meta["reason"] = match.get("reason")
                 else:
@@ -384,6 +524,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     row = _view(data, side, role, img, slot, name, native, ppm,
                                 reuse_scope=reuse_key[0] if reuse_key else None)
                     row["view_to_card"] = H.tolist()
+                    row["landmark_validation"] = match["landmark_validation"]
                     row["footprint"] = match["footprint"]
                     record(row, "registered_region_comparison", match["inliers"])
                     aligned = cv2.warpPerspective(img, H, (w, h))
@@ -406,6 +547,23 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     row = row or _view(data, side, role, img, slot, name)
     if row["status"] != "evaluated":
         meta["registered"] = False
+    if meta["registered"]:
+        validation = row.get("landmark_validation", {})
+        meta["landmark_validation"] = validation
+        if not validation.get("verified"):
+            meta.update(registered=False, reason="Macro landmark validation unavailable.")
+        elif slot and slot.startswith(("corner_", "edge_")):
+            from .local_inspection import validate_perimeter_registration
+            perimeter=validate_perimeter_registration(rect,img,meta["to_canvas"],slot,validation)
+            meta["perimeter_validation"]=perimeter
+            row["perimeter_validation"]=perimeter
+            meta["local_registration_error_px"]=perimeter.get("local_error_px")
+            if not perimeter["verified"]:
+                meta.update(registered=False, reason="Perimeter site lacks verified outline and artwork support.")
+    if not meta["registered"] or not meta.get("slot_valid",False):
+        meta["registered"] = False
+        meta.pop("to_canvas",None)
+        row.pop("view_to_card",None)
     if (not duplicate and img is not None and slot and slot.startswith("corner_")
             and row["status"] == "evaluated" and meta.get("slot_valid", True)):
         try:
@@ -421,10 +579,20 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
         except PHOTO_ERRORS:
             row["requests"].append("Local corner outline unavailable.")
     _finish_view(row, meta["registered"] and meta.get("slot_valid", False), meta.get("reason"))
+    if row["usable"] and slot and slot.startswith(("corner_", "edge_")):
+        try:
+            row["native_perimeter"] = native_perimeter_signals(
+                img, meta["to_canvas"], slot, mask.shape)
+        except PHOTO_ERRORS as exc:
+            row.setdefault("detector_failures", []).append(
+                dict(component="native_perimeter", error=type(exc).__name__))
     # Only use a registered, full-card close-up. Partial crops and corner or
     # edge matches have no authority to supply a card-level identifier.
     if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
         on_closeup(side+"_closeup", moving)
+    if meta.get("method") == "ecc" and row["usable"] and not slot:
+        # Transient only. Preserve the exact pixels independently witnessed by ECC.
+        meta["_exposure"] = (match["aligned"], match["valid"], img)
     return row, meta, data
 
 
@@ -444,6 +612,10 @@ def _macro_jobs(macros, inspect):
             return False
 
     parallel=os.getenv("GRADEFORGE_PARALLEL_MACROS","0")=="1" and len(macros)>1
+    if not parallel:
+        for i in range(len(macros)):
+            yield inspect(i)
+        return
     with ThreadPoolExecutor(max_workers=1) as helper:
         i=0
         while i<len(macros):
@@ -470,13 +642,16 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
 
     def cached(method):
         if method not in features:
-            extract = artwork_features if method == "sift" else orb_features
-            features[method] = extract(rect)
+            if method in ("witness_sift", "witness_raw"):
+                features[method] = artwork_features(rect, enhance=method == "witness_sift")
+            else:
+                extract = artwork_features if method == "sift" else orb_features
+                features[method] = extract(rect)
         return features[method]
 
     for i, data in enumerate(lighting or []):
         role = f"light{i + 1}"
-        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None)
+        row, info, match, source = _inspect_light(data, side, role, rect, mask, role in duplicates, get_features, reuse_key[0] if reuse_key else None, witness_features=get_features)
         registration.append(info)
         if match:
             lights.append(match)
@@ -485,7 +660,7 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         rows.append(row)
         report(row)
     def inspect(i):
-        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup)
+        return _inspect_macro(macros[i], i, side, rect, mask, get_features, f"macro{i+1}" in duplicates, reuse_key, on_closeup, witness_features=get_features)
 
     for i, (row, meta, data) in enumerate(_macro_jobs(macros or [], inspect)):
         role = f"macro{i + 1}"
@@ -494,6 +669,62 @@ def _supplemental(side, lighting, macros, rect, mask, duplicates, report, reuse_
         rows.append(row)
         report(row)
     return rows, lights, evidence, registration, closeups, originals
+
+
+def recover_full_back_exposure(rect, mask, rows, macros, originals, ppm, *, interior_only=False):
+    """Reuse independently verified full-card close-ups, never partial crops."""
+    primary_hash = sha256(originals["primary"])
+    for meta in macros:
+        role = f"macro{meta['index'] + 1}"
+        row = next((r for r in rows if r["role"] == role), {})
+        if (meta.get("slot") or meta.get("method") != "ecc" or not meta.get("registered")
+                or not meta.get("slot_valid") or not row.get("usable") or row.get("duplicate_of")
+                or not row.get("landmark_validation", {}).get("verified")
+                or not row.get("sha256") or row["sha256"] == primary_hash):
+            continue
+        try:
+            data = originals[role]
+            if sha256(data) != row["sha256"]:
+                continue
+            H = np.asarray(meta["to_canvas"], dtype=np.float64)
+            residual = float(meta["residual_shift_px"])
+            if not np.isfinite(H).all() or not np.isfinite(residual) or not 0 <= residual <= ECC_MAX_RESIDUAL_PX:
+                continue
+            if "_exposure" in meta:
+                aligned, valid, img = meta["_exposure"]
+            else:
+                img = _safe_decode(data)
+                det = detect_card(img) if img is not None else None
+                if not det or not det.ok or det.warnings or det.rectangularity < .93:
+                    continue
+                h, w = mask.shape
+                _, native_rect, transform = rectify(img, det, w, with_transform=True)
+                valid = cv2.warpPerspective(native_rect, H @ np.linalg.inv(transform), (w, h), flags=cv2.INTER_NEAREST)
+                aligned = cv2.warpPerspective(img, H, (w, h))
+            required = mask
+            if interior_only:
+                if meta.get("_same_light"):
+                    continue
+                # Same physical inset as detect_differential. Require every pixel
+                # of this interior, even when the outline masks differ slightly.
+                if "_exposure" not in meta:
+                    continue
+                width = 2 * int(.6 * ppm) + 1
+                required = cv2.erode(mask, np.ones((width, width), np.uint8),
+                                     borderType=cv2.BORDER_CONSTANT, borderValue=0)
+            if not np.any(required) or not np.all(valid[required > 0] > 0):
+                continue
+            match = dict(ok=True, role=role, aligned=aligned, valid=valid, coverage=float(np.mean(valid[mask > 0] > 0)),
+                         cc=meta["cc"], residual_shift_px=residual)
+            verified_stack = build_stack(rect, mask, [match], ppm)
+            if not verified_stack.diversity_ok:
+                meta["_same_light"] = True
+                continue
+            match["_verified_stack"] = verified_stack
+            return match, dict(role=role, img=img, to_canvas=H, scale=meta["scale"])
+        except PHOTO_ERRORS:
+            continue
+    return None, None
 
 
 def duplicate_roles(inputs):
@@ -512,6 +743,145 @@ def duplicate_roles(inputs):
         else:
             seen[digest] = f"{side} {role}"
     return duplicates
+
+
+def recover_perimeter_measurements(wear, rois, rows):
+    """Retain measured geometry from registered full views; never infer absence of damage."""
+    recovered = []
+    for group, prefix, metric in (("corners", "corner_", "radius_mm"),
+                                  ("edges", "edge_", "roughness_rms_mm")):
+        for item in wear[group]:
+            if item.get(metric) is not None:
+                continue
+            roi = next((r for r in rois if r["id"] == prefix + item["id"]), None)
+            if roi is None:
+                continue
+            alternatives = []
+            seen = set()
+            for row in rows:
+                if (not row.get("usable") or row.get("duplicate_of") or
+                        not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified") or not row.get("sha256") or
+                        row["sha256"] in seen):
+                    continue
+                seen.add(row["sha256"])
+                for candidate in row.get("independent_wear", {}).get(group, []):
+                    value = candidate.get(metric)
+                    if (candidate["id"] == item["id"] and candidate.get("status") != "not_measurable"
+                            and isinstance(value, (int, float)) and np.isfinite(value) and value >= 0):
+                        alternatives.append(dict(role=row["role"], sha256=row["sha256"], value=value))
+            if not alternatives:
+                continue
+            # No calibrated inter-view uncertainty for wear yet: preserve all observations
+            # and abstain from a scalar when they disagree.
+            roi["alternative_measurements"] = alternatives
+            values = {a["value"] for a in alternatives}
+            if len(values) != 1:
+                roi["reasons"].append("Alternative physical measurements disagree.")
+                continue
+            item[metric] = alternatives[0]["value"]
+            item.setdefault("measurement_sources", {})[metric] = alternatives
+            if roi["inspectable"] == "no":
+                roi["inspectable"] = "partial"
+            roi["reasons"].append("Alternative full-card geometry measured; wear classification remains limited.")
+            recovered.append(dict(component=roi["id"], status="partial", metric=metric,
+                                  sources=alternatives))
+    return recovered
+
+
+def reconcile_perimeter_observations(rois, rows):
+    """Attach verified local geometry without asserting that unmeasured wear is absent."""
+    recovered = []
+    for roi in rois:
+        if not roi["id"].startswith("corner_") or roi["inspectable"] != "no":
+            continue
+        for row in rows:
+            detail = row.get("corner_detail") or {}
+            if (not row.get("usable") or row.get("duplicate_of") or
+                    row.get("slot") != roi["id"] or not row.get("view_to_card") or
+                    not row.get("landmark_validation",{}).get("verified") or
+                    not detail.get("location_verified")):
+                continue
+            angle = detail.get("image_angle_deg")
+            if not isinstance(angle, (int, float)) or not np.isfinite(angle) or not 0 < angle < 180:
+                continue
+            roi["inspectable"] = "partial"
+            roi["alternative_geometry"] = dict(role=row["role"], sha256=row["sha256"],
+                                               image_angle_deg=angle)
+            roi["reasons"].append("Registered close-up shows two corner edges; wear remains unverified.")
+            recovered.append(dict(component=roi["id"], status="partial", source_role=row["role"]))
+            break
+    return recovered
+
+
+def recover_partial_axes(primary, rows):
+    """Combine only comparable, independently registered observations for display."""
+    axes = dict(primary.get("partial_axes", {}))
+    candidates = {"lr": [], "tb": []}
+    for row in rows:
+        if (not row.get("partial_centering") or not row.get("usable") or row.get("duplicate_of")
+                or not row.get("landmark_validation", {}).get("verified")):
+            continue
+        transform = np.asarray(row.get("view_to_card"), dtype=float)
+        if transform.shape != (3, 3) or not np.isfinite(transform).all():
+            continue
+        # Split directions are comparable only if the rectified axes agree.
+        if transform[0, 0] <= abs(transform[0, 1]) or transform[1, 1] <= abs(transform[1, 0]):
+            continue
+        for axis, observation in row["partial_centering"].items():
+            candidates[axis].append(dict(observation, source_role=row["role"]))
+    for axis, observations in candidates.items():
+        if not observations:
+            continue
+        if axis in axes:
+            observations.append(axes[axis])
+        lower = max(o["split"][0] - o["uncertainty_pct"] for o in observations)
+        upper = min(o["split"][0] + o["uncertainty_pct"] for o in observations)
+        if lower <= upper:
+            axes.setdefault(axis, min(observations, key=lambda o: o["uncertainty_pct"]))
+        else:
+            axes.pop(axis, None)
+    return axes
+
+
+def recover_centering(primary, quality, rows):
+    if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
+        return None
+    eligible = []
+    for row in rows:
+        c = row.get("alternative_centering")
+        if not c or not row.get("usable") or row.get("duplicate_of") or not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified"):
+            continue
+        try:
+            pct, unc = float(c["worst_pct"]), float(c["uncertainty_pct"])
+            if not np.isfinite([pct, unc]).all() or not 50 <= pct <= 100 or unc < 0:
+                continue
+        except (KeyError, TypeError, ValueError):
+            continue
+        eligible.append((unc, pct, row["role"], c))
+    if not eligible:
+        return None
+    # Conflicting uncertainty intervals are not a basis for recovery.
+    if max(p-u for u,p,_,_ in eligible) > min(p+u for u,p,_,_ in eligible):
+        return None
+    # Equal worst shares can hide opposite offsets or disagreement on
+    # the other axis. Compare signed splits as well as worst magnitudes.
+    for axis in ("lr", "tb"):
+        intervals = []
+        partial = primary.get("partial_axes", {}).get(axis)
+        if partial:
+            intervals.append((partial["split"][0], partial["uncertainty_pct"]))
+        for uncertainty, _, _, candidate in eligible:
+            split = candidate.get(axis + "_split")
+            if split is not None:
+                if not isinstance(split, (list, tuple)) or len(split) != 2:
+                    return None
+                if not all(isinstance(v, (int, float)) and np.isfinite(v) and 0 < v < 100 for v in split):
+                    return None
+                intervals.append((split[0], uncertainty))
+        if intervals and max(x-u for x,u in intervals) > min(x+u for x,u in intervals):
+            return None
+    _, _, role, c = min(eligible, key=lambda x: (x[0], -x[1], x[2]))
+    return dict(c), role
 
 
 def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = None, macros: list | None = None,
@@ -561,6 +931,17 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         (reuse_scope, side, primary["sha256"], rect.shape) if reuse_scope else None, on_closeup)
     views = [primary] + extra
     originals["primary"] = data
+    recovered_exposure = None
+    verified_stack = None
+    if not light_dicts:
+        match, evidence = recover_full_back_exposure(rect, mask, extra, macro_out, originals, ppm)
+        if match is not None:
+            verified_stack = match.pop("_verified_stack")
+            light_dicts.append(match)
+            evidence_lights.append(evidence)
+            recovered_exposure = match["role"]
+            reg_info.append(dict(role=recovered_exposure, ok=True, source="full_card_closeup",
+                                 cc=match["cc"], residual_shift_px=match["residual_shift_px"]))
     sources = [{"role": row["role"], "sha256": row["sha256"]} for row in views]
     if light_dicts:
         _independent_full_view(primary, rect, mask, cen, quality, det, side, ppm)
@@ -606,21 +987,60 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # Preserve independent outline candidates and their original notes.
     wear = {"corners": corners, "edges": edges, "border_is_light": bool(ctx.light_border)}
 
-    stack = build_stack(rect, mask, light_dicts, ppm)
+    # Bounded recovery: keep the original pixels and never invent lighting diversity.
+    recovery = []
+    try:
+        stack = verified_stack or build_stack(rect, mask, light_dicts, ppm)
+    except PHOTO_ERRORS as exc:
+        recovery.append(dict(component="lighting_stack", error=type(exc).__name__,
+                             fallback="primary_only"))
+        stack = build_stack(rect, mask, [], ppm)
     sfind = []
     ring_assessed = False
     if ring is not None and quality["sufficient_for"]["ring_surface"]:
-        try:
-            imgs = [rect] + aligned
-            resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
-            rf, taken = surf.detect_ring(ctx, ring, stack, side, resid)
-            sfind += rf
-            ring_assessed = True
-        except PHOTO_ERRORS as exc:
+        for use_lights in ([True, False] if aligned and stack.count == len(aligned) + 1 else [False]):
+            try:
+                imgs = [rect] + (aligned if use_lights else [])
+                ring_stack = stack if use_lights or not aligned else build_stack(rect, mask, [], ppm)
+                resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
+                rf, taken = surf.detect_ring(ctx, ring, ring_stack, side, resid)
+                sfind += rf
+                # Preserve joint border measurements even when the independent
+                # primary wear pass is skipped because registered lights exist.
+                for category in ("surface_stain", "surface_spot", "surface_linear_mark"):
+                    record(primary, category, sum(f["category"] == category for f in rf))
+                    primary["checks"][category]["compared_views"] = list(ring_stack.roles)
+                ring_assessed = True
+                if not use_lights and aligned:
+                    recovery.append(dict(component="border_surface", status="recovered",
+                                         fallback="primary_only"))
+                break
+            except PHOTO_ERRORS as exc:
+                recovery.append(dict(component="border_surface", error=type(exc).__name__,
+                                     attempt="multi_view" if use_lights else "primary_only"))
+        if not ring_assessed:
             quality["sufficient_for"]["ring_surface"] = False
-            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": type(exc).__name__})
+            primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": recovery[-1]["error"]})
             for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
-                primary["checks"][key] = {"status": "failed", "reason": type(exc).__name__}
+                primary["checks"][key] = {"status": "failed", "reason": recovery[-1]["error"]}
+    if not stack.diversity_ok:
+        match, source = recover_full_back_exposure(
+            rect, mask, extra, macro_out, originals, ppm, interior_only=True)
+        if match is not None:
+            # Do not use a limited mask as perimeter or ring evidence.
+            stack = match.pop("_verified_stack")
+            recovered_exposure = match["role"]
+            aligned = [match["aligned"]]
+            evidence_lights.append(source)
+            reg_info.append(dict(role=recovered_exposure, ok=True, source="registered_interior",
+                                 coverage=match["coverage"], cc=match["cc"],
+                                 residual_shift_px=match["residual_shift_px"]))
+    for meta in macro_out:
+        meta.pop("_exposure", None)
+        meta.pop("_same_light", None)
+    if recovered_exposure:
+        recovery.append(dict(component="lighting_stack", status="recovered", source_role=recovered_exposure))
+    primary["autonomous_recovery"] = recovery
     if not ring_assessed:
         taken = [np.zeros((h, w), np.uint8)]
     compared = set()
@@ -646,7 +1066,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                 record(primary, category, count)
                 primary["checks"][category]["compared_views"] = list(stack.roles)
     relief_assessed = "surface_relief_line" in compared
-    gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
+    try:
+        gfind = surf.glare_findings(ctx, stack, [rect] + aligned, side)
+    except PHOTO_ERRORS as exc:
+        gfind = []
+        primary.setdefault("detector_failures", []).append(dict(component="glare_findings", error=type(exc).__name__))
 
     if not aligned and quality["sufficient_for"]["corners"] and quality["sharpness_var"] >= 20:
         # With no other lights, the primary detectors already ran independently.
@@ -659,7 +1083,23 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     # filter is advisory: it cannot establish that a candidate is dust or noise.
     quality_feedback = filter_result.get("quality_issues", [])
 
+    from .uncertainty import annotate_finding, interval
+    from .register import local_landmark_error
+    registered_rows=[r for r in extra if r.get("usable") and (r["role"].startswith("light") or r["role"] == recovered_exposure)]
+    for finding in findings:
+        if registered_rows and finding.get("category") in ("surface_linear_mark","surface_relief_line","corner_relief","corner_fray","corner_rounding","corner_missing_stock","edge_notch","edge_whitening"):
+            errors=[local_landmark_error(r.get("landmark_validation",{}),finding["box"]) for r in registered_rows]
+            if all(e is not None for e in errors):
+                annotate_finding(finding,max(errors),ppm)
+            else:
+                finding["registration_uncertainty_unavailable"]=True
+    from ..findings import resolve_automatic_evidence
+    for finding in findings:
+        finding["automatic_resolution"] = resolve_automatic_evidence(
+            finding, views, {"diversity_ok": stack.diversity_ok and stack.count >= 2})
     assign_ids(findings, side)
+    from ..precision import reconcile_registered_condition
+    physical_reconciliation = reconcile_registered_condition(side, views, reg_info)
 
     evidence_files = {} if preview_only else write_evidence(findings, side, rect, img, M, src_scale, evidence_lights, stack,
                                     [dict(m, original=originals[f"macro{m['index'] + 1}"]) for m in macro_out
@@ -667,6 +1107,40 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     comp = assess_completeness(quality, ctx, stack, wear, macro_out, reg_info,
                                execution=primary["region_execution"], relief_measured=relief_assessed)
+    primary["autonomous_recovery"].extend(recover_perimeter_measurements(wear, comp["rois"], extra))
+    primary["autonomous_recovery"].extend(reconcile_perimeter_observations(comp["rois"], extra))
+    for group,prefix,metric in (("corners","corner_","radius_mm"),("edges","edge_","roughness_rms_mm")):
+        for item in wear[group]:
+            if item.get(metric) is None:
+                continue
+            region_sources=[m for m in macro_out if m.get("registered") and m.get("slot_valid")
+                     and m.get("slot")==prefix+item["id"] and m.get("local_registration_error_px") is not None]
+            if region_sources:
+                item["registration_sensitivity_interval"]=interval(item[metric],max(m["local_registration_error_px"] for m in region_sources),ppm)
+
+    # Recover only missing centering, from a distinct registered full-card view.
+    # Never overwrite a valid primary measurement or choose the most flattering split.
+    if not cen.get("measurable") and any(row.get("partial_centering") for row in extra):
+        axes = recover_partial_axes(cen, extra)
+        cen = dict(cen, partial_axes=axes)
+        if any(axis.get("source_role") for axis in axes.values()):
+            cen["reason"] = "Verified views support individual axes only. A full centering assessment remains unavailable."
+    recovered_centering = recover_centering(cen, quality, extra)
+    if recovered_centering:
+        cen, source_role = recovered_centering
+        cen["source_role"] = source_role
+        quality["sufficient_for"]["centering"] = True
+        primary["autonomous_recovery"].append(dict(component="centering", status="recovered",
+                                                   source_role=source_role))
+        for roi in comp.get("rois", []):
+            if roi["id"] == "centering":
+                roi["inspectable"] = "yes"
+                roi["reasons"] = ["Measured on registered alternative full-card photograph."]
+                roi["requests"] = []
+    states = [r["inspectable"] for r in comp["rois"] if r["id"] != "artwork_print_and_stain"]
+    comp["level"] = "complete" if all(v == "yes" for v in states) else "insufficient" if "no" in states else "partial"
+    comp["requests"] = list(dict.fromkeys(q for r in comp["rois"] for q in r["requests"]))
+
     res_floor = 2.0 / src_ppm
     surface = {
         "ring": {"assessed": ring_assessed, "reason": "" if ring_assessed else "Border could not be measured or the photo is too small/overexposed."},
@@ -682,16 +1156,18 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
         "detection": {"card_width_px": round(det.card_width_px), "canvas": [w, h], "px_per_mm": round(ppm, 2),
                       "source_px_per_mm": round(src_ppm, 2), "source_scale": round(src_scale, 4),
                       "transform_original_to_canvas": np.asarray(M).round(8).tolist(), "rectangularity": round(det.rectangularity, 3),
-                      "warnings": det.warnings, "source_sha256": sources[0]["sha256"]},
+                      "warnings": det.warnings, "source_sha256": primary["sha256"]},
         "resolution": {"min_resolvable_feature_mm": round(res_floor, 3),
                        "note": f"Features narrower than about {res_floor:.2f} mm are below what this photo can resolve; "
                                "none are reported as physical damage."},
         "quality": quality, "centering": cen, "wear": wear, "surface": surface,
         "registration": {"lighting": reg_info, "lighting_stack": {
+            "illumination": stack.illumination,
             "images": stack.count, "diversity_ratio": round(float(stack.diversity_ratio), 2), "diversity_ok": stack.diversity_ok,
             "noise_sigma": round(float(stack.noise_sigma), 3), "max_residual_px": round(float(stack.max_residual_px), 2)},
             "macros": macro_out},
         "completeness": comp, "findings": findings, "view_analysis": views,
+        "physical_reconciliation": physical_reconciliation,
         "overlays": _overlays(cen, findings, glare, w, h),
         "detector_note": "All detectors are hand-written classical image-processing rules (OpenCV/numpy). No trained "
                          "or pretrained defect model is used, and thresholds are uncalibrated until validated on labeled outcomes.",

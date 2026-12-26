@@ -6,9 +6,23 @@ on:
   pull_request:
     branches: [ main ]
 
+# Only newer pushes to this PR supersede this check. Reusable production
+# calls and manual runs get their own groups, including on the same SHA.
+concurrency:
+  group: test-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  test:
+  regression:
     runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    env:
+      SHARD_INDEX: ${{ matrix.shard }}
+      SHARD_COUNT: 6
 
     steps:
     - uses: actions/checkout@v4
@@ -24,9 +38,31 @@ jobs:
         pip install -r requirements.txt playwright
         sudo apt-get update
         sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
-        bash scripts/install-pillow-backport.sh
-        python -m playwright install --with-deps chromium
         sudo apt-get install -y tesseract-ocr-eng tesseract-ocr
+
+    - name: Install and verify Pillow security backport
+      run: bash scripts/install-pillow-backport.sh
+
+    - name: Install Chromium
+      run: python -m playwright install --with-deps chromium
+
+    - name: Verify Chromium launch
+      run: |
+        python - <<'PY'
+        from importlib.metadata import version
+        from playwright.sync_api import sync_playwright
+        print("Playwright:", version("playwright"))
+        with sync_playwright() as p:
+            print("Chromium executable:", p.chromium.executable_path)
+            browser = p.chromium.launch()
+            try:
+                page = browser.new_page()
+                page.set_content("<title>CI browser preflight</title>")
+                assert page.title() == "CI browser preflight"
+                print("Chromium:", browser.version)
+            finally:
+                browser.close()
+        PY
 
     - name: Check precision modules and private file exclusions
       run: |
@@ -52,12 +88,67 @@ jobs:
         "$RUNNER_TEMP/precision-audit/bin/pip-audit" -r requirements.txt --ignore-vuln CVE-2026-137940
 
     - name: Run tests
-      # Keep the audit failure fatal while still collecting regression evidence.
-      if: ${{ !cancelled() }}
+      if: ${{ success() }}
+      shell: bash
       run: |
-        python -m pytest tests -q --tb=short
-      timeout-minutes: 30
+        mkdir -p core-evidence
+        git rev-parse HEAD > core-evidence/checkout-sha.txt
+        set -o pipefail
+        python -m scripts.core_regression_shard 2>&1 | tee core-evidence/pytest.log
+      timeout-minutes: 80
+
+    - name: Upload core regression evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: core-regression-shard-${{ matrix.shard }}
+        path: core-evidence/
+        if-no-files-found: error
 
     - name: Upload coverage
       if: always()
       uses: codecov/codecov-action@v3
+
+  test:
+    runs-on: ubuntu-latest
+    needs: regression
+    if: always()
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: core-regression-shard-*
+        path: shards
+    - name: Verify complete and disjoint execution
+      env:
+        MATRIX_RESULT: ${{ needs.regression.result }}
+      run: |
+        python - <<'PY'
+        import hashlib, json, os, pathlib, xml.etree.ElementTree as ET
+        from collections import Counter
+        expected = None
+        assigned = Counter()
+        for i in range(6):
+            p = pathlib.Path("shards") / f"core-regression-shard-{i}"
+            m = json.loads((p / "manifest.json").read_text())
+            assert m["index"] == i and m["count"] == 6
+            assert m["commit"] == os.environ["GITHUB_SHA"]
+            assert (p / "checkout-sha.txt").read_text().strip() == m["commit"]
+            assert len(m["all"]) == len(set(m["all"]))
+            if expected is None:
+                expected = set(m["all"])
+            assert set(m["all"]) == expected, "Collection differs across shards"
+            selected = set(m["selected"])
+            assert selected == {n for n in expected if int(hashlib.sha256(n.encode()).hexdigest(), 16) % 6 == i}
+            assigned.update(m["selected"])
+            reports = [json.loads(line) for line in (p / "reports.jsonl").read_text().splitlines()]
+            assert {r["nodeid"] for r in reports} == selected
+            phases = Counter((r["nodeid"], r["phase"]) for r in reports)
+            assert all(phases[n, phase] == 1 for n in selected for phase in ("setup", "call", "teardown")), "Incomplete execution"
+            assert all(r["outcome"] == "passed" for r in reports), "Failed or skipped test phase"
+            cases = list(ET.parse(p / "junit.xml").getroot().iter("testcase"))
+            assert len(cases) == len(selected)
+            assert not any(c.find(tag) is not None for c in cases for tag in ("failure", "error", "skipped"))
+        assert expected and assigned == Counter({n: 1 for n in expected})
+        assert os.environ["MATRIX_RESULT"] == "success"
+        print(f"Verified {len(expected)} unique tests across six shards.")
+        PY

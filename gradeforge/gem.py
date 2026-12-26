@@ -94,6 +94,33 @@ def _roi_state(comp: dict, ids: tuple) -> str:
     return "no" if "no" in vals else "partial" if "partial" in vals else "yes"
 
 
+def reconcile_duplicate_findings(findings):
+    """Collapse only exact repeated observations with identical grading semantics.
+    Nearby or conflicting candidates remain separate; no automatic confirmation.
+    """
+    groups = {}
+    representatives = []
+    aliases = {}
+    for f in findings:
+        box = f.get("box")
+        if (not isinstance(box, (list, tuple)) or len(box) != 4 or not f.get("id")
+                or not all(isinstance(v,(int,float)) and np.isfinite(v) for v in box) or min(box[2:])<=0):
+            representatives.append(f)
+            continue
+        # Exact geometry alone is insufficient: retain different classifications,
+        # severities, review states, measurements and visibility.
+        key = (f.get("side"), f.get("category"), f.get("target"), tuple(box),
+               f.get("classification"), f.get("severity"), finding_state(f),
+               _visibility(f), repr(sorted((f.get("measurements") or {}).items())),
+               repr(f.get("review")))
+        if key in groups:
+            aliases.setdefault(groups[key]["id"], []).append(f["id"])
+        else:
+            groups[key] = f
+            representatives.append(f)
+    return representatives, aliases
+
+
 def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
     """-> (status, impact, (cons_cap, opt_cap), finding_ids, notes) from this characteristic's findings."""
     status, impact, cap, ids, notes = "clear", "none", (10, 10), [], []
@@ -103,15 +130,23 @@ def _finding_status(fs: list) -> tuple[str, str, tuple, list, list]:
         if IMPACT_RANK[imp] > IMPACT_RANK[impact]:
             status, impact = st, imp
 
+    fs, aliases = reconcile_duplicate_findings(fs)
     for f in fs:
         st = finding_state(f)
         if st is None or f.get("severity") == "info":
             continue
         c = FINDING_CAPS[st][f["severity"]]
+        severities=f.get("severity_interval",[])
+        if severities and all(v in FINDING_CAPS[st] for v in severities):
+            options=[FINDING_CAPS[st][v] for v in severities+[f["severity"]]]
+            c=(min(v[0] for v in options),max(v[1] for v in options))
+            notes.append(f"{f['id']}: measurement uncertainty crosses a severity boundary.")
         vis = _visibility(f)
         if c != (10, 10):
             cap = (min(cap[0], c[0]), min(cap[1], c[1]))
             ids.append(f["id"])
+            if aliases.get(f["id"]):
+                notes.append(f"{f['id']}: repeated equivalent observations: " + ", ".join(aliases[f["id"]]))
         if st == "confirmed":
             if f["severity"] == "moderate" or vis == "visible":
                 bump("severe" if f["severity"] == "moderate" else "blocks_10", "block")
@@ -315,6 +350,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
     # --- eye appeal (informational, human) ---
     flaws = [f for k in ("front", "back") for f in ((sides[k] or {}).get("findings", []) if sides[k] and sides[k].get("ok") else [])
              if finding_state(f) in ("confirmed", "candidate") and f.get("severity") != "info"]
+    flaws, eye_aliases = reconcile_duplicate_findings(flaws)
     vis = [f["id"] for f in flaws if _visibility(f) == "visible"]
     mag = [f["id"] for f in flaws if _visibility(f) == "magnification"]
     cen_f = next((c for c in chars if c["id"] == "front_centering"), None)
@@ -326,7 +362,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                             "Visibility split is a GemGradeIQ heuristic (length >= 3 mm, area >= 2 mm2, or moderate severity)."]
                   + (["Front centering is in PSA's discretion range, so eye appeal decides it."]
                      if cen_f and (cen_f.get("detail") or {}).get("zone") in ("discretion_band", "straddles_nominal") else []),
-                  "detail": {"visible_findings": vis, "magnification_only": mag}})
+                  "detail": {"visible_findings": vis, "magnification_only": mag, "equivalent_observations": eye_aliases}})
 
 
     # Research diagnostics never feed the grade ceiling or confidence calculation.
@@ -423,20 +459,154 @@ def _roi_reasons(comp: dict, ids: tuple) -> list:
 # Verdict, reasons, inspection plan
 # ---------------------------------------------------------------------------------------------------------
 
-def _flaw_sites(chars, include_candidates):
-    """Count at most one site per characteristic and never reuse a finding on a side."""
+def physical_flaw_sites(chars, include_candidates, findings):
+    """Count distinct canonical regions, not detector categories or photo counts.
+
+    Ambiguous/missing geometry is not evidence of an additional distinct site.
+    Overlap grouping is conservative and uncalibrated.
+    """
     eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
-    seen = set()
-    count = 0
-    for c in chars:
-        if c["group"] == "centering":
+    ids = {fid for c in chars if c["group"] not in ("centering", "eye_appeal")
+           for fid, state in c.get("finding_states", {}).items()
+           if state in eligible and fid in c["findings"]}
+    sites = []
+    unknown = []
+    for f in sorted(findings, key=lambda f: str(f.get("id"))):
+        if f.get("id") not in ids or finding_state(f) not in eligible:
             continue
-        sites = {(c["side"], key) for key, state in c.get("finding_states", {}).items()
-                 if state in eligible and key in c["findings"]}
-        if sites - seen:
-            count += 1
-            seen.update(sites)
-    return count
+        box = f.get("box")
+        side = f.get("side")
+        if (side not in ("front","back") or not isinstance(box,(list,tuple)) or len(box)!=4
+                or not all(isinstance(v,(int,float)) and np.isfinite(v) for v in box)
+                or min(box[2:])<=0):
+            unknown.append(f.get("id"))
+            continue
+        x,y,w,h = box
+        matches = []
+        for site in sites:
+            if site["side"] != side:
+                continue
+            X,Y,W,H = site["anchor"]
+            inter = max(0,min(x+w,X+W)-max(x,X))*max(0,min(y+h,Y+H)-max(y,Y))
+            if inter / min(w*h,W*H) >= .5:
+                matches.append(site)
+        if matches:
+            # Never bridge two previously distinct anchors into a single site.
+            for site in matches:
+                site["overlapping_findings"].append(f["id"])
+        else:
+            sites.append({"side":side,"anchor":list(box),"overlapping_findings":[f["id"]]})
+    return {"sites":sites,"unlocalized_findings":unknown,
+            "count":len(sites) if sites else int(bool(unknown))}
+
+
+def reconciled_flaw_bounds(chars, findings, reconciliation):
+    """Bound distinct eligible sites without promoting independent optical candidates."""
+    possible = physical_flaw_sites(chars, True, findings)
+    confirmed = physical_flaw_sites(chars, False, findings)
+    def account(include_candidates):
+        eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
+        ids = {fid for c in chars if c["group"] not in ("centering","eye_appeal")
+               for fid,state in c.get("finding_states",{}).items()
+               if state in eligible and fid in c["findings"]}
+        assignments, uncertain = {}, []
+        for f in findings:
+            if f.get("id") not in ids or finding_state(f) not in eligible:
+                continue
+            side = f.get("side")
+            record = reconciliation.get(side, {})
+            box = f.get("box")
+            category = f.get("category")
+            shape = "linear" if category in ("surface_linear_mark","surface_relief_line") else category
+            matches = []
+            if isinstance(box,(list,tuple)) and len(box)==4 and all(isinstance(v,(int,float)) and np.isfinite(v) for v in box) and min(box[2:])>0:
+                x,y,w,h=box
+                for group in record.get("groups",[]):
+                    anchor=group["anchor"]
+                    if anchor.get("shape") != shape or anchor.get("side") != side:
+                        continue
+                    if len({o.get("sha256") for o in group["observations"] if o.get("sha256")}) < 2:
+                        continue
+                    X,Y,W,H=anchor["box_px"]
+                    inter=max(0,min(x+w,X+W)-max(x,X))*max(0,min(y+h,Y+H)-max(y,Y))
+                    if inter/(w*h+W*H-inter)>=.5:
+                        matches.append(group["id"])
+            if len(matches)==1 and not record.get("ambiguous"):
+                assignments.setdefault((side,matches[0]),[]).append(f["id"])
+            else:
+                uncertain.append(f["id"])
+        return assignments, uncertain
+    for include, report in ((True,possible),(False,confirmed)):
+        groups, uncertain = account(include)
+        report["provenance_groups"] = [{"side":k[0],"group":k[1],"findings":v} for k,v in groups.items()]
+        report["uncertain_findings"] = uncertain
+        # Distinct verified associations establish a lower bound. Unassociated
+        # findings remain possible separate sites, not additional confirmed sites.
+        report["lower_bound"] = max(len(groups), int(bool(groups or uncertain)))
+        # Collapse only exact semantic duplicates; overlapping but nonidentical
+        # observations remain uncertain, even if their boxes are nearly identical.
+        pending = [f for f in findings if f.get("id") in uncertain]
+        representatives, aliases = reconcile_duplicate_findings(pending)
+        report["unassociated_aliases"] = aliases
+        report["upper_bound"] = max(report["lower_bound"], len(groups)+len(representatives))
+        # Separate, nonoverlapping canonical regions on the same or opposite
+        # sides establish distinct confirmed sites even without a second exposure.
+        # Do not use this fallback when registered correspondence is ambiguous.
+        if not include and not any(r.get("ambiguous") for r in reconciliation.values()):
+            anchors = []
+            for f in representatives:
+                box = f.get("box")
+                if not isinstance(box,(list,tuple)) or len(box)!=4 or not all(
+                        isinstance(v,(int,float)) and np.isfinite(v) for v in box) or min(box[2:])<=0:
+                    continue
+                if f.get("side") not in ("front","back"):
+                    continue
+                x,y,w,h=box
+                if any(f["side"]==side and not (x+w<X or X+W<x or y+h<Y or Y+H<y)
+                       for side,(X,Y,W,H) in anchors):
+                    continue
+                anchors.append((f["side"],box))
+            report["lower_bound"] = max(report["lower_bound"],len(anchors))
+    possible["count"] = possible["upper_bound"]
+    confirmed["count"] = confirmed["lower_bound"]
+    return possible, confirmed
+
+
+def _flaw_sites(chars, include_candidates, findings=None):
+    if findings is not None:
+        return physical_flaw_sites(chars, include_candidates, findings)["count"]
+    # Older records identify a finding by side and ID. The same ID can
+    # appear under several characteristics, or be reused on the other side.
+    eligible = {"confirmed", "candidate"} if include_candidates else {"confirmed"}
+    return len({(c.get("side"), fid)
+                for c in chars if c["group"] not in ("centering", "eye_appeal")
+                for fid, state in c.get("finding_states", {}).items()
+                if fid in c["findings"] and state in eligible})
+
+
+
+def numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model):
+    """Separate rule-supported numerical outcomes from unresolved ceilings."""
+    sufficient = not (evidence_gaps or gap_chars or unreviewed)
+    blockers = {"missing_evidence": list(evidence_gaps),
+                "unresolved_characteristics": list(dict.fromkeys(gap_chars)),
+                "unreviewed_findings": list(dict.fromkeys(unreviewed))}
+    outcome = {"grade": None, "basis": None, "note": "", "decision_blockers": blockers}
+    if sufficient and model and model.get("validated") and model.get("prediction"):
+        p = model["prediction"]
+        outcome.update(grade=10 if p["p_psa10"] >= model["threshold"] and cons >= 10 else min(9, cons),
+                       basis="trained_model", note="Validated model subject to the conservative rules ceiling.")
+    elif sufficient and cons == opt and cons < 10:
+        outcome.update(grade=cons, basis="rules",
+                       note="Conservative and optimistic rule ceilings agree; not a calibrated PSA probability.")
+    elif not sufficient:
+        outcome["note"] = "Not given: unresolved photographic evidence or defect observations remain."
+    elif cons != opt:
+        outcome["note"] = "Not given: measurement uncertainty allows different grade ceilings."
+    else:
+        outcome["note"] = "Not given: photos cannot establish PSA 10 and no validated model exists."
+        outcome["abstention_reason"] = "validated_model_required"
+    return outcome, sufficient
 
 
 def _assemble(result, std, sides, chars, finish, model, reliability):
@@ -458,8 +628,11 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         caps_c.append(c_cons)
         caps_o.append(c_opt)
     # PSA describes a 9 as tolerating one minor flaw (secondary wording): two or more distinct flaw sites cap at 8 (model).
-    multi_c = _flaw_sites(chars, True) >= 2
-    multi_o = _flaw_sites(chars, False) >= 2
+    physical_findings = [finding for side in sides.values() for finding in (side or {}).get("findings", [])]
+    site_evidence = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
+    sites_c, sites_o = reconciled_flaw_bounds(chars, physical_findings, site_evidence)
+    multi_c = sites_c["count"] >= 2
+    multi_o = sites_o["count"] >= 2
     if multi_c:
         caps_c.append(8)
     if multi_o:
@@ -481,12 +654,23 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     open_items = [c for c in chars if c["impact"] == "open" and not c["human_required"]]
     human_items = [c for c in chars if c["human_required"]]
     evidence_gaps = []
+    for name, side in sides.items():
+        for finding in (side or {}).get("findings", []):
+            if finding_state(finding) is not None and finding.get("registration_uncertainty_unavailable"):
+                evidence_gaps.append(name+": local registration uncertainty unavailable ("+finding["id"]+")")
+    for name, side in sides.items():
+        for row in (side or {}).get("view_analysis", []):
+            validation=row.get("landmark_validation")
+            if row.get("role")!="primary" and validation is not None and not validation.get("verified"):
+                evidence_gaps.append(name+": unverified supplemental registration ("+row["role"]+")")
     if not f_ok:
         evidence_gaps.append("front photo missing or unreadable")
     elif cen["front"]["status"] == "not_assessable":
         evidence_gaps.append("front centering could not be measured")
     if not b_ok:
         evidence_gaps.append("back photo missing or unreadable")
+    elif cen["back"]["status"] == "not_assessable":
+        evidence_gaps.append("back centering could not be measured")
     if blockers:
         status = "ruled_out"
     elif likely:
@@ -548,32 +732,28 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     # ----- evidence sufficiency and most likely grade -----
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
-    sufficient = (not evidence_gaps and not gap_chars and not unreviewed)
-    most_likely = {"grade": None, "basis": None, "note": ""}
-    if model and model.get("validated") and model.get("prediction") and sufficient:
-        p = model["prediction"]
-        most_likely = {"grade": 10 if (p["p_psa10"] >= model["threshold"] and cons >= 10) else min(9, cons), "basis": "trained_model",
-                       "note": "From a model that passed GemGradeIQ's validation criteria; see reliability for its measured accuracy. "
-                                "The model can never raise a grade above the rules' ceiling."}
-    elif sufficient and cons < 10 and cons == opt:
-        most_likely = {"grade": cons, "basis": "rules",
-                       "note": "The conservative and optimistic ceilings agree under GemGradeIQ's uncalibrated rules. This is not a probability."}
-    else:
-        why = ("a defect, an open item or an unreviewed candidate remains" if not sufficient else
-               "photos cannot confirm a PSA 10 and no validated model exists")
-        if sufficient and cons != opt:
-            why = "measurement uncertainty allows different grade ceilings"
-        most_likely["note"] = f"Not given: {why}."
+    reconciliation = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
+    ambiguous_sites = [name for name, record in reconciliation.items() if record.get("ambiguous")]
+    if ambiguous_sites:
+        evidence_gaps.extend(name + ": ambiguous physical defect correspondence" for name in ambiguous_sites)
+    most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
+    most_likely["physical_reconciliation"] = {name: {"groups": len(record.get("groups", [])),
+        "ambiguous": len(record.get("ambiguous", [])), "grade_effect": None}
+        for name, record in reconciliation.items()}
+    most_likely["corroborated_candidates"] = [f["id"] for side in sides.values()
+        for f in (side or {}).get("findings", []) if f.get("status") == "candidate"
+        and f.get("automatic_resolution", {}).get("state") == "corroborated_candidate"]
 
     verdict_lines = {"ruled_out": "PSA 10 not supported by the photos.", "unlikely": "More likely a PSA 9 (or lower) than a PSA 10.",
                      "uncertain": "A PSA 10 is still plausible; open items decide it.", "credible_candidate": "Credible PSA 10 candidate on photo evidence.",
-                     "insufficient_evidence": "Assessment based on available photos - limited evidence but best-guess provided."}
+                     "insufficient_evidence": "Available photographs do not establish a numerical grade."}
     output = {
         "engine_version": GEM_VERSION,
         "card_traits": {"finish": finish},
         "psa10_eligibility": {"status": status, "label": verdict_lines[status], "summary": ELIGIBILITY_TEXT[status],
                               "evidence_gaps": evidence_gaps, "basis": basis},
         "grade_ceiling": {"conservative": cons, "optimistic": opt, "multi_flaw_rule_applied": multi_c},
+        "physical_defect_sites": {"conservative": sites_c, "optimistic": sites_o, "validated": False},
         "most_likely": most_likely,
         "dominance": {"rule": "The grade ceiling is the minimum across all characteristics. Centering has no score that can raise it.",
                       "offsets_applied": False, "binding_characteristics": binding},

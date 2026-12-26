@@ -17,7 +17,7 @@ SEV = {"ok": (60, 170, 80), "warn": (230, 160, 30), "bad": (210, 50, 50), "unkno
 
 
 def _annotated_png(path: Path, overlays: list[dict], max_w: int = 700) -> bytes | None:
-    img = cv2.imread(str(path))
+    img = cv2.imdecode(__import__("numpy").frombuffer(path,__import__("numpy").uint8),cv2.IMREAD_COLOR) if isinstance(path,bytes) else cv2.imread(str(path))
     if img is None:
         return None
     for o in overlays:
@@ -202,8 +202,12 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
                     rec = f["evidence"].get("files", {}).get(key)
                     if not rec:
                         continue
-                    p = evidence_dir / rec["file"]
-                    im = cv2.imread(str(p)) if p.is_file() else None
+                    if callable(evidence_dir):
+                        data=evidence_dir(rec["file"])
+                        im=cv2.imdecode(__import__("numpy").frombuffer(data,__import__("numpy").uint8),cv2.IMREAD_COLOR) if data else None
+                    else:
+                        p = evidence_dir / rec["file"]
+                        im = cv2.imread(str(p)) if p.is_file() else None
                     if im is None:
                         continue
                     sc = 120.0 / max(im.shape[:2])

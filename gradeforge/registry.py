@@ -5,7 +5,7 @@ Lifecycle:  candidate --(one-shot test)--> passed_test | failed_test --(promote)
 * Validation partition: chooses the L2 strength, fits the probability calibration and the decision threshold.
   Numbers measured there are optimistic and are labeled so.
 * Test partition: touched once per model version, and only if it holds enough cards of each class. Every touch is logged.
-* A model trained on synthetic cards is marked synthetic and can never be promoted by a normal dataset.
+* A model trained on synthetic cards is marked synthetic and can never be promoted.
 """
 from __future__ import annotations
 
@@ -49,7 +49,8 @@ class Registry:
         return json.loads(p.read_text()) if p.exists() else None
 
     def _save(self, version: str, model: dict) -> None:
-        self._path(version).write_text(json.dumps(model))
+        from .binary_activation import atomic_write
+        atomic_write(self._path(version),model)
 
     def _row(self, version: str):
         with self.store._conn() as c:
@@ -58,12 +59,15 @@ class Registry:
     def _set(self, version: str, **kw) -> None:
         cols = ", ".join(f"{k}=?" for k in kw)
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from .model_revocation import require
+            require(c,"binary",version)
             c.execute(f"UPDATE model_versions SET {cols} WHERE version=?", [*kw.values(), version])
 
     def champion(self) -> str | None:
+        from .binary_activation import active
         with self.store._conn() as c:
-            r = c.execute("SELECT version FROM model_versions WHERE status='champion'").fetchone()
-        return r["version"] if r else None
+            return active(c)
 
     # ---------------------------------------------------------------- helpers
     @staticmethod
@@ -105,6 +109,12 @@ class Registry:
         n_va, n10_va, n0_va = self._balance(va)
         if not ok or n_va < VAL_MIN_N or min(n10_va, n0_va) < VAL_MIN_PER_CLASS:
             return {"trained": False, "reason": why if not ok else "Validation partition too small in the frozen snapshot.", "snapshot": snap["id"]}
+        from . import ordinal_leakage as leakage
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.initialize(c)
+            leakage.backfill(c)
+            leakage.reserve(c,tr+va,"development","binary-training:"+snap["id"])
         x, y, impute = gm.build_matrix(tr)                        # imputation medians from TRAIN rows only
         xv, yv, _ = gm.build_matrix(va, impute)
         best, scores = None, {}
@@ -163,13 +173,28 @@ class Registry:
             return {"evaluated": False, "version": version,
                     "reason": f"The test partition of this dataset snapshot has {n10} PSA 10s and {n0} others; each class needs at least "
                               f"{TEST_MIN_PER_CLASS}. The test set was NOT used, so it stays untouched. Collect more cards and retrain."}
+        # Test labels must be real too, not merely the training and calibration labels.
+        if any(r["synthetic"] for r in te):
+            model["synthetic"] = True
+            self._save(version, model)
+            self._set(version, synthetic=1)
+            if not self.ds.allow_synthetic:
+                raise ValueError("Synthetic held-out cards cannot validate a production model.")
+        from . import ordinal_leakage as leakage
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            leakage.initialize(c)
+            leakage.backfill(c)
+            owner="binary:"+version
+            leakage.check(c,te,"validation")
+            leakage.reserve(c,te,"validation",owner)
         p, raw, _ = self.predict_rows(model, te)
         tr = self.ds.snapshot_rows(row["snapshot_id"], "train")
         perf = ev.performance(te, p, model["threshold"], baseline_rows=tr, p_uncalibrated=raw)
         checks = ev.validity_checks(perf, TEST_MIN_PER_CLASS)
         status = "passed_test" if checks["passed"] else "failed_test"
         result = {"evaluated": True, "version": version, "status": status, "snapshot": row["snapshot_id"], "performance": perf,
-                  "validity": checks, "synthetic": bool(row["synthetic"]),
+                  "validity": checks, "synthetic": bool(model["synthetic"]),
                   "meaning": ("Passed the pre-declared criteria on cards the model never saw. That is evidence of predictive value on cards "
                               "like these, not a guarantee for any single card.") if checks["passed"] else
                              "Did NOT meet the pre-declared criteria. The model must not be used for predictions."}
@@ -182,7 +207,11 @@ class Registry:
             model["reference_bins"] = perf["calibration"]["bins"]
             model["reference_label"] = "held-out test predictions"
         self._save(version, model)
-        self._set(version, status=status, test_json=json.dumps(result))
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from .binary_activation import seal
+            seal(c,version,model,result)
+            c.execute("UPDATE model_versions SET status=?,test_json=? WHERE version=?",(status,json.dumps(result),version))
         with self.store._conn() as c:
             looks = c.execute("SELECT COUNT(DISTINCT version) n FROM test_looks WHERE snapshot_id=?", (row["snapshot_id"],)).fetchone()["n"]
         if looks > MAX_COMFORTABLE_TEST_LOOKS:
@@ -197,8 +226,13 @@ class Registry:
             raise KeyError("unknown model version")
         if row["status"] != "passed_test":
             raise ValueError(f"Only a model that passed the test partition can be promoted (status is '{row['status']}').")
-        if row["synthetic"] and not self.ds.allow_synthetic:
+        if row["synthetic"]:
             raise ValueError("Models trained on synthetic data cannot be promoted.")
+        from .identity_reconciliation import validate_binary
+        with self.store._conn() as c:
+            from .model_revocation import require
+            require(c,"binary",version)
+            validate_binary(c,row["snapshot_id"])
         model = self._load(version)
         cur = self.champion()
         comparison = None
@@ -215,26 +249,29 @@ class Registry:
                           (time.time(), cur, row["snapshot_id"], "champion_comparison", len(te), json.dumps(comparison)))
             if bn > bc:
                 raise ValueError(f"The candidate (Brier {bn:.4f}) is worse than the current champion {cur} (Brier {bc:.4f}) on the same test cards.")
-            self._set(cur, status="retired", retired_ts=time.time())
-        self._set(version, status="champion", promoted_ts=time.time())
-        (self.store.dir / "models" / "champion.json").write_text(json.dumps(model))
+        from .binary_activation import activate, verified
+        with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            current=c.execute("SELECT status FROM model_versions WHERE version=?",(version,)).fetchone()
+            if not current or current[0]!="passed_test":raise ValueError("Candidate status changed")
+            if verified(c,version)!=model:raise ValueError("Candidate artifact changed")
+            activate(c,version,cur,"promote")
+            if cur:c.execute("UPDATE model_versions SET status='retired',retired_ts=? WHERE version=?",(time.time(),cur))
+            c.execute("UPDATE model_versions SET status='champion',promoted_ts=? WHERE version=?",(time.time(),version))
         return {"promoted": version, "retired": cur, "comparison": comparison}
 
     def rollback(self) -> dict:
-        cur = self.champion()
-        if not cur:
-            raise ValueError("There is no champion to roll back.")
-        self._set(cur, status="rolled_back", retired_ts=time.time())
+        from .binary_activation import active, activate
         with self.store._conn() as c:
-            prev = c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
-        champ = self.store.dir / "models" / "champion.json"
-        if prev:
-            self._set(prev["version"], status="champion", retired_ts=None)
-            champ.write_text(json.dumps(self._load(prev["version"])))
-        elif champ.exists():
-            champ.unlink()
-        return {"rolled_back": cur, "restored": prev["version"] if prev else None,
-                "now_active": prev["version"] if prev else "no registry model (rules only)"}
+            c.execute("BEGIN IMMEDIATE")
+            cur=active(c)
+            if not cur:raise ValueError("There is no champion to roll back.")
+            prev=c.execute("SELECT version FROM model_versions WHERE status='retired' ORDER BY retired_ts DESC LIMIT 1").fetchone()
+            target=prev[0] if prev else None
+            activate(c,target,cur,"rollback")
+            c.execute("UPDATE model_versions SET status='rolled_back',retired_ts=? WHERE version=?",(time.time(),cur))
+            if target:c.execute("UPDATE model_versions SET status='champion',retired_ts=NULL WHERE version=?",(target,))
+        return {"rolled_back":cur,"restored":target,"now_active":target or "no registry model (rules only)"}
 
     def versions(self) -> list[dict]:
         with self.store._conn() as c:

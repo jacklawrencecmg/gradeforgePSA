@@ -30,10 +30,11 @@
   const title = card => [card.year, card.subject, card.set || card.product, card.number && '#' + card.number,
     card.tier, card.insert, card.parallel, card.edition, card.language, card.rarity, card.autograph,
     card.memorabilia, value(card.finish)].filter(Boolean).join(' · ');
-  function record(data) {
+  function record(data, economicsOnly = false) {
     const id = data.id;
     const instance = data.analysis_instance || '';
     const headers = /^[a-f\d]{14}$/.test(instance) ? {'Fly-Force-Instance-Id':instance} : {};
+    if (economicsOnly) headers.Accept = 'application/vnd.gemgradeiq.economics+json';
     return async (path, body) => {
       const r = await fetch('/api/history/' + encodeURIComponent(id) + path,
         body ? {method:'POST', headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)} : {headers});
@@ -464,7 +465,9 @@
     if (!/^[a-f0-9]{12}$/.test(id||'')) return;
     panel.hidden=false;
     document.getElementById('grade').addEventListener('change',e=>e.target.dataset.edited='yes');
-    record({id,analysis_instance:instance})('').then(r=>{
+    panel.textContent = 'Loading saved card…';
+    record({id,analysis_instance:instance}, true)('').then(r=>{
+      panel.replaceChildren();
       const data={...r.result,id,analysis_instance:instance};
       const grade=data.analysis_confidence?.projection_supported && data.gem?.most_likely?.grade;
       panel.append(node('h3',title(data.identification?.identity || {}) || 'Saved analysis'),

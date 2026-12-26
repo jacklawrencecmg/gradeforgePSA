@@ -113,7 +113,7 @@ def _matched_edges(image, transform, slot, canvas_shape):
         lines.append((slope, offset))
     (a, c), (b, d) = lines
     tx, ty = np.linalg.solve([[1, -a], [-b, 1]], [c, d])
-    if valid[round(ty), round(tx)] != 255:
+    if not (0 <= round(ty) < 256 and 0 <= round(tx) < 256) or valid[round(ty), round(tx)] != 255:
         return None
     points = np.float32([[[tx, ty], [210*a + c, 210], [210, 210*b + d]]])
     tip, x, y = cv2.perspectiveTransform(points, np.linalg.inv(warp))[0]
@@ -198,3 +198,170 @@ def inspect_corner_crop(image, transform=None, slot=None, canvas_shape=None):
                     result["inspection"] = local
             return result
     return None
+
+
+def native_perimeter_signals(image, transform, slot, canvas_shape):
+    """Sample original pixels along a registered perimeter, not a warped mask silhouette.
+    Optical transitions are descriptive only; they do not establish missing stock.
+    """
+    if not slot or not slot.startswith(("corner_", "edge_")):
+        return []
+    h,w = canvas_shape[:2]
+    H = np.asarray(transform, dtype=float)
+    if H.shape != (3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
+        return []
+    inv = np.linalg.inv(H)
+    edges = {"top":(np.array([0.,0.]),np.array([1.,0.]),np.array([0.,1.]),w),
+             "bottom":(np.array([0.,h-1.]),np.array([1.,0.]),np.array([0.,-1.]),w),
+             "left":(np.array([0.,0.]),np.array([0.,1.]),np.array([1.,0.]),h),
+             "right":(np.array([w-1.,0.]),np.array([0.,1.]),np.array([-1.,0.]),h)}
+    names = [slot[5:]] if slot.startswith("edge_") else [
+        "top" if slot[-2]=="t" else "bottom", "left" if slot[-1]=="l" else "right"]
+    results = []
+    for name in names:
+        if name not in edges:
+            continue
+        origin,tangent,normal,length = edges[name]
+        positions = np.linspace(.05*length,.95*length,180)
+        if slot.startswith("corner_"):
+            end = slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
+            positions = positions[positions > .85*length] if end else positions[positions < .15*length]
+        offsets = np.arange(-12,13,dtype=float)*w/1000
+        points = origin + positions[:,None,None]*tangent + offsets[None,:,None]*normal
+        native = cv2.perspectiveTransform(points.reshape(1,-1,2),inv).reshape(points.shape)
+        if not np.isfinite(native).all():
+            continue
+        valid = ((native[:,:,0]>=0)&(native[:,:,0]<=image.shape[1]-1)&
+                 (native[:,:,1]>=0)&(native[:,:,1]<=image.shape[0]-1)).all(axis=1)
+        xy = np.rint(native).astype(int)
+        if valid.sum()<12 or np.ptp(positions[valid])<.04*w:
+            continue
+        xy=xy[valid]
+        pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
+        # Reject clipped and low-contrast transitions. The predicted edge is
+        # only a search prior, not an observed physical boundary.
+        strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
+        peak=strength.argmax(axis=1)+1
+        good=(strength.max(axis=1)>=25)&(peak>=4)&(peak<=20)
+        if good.sum()<12 or good.mean()<.75:
+            continue
+        # Adjacent equal gradient maxima straddle the physical transition.
+        weights=strength[good]
+        peaks=peak[good]-1
+        observed=[]
+        for profile,k in zip(weights,peaks):
+            ids=np.arange(max(0,k-1),min(len(profile),k+2))
+            values=profile[ids]
+            observed.append(float(np.average(offsets[ids+1],weights=values)))
+        observed=np.asarray(observed)
+        t=positions[valid][good]
+        if np.ptp(t)<.04*w:
+            continue
+        fit=np.polyval(np.polyfit(t,observed,1),t)
+        results.append(dict(edge=name, samples=int(good.sum()),
+            sampled_fraction=float(good.sum()/len(positions)),
+            transition_residual_rms_card_px=float(np.sqrt(np.mean((observed-fit)**2))),
+            transition_positions_native_px=xy[good,peak[good]].tolist(),
+            classification="unvalidated_optical_transition",grade_effect=None))
+    return results
+
+
+def validate_perimeter_registration(reference, image, transform, slot, validation):
+    """Combine local artwork matches with observed outline transitions in both images.
+
+    Outline evidence constrains the normal direction only; artwork must constrain
+    along-edge placement. Never use the projected mask as an observed boundary.
+    """
+    if not validation.get("verified"):
+        return dict(verified=False,reason="artwork_registration_unverified")
+    h,w=reference.shape[:2]
+    H=np.asarray(transform,float)
+    if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
+        return dict(verified=False,reason="invalid_transform")
+    edges={"top":([0,0],[1,0],[0,1],w),"bottom":([0,h-1],[1,0],[0,-1],w),
+           "left":([0,0],[0,1],[1,0],h),"right":([w-1,0],[0,1],[-1,0],h)}
+    corner=slot.startswith("corner_")
+    names=([("top" if slot[-2]=="t" else "bottom"),
+            ("left" if slot[-1]=="l" else "right")] if corner else [slot[5:]])
+    if any(name not in edges for name in names):
+        return dict(verified=False,reason="unknown_slot")
+    errors=[]
+    diagnostics=[]
+    for name in names:
+        origin,tangent,normal,length=edges[name]
+        origin,tangent,normal=map(lambda v:np.asarray(v,float),(origin,tangent,normal))
+        if corner:
+            end=slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
+            fractions=np.linspace(.72,.97,96) if end else np.linspace(.03,.28,96)
+        else:
+            fractions=np.linspace(.25,.75,128)
+        centers=origin+fractions[:,None]*(length-1)*tangent
+        # Reference is already rectified: its independently detected outline
+        # supplies the canonical boundary, not a synthetic exterior margin.
+        # Observe actual transitions in the native macro around that boundary.
+        offsets=np.arange(-8.,9.)
+        points=centers[:,None,:]+offsets[None,:,None]*normal
+        native=cv2.perspectiveTransform(points.reshape(1,-1,2),np.linalg.inv(H))[0].reshape(points.shape)
+        if not np.isfinite(native).all():
+            return dict(verified=False,reason="invalid_projection")
+        xy=np.rint(native).astype(int)
+        valid=((xy[:,:,0]>=0)&(xy[:,:,0]<image.shape[1])&
+               (xy[:,:,1]>=0)&(xy[:,:,1]<image.shape[0])).all(axis=1)
+        if valid.sum()<12:
+            return dict(verified=False,reason="outline_not_visible")
+        # Bilinear sampling avoids quantization bias at high or low macro zoom.
+        native_valid=native[valid].astype(np.float32)
+        pixels=cv2.remap(image.astype(np.float32),native_valid[:,:,0],native_valid[:,:,1],cv2.INTER_LINEAR)
+        strength=np.linalg.norm(pixels[:,2:]-pixels[:,:-2],axis=2)
+        peak=strength.argmax(axis=1)+1
+        good=(strength.max(axis=1)>=25)&(peak>=3)&(peak<=13)
+        aperture=2
+        if good.sum()<12 or good.mean()<.75:
+            # A blurred step spreads contrast across several native samples.
+            # Compare symmetric three-sample means separated by a two-sample
+            # gap; retain the original absolute contrast and support gates.
+            # The center of each comparison is still the measured boundary.
+            left=(pixels[:,:-6]+pixels[:,1:-5]+pixels[:,2:-4])/3.
+            right=(pixels[:,4:-2]+pixels[:,5:-1]+pixels[:,6:])/3.
+            wide=np.linalg.norm(right-left,axis=2)
+            wide_peak=wide.argmax(axis=1)+3
+            wide_good=(wide.max(axis=1)>=25)&(wide_peak>=3)&(wide_peak<=13)
+            # Require consistent signed color transition and exterior stability
+            # to avoid promoting isolated texture peaks.
+            delta=right[np.arange(len(right)),wide_peak-3]-left[np.arange(len(left)),wide_peak-3]
+            direction=np.median(delta[wide_good],axis=0) if wide_good.any() else np.zeros(3)
+            norm=np.linalg.norm(direction)
+            if norm>0:
+                wide_good &= (delta@direction >= .7*norm*np.linalg.norm(delta,axis=1))
+            else:
+                wide_good[:]=False
+            exterior=pixels[:,:3]
+            wide_good &= np.linalg.norm(exterior-exterior.mean(axis=1,keepdims=True),axis=2).max(axis=1)<=12.
+            if wide_good.sum()<12 or wide_good.mean()<.75:
+                return dict(verified=False,reason="weak_outline_transition",edge=name,
+                            narrow_support=float(good.mean()),wide_support=float(wide_good.mean()),
+                            narrow_peak_strength=strength.max(axis=1).tolist(),
+                            wide_peak_strength=wide.max(axis=1).tolist())
+            strength,peak,good=wide,wide_peak,wide_good
+            aperture=6
+        observed=[]
+        for profile,k in zip(strength[good],peak[good]-aperture//2):
+            ids=np.arange(max(0,k-1),min(len(profile),k+2))
+            observed.append(float(np.average(offsets[ids+aperture//2],weights=profile[ids])))
+        observed=np.asarray(observed)
+        outline_error=float(np.percentile(np.abs(observed),95))
+        midpoint=centers[valid][good].mean(axis=0)
+        nearby=[p for p in validation.get("landmarks",[]) if
+                np.linalg.norm(np.asarray(p["point"])-midpoint)<=.18*w]
+        if len(nearby)<4:
+            return dict(verified=False,reason="insufficient_local_artwork")
+        pts=np.asarray([p["point"] for p in nearby],float)
+        if np.ptp(pts@tangent)<.04*w or np.ptp(pts@normal)<.02*w:
+            return dict(verified=False,reason="poor_local_artwork_spread")
+        artwork_error=max(float(p["error_px"]) for p in nearby)
+        error=max(outline_error,artwork_error)
+        errors.append(error)
+        diagnostics.append(dict(edge=name,outline_error_px=outline_error,
+                                artwork_error_px=artwork_error,samples=int(good.sum()), aperture=aperture))
+    return dict(verified=bool(max(errors)<=2.),local_error_px=max(errors),
+                edges=diagnostics,method="outline_and_local_artwork",grade_effect=None)

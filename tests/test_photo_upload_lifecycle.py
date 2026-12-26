@@ -267,7 +267,7 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
 
 
 @pytest.mark.parametrize("width", [390, 1440])
-def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, width):
+def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, width, record_property):
     """No API stubs. Check ordering, evidence and persistence through the actual mobile form."""
     from playwright.sync_api import expect
     from .synth import comprehensive_photos
@@ -291,13 +291,25 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
             page.locator("#card_condition").select_option(index=1)
         else:
             assert not page.locator("#form select:required").count()
-        expect(page.locator("#go")).to_be_enabled()
+        expect(page.locator("#go")).to_be_enabled(timeout=35000)
+        # Capture the real upstream response before delivering it to the page,
+        # which may immediately navigate and evict Chromium response bodies.
+        captured = []
+        def retain_analysis(route):
+            upstream = route.fetch(timeout=120000, max_redirects=0)
+            body = upstream.body()
+            captured.append((upstream.status, body))
+            route.fulfill(response=upstream, body=body)
+        page.route("**/api/analyze?*", retain_analysis)
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.locator("#go").click()
-        assert response.value.ok, response.value.text()[:300]
+        assert len(captured) == 1
+        status, body = captured[0]
+        assert response.value.ok and 200 <= status < 300, body[:300]
         assert response.value.request.headers.get("fly-force-instance-id") == machine
         assert polls and set(polls) == {machine}
-        result = response.value.json()
+        import json
+        result = json.loads(body)
         assert result["analysis_instance"] == machine
         assert result["integrity"]["requested"] == "comprehensive"
         assert result["integrity"]["verified_photos"] == 23
@@ -375,11 +387,26 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         for key, val in {"subject":"Shohei Ohtani","manufacturer":"Topps","year":"2024",
                          "product":"Chrome","number":"1","parallel":"Gold Wave","finish":"Chrome"}.items():
             page.locator(f'#ci-result [name="{key}"]').fill(val)
-        with page.expect_response("**/api/history/*/identity") as correction:
-            page.get_by_role("button",name="Save for this analysis").click()
-        assert correction.value.ok
-        assert correction.value.request.headers.get("fly-force-instance-id") == machine
-        updated = correction.value.json()
+        # Retain the actual upstream body before Chromium can evict it.
+        identity_responses = []
+        def retain_identity(route):
+            upstream = route.fetch(timeout=120000, max_redirects=0)
+            body = upstream.body()
+            identity_responses.append((upstream.status, body))
+            route.fulfill(response=upstream, body=body)
+        page.route("**/api/history/*/identity", retain_identity)
+        try:
+            with page.expect_response("**/api/history/*/identity") as correction:
+                page.get_by_role("button",name="Save for this analysis").click()
+            assert correction.value.ok
+            assert correction.value.request.headers.get("fly-force-instance-id") == machine
+            assert len(identity_responses) == 1
+            status, body = identity_responses[0]
+            assert 200 <= status < 300
+            import json
+            updated = json.loads(body)
+        finally:
+            page.unroute("**/api/history/*/identity", retain_identity)
         assert updated["identification"]["revision"] == 2
         assert "Refractor" in updated["inspection_profile"]["profiles"]
         assert updated["photo_analysis"] == ledger
@@ -396,12 +423,51 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         url = page.locator("#ci-result a",has_text="Open Card Economics").get_attribute("href")
         economics = context.new_page()
         assert economics.context == page.context
+        from time import monotonic
+        from urllib.parse import urlsplit, parse_qs
+        started = monotonic()
+        requests, exceptions = [], []
+        def elapsed():
+            return round((monotonic() - started) * 1000, 2)
+        def relevant(req):
+            return "/api/history/" in req.url or "/static/identity.js" in req.url
+        def request_event(req):
+            if relevant(req):
+                requests.append(dict(event="request", url=req.url, method=req.method,
+                                     machine=req.headers.get("fly-force-instance-id"), ms=elapsed()))
+        def response_event(resp):
+            if relevant(resp.request):
+                requests.append(dict(event="response", url=resp.url, status=resp.status,
+                                     ms=elapsed(), timing=resp.request.timing))
+        def failed_event(req):
+            if relevant(req):
+                requests.append(dict(event="failed", url=req.url, failure=req.failure, ms=elapsed()))
+        economics.on("request", request_event)
+        economics.on("response", response_event)
+        economics.on("requestfailed", failed_event)
+        economics.on("pageerror", lambda error: exceptions.append(dict(error=str(error), ms=elapsed())))
+        economics.on("console", lambda msg: exceptions.append(dict(error=msg.text, ms=elapsed())) if msg.type == "error" else None)
         try:
             economics.goto(url)
             expect(economics.locator("#ci-economics-report")).to_contain_text("Shohei Ohtani")
             assert economics.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         finally:
-            economics.close()
+            try:
+                state = economics.evaluate("""() => {
+                    const p = document.getElementById('ci-economics-report');
+                    return {ready:document.readyState, identityScript:typeof window.GemIdentity,
+                            panel:p ? {hidden:p.hidden,text:p.textContent,html:p.innerHTML} : null};
+                }""")
+            except Exception as exc:
+                state = dict(snapshot_error=str(exc))
+            try:
+                record_property("card_economics_diagnostic", json.dumps(dict(
+                    viewport=width, saved_url=url, actual_url=economics.url,
+                    report_id=result["id"], fragment=parse_qs(urlsplit(url).fragment),
+                    expected_machine=machine, requests=requests, exceptions=exceptions,
+                    rendering=state, elapsed_ms=elapsed()), allow_nan=False))
+            finally:
+                economics.close()
         page.reload(wait_until="domcontentloaded")
         page.locator('[data-tab="card-intelligence"]').click()
         with page.expect_response("**/api/history/" + result["id"]) as history:
@@ -416,10 +482,18 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         search.locator("input").first.fill("Bulbasaur #001/165")
         search.locator("input").last.fill("reverse holo")
         search.get_by_text("Search catalog", exact=True).click()
-        with page.expect_response("**/api/history/*/identity") as chosen:
-            search.get_by_text("Apply to this report", exact=True).click()
-        assert chosen.value.ok
-        revised = chosen.value.json()
+        identity_responses.clear()
+        page.route("**/api/history/*/identity", retain_identity)
+        try:
+            with page.expect_response("**/api/history/*/identity") as chosen:
+                search.get_by_text("Apply to this report", exact=True).click()
+            assert chosen.value.ok
+            assert len(identity_responses) == 1
+            status, body = identity_responses[0]
+            assert 200 <= status < 300
+            revised = json.loads(body)
+        finally:
+            page.unroute("**/api/history/*/identity", retain_identity)
         assert revised["identification"]["revision"] == 3
         assert revised["identification"]["identity"]["finish"] == ["Reverse Holofoil"]
         assert revised["photo_analysis"] == ledger
@@ -922,8 +996,8 @@ def test_smart_continuous(chromium, app_url):
         page.add_init_script("""
         window.tracks=[];
         Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
-          const c=document.createElement('canvas'); c.width=800;c.height=1000;
-          const g=c.getContext('2d');
+          const c=document.createElement('canvas'); c.width=1600;c.height=2000;
+          const g=c.getContext('2d'); g.scale(2,2);
           const s=c.captureStream(20),t=s.getVideoTracks()[0];tracks.push(t);
           const clock=setInterval(()=>{
             if(t.readyState==='ended')return clearInterval(clock);
@@ -948,6 +1022,42 @@ def test_smart_continuous(chromium, app_url):
         if page.is_visible("#gc-close"):
             page.click("#gc-close")
         assert page.evaluate("tracks.length===1 && tracks[0].readyState==='ended'")
+    finally:
+        context.close()
+
+
+def test_smart_continuous_backend_rejection(chromium, app_url):
+    from playwright.sync_api import expect
+    context=chromium.new_context(viewport={"width":390,"height":844})
+    try:
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror",lambda error:print(str(error)[:170]))
+        page.add_init_script("""
+        window.tracks=[];
+        Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+          const c=document.createElement('canvas'); c.width=800;c.height=1000;
+          const g=c.getContext('2d');
+          const s=c.captureStream(20),t=s.getVideoTracks()[0];tracks.push(t);
+          const clock=setInterval(()=>{
+            if(t.readyState==='ended')return clearInterval(clock);
+            g.fillStyle='#393738';g.fillRect(0,0,800,1000);
+            g.fillStyle='#e0cb94';g.fillRect(114,100,572,800);
+            g.fillStyle='#17466a';
+            if(window.flipped)g.fillRect(160,200,460,290);
+            for(let j=0;j<38;j++)for(let i=0;i<30;i++)g.fillRect(18*i+140,18*j+158,9,9);
+          },50);
+          return s;
+        }}});
+        """)
+        page.route("**/api/photo/capture-check", lambda route: route.fulfill(json=dict(accepted=False, reason="Insufficient card resolution")))
+        page.goto(app_url)
+        page.click("#mode-smart")
+        page.click("#smart-start")
+        expect(page.locator("#gc-use")).to_be_visible(timeout=30000)
+        assert page.evaluate("front_full.files.length===0 && back_full.files.length===0")
+        page.click("#gc-use")
+        page.wait_for_function("front_full.files.length===1 && back_full.files.length===0")
     finally:
         context.close()
 
@@ -1021,6 +1131,7 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url, width
         front = add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
         assert front["slots"] == ["angled_1", "angled_2", "front_full"]
         assert set(front["sides"]) == {"front"}
+        assert front["sides"]["front"]["photo_warnings"] == {}
         assert not front["sides"]["front"]["suggestions"]
         expect(page.locator("#back_light_1")).to_have_count(1)
         back = add("back_light_1", reverse_exposure())
@@ -1036,6 +1147,9 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url, width
         assert result["back"]["surface"]["artwork_relief_assessed"]
         assert result["gem"]["most_likely"]["grade"]==6
         expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        expect(page.locator(".centering-answer")).to_have_count(2)
+        expect(page.locator(".centering-answer").first).to_contain_text("Left/right")
+        expect(page.locator(".characteristic-answer")).to_have_count(result["analysis_confidence"]["features_total"])
         assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
     finally:
         context.close()
@@ -1134,6 +1248,12 @@ def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypat
 
     env = tomllib.loads((Path(__file__).parents[1] / "fly.toml").read_text())["env"]
     monkeypatch.setenv("FLY_APP_NAME", "gradeforgepsa")
+    from gradeforge.evidence_backend import validate_configuration
+    for name in ("BUCKET", "RETENTION_DAYS", "INGESTION_ROLE", "INFERENCE_ROLE"):
+        monkeypatch.delenv("GRADEFORGE_WORM_" + name, raising=False)
+    with pytest.raises(ValueError, match="Missing WORM configuration"):
+        validate_configuration()
+    monkeypatch.delenv("FLY_APP_NAME")
     for flag in ("GRADEFORGE_SMART_CAPTURE", "GRADEFORGE_SMART_DEFAULT"):
         monkeypatch.setenv(flag, env[flag])
     with TestClient(create_app(tmp_path, Settings.from_env())) as api:
@@ -1157,8 +1277,9 @@ def test_fly_smart_default_and_comprehensive_switch(chromium, app_url, monkeypat
 
 
 @pytest.mark.parametrize("width", [390, 1440])
-def test_comprehensive_without_details_and_lost_response(chromium, app_url, width):
+def test_comprehensive_without_details_and_lost_response(chromium, app_url, width, record_property):
     """Real grading. Lose the first response after saving, then replay the identical request."""
+    import json
     from playwright.sync_api import expect
     from .synth import comprehensive_photos, reverse_exposure
     context = chromium.new_context(base_url=app_url, viewport={"width": width, "height": 844})
@@ -1172,18 +1293,26 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         page.click("#mode-comprehensive")
         for slot, photo in comprehensive_photos(offset_front=True).items():
             page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photo})
-        expect(page.locator("#go")).to_be_enabled()
+        expect(page.locator("#go")).to_be_enabled(timeout=35000)
         assert not page.locator("#form select:required").count()
         # Reproduce a disconnect after the real server has committed a report.
         attempts = []
+        delivered = []
+        def capture(saved, stage):
+            # Synthetic test data only; retain the complete actual API response.
+            record_property(f"assessment_{width}_{stage}", json.dumps(dict(status=saved.status, response=saved.json()), allow_nan=False))
         def deliver(route):
             attempts.append(route.request.headers["idempotency-key"])
             if len(attempts) == 1 and width == 390:
                 saved = route.fetch(timeout=120000)
+                capture(saved, "lost_response")
                 assert saved.ok, saved.status
                 route.abort()
             else:
-                route.continue_()
+                saved = route.fetch(timeout=120000)
+                capture(saved, "delivered_response")
+                delivered.append(saved.json())
+                route.fulfill(response=saved)
         page.route("**/api/analyze?*", deliver)
         if width == 390:
             page.click("#go")
@@ -1193,7 +1322,8 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         with page.expect_response("**/api/analyze?*", timeout=120000) as response:
             page.click("#go")
         assert response.value.ok
-        result = response.value.json()
+        assert len(delivered) == 1
+        result = delivered[0]
         assert len(attempts) == (2 if width == 390 else 1)
         assert len(set(attempts)) == 1
         assert result["integrity"]["requested"] == "comprehensive"
@@ -1202,6 +1332,9 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         assert result["analysis_confidence"]["projection_supported"]
         assert result["gem"]["most_likely"]["grade"] == 6
         expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        expect(page.locator(".centering-answer")).to_have_count(2)
+        expect(page.locator(".centering-answer").first).to_contain_text("Left/right")
+        expect(page.locator(".characteristic-answer")).to_have_count(result["analysis_confidence"]["features_total"])
         items = page.request.get("/api/history").json()["items"]
         assert [item["id"] for item in items] == [result["id"]]
     finally:
@@ -1282,3 +1415,176 @@ def test_smart_stalled_check_can_retry_beside_analyze(chromium, app_url):
         assert page.evaluate("photoInputs.filter(i=>i.files.length).length") == 2
     finally:
         context.close()
+
+
+def test_capture_check_uses_grading_pipeline(client):
+    import cv2
+    from . import synth
+    card, mask = synth.textured_side(3)
+    photo = synth.photograph(cv2.convertScaleAbs(card, alpha=1.18), mask, scale=1.25, blur=.25)
+    data = synth.encode(photo)
+    def check(slot, image, primary=None):
+        files = {"photo": ("photo.jpg", image, "image/jpeg")}
+        if primary is not None:
+            files["primary"] = ("primary.jpg", primary, "image/jpeg")
+        response = client.post("/api/photo/capture-check", data={"slot": slot}, files=files)
+        assert response.status_code == 200, response.text
+        return response.json()
+    good = check("front_full", data)
+    assert good["quality"]["card_width_px"] == pytest.approx(1250, abs=10)
+    assert good["accepted"] == (good["quality"]["sharpness_var"] >= 20 and
+        good["quality"]["perspective_skew"] <= .08 and not good["glare"]["border_overexposed"]
+        and good["glare"]["clipped_fraction"] <= .04)
+    assert not check("front_corner_tl", data)["accepted"]
+    assert not check("front_corner_tl", data, data)["accepted"]
+    assert not check("front_full", synth.encode(cv2.resize(photo, None, fx=.4, fy=.4)))["accepted"]
+
+
+def test_capture_preflight_rechecks_reference(chromium, app_url):
+    from .synth import comprehensive_photos
+    context = chromium.new_context()
+    try:
+        page = context.new_page()
+        page.route("**/api/photo/capture-check", lambda route: route.fulfill(json={"accepted": True}))
+        page.goto(app_url)
+        page.click("#mode-comprehensive")
+        photos = comprehensive_photos()
+        for slot in ("front_full", "front_closeup"):
+            page.locator("#"+slot).set_input_files({"name":slot+".jpg","mimeType":"image/jpeg","buffer":photos[slot]})
+        page.wait_for_function("capturePreflight.get(front_closeup.files[0])?.reference === front_full.files[0]")
+        page.evaluate("window.originalCloseup=front_closeup.files[0]; window.originalPrimary=front_full.files[0]")
+        page.locator("#front_full").set_input_files({"name":"replacement.jpg","mimeType":"image/jpeg","buffer":photos["back_full"]})
+        page.wait_for_function("capturePreflight.get(front_closeup.files[0])?.reference === front_full.files[0]")
+        assert page.evaluate("front_closeup.files[0]===originalCloseup && front_full.files[0]!==originalPrimary")
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("metric,value", [("laplacian_variance", 5), ("highlight_fraction", .2),
+                                         ("shadow_fraction", .5), ("width_px", 300)])
+def test_capture_preflight_rejects_registered_bad_optics(client, monkeypatch, metric, value):
+    from gradeforge.cv import pipeline
+    from .synth import comprehensive_photos
+    photos = comprehensive_photos()
+    values = dict(width_px=1200,height_px=1200,laplacian_variance=50,highlight_fraction=.01,shadow_fraction=.01)
+    values[metric] = value
+    def analyze(*args, **kwargs):
+        return dict(ok=True,quality={},surface={"glare":{}},
+                    registration={"macros":[dict(registered=True,slot_valid=True)]},
+                    view_analysis=[dict(role="macro1",usable=True,checks={
+                        k:dict(status="evaluated",value=v) for k,v in values.items()})]), None
+    monkeypatch.setattr(pipeline,"analyze_side",analyze)
+    response=client.post("/api/photo/capture-check",data={"slot":"front_closeup"},
+        files={"photo":("detail.jpg",photos["front_closeup"],"image/jpeg"),
+               "primary":("front.jpg",photos["front_full"],"image/jpeg")})
+    assert response.status_code==200, response.text
+    assert response.json()["accepted"] is False
+    assert response.json()["optics"][metric]==value
+
+
+def test_capture_preflight_latency_diagnostics(client):
+    from time import perf_counter
+    from statistics import median
+    from .synth import comprehensive_photos
+    photos = comprehensive_photos()
+    for slot in ("front_full", "front_closeup", "angled_1"):
+        elapsed, decisions = [], []
+        for _ in range(3):
+            files = {"photo": (slot+".jpg", photos[slot], "image/jpeg")}
+            if slot != "front_full":
+                files["primary"] = ("front.jpg", photos["front_full"], "image/jpeg")
+            start = perf_counter()
+            response = client.post("/api/photo/capture-check", data={"slot":slot}, files=files)
+            elapsed.append(perf_counter()-start)
+            assert response.status_code == 200, response.text
+            decisions.append(response.json()["accepted"])
+        assert len(set(decisions)) == 1
+        print(f"CAPTURE_PREFLIGHT {slot}: median={median(elapsed):.3f}s max={max(elapsed):.3f}s accepted={decisions[0]}")
+
+
+@pytest.mark.parametrize("degradation", ["blur", "glare", "shadow", "resolution"])
+def test_capture_preflight_pixel_degradation(client, degradation):
+    import cv2
+    import numpy as np
+    from .synth import comprehensive_photos, encode
+    photos = comprehensive_photos()
+    image = cv2.imdecode(np.frombuffer(photos["front_closeup"], np.uint8), cv2.IMREAD_COLOR)
+    if degradation == "blur":
+        image = cv2.GaussianBlur(image, (0,0), 35)
+    elif degradation == "glare":
+        image[:] = 255
+    elif degradation == "shadow":
+        image = (image.astype(np.float32)*.02).astype(np.uint8)
+    else:
+        image = cv2.resize(image, (240,320), interpolation=cv2.INTER_AREA)
+    data = encode(image)
+    decisions = []
+    for _ in range(2):
+        response = client.post("/api/photo/capture-check", data={"slot":"front_closeup"},
+            files={"photo":("degraded.jpg",data,"image/jpeg"),
+                   "primary":("front.jpg",photos["front_full"],"image/jpeg")})
+        assert response.status_code == 200, response.text
+        if degradation == "resolution":
+            assert response.json()["source_resolution"] == [240, 320]
+        decisions.append(response.json()["accepted"])
+    assert decisions == [False, False]
+
+
+def test_capture_lighting_regions_and_controls(chromium, static_url):
+    """Browser hardware is simulated. Exercise real guide analysis and fallback."""
+    page = chromium.new_page()
+    try:
+        page.goto(static_url)
+        results = page.evaluate("""async () => {
+            const api=window.captureLighting, w=200,h=200;
+            const guide={segments:[[[40,40],[160,40]],[[160,40],[160,160]],[[160,160],[40,160]]]};
+            function inspect(id,light,profiles=[],sides=[]){
+                const gray=new Uint8Array(w*h),rgba=new Uint8Array(w*h*4);
+                for(let i=0;i<gray.length;i++){
+                    const value=light(i%w,Math.floor(i/w));
+                    gray[i]=value;rgba.fill(value,i*4,i*4+3);
+                }
+                return api.inspect(id,{...guide,sides},w,h,gray,rgba,profiles);
+            }
+            const paper=(x,y)=>x<40||x>160||y<40||y>160?255:110+(x+y)%24;
+            const patch=(x,y)=>x<85&&y<65?255:paper(x,y);
+            const shade=(x,y)=>x<70&&y<70?0:paper(x,y);
+            const button=document.createElement('button'),note=document.createElement('span');
+            const unsupported=api.control({},button,note);
+            const hidden=button.hidden;
+            unsupported.stop();
+            const requests=[],state={torch:false,exposureCompensation:0};
+            const controls=api.control({getSettings:()=>state,getCapabilities:()=>({
+                torch:true,focusMode:['continuous'],exposureCompensation:{min:-1,max:1,step:.5}}),
+                applyConstraints:async c=>{requests.push(c.advanced[0]);Object.assign(state,c.advanced[0]);}
+            },button,note);
+            // Wait for the hardware request and the settings readback.
+            async function settled(){
+                for(let i=0;i<100 && button.disabled;i++)
+                    await new Promise(resolve=>setTimeout(resolve,10));
+                if(button.disabled) throw Error('Camera settings did not settle');
+            }
+            await settled();
+            button.click();await settled();
+            button.click();await settled();
+            button.click();await settled();
+            controls.stop();
+            return {hidden,requests,off:!state.torch,
+                good:inspect('front_full',paper).issue,
+                dark:inspect('back_full',()=>20).issue,
+                hot:inspect('front_full',()=>255).issue,
+                foil:inspect('angled_1',patch,['Chrome']).issue,
+                uneven:inspect('front_full',(x,y)=>x<67?32:200+x%9).issue,
+                corner:inspect('front_corner_tl',shade,[],['top','left']).issue,
+                edge:inspect('back_edge_left',shade,[],['left']).issue};
+        }""")
+        assert results["hidden"] and results["off"]
+        assert {"torch": True} in results["requests"]
+        assert {"focusMode": "continuous"} in results["requests"]
+        assert not results["good"]
+        assert "dark" in results["dark"]
+        assert all("Glare" in results[key] for key in ("hot", "foil"))
+        assert "evenly" in results["uneven"]
+        assert all(results[key] for key in ("corner", "edge"))
+    finally:
+        page.close()

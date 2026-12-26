@@ -51,7 +51,9 @@ def test_failed_storage_transaction_cleans_all_new_assets(tmp_path):
     art = {"front":dict(rect=np.zeros((30,30,3),np.uint8), originals={"primary":b"sample"},
                         evidence={"detail.png":b"sample"})}
     with pytest.raises(TypeError):
-        store.save("sample",{"cannot_encode":object()},art)
+        from gradeforge.publication_gate import capture
+        _, authorization = capture(store)
+        store.save("sample",{"cannot_encode":object()},art,authorization=authorization)
     assert all(not list((tmp_path/d).iterdir()) for d in ("images","evidence","originals"))
     assert store.history()==[]
     assert store.db.stat().st_mode & 0o077 == 0
@@ -61,3 +63,32 @@ def test_hosted_upload_size_guards(tmp_path):
     browser = TestClient(create_app(tmp_path,Settings(paywall=False,trust_proxy=True)))
     assert browser.post("/api/photo/validate", content=iter([b"sample"])).status_code==411
     assert browser.post("/api/card/identify", headers={"Content-Length":str(300*1024**2)}).status_code==413
+
+
+def test_economics_summary_is_private_compact_and_honors_publication(tmp_path):
+    app = create_app(tmp_path, Settings(paywall=False, trust_proxy=True))
+    owner = TestClient(app, base_url="https://example.org")
+    other = TestClient(app, base_url="https://example.org")
+    result = owner.post("/api/analyze", files={"front": ("card.jpg", jpg(), "image/jpeg")}).json()
+    aid = result["id"]
+    path = "/api/history/" + aid
+    headers = {"Accept": "application/vnd.gemgradeiq.economics+json"}
+    assert other.get(path, headers=headers).status_code == 404
+    full = owner.get(path)
+    response = owner.get(path, headers=headers)
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+    assert "accept" in {v.strip().lower() for v in response.headers["vary"].split(",")}
+    assert len(response.content) < len(full.content)
+    summary = response.json()["result"]
+    assert "photo_analysis" not in summary and "photo_analysis" in full.json()["result"]
+    assert summary["gem"]["most_likely"]["grade"] is None
+    assert owner.get(path).json() == full.json()
+    # A changed report must still pass through historical publication checks.
+    with sqlite3.connect(tmp_path / "gradeforge.sqlite3") as db:
+        db.execute("""UPDATE analyses SET result_json=json_set(result_json,
+                       '$.tampered','unauthorized change')
+                       WHERE id=?""", (aid,))
+    withheld = owner.get(path, headers=headers).json()["result"]
+    assert "identification" not in withheld
+    assert withheld["gem"]["most_likely"]["grade"] is None

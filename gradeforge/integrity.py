@@ -93,8 +93,28 @@ def verify(result):
         estimate.get("note") or "No supported grade estimate was issued.")
     if not available and confidence["grading_status"] == "projected":
         confidence["grading_status"] = "partial" if confidence["assessed_sides"] else "insufficient_evidence"
+    # A calibration-only abstention is not an unfinished photographic inspection.
+    blockers = estimate.get("decision_blockers")
+    calibration_only = (
+        supported and not available and estimate.get("grade") is None
+        and estimate.get("abstention_reason") == "validated_model_required"
+        and isinstance(blockers, dict)
+        and all(blockers.get(k) == [] for k in
+                ("missing_evidence", "unresolved_characteristics", "unreviewed_findings"))
+        and set(confidence["assessed_sides"]) == {"front", "back"}
+        and not missing and not technical and verified == photos["photo_count"]
+        # Per-photo unavailable diagnostics remain in the ledger. They are
+        # not unresolved card characteristics when other verified views
+        # supply the measurement. Failed checks still block via technical.
+        and verified > 0
+        and all(f["execution_status"] == "evaluated"
+                or f["assessment_scope"] in ("human_review", "not_applicable")
+                or f["execution_status"] == "not_applicable" for f in features)
+    )
     if not confidence["assessed_sides"]:
         outcome = "recoverable_failure" if technical else "insufficient_evidence"
+    elif calibration_only:
+        outcome = "complete_with_limitations"
     elif not supported or confidence["grading_status"] != "projected":
         outcome = "partial"
     elif (missing or recoveries or technical or verified != photos["photo_count"] or photos["counts"]["unable_to_assess"]
@@ -112,7 +132,7 @@ def verify(result):
         if front.get("ok") and (front.get("surface") or {}).get("glare", {}).get("clipped_fraction", 0) > .04:
             action = "angled_1"
     followup = None
-    if result.get("requested_mode") == "smart" and outcome in ("partial", "insufficient_evidence") and not supported:
+    if result.get("requested_mode") == "smart" and outcome in ("partial", "insufficient_evidence") and (not supported or not available):
         from .smart_capture import advise
         supplied = {row["container"] for row in photos["photos"]}
         profiles = (result.get("inspection_profile") or {}).get("profiles", [])
@@ -126,5 +146,34 @@ def verify(result):
     result["integrity"] = dict(version=1, outcome=outcome, missing_core=missing,
                                verified_photos=verified, retake=action, recovered=recoveries,
                                requested=result.get("requested_mode", "unspecified"))
+    # Preserve each unresolved feature, even when another feature in its
+    # category was measured. Human-only and inapplicable checks are separate.
+    unresolved = [dict(side=f.get("side"), category=f.get("category"),
+                       feature=f.get("id") or f.get("label") or f.get("name"),
+                       status=f.get("execution_status"), scope=f.get("assessment_scope"),
+                       reason=f.get("reason") or f.get("note") or
+                       next(iter(f.get("deductions") or []), None) or
+                       "No verified measurement for this characteristic.")
+                  for f in features if f.get("execution_status") != "evaluated"
+                  and f.get("assessment_scope") != "human_review"
+                  and f.get("execution_status") != "not_applicable"
+                  and f.get("assessment_scope") != "not_applicable"]
+    result["integrity"]["completion_evidence"] = dict(
+        calibration_only=bool(calibration_only),
+        unavailable_photo_checks=photos["counts"]["unable_to_assess"],
+        failed_photo_checks=photos["counts"]["failed"],
+        technical_failure=bool(technical),
+        decision_abstention=estimate.get("abstention_reason"),
+        decision_blockers=blockers)
+    result["integrity"]["assessment_complete"] = outcome in ("complete", "complete_with_limitations") and not unresolved
+    result["integrity"]["unresolved_features"] = unresolved
+    result["integrity"]["unresolved_count"] = len(unresolved)
+    # Reverse lighting is an optional supplemental view in either mode.
+    # Recommend it only for a real unresolved reverse surface measurement.
+    if not followup and not action and any(
+            f["side"] == "back" and f["category"] == "surface" for f in unresolved):
+        supplied = {row["container"] for row in photos["photos"]}
+        followup = dict(slot="back_light_1", replace="back_light_1" in supplied,
+                        message="Keep the entire back flat and visible. Move the light sideways, not the card, to reveal scratches and dents.")
     if followup:
         result["integrity"]["next_photo"] = followup

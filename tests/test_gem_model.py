@@ -1,3 +1,4 @@
+import json
 """Tests of the model/feedback ARITHMETIC and plumbing using synthetic rows. They do not measure grading accuracy."""
 import numpy as np
 
@@ -95,7 +96,9 @@ def make_analysis(store, i, pct, flaws=0, finish="standard", *, editor=None):
     r["standards_version"] = None
     r["gem"] = evaluate_gem(r)
     r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    return store.save(f"card{i}", r, {}, editor=editor)
+    from gradeforge.publication_gate import capture
+    _, authorization = capture(store)
+    return store.save(f"card{i}", r, {}, editor=editor, authorization=authorization)
 
 
 def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
@@ -114,15 +117,16 @@ def test_outcome_freezes_features_and_flags_training_eligibility(tmp_path):
     rec = st.get(a)
     extra = finding("front", "corner_whitening", "corner_tl", "minor", status="confirmed")
     extra["id"] = "f900"
+    before_revision = json.dumps(rec["result"])
     rec["result"]["front"]["findings"].append(extra)
-    st._write_result(a, rec["result"])
-    st._refresh(a, rec["result"])
+    st._refresh(a, rec["result"], before=before_revision,
+                 review=("front", "f900", "manual_entry", "tester", "fixture review", {"post_outcome": True}))
     assert st.training_rows()[0][0]["snapshot"]["features"]["front_pct"] == frozen
     assert st.training_rows()[0][0]["snapshot"]["features"]["n_conf_minor"] == 0.0
     assert not st.set_outcome("nope", 9)
 
 
-def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
+def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path, record_property):
     st = Store(tmp_path)
     rng = np.random.default_rng(1)
     for i in range(320):
@@ -134,10 +138,17 @@ def test_full_feedback_loop_trains_and_attaches_prediction(tmp_path):
     assert rel["n_eligible"] == 320 and rel["training_gate"]["met"] and rel["model"] is None
     assert rel["rules_performance"]["n"] == 320 and rel["rules_validated"] is False
     out = st.train_model()
+    record_property("legacy_training", json.dumps(out, default=lambda v: v.tolist()))
     assert out["trained"] and out["validated"]
-    model = st.load_model()
+    active_model = st.load_model()
+    assert active_model is None  # synthetic research must never activate a production champion
+    model = out  # explicitly exercise the research model in memory, not the production loader
+    record_property("legacy_activation", json.dumps({"trained": out.get("trained"), "validated": out.get("validated"), "active_model": active_model is not None, "registry_only": st.registry_only}))
     r = result(front=side("front", pct=50.5)); r["standards_version"] = None
-    g = evaluate_gem(r, model=model, reliability=st.reliability())
+    rows, total, excluded = st.training_rows()
+    research_reliability = gm.reliability_report(rows, model, total, excluded)
+    assert st.reliability()["model_validated"] is False
+    g = evaluate_gem(r, model=model, reliability=research_reliability)
     assert g["reliability"]["model_validated"] is True and g["most_likely"]["basis"] == "trained_model"
     assert g["reliability"]["model_prediction"]["observed_in_similar_cv_predictions"]["n"] > 0
     assert "pct" not in str(model.get("weights", "")) and len(st.training_csv().strip().splitlines()) == 321

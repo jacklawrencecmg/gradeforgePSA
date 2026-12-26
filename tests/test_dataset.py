@@ -1,3 +1,4 @@
+import json
 """Dataset layer: provenance, partitions, leakage controls, annotation. Synthetic cards; plumbing only."""
 import pytest
 
@@ -57,12 +58,11 @@ def test_image_phase_is_explicit_slab_photos_never_count_and_late_photos_are_ref
 def test_same_analysis_or_same_photo_files_cannot_join_two_cards(tmp_path):
     ds = new_ds(tmp_path)
     c1, c2 = (ds.create_card(card_type="other", rights_attested=True)["card_uid"] for _ in range(2))
-    a, _ = make_analysis(ds.store, 1, 51)
-    b, _ = make_analysis(ds.store, 2, 51)
-    for aid in (a, b):                                                    # same bytes uploaded twice
-        d = ds.store.dir / "originals" / aid
-        d.mkdir(parents=True, exist_ok=True)
-        (d / "front_primary.bin").write_bytes(b"identical photo bytes")
+    import cv2
+    import numpy as np
+    photo = cv2.imencode(".png", np.random.default_rng(1).integers(0, 256, (96, 64, 3), dtype=np.uint8))[1].tobytes()
+    a, _ = make_analysis(ds.store, 1, 51, photo=photo)
+    b, _ = make_analysis(ds.store, 2, 51, photo=photo)
     ds.link_image(c1, a, "pre_grading", "2026-01-01")
     with pytest.raises(ValueError, match="already linked"):
         ds.link_image(c2, a, "pre_grading", "2026-01-01")
@@ -149,9 +149,10 @@ def test_post_result_reviews_do_not_change_frozen_features_and_are_flagged(tmp_p
     rec = ds.store.get(aid)
     f = finding("front", "corner_whitening", "corner_tl", "minor", status="confirmed")
     f["id"] = "f900"
+    before_revision = json.dumps(rec["result"])
     rec["result"]["front"]["findings"].append(f)
-    ds.store._write_result(aid, rec["result"])
-    ds.store._refresh(aid, rec["result"])
+    ds.store._refresh(aid, rec["result"], before=before_revision,
+                 review=("front", "f900", "manual_entry", "tester", "fixture review", {"post_outcome": True}))
     assert ds.rows()[0]["features"]["n_conf_minor"] == before
     assert ds.leakage_audit()["passed"]
 
@@ -167,7 +168,9 @@ def test_annotations_blindness_and_detector_evaluation(tmp_path):
     from tests.gem_fixtures import result, side
     r = result(front=side("front", findings=[f1, f2])); r["standards_version"] = None
     r["gem"] = evaluate_gem(r); r["assessment"] = {"prediction_status": "ceilings_only", "psa10_eligibility": {"status": "x"}}
-    aid = ds.store.save("a", r, {})
+    from gradeforge.publication_gate import capture
+    _, authorization = capture(ds.store)
+    aid = ds.store.save("a", r, {}, authorization=authorization)
     ds.link_image(c, aid, "pre_grading", "2026-01-01")
     with pytest.raises(ValueError, match="annotator"):
         ds.add_annotation(c, aid, "front", "corner_whitening", [95, 95, 50, 50], annotator="")

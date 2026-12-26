@@ -186,10 +186,23 @@ def comprehensive_photos(*, offset_front=False):
             card[:, :92] = 30
         photos[side + "_full"] = encode(photograph(card, mask, scale=1., seed=seed))
         photos[side + "_closeup"] = encode(photograph(card, mask, scale=1.25, angle=0, seed=seed + 10))
-        for region, part in (("corner_tl", card[:420, :400]), ("corner_tr", card[:420, -400:]),
-                             ("corner_bl", card[-420:, :400]), ("corner_br", card[-420:, -400:]),
-                             ("edge_top", card[:360]), ("edge_bottom", card[-360:]),
-                             ("edge_left", card[:, :350]), ("edge_right", card[:, -350:])):
+        # Photograph the physical outline against an exterior background.
+        # Preserve the original interior crop extents and native artwork.
+        margin = 48
+        h, w = card.shape[:2]
+        exterior = np.full((h, w, 3), 160, dtype=np.uint8)
+        exterior[mask > 0] = card[mask > 0]
+        framed = cv2.copyMakeBorder(exterior, margin, margin, margin, margin,
+                                    cv2.BORDER_CONSTANT, value=(160, 160, 160))
+        for region, part in (
+            ("corner_tl", framed[:420+margin, :400+margin]),
+            ("corner_tr", framed[:420+margin, -(400+margin):]),
+            ("corner_bl", framed[-(420+margin):, :400+margin]),
+            ("corner_br", framed[-(420+margin):, -(400+margin):]),
+            ("edge_top", framed[:360+margin]),
+            ("edge_bottom", framed[-(360+margin):]),
+            ("edge_left", framed[:, :350+margin]),
+            ("edge_right", framed[:, -(350+margin):])):
             photos[side + "_" + region] = encode(cv2.resize(part, None, fx=1.5, fy=1.5))
         if side == "front":
             photos["detail"] = encode(cv2.resize(card[150:550, 200:800], None, fx=1.5, fy=1.5))

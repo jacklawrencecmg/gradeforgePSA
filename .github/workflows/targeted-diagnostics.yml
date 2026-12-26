@@ -1,0 +1,92 @@
+name: Targeted regression diagnostics
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: dent
+            test: tests/test_inspection.py::test_scratch_and_dent_found_only_through_lighting_differences
+          - case: albedo
+            test: tests/test_inspection.py::test_albedo_stain_in_border_is_physical_when_present_in_every_photo
+          - case: csv
+            test: tests/test_dataset_api.py::test_csv_import_requires_attestation_skips_bad_rows_and_never_verifies_on_its_own
+          - case: model
+            test: tests/test_gem_model.py::test_full_feedback_loop_trains_and_attaches_prediction
+          - case: comprehensive-desktop
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[1440]
+          - case: comprehensive-mobile
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_without_details_and_lost_response[390]
+          - case: economics-desktop
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_browser_to_saved_report[1440]
+          - case: economics-mobile
+            test: tests/test_photo_upload_lifecycle.py::test_comprehensive_browser_to_saved_report[390]
+    env:
+      CASE: ${{ matrix.case }}
+      TEST_NODE: ${{ matrix.test }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v4
+        with:
+          python-version: '3.13'
+      - name: Install matching core dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt playwright
+          sudo apt-get update
+          sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev tesseract-ocr-eng tesseract-ocr
+          bash scripts/install-pillow-backport.sh
+          python -m pip check
+      - name: Install browser for comprehensive diagnostics
+        if: startsWith(matrix.case, 'comprehensive-') || startsWith(matrix.case, 'economics-')
+        run: python -m playwright install --with-deps chromium
+      - name: Execute original regression
+        timeout-minutes: 20
+        run: |
+          mkdir -p diagnostic
+          python -m pytest "$TEST_NODE" -v --tb=long --junitxml=diagnostic/junit.xml -o junit_family=xunit1 > diagnostic/pytest.log 2>&1
+      - name: Export diagnostic JSONL
+        if: always()
+        run: |
+          mkdir -p diagnostic
+          python - <<'PY'
+          import json, os, pathlib, xml.etree.ElementTree as ET
+          p = pathlib.Path("diagnostic")
+          rows = []
+          meta = dict(case=os.environ["CASE"], node=os.environ["TEST_NODE"], commit=os.environ["GITHUB_SHA"])
+          try:
+              root = ET.parse(p / "junit.xml").getroot()
+              for t in root.iter("testcase"):
+                  props = {}
+                  for prop in t.findall("properties/property"):
+                      value = prop.get("value", "")
+                      try:
+                          value = json.loads(value)
+                      except ValueError:
+                          pass
+                      props[prop.get("name")] = value
+                  issues = [dict(kind=x.tag, message=x.get("message"), traceback=x.text) for x in t if x.tag in ("failure", "error", "skipped")]
+                  rows.append(dict(meta, kind="testcase", name=t.get("name"), seconds=t.get("time"), issues=issues, diagnostics=props))
+              if not rows:
+                  raise ValueError("No test cases in JUnit")
+          except (OSError, ET.ParseError, ValueError) as exc:
+              rows.append(dict(meta, kind="missing_test_evidence", error=str(exc)))
+              (p / "diagnostics.jsonl").write_text("".join(json.dumps(r, allow_nan=False)+"\n" for r in rows))
+              raise
+          (p / "diagnostics.jsonl").write_text("".join(json.dumps(r, allow_nan=False)+"\n" for r in rows))
+          PY
+      - name: Upload evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: targeted-diagnostic-${{ matrix.case }}
+          path: diagnostic/
+          if-no-files-found: error

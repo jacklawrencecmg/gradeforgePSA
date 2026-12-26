@@ -1,0 +1,27 @@
+# Execution status
+2026-12-23: PR25 head 0709900 verified; merge SHA d5e4ca9cebf6796460cf3b238a97f066dbe8a731 matches four targeted artifacts. Dent and CSV pass. Model and albedo fail. Commits 52d067f (research test isolation) and a5b7e40 (bounded ECC recovery) pushed; not verified. Next: inspect latest CI, add recovery controls, verify registry lifecycle, audit all remaining requirements. No merge or deployment.
+
+## PR 25 follow-up
+
+Refreshed head 9402b63. Inspected six core JUnit shards and benchmark archives. See PLANS.md for open work and VALIDATION_EVIDENCE.md for measurements.
+- 63d260d — optical metadata guards, witness routing test and Pillow L-mode byte reads. Local 25 optical/landmark cases and 13 identity cases passed.
+- 5b0bd62 — reuse verified ECC pixels for directional back comparison, even after a same-light registration. Local 15 recovery cases passed. Preserve whole-outline requirements for perimeter evidence.
+- Registry work separates synthetic rejection from isolated activation metadata contract checks. No fitted artifact or customer data is used in the positive activation fixture. Follow new CI before closing.
+- 7fa62c3 — eight isolated activation and registry checks passed locally. Full training lifecycle running at checkpoint.
+
+## Corrective pass after 13abe8d
+
+The PR merge 06c4435 included head 13abe8d and base 06ba9a6. Core 51541242981 failed on permanent cohort reuse. Photo 51541242975 failed on mobile Card Economics rendering. Diagnostics, Pillow and baseline jobs passed.
+
+- fba4cbe reused template descriptors within a single side. Independent moving-view and transform checks remain mandatory.
+- eba6a32 isolated the second evaluation from permanently reserved cards. A repeated evaluation on the used cohort must fail.
+- 8e5fa9b narrowed the economics response after authorization and historical publication checks and avoided redundant serialization.
+
+50e4d70 failed perimeter validation. Corrective pass separates proposal and witness lookup and fails closed on handled registration exceptions. Do not deploy 50e4d70.
+
+## Smart evidence follow-up from a03c6c8
+Verified a mismatch between the label for primary photograph visibility and the combined surface measurement. Individual condition cells read a null score. Front close-ups were excluded from the full-frame reverse lighting fallback. Extended that fallback to both sides under the existing independent registration and lighting tests. Count each original once. Surface limitations and unmatched photographs now have separate feedback.
+
+8f660de passed 21 GitHub checks with 1,289 reported test executions. Follow-up work preserves joint border readings on the reference view and links limited photo screens to the nine human-review questions. New revisions need fresh CI.
+
+Centering c37952d retains individual axes and reports the available answers per characteristic. Lighting changes sample guide interiors, support capability-based camera controls, and compare illumination on unclipped registered pixels in the existing lighting stack. Relative brightness direction is an estimate in image coordinates. It is not a calibrated light-source position.

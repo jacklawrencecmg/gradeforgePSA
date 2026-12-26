@@ -1,0 +1,23 @@
+# PR 25 execution and defect register
+
+Start at 9402b6331bac391cdcb6a22dbdc1312df4839373. See docs/VALIDATION_EVIDENCE.md for scope.
+
+| Item | Observation | Closure evidence required |
+| --- | --- | --- |
+| R1 | Two mocked SIFT calls exhaust before AKAZE | Verify each witness count and unchanged transform on all fallback paths |
+| R2 | Synthetic promotion expectation conflicts with activation policy | Both synthetic flags reject, isolated contract exercises comparison, activation, rollback |
+| R3 | Nonfinite optical metadata can pass comparison guards | Invalid inputs rejected, original dent and reversal controls pass |
+| R4 | Same-light registration prevents searching close-ups | Verify recovery from a distinct full-card directional view and rejection of same-light, clipped or unrelated evidence |
+| R5 | A clean ceiling of ten is insufficient for a predicted ten | Authorized independent physical cohort, approved model, promotion and rollback evidence |
+| R6 | Comprehensive latency varies | Repeated comparable timing by workflow, retain all measurements |
+| R7 | Release | Verify current CI, archive hashes, benchmark metrics, device and account workflows, backup and rollback before merge |
+
+Repeat the evidence audit after branch or base changes. Record failures and limitations even if a rerun passes.
+
+R8 — Recheck saved-report loading on both browser widths after compact economics projection. Require identical authorization, unchanged full report access and the original five-second rendering assertion.
+
+## Smart seven-photo incident
+P0. Trace every submitted original separately from its measurement roles. Reuse verified directional evidence on either side, distinguish visibility from assessed condition, and preserve abstention. Require original incident replay, current merge-ref checks and verified production storage before sign-off.
+
+## Lighting and centering
+Keep preview guidance local and separate from evidence. Check registered illumination on the backend, retain localized detector evidence even when a broad lighting gradient is inconclusive, and require physical device testing before release. Keep axis-only results outside grade ceilings.

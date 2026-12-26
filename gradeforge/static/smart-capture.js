@@ -177,6 +177,7 @@
             }
             assessed=inventory;
             Object.assign(advice,result.sides);
+            evidenceWarnings(advice);
             display();
         }catch{
             if(current!==revision)return;
@@ -189,7 +190,19 @@
             if(current===revision){busy=false;refresh();}
         }
     }
+    function evidenceWarnings(sides) {
+        const warnings = Object.assign({}, ...Object.values(sides).map(s=>s.photo_warnings || {}));
+        for(const input of photoInputs){
+            const state = uploadStates.get(input);
+            if(!state?.evidenceNote) continue;
+            const message = input.files.length && warnings[input.id];
+            state.evidenceNote.hidden = !message;
+            state.evidenceNote.textContent = message ? 'Review recommended. ' + message : '';
+            state.qualityStatus.hidden = Boolean(message && state.status === 'ready');
+        }
+    }
     function schedule(changed){
+        evidenceWarnings({});
         revision++;
         controller?.abort();
         if(!active){busy=false;return;}
@@ -276,6 +289,14 @@
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
     window.smartCapture={draft,
+        priorLight(id){
+            if(!['angled_1','angled_2'].includes(id))return null;
+            const slots=['angled_1','angled_2'].filter(k=>file(k));
+            const other=slots.find(k=>k!==id);
+            if(!other || assessed.get(other)!==file(other) || assessed.get('front_full')!==file('front_full'))return null;
+            return advice.front?.illumination?.['light'+(slots.indexOf(other)+1)]?.direction;
+        },
+        get lightingProfiles(){return profiles.slice();},
         get active(){return active;},refresh,blockReason,
         offer(slot){
             if(slot==='back_light_1')reverseLight(true);

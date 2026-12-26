@@ -66,13 +66,18 @@ def _ring_resid(lab: np.ndarray, ring: np.ndarray, ppm: float):
         return ch - cv2.medianBlur(filled, k).astype(np.float32)
 
     rl_raw = resid(lab[..., 0])
-    rc_raw = np.hypot(resid(lab[..., 1]), resid(lab[..., 2]))
+    ra_raw, rb_raw = resid(lab[..., 1]), resid(lab[..., 2])
+    ra_raw[~inring] = 0
+    rb_raw[~inring] = 0
+    ra = cv2.GaussianBlur(ra_raw, (0, 0), 0.8)
+    rb = cv2.GaussianBlur(rb_raw, (0, 0), 0.8)
+    rc_raw = np.hypot(ra_raw, rb_raw)
     rl_raw[~inring] = 0
     rc_raw[~inring] = 0
     rl = cv2.GaussianBlur(rl_raw, (0, 0), 0.8)
     rc = cv2.GaussianBlur(rc_raw, (0, 0), 0.8)
     sl, sc = robust_sigma(rl[inring]), robust_sigma(rc[inring])
-    return {"rl_raw": rl_raw, "rl": rl, "rc": rc, "thr_l": max(8.0, 6.0 * sl), "thr_c": max(6.0, 6.0 * sc),
+    return {"rl_raw": rl_raw, "rl": rl, "rc": rc, "ra": ra, "rb": rb, "thr_l": max(8.0, 6.0 * sl), "thr_c": max(6.0, 6.0 * sc),
             "sigma_l": sl, "sigma_c": sc}
 
 
@@ -81,6 +86,7 @@ def _per_image(pts_idx, stack: LightingStack, resid_list, ring_boxes_clip):
     ys, xs = pts_idx
     for k, res in enumerate(resid_list):
         valid_frac = float(stack.valid[k][ys, xs].mean()) if len(ys) else 0.0
+        usable = stack.valid[k][ys, xs] > 0
         vl, vc = np.abs(res["rl"][ys, xs]), res["rc"][ys, xs]
         pl, pc = float(np.percentile(vl, 90)), float(np.percentile(vc, 90))
         present = pl >= 0.8 * res["thr_l"] or pc >= 0.8 * res["thr_c"]
@@ -88,7 +94,11 @@ def _per_image(pts_idx, stack: LightingStack, resid_list, ring_boxes_clip):
         if abs(signed) < 1.0:
             signed = float(np.median(vc)) * (1 if pc > pl else 0.0) or signed
         out.append({"role": stack.roles[k], "valid": valid_frac >= 0.7, "present": bool(present),
-                    "signed": round(signed, 2), "p90_L": round(pl, 1), "p90_C": round(pc, 1)})
+                    "signed": round(signed, 2), "p90_L": round(pl, 1), "p90_C": round(pc, 1),
+                    "valid_fraction": valid_frac, "threshold_L": float(res["thr_l"]),
+                    "threshold_C": float(res["thr_c"]),
+                    "valid_signed_lab": [float(np.median(res[ch][ys, xs][usable])) for ch in ("rl","ra","rb")] if usable.any() else None,
+                    "registration": next((dict(row) for row in stack.reg if row.get("role")==stack.roles[k]), None)})
     return out
 
 
@@ -212,6 +222,132 @@ def _fit_poly2(img: np.ndarray, region: np.ndarray, step: int = 8):
     return (coef[0] + coef[1] * xn + coef[2] * yn + coef[3] * xn * yn + coef[4] * xn ** 2 + coef[5] * yn ** 2).astype(np.float32)
 
 
+def directional_relief_tracks(z, width, valid, ppm):
+    """Recover collinear ridge fragments without counting unsupported gap pixels."""
+    hits = (z > 5.).astype(np.uint8)
+    segments = cv2.HoughLinesP(hits, 1, np.pi/180, threshold=max(12,int(ppm)),
+                              minLineLength=max(12,int(2*ppm)),
+                              maxLineGap=max(2,int(.6*ppm)))
+    if segments is None:
+        return []
+    candidates = []
+    for x0,y0,x1,y1 in segments.reshape(-1, 4):
+        length = float(np.hypot(x1-x0,y1-y0))
+        if length < 2*ppm:
+            continue
+        n = int(np.ceil(length))+1
+        xs = np.rint(np.linspace(x0,x1,n)).astype(int)
+        ys = np.rint(np.linspace(y0,y1,n)).astype(int)
+        if not np.all(valid[ys,xs]):
+            continue
+        supported = z[ys,xs]>5.
+        if supported.mean()<.75 or np.max(z[ys,xs])<=12.:
+            continue
+        # Measure only the supported span; do not extend beyond evidence.
+        indices=np.flatnonzero(supported)
+        start,end=indices[0],indices[-1]
+        pts=np.stack([xs[supported],ys[supported]],axis=1).astype(np.float32)
+        w=max(1.,float(np.median(width[ys[supported],xs[supported]])))
+        x,y,bw,bh=cv2.boundingRect(pts)
+        pad=int(np.ceil(w/2))
+        X,Y=max(0,x-pad),max(0,y-pad)
+        box=[X,Y,min(z.shape[1],x+bw+pad)-X,min(z.shape[0],y+bh+pad)-Y]
+        candidates.append(dict(pts=pts,box=box,length_mm=length*(end-start)/(n-1)/ppm,
+                               width_px=w,z=float(np.max(z[ys,xs]))))
+    return sorted(candidates,key=lambda c:-c["length_mm"])[:60]
+
+def _split_crossing(candidate, ppm, z):
+    """Separate two intersecting, near-perpendicular ridges only with four supported arms."""
+    pts = candidate["pts"]
+    x, y, w, h = candidate["box"]
+    if min(w, h) < 2 * ppm or len(pts) > .4 * w * h:
+        return [candidate]
+    _, axes = np.linalg.eigh(np.cov(pts.T))
+    coords = (pts - pts.mean(axis=0)) @ axes
+    center = np.median(coords, axis=0)
+    radius = max(2., .3 * ppm)
+    offsets = coords - center
+    parts = []
+    covered = np.zeros(len(pts), dtype=bool)
+    for axis in (0, 1):
+        selected = np.abs(offsets[:, 1-axis]) <= radius
+        along = offsets[selected, axis]
+        if not along.size or along.min() > -ppm or along.max() < ppm:
+            return [candidate]
+        span = float(np.ptp(along)) + 1
+        width = len(along) / span
+        if span < max(2 * ppm, 4 * width) or len(np.unique(np.rint(along))) < .8 * span:
+            return [candidate]
+        covered |= selected
+        arm = pts[selected]
+        values = z[arm[:, 1].astype(int), arm[:, 0].astype(int)]
+        parts.append(dict(candidate, pts=arm, box=list(cv2.boundingRect(arm)),
+                          area=len(arm), length_mm=span / ppm, width_px=max(1., width),
+                          z=float(values.max()), z_mean=float(values.mean())))
+    return parts if covered.mean() >= .85 else [candidate]
+
+
+def relief_ambiguity(ys, xs, shape, ppm, residual, spec, envelope, noise):
+    """Distinguish unsupported boundary and broad optical response from localized relief."""
+    h,w=shape
+    margin=max(3,int(np.ceil(residual))+3)
+    boundary=(xs<margin)|(xs>=w-margin)|(ys<margin)|(ys>=h-margin)
+    if boundary.mean()>=.5:
+        return "artifact_registration"
+    signal=spec[ys,xs]
+    broad=envelope[ys,xs]
+    if np.median(broad)>max(12.,8*noise) and np.median(signal)<1.5*np.median(broad):
+        return "indeterminate_angle_dependent"
+    return None
+
+
+def reversing_dipole_witness(stack, ys, xs, noise, registration_sensitive):
+    """Conservative spatial optical witness, not proof of physical damage."""
+    report = dict(verified=False, pairs=[])
+    if (stack.count < 3 or len(set(stack.roles)) != stack.count
+            or not np.isfinite(stack.max_residual_px)
+            or not 0 <= stack.max_residual_px < .5
+            or not 0 <= registration_sensitive < .1
+            or not np.isfinite(noise) or noise < 0 or not np.size(ys)):
+        return report
+    threshold = max(3 * noise, 0.9)
+    # Require a third valid reference view. Two-view median subtraction
+    # produces opposite signs by construction and is not independent evidence.
+    for i in range(1, stack.count):
+        for j in range(i + 1, stack.count):
+            valid = ((stack.valid[0][ys, xs] > 0) &
+                     (stack.valid[i][ys, xs] > 0) &
+                     (stack.valid[j][ys, xs] > 0))
+            for view in (0, i, j):
+                valid &= np.isfinite(stack.valid[view][ys, xs])
+            coverage = float(valid.mean())
+            if coverage < .7:
+                continue
+            a = stack.dev[i][ys, xs][valid]
+            b = stack.dev[j][ys, xs][valid]
+            ref = stack.dev[0][ys, xs][valid]
+            if not np.isfinite([a, b, ref]).all():
+                continue
+            ap, an = a >= threshold, a <= -threshold
+            bp, bn = b >= threshold, b <= -threshold
+            # Each sign must occupy a substantial part of both views,
+            # and both opposite-sign intersections must be substantial.
+            fractions = [float(m.mean()) for m in (ap, an, bp, bn)]
+            pn, np_ = float((ap & bn).mean()), float((an & bp).mean())
+            union = (ap | an | bp | bn)
+            reversal = float(((ap & bn) | (an & bp)).sum() / max(1, union.sum()))
+            quiet = float((np.abs(ref) < threshold).mean())
+            verified = (min(fractions) >= .2 and min(pn, np_) >= .15
+                        and reversal >= .7 and quiet >= .7)
+            report["pairs"].append(dict(roles=[stack.roles[i], stack.roles[j]],
+                coverage=coverage, lobe_fractions=fractions,
+                positive_to_negative=pn, negative_to_positive=np_,
+                reversal_fraction=reversal, reference_quiet_fraction=quiet,
+                verified=bool(verified)))
+            report["verified"] |= bool(verified)
+    return report
+
+
 def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: np.ndarray,
                         *, evaluated: set[str] | None = None) -> list:
     """Report completed comparisons separately from the candidates they produced."""
@@ -226,6 +362,7 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
     reg_sens = _reg_sensitive(stack, ppm)
     noise = max(stack.noise_sigma, 0.3)
     claimed = cv2.dilate(ring_taken, np.ones((7, 7), np.uint8))
+    envelope=cv2.GaussianBlur(stack.spec,(0,0),max(2.,1.5*ppm))
 
     def per_image_dev(ys, xs):
         out = []
@@ -246,6 +383,42 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
         if cat == "surface_gloss_variation" and not any(v["present"] for v in per):
             return False
         cls, reasons = classify_candidate(per, True, False, sens, stack.max_residual_px, differential=True)
+        # A one-light gloss change or a ridge without local contrast inside
+        # a broad highlight requires another angle, not a damage deduction.
+        if stack.count >= 3 and cls == "indeterminate_angle_dependent":
+            values = [v["signed"] for v in per if v["valid"]]
+            if len(values) >= 3 and sum(abs(v) >= 3 * noise for v in values) <= 1:
+                x, y, w, h = box
+                pad = max(3, int(ppm))
+                neighborhood = stack.spec[max(0,y-pad):y+h+pad, max(0,x-pad):x+w+pad]
+                background = np.median(neighborhood)
+                if (cat == "surface_gloss_variation" or
+                        (cat == "surface_relief_line" and background > 8 * noise and
+                         np.median(stack.spec[ys, xs]) < 1.5 * background)):
+                    # Check the entire footprint, including the negative
+                    # halo around a bright patch after illumination correction.
+                    k = max(range(len(per)), key=lambda i: abs(per[i]["signed"]))
+                    patch = stack.dev[k][y:y+h, x:x+w]
+                    bright = patch > max(24., 8 * noise)
+                    if bright.mean() > .05 and np.count_nonzero(bright) >= ppm**2:
+                        cls = "artifact_glare"
+                        reasons = ["A broad highlight appears under one light. Inspect another angle."]
+                    else:
+                        cls = "indeterminate_angle_dependent"
+                        reasons = ["Lighting change. Check this area under another light."]
+        initial_classification = cls
+        ambiguity = None
+        dipole_witness = None
+        if cls.startswith("physical"):
+            ambiguity=relief_ambiguity(ys,xs,region.shape,ppm,stack.max_residual_px,stack.spec,envelope,noise)
+            if ambiguity == "indeterminate_angle_dependent" and cat == "surface_relief_dipole":
+                dipole_witness = reversing_dipole_witness(stack, ys, xs, noise, sens)
+                if dipole_witness["verified"]:
+                    ambiguity = None
+                    reasons = reasons + ["Spatially corresponding opposing optical lobes across registered lighting views; physical relief candidate."]
+            if ambiguity:
+                cls=ambiguity
+                reasons=["Boundary registration or broad optical response cannot independently establish localized physical relief."]
         reasons = reasons + (reasons_extra or [])
         cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
         tgt = "artwork"
@@ -254,6 +427,19 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                 tgt, cat = f"corner_{name}", "corner_relief"
         f = _make(side, ctx, stack, cat, tgt, box, meas, sev, cls, reasons, f"surface.{cat}", summary, per, width_px)
         f["support"]["registration_residual_px"] = round(stack.max_residual_px, 2)
+        diagnostics = dict(initial_classification=initial_classification, ambiguity=ambiguity,
+                           registration_sensitive_fraction=sens, noise_sigma=float(noise),
+                           signal_median=float(np.median(stack.spec[ys,xs])),
+                           envelope_median=float(np.median(envelope[ys,xs])),
+                           footprint_pixels=int(len(xs)), dipole_witness=dipole_witness, per_view=[])
+        for k in range(stack.count):
+            valid = stack.valid[k][ys,xs] > 0
+            values = stack.dev[k][ys,xs][valid]
+            diagnostics["per_view"].append(dict(role=stack.roles[k], valid_fraction=float(valid.mean()),
+                positive_fraction=float((values >= 3*noise).mean()) if values.size else 0.,
+                negative_fraction=float((values <= -3*noise).mean()) if values.size else 0.,
+                median=float(np.median(values)) if values.size else None))
+        f["support"]["relief_diagnostics"] = diagnostics
         findings.append(f)
         claimed[ys, xs] = 1
         return True
@@ -293,8 +479,33 @@ def detect_differential(ctx: Ctx, stack: LightingStack, side: str, ring_taken: n
                 "moderate" if area / ppm ** 2 >= 2.0 else "minor",
                 f"Paired bright/dark lobes ({area / ppm ** 2:.1f} mm²) that swap with light direction (dent or indentation candidate).",
                 float(np.sqrt(area)))
-    zb, _, wid = ridge_z(stack.spec, region_ne)
-    for c in line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0):
+    # A static artwork edge's dilated safety margin can split a real line
+    # into fragments. Restore only pixels with strong opposite light responses
+    # across three valid registered views, never clipped or outside the card.
+    line_region = region_ne
+    if stack.count >= 3 and stack.max_residual_px < 0.5:
+        threshold = max(12.0, 8 * noise)
+        opposite = ((stack.cover >= 3) & (np.minimum.reduce(stack.dev) < -threshold)
+                    & (np.maximum.reduce(stack.dev) > threshold))
+        line_region = region_ne | (region & opposite)
+    zb, _, wid = ridge_z(stack.spec, line_region)
+    ridges = line_candidates(zb, wid, ppm, lo=5.0, hi=12.0, min_len_mm=2.0)
+    candidates = [part for ridge in ridges for part in _split_crossing(ridge, ppm, zb)]
+    # Recover fragmented tracks only outside already localized ridges.
+    # Reserve the measured width so adjacent votes do not become new sites.
+    occupied = np.zeros_like(region)
+    for part in candidates:
+        xs, ys = part["pts"].astype(int).T
+        occupied[ys, xs] = 1
+    occupied = cv2.dilate(occupied, np.ones((5, 5), np.uint8))
+    for track in directional_relief_tracks(zb, wid, region, ppm):
+        xs, ys = track["pts"].astype(int).T
+        if occupied[ys, xs].mean() > .5:
+            continue
+        candidates.append(track)
+        cv2.line(occupied, (int(xs[0]), int(ys[0])), (int(xs[-1]), int(ys[-1])),
+                 1, max(3, int(np.ceil(2 * track["width_px"]))))
+    for c in candidates:
         add("surface_relief_line", c["pts"], c["box"],
             {"length_mm": round(c["length_mm"], 2), "width_px": round(c["width_px"], 2), "z": round(c["z"], 1), "strength": c["z"]},
             "moderate" if c["length_mm"] >= 5.0 else "minor",

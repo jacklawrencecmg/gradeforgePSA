@@ -1,0 +1,48 @@
+# Validation evidence
+Head 0709900; merge d5e4ca9. Targeted artifacts 17633500681 CSV pass, 17632756872 dent pass (reversal 0.8957215), 17632671981 albedo fail, 17632427473 model fail. Perimeter artifact 17634010118 independently parsed: 160 unique scenarios, zero FA/FR, 1970 coordinate samples, mean 0.0253099097 mm, P95 0.0578286164 mm, max 0.1036919653 mm, no accepted missing errors. Summary zero exceptions. Defect artifact 17633396308 summary 16 scenarios zero FP/FN/exceptions; synthetic only. Precision artifact 17632353747 23-photo run 2 baseline 9.1089s candidate 23.9505s; performance unresolved. Pillow artifact 17632512531 ZIP contains wheel and patch; runtime security not independently verified.
+
+## PR 25 at 9402b63
+
+GitHub commit API lists 06ba9a6 and 9402b63 as parents of 55a5aa79f77886c09aa49a83cea836956ba08145. All six core checkout files and candidate.sha match this merge. PR head and execution SHA differ by design.
+
+Independently checked 42 available ZIPs from the two workflow batches and original dent diagnostic. SHA-256, size, ZIP CRC and JSONL parsing passed. Run python -m scripts.audit_ci_evidence with downloaded GitHub artifact list JSON paths and adjacent ID.zip files. JUnit counts below are test executions and may overlap between jobs.
+
+- Tests 51494027628 — 1,041 cases, 1,039 passed, two failures, no errors or skips. See R1 and R2 in PLANS.md.
+- Photo 51494027669 — 219 passing XML cases. Perimeter 160 unique, 112 positive, 48 negative, no exceptions, false accepts or false rejects. 1,970 coordinate samples, mean 0.02526 mm, p95 0.05724 mm, max 0.10369 mm. Synthetic fixtures only.
+- Diagnostics 51494027641 — eight passing cases. Pillow workflow 51494027646 passed.
+- Precision 51494027648 — three runs per count. 23-photo median/p95 33.848/33.921 s vs baseline 6732127 at 9.986/10.052 s. 13-photo 12.808/12.848 s vs 5.481/5.532 s. These small samples do not establish production tail latency.
+- Single submissions took 0.842/29.356/31.350 s for 2/23/24 photos. Only 24 supplied directional reverse lighting and cleared the two unresolved back characteristics. No numerical grades. The 24-view clean control has equal ceilings of ten, which require a validated prediction for a numerical ten.
+
+## Follow-up after 13abe8d
+
+Six XML shards totaled 1,051 core executions with one failure. Photo upload XML showed 127/128 passed. The failing mobile calculator saw HTTP 200 at 5,013 ms from navigation but had not rendered the card. Dedicated diagnostics passed in isolation. Perimeter had 160/160 attempted, 0 false accepts, 0 false rejects, 0 exceptions, mean/p95/max 0.02526/0.05724/0.10369 mm. CI 23-photo timing was 45.04/45.23 s median/p95 across three trials before descriptor reuse.
+
+Local corrective checks (overlapping selections, not cumulative totals): 52 registration and exposure checks, 52 precision/Smart controls, 18 Smart and privacy checks, one independent training lifecycle passed. A synthetic 23-photo run with a directional back close-up recovered both back signals, while unchanged illumination remained partial. No calibrated grade inferred. Two local comprehensive browser widths failed before final serialization changes, beginning with a 120-second analysis timeout. Retain original browser timeouts and require fresh CI.
+
+## Correction after 50e4d70
+
+Local Chromium 390 and 1440 saved-report journeys passed with the original assertions. Economics panel diagnostics ended at 1.45 and 1.82 seconds from navigation. Emulation only.
+
+Run 51613886607 at merge ea02603 failed perimeter acceptance. Artifact 17779992483 recorded 112 false rejects and no coordinates. A strict proposal-feature lookup received a key intended for the optional landmark cache. The original summary missed 144 handled registration exceptions. The revised audit detects these in existing archives and the mandatory gate rejects even a negative control affected by a detector exception. No scenario or numerical tolerance changed. After separating the optional callback, 33 local low-contrast and landmark tests plus 14 perimeter gate tests passed. Fresh full CI is required.
+
+## Smart lighting and evidence follow-up
+Local synthetic pipeline controls from tests.test_smart_evidence_p0. One run per case, including fixture creation and concurrent browser workload on larger cases. These are not production latency percentiles. None established a point grade. The positive numerical browser control uses different, intentionally off-center artwork.
+
+| Submitted | Verified | Assessed of 31 | Outcome | Seconds |
+|---|---|---|---|---|
+|2|2|18|partial|3.37|
+|7 with two distinct directional close-ups|7|22|complete with limitations|14.87|
+|7 with repeated extras|2|18|partial|4.01|
+|13|13|20|partial|22.58|
+|23|23|20|partial|63.74|
+|24|24|22|complete with limitations|68.87|
+
+Initial targeted Smart Capture, reverse exposure and calibration suites passed 45 cases. The duplicate control reproduces only the reported evidence count. No incident images or report JSON were available. The earlier a03c6c8 CI baseline had 1,286 passing cases and 160 perimeter scenarios with zero false accepts, rejects or exceptions. Repeat before release.
+
+## Characteristic-level photo screening
+Synthetic seven-view directional case on the follow-up to 8f660de produced 22 evaluated characteristics and nine separate review screens. Each side had an observed border stain detector count and independently registered comparisons for gloss variation, periodic bands and linear marks. These are limited signs. They cannot establish original gloss, rule out artwork staining or establish factory origin. Eye appeal uses the existing visible-finding summary. Human judgments are excluded from the completed count, confidence and grade inputs as before. No change to the point grade in this case.
+Local targeted checks passed 15 distinct cases, including both Chromium viewport tests, seven-view positive and duplicate controls, and detector failure cases.
+Centering follow-up. Retain one supported axis, check signed agreement before recovery and expose every available feature answer. Pipeline and Smart evidence tests passed 23 cases. The earlier pipeline and browser run passed 21 including both Smart viewports. Counts overlap.
+
+Local lighting controls. Seven guided-camera, geometry and continuous capture tests passed. Four new controls passed for relative direction, insufficient overlap, global gain and offset, duplicate and distinct back lighting, and simulated browser hardware and regional illumination. No customer photographs used. These are synthetic and Chromium checks only.
+The 44-case Smart, inspection and exposure suite passed. In the camera subset 12 passed and the simulated hardware test clicked during the new constraint timeout race. It passed after waiting for actual control re-enablement and preserving the hardware request assertions.
