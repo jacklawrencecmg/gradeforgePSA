@@ -1147,6 +1147,9 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url, width
         assert result["back"]["surface"]["artwork_relief_assessed"]
         assert result["gem"]["most_likely"]["grade"]==6
         expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        expect(page.locator(".centering-answer")).to_have_count(2)
+        expect(page.locator(".centering-answer").first).to_contain_text("Left/right")
+        expect(page.locator(".characteristic-answer")).to_have_count(result["analysis_confidence"]["features_total"])
         assert page.request.get("/api/history/"+result["id"]).json()["result"]["integrity"]==result["integrity"]
     finally:
         context.close()
@@ -1329,6 +1332,9 @@ def test_comprehensive_without_details_and_lost_response(chromium, app_url, widt
         assert result["analysis_confidence"]["projection_supported"]
         assert result["gem"]["most_likely"]["grade"] == 6
         expect(page.locator(".ggiq-grade").first).to_have_text("6")
+        expect(page.locator(".centering-answer")).to_have_count(2)
+        expect(page.locator(".centering-answer").first).to_contain_text("Left/right")
+        expect(page.locator(".characteristic-answer")).to_have_count(result["analysis_confidence"]["features_total"])
         items = page.request.get("/api/history").json()["items"]
         assert [item["id"] for item in items] == [result["id"]]
     finally:

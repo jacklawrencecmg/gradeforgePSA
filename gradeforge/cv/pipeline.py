@@ -132,6 +132,11 @@ def _geometry(row, det, cen=None, quality=None):
         record(row, "rectangularity", det.rectangularity)
         if quality:
             record(row, "perspective_skew", quality.get("perspective_skew"))
+        for key, axis in (("centering_horizontal", "lr"), ("centering_vertical", "tb")):
+            partial = (cen or {}).get("partial_axes", {}).get(axis)
+            if partial:
+                record(row, key, max(partial["split"]))
+                row["checks"][key]["uncertainty_pct"] = partial["uncertainty_pct"]
         if cen and cen.get("measurable"):
             record(row, "centering_horizontal", cen.get("lr_share_pct"))
             record(row, "centering_vertical", cen.get("tb_share_pct"))
@@ -233,6 +238,10 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
         ring = None
     glare = surf.glare_report(rect, mask, ring, ppm)
     quality = assess_quality(det, rect, mask, cen, glare)
+    if cen.get("partial_axes") and (quality["resolution_class"] == "insufficient"
+            or quality["perspective_skew"] > .15 or quality["sharpness_var"] < 20
+            or glare["border_overexposed"] or glare["clipped_fraction"] > .04):
+        cen.pop("partial_axes")
     if ring is None:
         quality["sufficient_for"]["ring_surface"] = False
     row = _view(data, side, role, rect, name=name, mask=mask, ppm=ppm, source=img, quad=det.quad, reuse_scope=reuse_scope)
@@ -243,6 +252,8 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
     if role == "primary":
         row["view_to_card"] = np.eye(3).tolist()
     _geometry(row, det, cen, quality)
+    if role != "primary" and cen.get("partial_axes"):
+        row["partial_centering"] = to_py(cen["partial_axes"])
     if role != "primary" and cen.get("measurable") and quality["sufficient_for"].get("centering") and quality["sharpness_var"] >= 20:
         row["alternative_centering"] = to_py(cen)
     if cen.get("failure"):
@@ -802,6 +813,36 @@ def reconcile_perimeter_observations(rois, rows):
     return recovered
 
 
+def recover_partial_axes(primary, rows):
+    """Combine only comparable, independently registered observations for display."""
+    axes = dict(primary.get("partial_axes", {}))
+    candidates = {"lr": [], "tb": []}
+    for row in rows:
+        if (not row.get("partial_centering") or not row.get("usable") or row.get("duplicate_of")
+                or not row.get("landmark_validation", {}).get("verified")):
+            continue
+        transform = np.asarray(row.get("view_to_card"), dtype=float)
+        if transform.shape != (3, 3) or not np.isfinite(transform).all():
+            continue
+        # Split directions are comparable only if the rectified axes agree.
+        if transform[0, 0] <= abs(transform[0, 1]) or transform[1, 1] <= abs(transform[1, 0]):
+            continue
+        for axis, observation in row["partial_centering"].items():
+            candidates[axis].append(dict(observation, source_role=row["role"]))
+    for axis, observations in candidates.items():
+        if not observations:
+            continue
+        if axis in axes:
+            observations.append(axes[axis])
+        lower = max(o["split"][0] - o["uncertainty_pct"] for o in observations)
+        upper = min(o["split"][0] + o["uncertainty_pct"] for o in observations)
+        if lower <= upper:
+            axes.setdefault(axis, min(observations, key=lambda o: o["uncertainty_pct"]))
+        else:
+            axes.pop(axis, None)
+    return axes
+
+
 def recover_centering(primary, quality, rows):
     if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
         return None
@@ -822,6 +863,23 @@ def recover_centering(primary, quality, rows):
     # Conflicting uncertainty intervals are not a basis for recovery.
     if max(p-u for u,p,_,_ in eligible) > min(p+u for u,p,_,_ in eligible):
         return None
+    # Equal worst shares can hide opposite offsets or disagreement on
+    # the other axis. Compare signed splits as well as worst magnitudes.
+    for axis in ("lr", "tb"):
+        intervals = []
+        partial = primary.get("partial_axes", {}).get(axis)
+        if partial:
+            intervals.append((partial["split"][0], partial["uncertainty_pct"]))
+        for uncertainty, _, _, candidate in eligible:
+            split = candidate.get(axis + "_split")
+            if split is not None:
+                if not isinstance(split, (list, tuple)) or len(split) != 2:
+                    return None
+                if not all(isinstance(v, (int, float)) and np.isfinite(v) and 0 < v < 100 for v in split):
+                    return None
+                intervals.append((split[0], uncertainty))
+        if intervals and max(x-u for x,u in intervals) > min(x+u for x,u in intervals):
+            return None
     _, _, role, c = min(eligible, key=lambda x: (x[0], -x[1], x[2]))
     return dict(c), role
 
@@ -1062,6 +1120,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
+    if not cen.get("measurable") and any(row.get("partial_centering") for row in extra):
+        axes = recover_partial_axes(cen, extra)
+        cen = dict(cen, partial_axes=axes)
+        if any(axis.get("source_role") for axis in axes.values()):
+            cen["reason"] = "Verified views support individual axes only. A full centering assessment remains unavailable."
     recovered_centering = recover_centering(cen, quality, extra)
     if recovered_centering:
         cen, source_role = recovered_centering

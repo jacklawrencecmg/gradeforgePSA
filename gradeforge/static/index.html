@@ -2058,7 +2058,29 @@
                     items.every(c=>c.status==='clear')?'No issue detected':'Partial coverage';
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
             }
-            html+='</div><h3>What may be limiting your grade?</h3>';
+            html+='</div>';
+            for(const side of ['front','back']){
+                const face=result[side], c=face?.centering;
+                const assessment=confidence.features?.find(f=>f.id===side+'_centering');
+                if(!face && !assessment)continue;
+                const usable=face?.ok && c?.measurable && face.quality?.sufficient_for?.centering!==false &&
+                    (!assessment || assessment.execution_status==='evaluated');
+                const axes=['lr','tb'].map(axis=>{
+                    const partial=face?.ok && !c?.measurable && c?.partial_axes?.[axis];
+                    const split=usable ? c[axis+'_split'] : partial?.split;
+                    const uncertainty=usable ? c.uncertainty_pct : partial?.uncertainty_pct;
+                    const label=axis==='lr'?'Left/right':'Top/bottom';
+                    return label+' '+(Array.isArray(split) && split.length===2 && split.every(Number.isFinite)
+                        ? split.join('/')+(Number.isFinite(uncertainty)?' (±'+uncertainty+' points)':'')
+                        : 'unavailable');
+                });
+                const explanation=usable ? (c.reliable===false?'Border is irregular. Treat ratios with caution.':
+                    c.source_role?'Measured on a verified alternate view.':'') :
+                    c?.reason || assessment?.result || 'Include the entire card in focus with even light.';
+                html+='<p class="centering-answer"><strong>'+(side==='front'?'Front':'Back')+
+                    ' centering</strong><br>'+esc(axes.join(' · '))+(explanation?'<br>'+esc(explanation):'')+'</p>';
+            }
+            html+='<h3>What may be limiting your grade?</h3>';
             if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
             if(!projected && !followup && !supported && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
@@ -2096,7 +2118,7 @@
                 html += '<tr><td>'+esc(categoryNames[key] || ({front_surface:'Front photo quality',back_surface:'Back photo quality',front_geometry:'Front outline visibility',back_geometry:'Back outline visibility'})[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition ?? item?.condition_score ?? 'Unable to assess reliably')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
             }
             html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. Photo quality describes visibility. Surface assessment requires measurable marks or verified lighting comparisons.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
-            if (score !== null) {
+            if (score !== null || confidence.features?.length || ledger.photos?.length) {
                 html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Comprehensive reference views verified: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
                 if (ledger.photos) {
@@ -2196,10 +2218,18 @@
                 }
                 html += '</div></details></section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
                 for (const f of confidence.features || []) {
-                    const scope = f.assessment_scope === 'human_review' ? 'Human review required' :
-                        f.assessment_scope === 'partial' ? 'Partial evidence' : 'Unable to assess';
-                    html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : scope)+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
-                    if (f.photo_screen && f.photo_screen.observation !== f.result) html += '<p>Photo screening · '+esc(f.photo_screen.observation)+'</p><p>Views · '+esc(f.photo_screen.sources.filter(Boolean).join(', '))+'</p>';
+                    const scope=f.execution_status==='evaluated'?'Assessed':
+                        f.execution_status==='not_applicable'?'Not applicable':
+                        f.execution_status==='failed'?'Check interrupted':
+                        f.assessment_scope==='human_review'?'Human review required':
+                        f.assessment_scope==='partial'?'Partial evidence':'Unable to assess';
+                    const answer=f.photo_screen?.observation || f.result || f.deductions?.[0] ||
+                        'No reliable measurement was available for this check.';
+                    html += '<details class="feature-confidence characteristic-answer"><summary>'+esc(f.name)+
+                        ' — '+scope+'<br>'+esc(answer)+'</summary>';
+                    if(f.photo_screen && f.result && answer!==f.result) html+='<p>'+esc(f.result)+'</p>';
+                    if(f.photo_screen?.sources?.length) html+='<p>Views · '+esc(f.photo_screen.sources.filter(Boolean).join(', '))+'</p>';
+                    if(f.execution_status==='evaluated' && Number.isFinite(f.confidence))html+='<p>Evidence confidence · '+esc(f.confidence)+'/100</p>';
                     if (f.grade_ceiling != null) html += '<p>Characteristic grade ceiling: '+esc(Array.isArray(f.grade_ceiling)?f.grade_ceiling.join('–'):JSON.stringify(f.grade_ceiling))+'</p>';
                     if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
                     if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';
