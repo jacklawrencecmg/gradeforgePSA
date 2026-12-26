@@ -225,6 +225,8 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
         return " · ".join(dict.fromkeys(str(v) for v in parts if v))[:120]
     candidates = ([card] if card else []) + [a["identity"] for a in match.get("alternatives", [])]
     return {"sides": {s: advise(s, result, files, profiles) for s, result in sides.items()},
+            "capture_card": {k: card[k] for k in ("width_mm", "height_mm", "domain", "product", "set")
+                             if certain and card.get(k)},
             "profiles": sorted(set(profiles)), "identified": certain, "choices": list(dict.fromkeys(label(c) for c in candidates if label(c)))[:3],
             "reused": sum(bool(step.get("reused")) for result in sides.values()
                           for row in result.get("view_analysis", [])

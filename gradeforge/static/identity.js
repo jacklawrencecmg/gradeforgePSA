@@ -185,9 +185,14 @@
     host.append(form);
   }
   const catalog = document.getElementById('ci-catalog');
+  let captureCard=null;
   if (catalog) {
+    for(const key of ['name','set','number','finish']){
+      document.getElementById('ci-'+key)?.addEventListener('input',()=>{captureCard=null;});
+    }
     catalog.append(node('h3','Search card identities and variants'));
     catalogSearch(catalog,card=>{
+      captureCard=card;
       const set = [card.year,card.set,card.subset].filter(Boolean).join(' ');
       const finish = [card.parallel,card.finish,card.color,card.pattern,card.rarity,card.autograph,
         card.memorabilia,card.variation].map(value).filter(Boolean).join(' ');
@@ -457,7 +462,7 @@
     }
     offers(host,data,false);
   }
-  window.GemIdentity={render};
+  window.GemIdentity={render,captureCard:()=>captureCard};
   const panel = document.getElementById('ci-economics-report');
   if (panel) {
     const params = new URLSearchParams(location.hash.slice(1));

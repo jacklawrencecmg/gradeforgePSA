@@ -9,3 +9,5 @@ The earlier a03c6c8 candidate passed 21 checks. This does not certify subsequent
 The previous f5889ce merge candidate passed all 21 checks. Revalidate the combined centering and lighting changes on the new merge revision. Existing Fly storage prerequisites and physical device sign-off remain open.
 
 Front-only uploader change requires fresh merge checks. Production health returned 0.12.1 before push. No release attempted.
+
+Alignment candidate needs fresh CI and physical camera validation. No backend measurement, evidence acceptance or deployment thresholds changed.

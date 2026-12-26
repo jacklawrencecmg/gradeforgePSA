@@ -11,3 +11,5 @@ The aggregate counts do not identify the five exclusions. Need the saved result 
 Verify exposure, torch, white balance, battery consumption and capture stability on physical Safari and Android devices. The on-device preview is a guide-region estimate. Registered direction uses the brighter side relative to the primary exposure, with residual scatter as a comparison diagnostic. It cannot prove source angle or distinguish every reflective pattern. Validate thresholds on authorized physical submissions before release.
 
 Free Centering parity: physical Safari and Android camera validation still outstanding. Fly CLI has no authenticated session here. Production storage approval remains unconfirmed.
+
+Alignment perimeter estimates depend on contrast and can be ambiguous for transparent stock, irregular edges and busy backgrounds. Confirm physical device performance before release.

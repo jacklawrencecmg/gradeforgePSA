@@ -106,7 +106,9 @@
         guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
+    let captureCard=null;
     function resetIdentity(){
+        captureCard=null;
         profiles=[];
         el('smart-name').value=confirmed='';
         el('smart-options').replaceChildren();
@@ -114,6 +116,7 @@
         el('smart-identity').hidden=true;
     }
     function identify(result){
+        captureCard=result.identified ? result.capture_card : null;
         el('smart-identity').hidden=false;
         const names=result.choices || [];
         confirmed=result.identified && names.length?names[0]:'';
@@ -296,6 +299,7 @@
             if(!other || assessed.get(other)!==file(other) || assessed.get('front_full')!==file('front_full'))return null;
             return advice.front?.illumination?.['light'+(slots.indexOf(other)+1)]?.direction;
         },
+        get captureCard(){return confirmed && el('smart-name').value===confirmed.slice(0,120) ? captureCard : null;},
         get lightingProfiles(){return profiles.slice();},
         get active(){return active;},refresh,blockReason,
         offer(slot){

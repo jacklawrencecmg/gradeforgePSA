@@ -23,3 +23,5 @@ P0. Trace every submitted original separately from its measurement roles. Reuse 
 Keep preview guidance local and separate from evidence. Check registered illumination on the backend, retain localized detector evidence even when a broad lighting gradient is inconclusive, and require physical device testing before release. Keep axis-only results outside grade ceilings.
 
 Free Centering uses the shared Analysis uploader and full-card guidance for one required front. Keep back and detail views exclusive to Analysis.
+
+Precision alignment: shared preview-only guide, catalog dimensions when known and silhouette estimates otherwise. Preserve independent server measurements.

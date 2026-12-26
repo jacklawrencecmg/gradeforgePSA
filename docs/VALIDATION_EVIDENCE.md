@@ -48,3 +48,5 @@ Local lighting controls. Seven guided-camera, geometry and continuous capture te
 The 44-case Smart, inspection and exposure suite passed. In the camera subset 12 passed and the simulated hardware test clicked during the new constraint timeout race. It passed after waiting for actual control re-enablement and preserving the hardware request assertions.
 
 Front-only parity: 21 local centering and lifecycle checks passed. The first camera simulation stalled on patterned artwork. Dense interior contrast sampling retained the threshold and all seven camera, lighting and parity cases passed. Chromium simulated video and viewport sizes do not validate physical optics.
+
+Alignment: 18 targeted Chromium and script tests passed. The initial oversized landscape case lost orientation guidance, now restored alongside distance feedback. The catalog test initially targeted a hidden tab and passed after opening Card Intelligence. Synthetic video is not physical validation.

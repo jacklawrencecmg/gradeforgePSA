@@ -61,13 +61,25 @@
   }
   const near='Too close. Move back slightly.', far='Too far away. Move closer.';
   function feedback(text) {
-    const state=lighting?.issue && text===lighting.issue?lighting.level:text===near?'close':text===far?'far':text?'adjust':'ready';
+    const state=lighting?.issue && text===lighting.issue?lighting.level:text?.startsWith(near)?'close':text===far?'far':text?'adjust':'ready';
     dialog.dataset.signal=state;
     say((lighting?.arrow && text===lighting.issue?lighting.arrow+' ':'')+(text || 'Perfect — hold still.'));
     return state;
   }
 
-  function layout(id,w,h) {
+  // Catalog size is a framing hint only. Never infer physical scale from pixels.
+  function cardRatio() {
+    const card=window.GemIdentity?.captureCard?.() || window.smartCapture?.captureCard;
+    const w=Number(card?.width_mm),h=Number(card?.height_mm);
+    const ratio=Math.min(w,h)/Math.max(w,h);
+    if(w>0 && h>0 && ratio>.25 && ratio<.98) return ratio;
+    const label=[card?.domain,card?.product,card?.set,card?.subject].join(' ');
+    if(/yu[ -]?gi[ -]?oh/i.test(label)) return 59/86;
+    if(/pok[eé]mon|magic[: ]+the gathering/i.test(label)) return 63/88;
+    return 5/7;
+  }
+
+  function layout(id,w,h,ratio=cardRatio()) {
     const corner=id.includes('_corner_'), edge=id.includes('_edge_');
     const part=id.split('_').pop(), detail=id==='detail', angle=id.startsWith('angled_');
     if (corner || edge) {
@@ -82,7 +94,7 @@
       return {segments,sides,help:corner?'Match the tip and both edges to the L. Include some artwork.':
         'Match the '+part+' edge to the line. Center the middle of that edge.'};
     }
-    const ratio=detail ? 1 : angle ? .65 : 5/7;
+    if(angle) ratio*=.91;
     const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : .80;
     const width=Math.min(w,h*ratio)*fill, height=width/ratio;
     const prior=angle && window.smartCapture?.priorLight?.(id);
@@ -91,7 +103,7 @@
     const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
       [(w+x*width)/2,h/2+y*height*(.5+x*tilt)]);
     return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
-      help:opposite?'Keep the card still. Move the light toward the '+opposite+'.':id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
+      help:opposite?'Keep the card still. Move the light toward the '+opposite+'.':id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail inside the guide. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
@@ -113,7 +125,29 @@
       pen.restore();pen.beginPath();
       for(const [a,b] of guide.segments){pen.moveTo(...a);pen.lineTo(...b);}
     }
-    pen.lineWidth=3; pen.strokeStyle=colors[state] || '#76C7FF'; pen.stroke();
+    pen.lineWidth=3; pen.strokeStyle=colors[state] || colors.far; pen.stroke();
+    if(guide.segments.length!==4)return;
+    pen.save();
+    pen.setLineDash([]);
+    const x=lines.width/2,y=lines.height/2;
+    pen.beginPath();
+    for(const [[ax,ay],[bx,by]] of guide.segments){
+      pen.moveTo(x,y);pen.lineTo((ax+bx)/2,(ay+by)/2);
+    }
+    pen.lineWidth=1;pen.globalAlpha=.45;pen.stroke();
+    pen.globalAlpha=1;
+    pen.beginPath();
+    for(const [a,b] of guide.segments){
+      for(const [start,end] of [[a,b],[b,a]]){
+        pen.moveTo(...start);
+        pen.lineTo(...start.map((v,i)=>v+.14*(end[i]-v)));
+      }
+    }
+    pen.lineWidth=5;pen.stroke();
+    pen.beginPath();pen.moveTo(x-7,y);pen.lineTo(x+7,y);
+    pen.moveTo(x,y-7);pen.lineTo(x,y+7);
+    pen.lineWidth=2;pen.stroke();
+    pen.restore();
   }
 
   // Search for a coherent boundary along each requested segment. A single
@@ -149,7 +183,7 @@
 
   // When the narrow guide misses, estimate the outer silhouette from
   // several scanlines. Ignore isolated differences and require consensus.
-  function framing(gray,w,h,guide) {
+  function silhouette(gray,w,h) {
     function side(vertical,reverse) {
       const n=vertical?w:h, span=vertical?h:w, offsets=[];
       for(let j=3;j<=7;j++) {
@@ -161,16 +195,36 @@
         const base=(pixel(0)+pixel(1)+pixel(2))/3;
         for(let d=3;d<n*.65;d++) {
           if(Math.abs(pixel(d)-base)>25 && Math.abs(pixel(d+1)-base)>25) {
-            offsets.push(d);break;
+            offsets.push({cross,d});break;
           }
         }
       }
       if(offsets.length<3) return null;
-      offsets.sort((a,b)=>a-b);
-      const mid=offsets[Math.floor(offsets.length/2)];
-      return offsets.filter(d=>Math.abs(d-mid)<n*.08).length>=3?mid:null;
+      // Robust line slope from independent background-to-card transitions.
+      const slopes=[];
+      offsets.forEach((p,i)=>{
+        for(const q of offsets.slice(i+1))slopes.push((q.d-p.d)/(q.cross-p.cross));
+      });
+      const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+      const slope=median(slopes);
+      const centers=offsets.map(p=>p.d-slope*(p.cross-span/2));
+      const distance=median(centers);
+      if(centers.filter(d=>Math.abs(d-distance)<Math.max(2,n*.015)).length<3)return null;
+      return {distance,slope};
     }
-    const margin={left:side(true,false), right:side(true,true),top:side(false,false),bottom:side(false,true)};
+    const sides=[side(true,false),side(true,true),side(false,false),side(false,true)];
+    const [left,right,top,bottom]=sides.map(s=>s?.distance ?? null);
+    const margin={left,right,top,bottom};
+    if(sides.includes(null))return {margin};
+    const [l,r,t,b]=sides.map(s=>s.slope);
+    const ratio=(w-left-right)/(h-top-bottom);
+    const rotation=Math.atan((t-b+r-l)/4);
+    const perspective=Math.max(Math.abs(l+r),Math.abs(t+b));
+    return {margin,ratio,rotation,perspective};
+  }
+
+  function framing(gray,w,h,guide) {
+    const {margin}=guide.perimeter || silhouette(gray,w,h);
     if(guide.sides) {
       for(const key of guide.sides) {
         const size=['left','right'].includes(key)?w:h;
@@ -225,6 +279,18 @@
       if(v>=251) glare++;
       if(Math.abs(v-gray[i-1])+Math.abs(v-gray[i-w])>28) sharp++;
     }
+    if(!guide.sides && !guide.detail){
+      const perimeter=silhouette(gray,w,h);
+      const {ratio,rotation,perspective}=perimeter;
+      if(ratio>.25 && ratio<4 && Math.abs(rotation)<.17 && (guide.angle || perspective<.18)){
+        const short=Math.min(ratio,1/ratio);
+        const nominal=cardRatio();
+        // Keep normal framing stable. Adapt to coherent specialty outlines only.
+        const aspect=!guide.angle && short<.98 && Math.abs(short-nominal)>.05 ? short : nominal;
+        Object.assign(guide,layout(id,w,h,ratio>1 ? 1/aspect : aspect));
+      }
+      guide.perimeter=perimeter;
+    }
     const sampleLight=window.captureLighting?.inspect(id,guide,w,h,gray,rgba,window.smartCapture?.lightingProfiles);
     const colorShift=lighting && sampleLight && Math.abs(lighting.color-sampleLight.color)>12;
     if(source===video || source===still) lighting=sampleLight;
@@ -250,6 +316,16 @@
     if(sampleLight?.level==='close')return sampleLight.issue;
     if(!sampleLight && light/count<38) return 'Too dark — add more light.';
     if(!sampleLight && (glare/count>(guide.angle ? .36 : .28) || light/count>236)) return 'Glare detected — adjust the angle.';
+    if(guide.perimeter && !guide.angle){
+      const {rotation,perspective}=guide.perimeter;
+      // A wide card can exceed the guide while internal artwork still matches it.
+      const {left,right}=guide.perimeter.margin;
+      const [start,end]=guide.segments[0];
+      if(guide.perimeter.ratio>1 && w<h && w-left-right>(end[0]-start[0])*1.1)
+        return near+' Straighten the card within the wide guide.';
+      if(perspective>.14)return 'Hold the camera parallel to the card.';
+      if(Math.abs(rotation)>.08)return rotation>0?'Rotate the card counterclockwise.':'Rotate the card clockwise.';
+    }
     if(!guide.detail) {
       const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
       const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
@@ -282,10 +358,12 @@
 
   // Match cv.quality.MIN_PX_FINE for a whole card fitted to this guide.
   // A lower-resolution photo can still support a partial inspection.
-  function resolutionHint(id,w,h) {
+  function resolutionHint(id,guide,scale) {
     if(!id.endsWith('_full')) return '';
-    const [a,b]=layout(id,w,h).segments[0];
-    return b[0]-a[0]<900?'Use a higher resolution image for fine corner and edge detail.':'';
+    const [a,b]=guide.segments[0];
+    const [c,d]=guide.segments[1];
+    return Math.min(b[0]-a[0],d[1]-c[1])*scale<900?
+      'Use a higher resolution image for fine corner and edge detail.':'';
   }
 
   // Library previews use the same slot geometry, without touching the live stability sample.
@@ -295,7 +373,9 @@
     const w=canvas.width=Math.round(img.naturalWidth*scale);
     const h=canvas.height=Math.round(img.naturalHeight*scale);
     if(Math.min(w,h)<16) return 'Include more of the surrounding area.';
-    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d'),false,id) || resolutionHint(id,img.naturalWidth,img.naturalHeight);
+    const guide=layout(id,w,h);
+    const issue=evaluate(guide,w,h,img,canvas.getContext('2d'),false,id);
+    return issue || resolutionHint(id,guide,1/scale);
   };
 
   function stop() {
@@ -411,13 +491,14 @@
     if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
-    const issue=evaluate(layout(slotFor(input),sample.width,sample.height),sample.width,sample.height,still,liveContext,automatic===true);
+    const guide=layout(slotFor(input),sample.width,sample.height);
+    const issue=evaluate(guide,sample.width,sample.height,still,liveContext,automatic===true);
     if(issue && automatic===true) {
       locked=0; meter.value=0; feedback(issue);
       return;
     }
     capturedLight=lighting;
-    still.dataset.warning=issue || resolutionHint(slotFor(input),still.width,still.height);
+    still.dataset.warning=issue || resolutionHint(slotFor(input),guide,still.width/sample.width);
     still.dataset.method=automatic===true?'automatic':'manual';
     if(!issue && (continuous || lighting?.p.kind==='directional'))return advance();
     stop();

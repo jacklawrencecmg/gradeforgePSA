@@ -27,3 +27,5 @@ Verified a mismatch between the label for primary photograph visibility and the 
 Centering c37952d retains individual axes and reports the available answers per characteristic. Lighting changes sample guide interiors, support capability-based camera controls, and compare illumination on unclipped registered pixels in the existing lighting stack. Relative brightness direction is an estimate in image coordinates. It is not a calibrated light-source position.
 
 Extracted shared photo controls, styles and preview lifecycle. The calculator keeps manual border measurement and validates only the front. Fixed contrast sampling aliasing on regular artwork in the shared preview.
+
+Added rectangular alignment markers and axis guides, robust scanline slope estimates, rotation and perspective feedback and orientation-aware camera and upload validation. Smart identity dimensions are returned only for unambiguous results.

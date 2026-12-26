@@ -1695,3 +1695,93 @@ def test_free_front_camera_lighting_and_retake(chromium, static_url, width, auto
         expect(page.locator("#canvas")).to_have_attribute("data-measurable","true")
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("tool,viewport,frame,aspect", [
+    (True, (390, 844), (1600, 2000), 7/5),
+    (False, (844, 390), (2000, 1600), .6),
+    (False, (1440, 900), (1600, 2000), 5/7),
+])
+def test_perimeter_overlay(chromium, static_url, tool, viewport, frame, aspect):
+    """Synthetic live frames. Measure the actual guide passed to the lighting sampler."""
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport=dict(zip(("width", "height"), viewport)))
+    try:
+        page.goto(static_url.replace("index.html", "calculator.html") if tool else static_url)
+        page.evaluate("""([w,h,ratio])=>{
+            const inspect=captureLighting.inspect;
+            captureLighting.inspect=(id,guide,...rest)=>{
+                window.lastGuide=guide;
+                return inspect(id,guide,...rest);
+            };
+            const c=document.createElement('canvas'),g=c.getContext('2d');
+            c.width=w;c.height=h;
+            const W=.8*Math.min(w,h*ratio),H=W/ratio;
+            window.spin=.14;
+            function draw(){
+                g.fillStyle='#222';g.fillRect(0,0,w,h);
+                g.save();g.translate(w/2,h/2);g.rotate(spin);
+                g.fillStyle='#ccc';g.fillRect(-W/2,-H/2,W,H);
+                g.fillStyle='#345';
+                for(let x=25-W/2;x<W/2-25;x+=36)
+                    for(let y=25-H/2;y<H/2-25;y+=36)g.fillRect(x,y,16,16);
+                g.restore();
+            }
+            draw();setInterval(draw,50);
+            navigator.mediaDevices.getUserMedia=async()=>c.captureStream(20);
+        }""", [*frame, aspect])
+        page.locator(".gc-launch").first.click()
+        expect(page.locator("#gc-status")).to_contain_text("counterclockwise")
+        page.evaluate("spin=0")
+        expect(page.locator("#guided-camera")).to_have_attribute("data-signal", "ready")
+        ratio = page.evaluate("""()=>{
+            const [[a,b],[c,d]]=lastGuide.segments;
+            return (b[0]-a[0])/(d[1]-c[1]);
+        }""")
+        assert ratio == pytest.approx(aspect, abs=.015)
+        expect(page.locator("#gc-use")).to_be_visible()
+        still = page.locator("#gc-still")
+        expect(still).to_have_attribute("data-method","automatic")
+        assert still.evaluate("c=>[c.width,c.height]") == list(frame)
+        # The central crosshair must not be burned into the original still.
+        assert still.evaluate("""c=>{
+            const [r,g,b]=c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data;
+            return g<=b+5;
+        }""")
+    finally:
+        page.close()
+
+
+def test_library_geometry_uses_catalog_and_resets_on_edit(chromium, static_url):
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    item = {"subject":"Example", "domain":"Baseball", "width_mm":45, "height_mm":75}
+    page.route("**/api/card/catalog/search", lambda r:r.fulfill(json={"items":[item],"total":1}))
+    try:
+        page.goto(static_url)
+        page.locator('[data-tab="card-intelligence"]').click()
+        page.locator("#ci-catalog input").first.fill("Example")
+        page.get_by_role("button",name="Search catalog").first.click()
+        page.get_by_role("button",name="Fill card details").click()
+        page.evaluate("""async()=>{
+            const inspect=captureLighting.inspect;
+            captureLighting.inspect=(id,guide,...args)=>{
+                const [[a,b],[c,d]]=guide.segments;
+                window.ratio=(b[0]-a[0])/(d[1]-c[1]);
+                return inspect(id,guide,...args);
+            };
+            const c=document.createElement('canvas');
+            c.width=1200;c.height=1600;
+            window.photo=new Image();photo.src=c.toDataURL();await photo.decode();
+        }""")
+        def geometry():
+            return page.evaluate("()=>[checkPhotoRegion('front_full',photo),ratio]")
+        issue, ratio = geometry()
+        assert "Too dark" in issue
+        assert ratio == pytest.approx(.6)
+        page.locator("#ci-name").fill("Different card")
+        assert geometry()[1] == pytest.approx(5/7)
+        for domain, expected in [("Pokémon",63/88),("Magic: The Gathering",63/88),("Yu-Gi-Oh!",59/86)]:
+            page.evaluate("domain=>{GemIdentity.captureCard=()=>({domain})}", domain)
+            assert geometry()[1] == pytest.approx(expected)
+    finally:
+        page.close()
