@@ -269,6 +269,53 @@ def adaptive_gaps(sides, evidence):
     return gaps
 
 
+def _screen_review_features(features, views, evidence, sides):
+    """Attach measured signs to review questions without changing grade inputs."""
+    checks = {
+        "finish": ("surface_gloss_variation", "Uneven reflection across lighting angles"),
+        "stains": ("surface_stain", "Stain-like marks on the visible border"),
+        "manufacturing": ("surface_periodic_banding", "Repeating bands under different lighting"),
+        "print_lines": ("surface_relief_line", "Linear marks under different lighting"),
+    }
+    primaries = {v["side"]: v for v in views if v.get("role") == "primary"
+                 and evidence.get((v["side"], "primary"), {}).get("usable")}
+    for feature in features:
+        if feature["assessment_scope"] != "human_review":
+            continue
+        if feature["id"] == "eye_appeal":
+            # Existing visibility heuristic uses deduplicated findings. Never
+            # infer an absence of blemishes from missing detector coverage.
+            if all(name in primaries for name in SIDES) and any(
+                    f["category"] == "centering" and f["execution_status"] == "evaluated"
+                    for f in features):
+                feature["photo_screen"] = dict(
+                    observation=feature["result"], sources=[primaries[s].get("container") for s in SIDES],
+                    method="finding_visibility")
+            continue
+        side = feature["side"]
+        kind = (feature["id"] or "").partition("_")[2]
+        if side not in primaries or kind not in checks:
+            continue
+        key, label = checks[kind]
+        view = primaries[side]
+        item = view.get("checks", {}).get(key, {})
+        count = _measured(view, key)
+        if count is None or count < 0 or not float(count).is_integer():
+            continue
+        roles = item.get("compared_views") or ["primary"]
+        if kind != "stains":
+            stack = (sides[side].get("registration") or {}).get("lighting_stack") or {}
+            if not stack.get("diversity_ok") or len(set(roles)) < 2:
+                continue
+        if "primary" not in roles or not all(evidence.get((side, r), {}).get("usable") for r in roles):
+            continue
+        feature["photo_screen"] = dict(
+            method=key, candidates=int(count),
+            observation=f"{label} — {int(count)} candidates for review." if count else
+                        f"{label} — none flagged in the inspected area.",
+            sources=[evidence[side, r].get("container") for r in roles])
+
+
 def calculate_confidence(result):
     sides = {name: result.get(name) or {} for name in SIDES}
     views = (result.get("photo_analysis") or {}).get("photos", [])
@@ -277,6 +324,7 @@ def calculate_confidence(result):
     findings = [f for s in sides.values() for f in s.get("findings", []) if f.get("status") != "rejected"]
     indexed = {f.get("id"): f for f in findings if f.get("id")}
     features = [_feature(c, sides, indexed) for c in gem.get("characteristics", [])]
+    _screen_review_features(features, views, evidence, sides)
     completed = [f for f in features if f["execution_status"] == "evaluated"]
     # Photo statistics and card detection alone are not condition assessments.
     # Keep the sides separate so a usable back cannot stand in for a failed front.
@@ -354,6 +402,8 @@ def calculate_confidence(result):
         measured = [f for f in fs if f["execution_status"] == "evaluated"]
         if any(f["imperfections"] for f in fs):
             description = "Review observed marks"
+        elif not measured and any("photo_screen" in f for f in fs):
+            description = "Photo screening only"
         elif not measured:
             description = "No reliable measurement"
         elif len(measured) < len(fs):
@@ -426,6 +476,7 @@ def calculate_confidence(result):
         "grading_status": "projected" if projected else "partial" if assessed_sides else "insufficient_evidence",
         "breakdown": breakdown, "categories": categories, "features": features,
         "assessed_sides": assessed_sides,
+        "review_features_screened": sum("photo_screen" in f for f in features),
         "features_evaluated": len(completed), "features_total": len(features),
         "photo_evidence": list(evidence.values()),
         "required_photos": required, "required_photos_usable": sum(r["usable"] for r in required),

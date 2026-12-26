@@ -2079,7 +2079,7 @@
             html+='<h3>Worth submitting?</h3><p>Compare verified sales for this exact card with the raw price, grading, shipping and selling fees. Asking prices alone cannot establish a profit.</p></section>';
             if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             html+='<details id="grade-details"><summary>View detailed analysis</summary><p>'+ceilingText+'</p>';
-            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span>'+(confidence.review_features_screened?'<small>'+esc(confidence.review_features_screened)+' more screened from photos. Final judgment requires review.</small>':'')+'</div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
             if(confidence.projection_limitations?.length)html+='<p>Partial evidence. Review the available measurements and grade ceilings. Missing or unverified evidence · '+esc(confidence.projection_limitations.join(', '))+'</p>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
@@ -2199,6 +2199,7 @@
                     const scope = f.assessment_scope === 'human_review' ? 'Human review required' :
                         f.assessment_scope === 'partial' ? 'Partial evidence' : 'Unable to assess';
                     html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : scope)+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
+                    if (f.photo_screen && f.photo_screen.observation !== f.result) html += '<p>Photo screening · '+esc(f.photo_screen.observation)+'</p><p>Views · '+esc(f.photo_screen.sources.filter(Boolean).join(', '))+'</p>';
                     if (f.grade_ceiling != null) html += '<p>Characteristic grade ceiling: '+esc(Array.isArray(f.grade_ceiling)?f.grade_ceiling.join('–'):JSON.stringify(f.grade_ceiling))+'</p>';
                     if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
                     if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';

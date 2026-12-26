@@ -38,3 +38,7 @@ Local synthetic pipeline controls from tests.test_smart_evidence_p0. One run per
 |24|24|22|complete with limitations|68.87|
 
 Initial targeted Smart Capture, reverse exposure and calibration suites passed 45 cases. The duplicate control reproduces only the reported evidence count. No incident images or report JSON were available. The earlier a03c6c8 CI baseline had 1,286 passing cases and 160 perimeter scenarios with zero false accepts, rejects or exceptions. Repeat before release.
+
+## Characteristic-level photo screening
+Synthetic seven-view directional case on the follow-up to 8f660de produced 22 evaluated characteristics and nine separate review screens. Each side had an observed border stain detector count and independently registered comparisons for gloss variation, periodic bands and linear marks. These are limited signs. They cannot establish original gloss, rule out artwork staining or establish factory origin. Eye appeal uses the existing visible-finding summary. Human judgments are excluded from the completed count, confidence and grade inputs as before. No change to the point grade in this case.
+Local targeted checks passed 15 distinct cases, including both Chromium viewport tests, seven-view positive and duplicate controls, and detector failure cases.

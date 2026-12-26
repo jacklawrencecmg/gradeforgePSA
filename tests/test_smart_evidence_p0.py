@@ -44,13 +44,24 @@ def test_seven_photo_recovery(duplicate):
         assert stack["images"] == (1 if duplicate else 2)
         assert bool(stack["diversity_ok"]) is not duplicate
     confidence = result["analysis_confidence"]
+    screens = {f["id"]: f["photo_screen"] for f in confidence["features"] if "photo_screen" in f}
+    assert confidence["review_features_screened"] == len(screens)
+    assert all(f["assessment_scope"] == "human_review" and f["grade_ceiling"] is None
+               for f in confidence["features"] if "photo_screen" in f)
     if duplicate:
+        assert "back_finish" not in screens and "front_print_lines" not in screens
         assert not confidence["grade_available"]
         assert integrity["outcome"] == "partial"
         assert integrity["next_photo"]
         assert all(row["limitation"] for row in result["photo_analysis"]["photos"]
                    if not row["verified_evidence"])
     else:
+        assert len(screens) == 9
+        assert confidence["features_evaluated"] == 22
+        assert confidence["features_total"] == 31
+        assert screens["front_finish"]["sources"] == ["front_full", "front_closeup"]
+        assert screens["back_print_lines"]["sources"] == ["back_full", "back_closeup"]
+        assert not confidence["grade_available"]
         assert not integrity.get("next_photo")
         assert not confidence["projection_limitations"]
         assert confidence["categories"]["surface"]["evaluated"] > 0

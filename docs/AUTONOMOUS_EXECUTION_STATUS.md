@@ -21,3 +21,5 @@ The PR merge 06c4435 included head 13abe8d and base 06ba9a6. Core 51541242981 fa
 
 ## Smart evidence follow-up from a03c6c8
 Verified a mismatch between the label for primary photograph visibility and the combined surface measurement. Individual condition cells read a null score. Front close-ups were excluded from the full-frame reverse lighting fallback. Extended that fallback to both sides under the existing independent registration and lighting tests. Count each original once. Surface limitations and unmatched photographs now have separate feedback.
+
+8f660de passed 21 GitHub checks with 1,289 reported test executions. Follow-up work preserves joint border readings on the reference view and links limited photo screens to the nine human-review questions. New revisions need fresh CI.

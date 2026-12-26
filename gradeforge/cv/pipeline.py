@@ -947,6 +947,11 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
                 resid = [surf._ring_resid(cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32), ring, ppm) for im in imgs]
                 rf, taken = surf.detect_ring(ctx, ring, ring_stack, side, resid)
                 sfind += rf
+                # Preserve joint border measurements even when the independent
+                # primary wear pass is skipped because registered lights exist.
+                for category in ("surface_stain", "surface_spot", "surface_linear_mark"):
+                    record(primary, category, sum(f["category"] == category for f in rf))
+                    primary["checks"][category]["compared_views"] = list(ring_stack.roles)
                 ring_assessed = True
                 if not use_lights and aligned:
                     recovery.append(dict(component="border_surface", status="recovered",
