@@ -152,6 +152,7 @@ def verify(result):
                        feature=f.get("id") or f.get("label") or f.get("name"),
                        status=f.get("execution_status"), scope=f.get("assessment_scope"),
                        reason=f.get("reason") or f.get("note") or
+                       next(iter(f.get("deductions") or []), None) or
                        "No verified measurement for this characteristic.")
                   for f in features if f.get("execution_status") != "evaluated"
                   and f.get("assessment_scope") != "human_review"

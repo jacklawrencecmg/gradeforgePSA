@@ -24,3 +24,17 @@ Local corrective checks (overlapping selections, not cumulative totals): 52 regi
 Local Chromium 390 and 1440 saved-report journeys passed with the original assertions. Economics panel diagnostics ended at 1.45 and 1.82 seconds from navigation. Emulation only.
 
 Run 51613886607 at merge ea02603 failed perimeter acceptance. Artifact 17779992483 recorded 112 false rejects and no coordinates. A strict proposal-feature lookup received a key intended for the optional landmark cache. The original summary missed 144 handled registration exceptions. The revised audit detects these in existing archives and the mandatory gate rejects even a negative control affected by a detector exception. No scenario or numerical tolerance changed. After separating the optional callback, 33 local low-contrast and landmark tests plus 14 perimeter gate tests passed. Fresh full CI is required.
+
+## Smart lighting and evidence follow-up
+Local synthetic pipeline controls from tests.test_smart_evidence_p0. One run per case, including fixture creation and concurrent browser workload on larger cases. These are not production latency percentiles. None established a point grade. The positive numerical browser control uses different, intentionally off-center artwork.
+
+| Submitted | Verified | Assessed of 31 | Outcome | Seconds |
+|---|---|---|---|---|
+|2|2|18|partial|3.37|
+|7 with two distinct directional close-ups|7|22|complete with limitations|14.87|
+|7 with repeated extras|2|18|partial|4.01|
+|13|13|20|partial|22.58|
+|23|23|20|partial|63.74|
+|24|24|22|complete with limitations|68.87|
+
+Initial targeted Smart Capture, reverse exposure and calibration suites passed 45 cases. The duplicate control reproduces only the reported evidence count. No incident images or report JSON were available. The earlier a03c6c8 CI baseline had 1,286 passing cases and 160 perimeter scenarios with zero false accepts, rejects or exceptions. Repeat before release.

@@ -1131,6 +1131,7 @@ def test_smart_directional_lighting_to_supported_report(chromium, app_url, width
         front = add("angled_2", encode(photograph(lit(card,ramp=(.2,0)),mask,scale=1.,angle=4,seed=4)))
         assert front["slots"] == ["angled_1", "angled_2", "front_full"]
         assert set(front["sides"]) == {"front"}
+        assert front["sides"]["front"]["photo_warnings"] == {}
         assert not front["sides"]["front"]["suggestions"]
         expect(page.locator("#back_light_1")).to_have_count(1)
         back = add("back_light_1", reverse_exposure())

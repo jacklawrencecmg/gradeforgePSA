@@ -15,3 +15,6 @@ Start at 9402b6331bac391cdcb6a22dbdc1312df4839373. See docs/VALIDATION_EVIDENCE.
 Repeat the evidence audit after branch or base changes. Record failures and limitations even if a rerun passes.
 
 R8 — Recheck saved-report loading on both browser widths after compact economics projection. Require identical authorization, unchanged full report access and the original five-second rendering assertion.
+
+## Smart seven-photo incident
+P0. Trace every submitted original separately from its measurement roles. Reuse verified directional evidence on either side, distinguish visibility from assessed condition, and preserve abstention. Require original incident replay, current merge-ref checks and verified production storage before sign-off.

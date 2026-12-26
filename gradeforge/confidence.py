@@ -126,8 +126,20 @@ def _photo_evidence(sides, views):
             seen.add(digest)
         used = bool(eligible and not duplicate and (not views or (
             view.get("usable") and view.get("status") == "evaluated" and view.get("region_verified"))))
-        reason = "Duplicate photograph" if duplicate else meta.get("reason") or (
-            "Usable evidence" if used else "Missing or unusable photograph")
+        if duplicate:
+            reason = "Duplicate photograph"
+        elif used:
+            reason = "Usable evidence"
+        elif meta.get("reason"):
+            reason = meta["reason"]
+        elif not sides.get(name, {}).get("ok"):
+            reason = "A verified full-card reference is missing for this side."
+        elif view.get("requests"):
+            reason = view["requests"][0]
+        elif view and not view.get("region_verified"):
+            reason = "The intended region could not be verified."
+        else:
+            reason = "Missing or unusable photograph"
         photo = {"side": name, "role": role, "slot": meta.get("slot"), "usable": used, "reason": reason}
         photo["container"] = view.get("container")
         if role != "primary":
@@ -145,10 +157,19 @@ def _photo_evidence(sides, views):
         reg = side.get("registration") or {}
         diverse = (reg.get("lighting_stack") or {}).get("diversity_ok")
         for i, light in enumerate(reg.get("lighting") or []):
+            # A full close-up can supply a lighting comparison. It remains
+            # one original macro, never an additional numbered exposure.
+            if str(light.get("role", "")).startswith("macro"):
+                continue
             add(name, f"light{i+1}", light, side.get("ok") and light.get("ok"), .5 if diverse is False else 1.)
+        recovered = {light["role"] for light in reg.get("lighting", [])
+                     if light.get("ok") and light.get("source") in ("registered_interior", "full_card_closeup")
+                     and light.get("role") and diverse and (side.get("surface") or {}).get("artwork_relief_assessed")}
         for i, macro in enumerate(reg.get("macros") or []):
             add(name, f"macro{i+1}", macro,
                 side.get("ok") and macro.get("registered") and macro.get("slot_valid", True))
+            if f"macro{i+1}" in recovered:
+                evidence[name, f"macro{i+1}"]["lighting_comparison"] = True
     return evidence
 
 
@@ -238,7 +259,7 @@ def adaptive_gaps(sides, evidence):
         if (not evidence.get((name, "primary"), {}).get("usable") or
                 quality.get("sharpness_var", 0) < 20 or quality.get("perspective_skew", 1) > .08):
             gaps.append(name + " full photo")
-        if not any(s == name and role.startswith("light") and p["usable"]
+        if not any(s == name and (role.startswith("light") or p.get("lighting_comparison")) and p["usable"]
                    for (s, role), p in evidence.items()):
             gaps.append(name + " lighting")
         for key in ADAPTIVE_REGIONS:
@@ -294,7 +315,7 @@ def calculate_confidence(result):
         for name, side in sides.items():
             agreement = max((unit(p.get("agreement", 0) / 100)
                              for (s, role), p in evidence.items()
-                             if s == name and role.startswith("light") and p["usable"]), default=0.)
+                             if s == name and (role.startswith("light") or p.get("lighting_comparison")) and p["usable"]), default=0.)
             fraction = 1 - sum(g.startswith(name + " ") for g in gaps) / (len(ADAPTIVE_REGIONS) + 2)
             support.append(min(fraction, _quality(side), agreement))
         factors["photo_completeness"] = min(support)
@@ -329,12 +350,23 @@ def calculate_confidence(result):
     categories = {k: {"confidence": round(mean(f["confidence"] for f in fs), 1),
                       "evaluated": sum(f["execution_status"] == "evaluated" for f in fs),
                       "total": len(fs), "condition_score": None} for k, fs in groups.items()}
-    categories["defect_detection"] = {"confidence": pct(defect), "condition_score": None}
+    for group, fs in groups.items():
+        measured = [f for f in fs if f["execution_status"] == "evaluated"]
+        if any(f["imperfections"] for f in fs):
+            description = "Review observed marks"
+        elif not measured:
+            description = "No reliable measurement"
+        elif len(measured) < len(fs):
+            description = f"Partial assessment ({len(measured)} of {len(fs)})"
+        else:
+            description = "Measured"
+        categories[group]["condition"] = description
+    categories["defect_detection"] = {"confidence": pct(defect), "condition_score": None, "condition": "Detection support only"}
     # Structural reliability is restricted to measured outline evidence, not a claim of physical integrity.
     categories["structural_integrity"] = {
         "confidence": pct(mean(unit((s.get("detection") or {}).get("rectangularity")) * _quality(s)
                                for s in sides.values())),
-        "condition_score": None, "note": "Outline geometry only; internal structure requires physical inspection."}
+        "condition_score": None, "condition": "Visible outline only", "note": "Outline geometry only; internal structure requires physical inspection."}
     for side_name,side in sides.items():
         eligible=[v for v in views if v.get("side")==side_name and v.get("role")=="primary"
                   and evidence.get((side_name,"primary"),{}).get("usable")]
@@ -344,10 +376,11 @@ def calculate_confidence(result):
         categories[side_name+"_surface"]={
             "confidence":pct(min(_quality(side),optical,1-unit(clipped))) if optical is not None and clipped is not None else None,
             "evaluated":int(optical is not None and clipped is not None),
+            "condition":"Photo quality only" if optical is not None and clipped is not None else "Unavailable",
             "note":"Primary photographic support limited by clipping and source quality, not defect probability."}
         categories[side_name+"_geometry"]={
             "confidence":pct(min(_quality(side),unit((side.get("detection") or {}).get("rectangularity")))) if eligible else None,
-            "evaluated":int(bool(eligible)),"note":"Projected outline consistency, not calibrated segmentation accuracy."}
+            "evaluated":int(bool(eligible)),"condition":"Outline visibility" if eligible else "Unavailable","note":"Projected outline consistency, not calibrated segmentation accuracy."}
     recommendations = []
     for name, s in sides.items():
         if not s.get("ok"):

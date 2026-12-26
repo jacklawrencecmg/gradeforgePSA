@@ -18,3 +18,6 @@ The PR merge 06c4435 included head 13abe8d and base 06ba9a6. Core 51541242981 fa
 - 8e5fa9b narrowed the economics response after authorization and historical publication checks and avoided redundant serialization.
 
 50e4d70 failed perimeter validation. Corrective pass separates proposal and witness lookup and fails closed on handled registration exceptions. Do not deploy 50e4d70.
+
+## Smart evidence follow-up from a03c6c8
+Verified a mismatch between the label for primary photograph visibility and the combined surface measurement. Individual condition cells read a null score. Front close-ups were excluded from the full-frame reverse lighting fallback. Extended that fallback to both sides under the existing independent registration and lighting tests. Count each original once. Surface limitations and unmatched photographs now have separate feedback.

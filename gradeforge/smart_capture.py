@@ -49,8 +49,38 @@ def advise(side, result, supplied, profiles):
             suggestions.append(dict(priority=priority, slot=slot, category=group, message=message))
 
     def summary():
-        ranked = sorted(suggestions, key=lambda r: -r["priority"])
-        return dict(ready=categories, suggestions=ranked, limitations=limitations)
+        warnings = {}
+        for row in result.get("view_analysis", []):
+            if row.get("usable") and row.get("region_verified") and not row.get("duplicate_of"):
+                continue
+            role = row.get("role") or ""
+            if role == "primary":
+                slot = primary
+            elif role.startswith("light") and role[5:].isdigit():
+                slots = [k for k in (("angled_1", "angled_2") if side == "front" else ("back_light_1",)) if k in supplied]
+                slot = dict(enumerate(slots, 1)).get(int(role[5:]))
+            else:
+                region = row.get("slot")
+                slot = "detail" if region == "surface" else side + "_" + (region or "closeup")
+            if not slot or slot not in supplied:
+                continue
+            if row.get("duplicate_of"):
+                warnings[slot] = "Duplicate photo. Use a different view."
+            elif not row.get("decoded"):
+                warnings[slot] = "This photo could not be read. Replace it."
+            elif role == "primary":
+                warnings[slot] = "Include the entire card on a contrasting background."
+            elif role.startswith("light"):
+                warnings[slot] = "Keep the card still and move the light to one side."
+            else:
+                warnings[slot] = "Could not match this region. Include more surrounding artwork."
+        ranked = []
+        seen = set()
+        for suggestion in sorted(suggestions, key=lambda r: -r["priority"]):
+            if suggestion["slot"] not in seen:
+                ranked.append(suggestion)
+                seen.add(suggestion["slot"])
+        return dict(ready=categories, suggestions=ranked, limitations=limitations, photo_warnings=warnings)
 
     limitations = []
 
@@ -67,7 +97,8 @@ def advise(side, result, supplied, profiles):
         ask(95, primary, "centering", f"Retake the {side} in focus, straight above the card. Fill the guide.")
         return summary()
     rois = {r["id"]: r for r in result["completeness"]["rois"]}
-    categories["centering"] = bool(quality["sufficient_for"]["centering"])
+    categories["centering"] = bool(quality["sufficient_for"]["centering"]
+                                   and result.get("centering", {}).get("measurable"))
     if not categories["centering"]:
         limitations.append(f"The {side} design has no reliable centering reference." if special_outline else
                            f"The {side} border could not be measured reliably.")
@@ -117,8 +148,9 @@ def advise(side, result, supplied, profiles):
                 message = "Keep the transparent card on a plain backing and move the light to the side."
             if slot in supplied and not relief and registration.get("lighting"):
                 # Allow a deliberate retake without automatically repeating the same view.
-                failed = next((i for i, light in enumerate(registration["lighting"]) if not light.get("ok")), 1)
-                suggestions.append(dict(priority=90, slot=f"angled_{failed+1}", category="surface",
+                failed = next((i for i, light in enumerate(registration["lighting"])
+                               if not light.get("ok") and str(light.get("role", "light")).startswith("light")), 1)
+                suggestions.append(dict(priority=90, slot=f"angled_{min(failed+1, 2)}", category="surface",
                                         message="Retake the angled front with all four edges visible and move the light sideways."))
             else:
                 ask(90 if glare or reflective else 75, slot, "surface", message)

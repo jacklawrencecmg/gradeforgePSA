@@ -4,3 +4,6 @@
 - A clean photographic ceiling does not establish a PSA 10. No authorized active model was supplied to the completion benchmark. Require independently graded, consented physical cards, verified identity and certification provenance, separated training/calibration/test cohorts, passed held-out criteria and explicit promotion. No synthetic model is eligible.
 - A 23-view submission without genuinely distinct back illumination may still need the directional view. Do not infer absence of relief from repeated lighting.
 - Real-world false retake rate, Smart versus Comprehensive accuracy, device camera behavior, live transactions, backup restore and production performance remain unverified. Do not use synthetic timing or agreement to authorize rollout.
+
+## Seven-photo production report
+The aggregate counts do not identify the five exclusions. Need the saved result and authorized original exposures for replay. Fly authentication is required to compare the running backend with the deployment workflow. Production startup requires a verified S3 Object Lock configuration and two separate trusted identities. See infra/worm/README.md. Do not provision or lock customer data without approved retention and infrastructure.

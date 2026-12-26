@@ -579,7 +579,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
     # edge matches have no authority to supply a card-level identifier.
     if (on_closeup and not slot and index == 0 and row["usable"] and meta.get("method") == "ecc"):
         on_closeup(side+"_closeup", moving)
-    if side == "back" and meta.get("method") == "ecc" and row["usable"] and not slot:
+    if meta.get("method") == "ecc" and row["usable"] and not slot:
         # Transient only. Preserve the exact pixels independently witnessed by ECC.
         meta["_exposure"] = (match["aligned"], match["valid"], img)
     return row, meta, data
@@ -875,7 +875,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     originals["primary"] = data
     recovered_exposure = None
     verified_stack = None
-    if side == "back" and not light_dicts:
+    if not light_dicts:
         match, evidence = recover_full_back_exposure(rect, mask, extra, macro_out, originals, ppm)
         if match is not None:
             verified_stack = match.pop("_verified_stack")
@@ -960,7 +960,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
             primary.setdefault("detector_failures", []).append({"component": "border_surface", "error": recovery[-1]["error"]})
             for key in ("surface_linear_mark", "surface_spot", "surface_stain"):
                 primary["checks"][key] = {"status": "failed", "reason": recovery[-1]["error"]}
-    if side == "back" and not stack.diversity_ok:
+    if not stack.diversity_ok:
         match, source = recover_full_back_exposure(
             rect, mask, extra, macro_out, originals, ppm, interior_only=True)
         if match is not None:
@@ -1060,6 +1060,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     recovered_centering = recover_centering(cen, quality, extra)
     if recovered_centering:
         cen, source_role = recovered_centering
+        cen["source_role"] = source_role
         quality["sufficient_for"]["centering"] = True
         primary["autonomous_recovery"].append(dict(component="centering", status="recovered",
                                                    source_role=source_role))

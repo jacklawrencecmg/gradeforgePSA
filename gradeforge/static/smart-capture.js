@@ -177,6 +177,7 @@
             }
             assessed=inventory;
             Object.assign(advice,result.sides);
+            evidenceWarnings(advice);
             display();
         }catch{
             if(current!==revision)return;
@@ -189,7 +190,19 @@
             if(current===revision){busy=false;refresh();}
         }
     }
+    function evidenceWarnings(sides) {
+        const warnings = Object.assign({}, ...Object.values(sides).map(s=>s.photo_warnings || {}));
+        for(const input of photoInputs){
+            const state = uploadStates.get(input);
+            if(!state?.evidenceNote) continue;
+            const message = input.files.length && warnings[input.id];
+            state.evidenceNote.hidden = !message;
+            state.evidenceNote.textContent = message ? 'Review recommended. ' + message : '';
+            state.qualityStatus.hidden = Boolean(message && state.status === 'ready');
+        }
+    }
     function schedule(changed){
+        evidenceWarnings({});
         revision++;
         controller?.abort();
         if(!active){busy=false;return;}

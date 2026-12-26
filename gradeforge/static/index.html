@@ -352,7 +352,7 @@
         #form .photo-quality-gauge { width: 100%; height: 12px; accent-color: #0d9488; }
         #form .photo-readiness { margin: 16px 0; padding: 16px; border: 1px solid #b8d9d2; border-radius: 12px; background: #fff; }
         #form .photo-status { margin-top: 8px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; color: #526174; }
-        #form .photo-status[data-state="warning"] { color: #91520b; }
+        #form .evidence-note, #form .photo-status[data-state="warning"] { color: #91520b; }
         #form .photo-status[data-state="error"] { color: #a52636; }
         #form .photo-status[data-state="ready"] { color: #126b5c; }
         #form .photo-status[data-state="pending"] { color: #526174; }
@@ -1747,6 +1747,13 @@
             replace.hidden=true; replace.className='btn';
             replace.style.marginTop='10px';
             const state = {url:null, version:0, status:'empty'};
+            state.evidenceNote = document.createElement("div");
+            state.evidenceNote.className = "evidence-note";
+            state.evidenceNote.dataset.state = "warning";
+            state.evidenceNote.hidden = true;
+            state.evidenceNote.setAttribute("role", "status");
+            status.after(state.evidenceNote);
+            state.qualityStatus = status;
             uploadStates.set(input, state);
             const setStatus = (kind, message) => {
                 clearTimeout(state.timer);
@@ -2015,7 +2022,7 @@
                 (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
                     ceilingOnly?'<strong class="ggiq-grade">PSA '+esc(ceiling.optimistic)+'</strong><p>Upper limit only — not a predicted grade.</p>':'<strong>Not established</strong><p>More evidence needed. See measured condition below.</p>')+
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
-            html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
+            html+='<p>'+(projected?((projection.basis==='rules'?'Preliminary estimate based on measured grading rules. ':'An independent estimate. ')+'Only PSA can assign the official grade.'):
                 esc(plain.grade_line || confidence.grade_unavailable_reason || 'The available evidence does not support a single grade. Review the areas below.'))+'</p>';
             if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             const integrity=result.integrity;
@@ -2040,7 +2047,7 @@
                     esc(target.getAttribute('aria-label')||target.id.replaceAll('_',' '))+'</button>';
             }
             if(integrity?.unresolved_features?.length){
-                html+='<h3>Characteristics needing more evidence</h3><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul>';
+                html+='<details><summary>Characteristics needing more evidence</summary><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul></details>';
             }
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
@@ -2085,10 +2092,10 @@
             const categoryNames={centering:'Centering',corners:'Corners',edges:'Edges',surface:'Surface',structural_integrity:'Structural integrity',defect_detection:'Defect detection'};
             for (const key of [...Object.keys(categoryNames),...Object.keys(confidence.categories || {}).filter(k=>!Object.hasOwn(categoryNames,k))]) {
                 const item=confidence.categories?.[key];
-                const value=typeof item?.confidence==='number'?item.confidence:null;
-                html += '<tr><td>'+esc(categoryNames[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition_score ?? '—')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
+                const value=item?.evaluated!==0 && typeof item?.confidence==='number'?item.confidence:null;
+                html += '<tr><td>'+esc(categoryNames[key] || ({front_surface:'Front photo quality',back_surface:'Back photo quality',front_geometry:'Front outline visibility',back_geometry:'Back outline visibility'})[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition ?? item?.condition_score ?? 'Unable to assess reliably')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
             }
-            html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. A dash means no supported measurement.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
+            html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. Photo quality describes visibility. Surface assessment requires measurable marks or verified lighting comparisons.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
             if (score !== null) {
                 html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Comprehensive reference views verified: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
