@@ -18,7 +18,7 @@ WEIGHTS = dict(subject=22, number=22, year=12, product=13, manufacturer=5, set=6
 MATERIAL = ("subset","variation","image_variation","parallel","finish","edition","language","insert","tier","print_run","autograph",
             "memorabilia","artwork","rarity","number","product","year","subject","set","color","pattern")
 FIELDS_SCORED = ("manufacturer","product","year","subject","number","parallel","finish","serial")
-METHOD = "Checklist evidence v1. Weighted agreement, explicit contradictions and top-two separation. Scores are not probabilities."
+METHOD = "Checklist evidence v2. Weighted agreement, explicit contradictions and top-two separation. Scores are not probabilities."
 
 
 def limits():
@@ -87,6 +87,31 @@ def _distinct(choices):
     return [k for k in MATERIAL if len({str(c.get(k)) for c in choices})>1]
 
 
+def _unverified_printing(card, text, parsed, matches):
+    # Printing-specific cues can distinguish different cards sharing the
+    # same checklist number. Neither a missing entry nor an unobserved
+    # variant designation can confirm the default printing.
+    expected = set(seq(card.get("variation")))
+    observed = set(parsed["variation"])
+    # Release-only phrases such as "Award Winners Variation" may be absent
+    # from the global taxonomy but present on a sibling checklist entry.
+    for candidate in matches:
+        if candidate["release_id"] == card["release_id"] and candidate["number"] == card["number"]:
+            observed.update(flag for flag in seq(candidate.get("variation")) if contains(text, flag))
+    supported = expected | set(seq(card.get("artwork"))) | set(seq(card.get("image_variation")))
+    if card.get("insert"):
+        supported.add("Insert")
+    if card.get("first_bowman"):
+        supported.add("First Bowman")
+    if card.get("rookie"):
+        supported.add("Rookie")
+    if card.get("prospect"):
+        supported.add("Prospect")
+    if card.get("subset") == "Base" or card.get("parallel") == "Base":
+        supported.add("Base")
+    return bool(observed - supported or any(not contains(text, flag) for flag in expected - {"Insert"}))
+
+
 def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
     """Texts are kept separate for conflict detection. No raw OCR is sent to a provider."""
     visual = visual or {}
@@ -100,7 +125,10 @@ def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
         candidate = catalog.get(key)
         if candidate:
             matches.append(candidate)
-    reference_hits = catalog.reference_matches(fps) if fps else set()
+    # A matching front must not cancel a conflicting reverse (or vice versa).
+    # An empty set means no side-specific reference, not contradictory evidence.
+    side_hits = {side: catalog.reference_matches({side: fp}) for side, fp in fps.items()}
+    reference_hits = set().union(*side_hits.values())
     low, high = limits()
     by_game = {}
     ranked=[]
@@ -140,6 +168,12 @@ def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
     if not card:
         reasons.extend(("subject","product","number"))
     else:
+        if any(hits and card["variant_id"] not in hits for hits in side_hits.values()):
+            reasons.append("reference conflict")
+        if visual.get("front", {}).get("side_hint") == "back":
+            reasons.append("card side")
+        if _unverified_printing(card, text, parsed, matches):
+            reasons.append("variation")
         for k in ("subject","number","year","product"):
             if k not in best["matched"] and k not in reasons:
                 reasons.append(k)
@@ -171,12 +205,21 @@ def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
         reasons.append("variation")
     if visual and not any(v.get("usable") for v in visual.values()):
         reasons.append("photo quality")
+    if card and parsed["serial"] and "serial" not in conflict and len(parsed["serial"])==1:
+        card=dict(card,serial_number=parsed["serial"][0][0])
+    # A collector correction can retrieve a candidate, but cannot create
+    # automatic certainty by completing the year, product or print run.
+    if not reasons and score >= high and texts.get("label"):
+        photo_only = rank(catalog, {s: texts[s] for s in ("front", "back") if s in texts},
+                          visual, neighbors=neighbors)
+        photographed = photo_only.get("identity") or {}
+        if photo_only["requires_confirmation"] or any(
+                photographed.get(k) != card.get(k) for k in ("variant_id", "serial_number")):
+            reasons.append("label-only evidence")
     status = "high" if not reasons and score>=high else "moderate" if score>=low and not conflict else "low"
     if status!="high" and not reasons:
         reasons.append("identity")
     unresolved=list(dict.fromkeys(reasons))
-    if card and parsed["serial"] and "serial" not in conflict and len(parsed["serial"])==1:
-        card=dict(card,serial_number=parsed["serial"][0][0])
     fields={k:(0 if k in conflict else 45 if k in different and k in best["matched"] else 90 if k in best["matched"] else None)
             for k in FIELDS_SCORED}
     evidence={k:extract(v,card and card["domain"]) for k,v in texts.items() if v}

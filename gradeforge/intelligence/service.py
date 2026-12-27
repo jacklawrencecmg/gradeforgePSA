@@ -54,7 +54,24 @@ class Intelligence:
         import time
         started = time.monotonic()
         side = {"ok":True, "quality":quality, "view_analysis":[{"checks":checks}]}
+        # Use a unique fingerprint orientation as the first OCR direction.
+        # This also recovers upside-down visual suggestions when OCR is offline.
+        # The original rectification and the grading coordinate frame stay intact.
+        from .references import fingerprint
+        turns = ((180, cv2.ROTATE_180), (90, cv2.ROTATE_90_CLOCKWISE),
+                 (270, cv2.ROTATE_90_COUNTERCLOCKWISE))
+        initial = 0
+        if self.catalog.references and quality.get("sharpness_var", 0) >= 20 and rect.shape[1] >= 350:
+            orientations = []
+            for degrees, turn in ((0, None), *turns):
+                fp = fingerprint(rect if turn is None else cv2.rotate(rect, turn))
+                if self.catalog.reference_matches({"front": fp, "back": fp}):
+                    orientations.append((degrees, turn))
+            if len(orientations) == 1 and orientations[0][0]:
+                initial, turn = orientations[0]
+                rect = cv2.rotate(rect, turn)
         text, info = inspect(side, rect, self.catalog.artwork)
+        info["reading_rotation"] = initial
         if info.get("ocr") != "evaluated":
             return text, info
 
@@ -69,16 +86,14 @@ class Intelligence:
             return int(any(parsed.get(k) for k in ("number", "manufacturer", "year", "product")))
 
         best = strength(text)
-        info["reading_rotation"] = 0
-        for degrees, turn in ((180, cv2.ROTATE_180), (90, cv2.ROTATE_90_CLOCKWISE),
-                              (270, cv2.ROTATE_90_COUNTERCLOCKWISE)):
+        for degrees, turn in turns:
             if best == 2 or time.monotonic()-started > 1.5:
                 break
             candidate, other = inspect(side, cv2.rotate(rect, turn), self.catalog.artwork)
             score = strength(candidate)
             if score > best:
                 text, info, best = candidate, other, score
-                info["reading_rotation"] = degrees
+                info["reading_rotation"] = (initial + degrees) % 360
         return text, info
 
     def analyze(self, jobs, label):
