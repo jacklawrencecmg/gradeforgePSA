@@ -745,9 +745,65 @@ def duplicate_roles(inputs):
     return duplicates
 
 
+_OPPOSITE_REGION = {
+    "tl": "br", "br": "tl", "tr": "bl", "bl": "tr",
+    "left": "right", "right": "left", "top": "bottom", "bottom": "top",
+}
+
+
+def _registered_turn(row):
+    """Return the orientation of independently verified, same-size rectified views.
+
+    ECC may rotate an exposure by 180 degrees. Measurements were made before
+    registration, so their unsigned magnitudes survive but their directions
+    need remapping. Require all corners to agree on the same orientation.
+    """
+    if (not row.get("usable") or row.get("duplicate_of")
+            or not (row.get("landmark_validation") or {}).get("verified")):
+        return None
+    try:
+        transform = np.asarray(row.get("view_to_card"), dtype=float)
+        if transform.shape != (3, 3) or not np.isfinite(transform).all():
+            return None
+        if np.array_equal(transform, np.eye(3)):
+            return 0
+        w, h = row.get("resolution", ())
+        if min(w, h) < 2 or not np.isfinite([w, h]).all():
+            return None
+    except (TypeError, ValueError):
+        return None
+    corners = np.array([[0, 0], [w-1, 0], [w-1, h-1], [0, h-1]], dtype=float)
+    projected = corners @ transform[:, :2].T + transform[:, 2]
+    if not (np.all(projected[:, 2] > 0) or np.all(projected[:, 2] < 0)):
+        return None
+    mapped = projected[:, :2] / projected[:, 2:]
+    for degrees, expected in ((0, corners), (180, np.roll(corners, 2, axis=0))):
+        if np.max(np.linalg.norm(mapped - expected, axis=1)) <= .1 * min(w, h):
+            return degrees
+    return None
+
+
+def _turned_centering(measured):
+    """Express signed borders and guide offsets in the primary card frame."""
+    result = dict(measured)
+    for axis in ("lr_split", "tb_split"):
+        if axis in measured:
+            if not isinstance(measured[axis], (list, tuple)) or len(measured[axis]) != 2:
+                return None
+            result[axis] = measured[axis][::-1]
+    for a, b in (("left_px", "right_px"), ("top_px", "bottom_px")):
+        if a in measured or b in measured:
+            if a not in measured or b not in measured:
+                return None
+            result[a], result[b] = measured[b], measured[a]
+    result["source_rotation_deg"] = 180
+    return result
+
+
 def recover_perimeter_measurements(wear, rois, rows):
     """Retain measured geometry from registered full views; never infer absence of damage."""
     recovered = []
+    oriented = [(row, _registered_turn(row)) for row in rows if row.get("independent_wear")]
     for group, prefix, metric in (("corners", "corner_", "radius_mm"),
                                   ("edges", "edge_", "roughness_rms_mm")):
         for item in wear[group]:
@@ -758,17 +814,17 @@ def recover_perimeter_measurements(wear, rois, rows):
                 continue
             alternatives = []
             seen = set()
-            for row in rows:
-                if (not row.get("usable") or row.get("duplicate_of") or
-                        not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified") or not row.get("sha256") or
-                        row["sha256"] in seen):
+            for row, turn in oriented:
+                if turn is None or not row.get("sha256") or row["sha256"] in seen:
                     continue
+                source_id = _OPPOSITE_REGION[item["id"]] if turn else item["id"]
                 seen.add(row["sha256"])
                 for candidate in row.get("independent_wear", {}).get(group, []):
                     value = candidate.get(metric)
-                    if (candidate["id"] == item["id"] and candidate.get("status") != "not_measurable"
+                    if (candidate["id"] == source_id and candidate.get("status") != "not_measurable"
                             and isinstance(value, (int, float)) and np.isfinite(value) and value >= 0):
-                        alternatives.append(dict(role=row["role"], sha256=row["sha256"], value=value))
+                        alternatives.append(dict(role=row["role"], sha256=row["sha256"], value=value,
+                                                 source_region=source_id, source_rotation_deg=turn))
             if not alternatives:
                 continue
             # No calibrated inter-view uncertainty for wear yet: preserve all observations
@@ -818,17 +874,16 @@ def recover_partial_axes(primary, rows):
     axes = dict(primary.get("partial_axes", {}))
     candidates = {"lr": [], "tb": []}
     for row in rows:
-        if (not row.get("partial_centering") or not row.get("usable") or row.get("duplicate_of")
-                or not row.get("landmark_validation", {}).get("verified")):
+        if not row.get("partial_centering"):
             continue
-        transform = np.asarray(row.get("view_to_card"), dtype=float)
-        if transform.shape != (3, 3) or not np.isfinite(transform).all():
-            continue
-        # Split directions are comparable only if the rectified axes agree.
-        if transform[0, 0] <= abs(transform[0, 1]) or transform[1, 1] <= abs(transform[1, 0]):
+        turn = _registered_turn(row)
+        if turn is None:
             continue
         for axis, observation in row["partial_centering"].items():
-            candidates[axis].append(dict(observation, source_role=row["role"]))
+            candidate = dict(observation, source_role=row["role"])
+            if turn:
+                candidate.update(split=observation["split"][::-1], source_rotation_deg=turn)
+            candidates[axis].append(candidate)
     for axis, observations in candidates.items():
         if not observations:
             continue
@@ -849,8 +904,15 @@ def recover_centering(primary, quality, rows):
     eligible = []
     for row in rows:
         c = row.get("alternative_centering")
-        if not c or not row.get("usable") or row.get("duplicate_of") or not row.get("view_to_card") or not row.get("landmark_validation",{}).get("verified"):
+        if not c or not c.get("measurable"):
             continue
+        turn = _registered_turn(row)
+        if turn is None:
+            continue
+        if turn:
+            c = _turned_centering(c)
+            if c is None:
+                continue
         try:
             pct, unc = float(c["worst_pct"]), float(c["uncertainty_pct"])
             if not np.isfinite([pct, unc]).all() or not 50 <= pct <= 100 or unc < 0:
