@@ -340,13 +340,13 @@
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
 <link rel="stylesheet" href="/static/photo-upload.css?v=1">
-<script src="/static/photo-upload.js?v=1"></script>
+<script src="/static/photo-upload.js?v=2"></script>
 <link rel="stylesheet" href="/static/guided-camera.css?v=5">
 <script defer src="/static/capture-lighting.js?v=2"></script>
-<script defer src="/static/guided-camera.js?v=14"></script>
+<script defer src="/static/guided-camera.js?v=15"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
 <script defer src="/static/capture-draft.js?v=1"></script>
-<script defer src="/static/smart-capture.js?v=8"></script>
+<script defer src="/static/smart-capture.js?v=9"></script>
 <script src="/static/identity.js?v=5" defer></script>
 </head>
 <body class="gg-analysis">
@@ -388,7 +388,7 @@
                         <p>Selected photos are sent for preliminary checks. Only Analyze Card submits a grading request.</p>
                         <div id="smart-evidence"></div>
                         <p id="smart-guidance" role="status"></p>
-                        <button type="button" id="smart-start" class="btn">Start guided capture</button>
+                        <button type="button" id="smart-start" class="btn">Scan Card</button>
                         <button type="button" id="smart-more" class="btn" aria-expanded="false">Add more photos</button>
                         <button type="button" id="smart-discard" class="btn" hidden>Discard photos</button>
                         <div>
@@ -401,7 +401,7 @@
                             <label for="smart-name">Card name or number (optional)</label>
                             <input id="smart-name" maxlength="120" list="smart-options" placeholder="Leave blank if unsure">
                             <datalist id="smart-options"></datalist>
-                            <p id="smart-match"></p>
+                            <p id="smart-match" role="status"></p><div id="scan-candidates"></div>
                         </div>
                     </div>
                 </section>

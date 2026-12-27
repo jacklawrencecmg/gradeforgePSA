@@ -87,13 +87,19 @@ def _distinct(choices):
     return [k for k in MATERIAL if len({str(c.get(k)) for c in choices})>1]
 
 
-def rank(catalog, texts, visual=None, calibration=None):
+def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
     """Texts are kept separate for conflict detection. No raw OCR is sent to a provider."""
     visual = visual or {}
     raw = "\n".join(t[:6000] for t in texts.values() if t)
     text = norm(raw)
     fps = {s:v["fingerprint"] for s,v in visual.items() if v.get("usable") and v.get("fingerprint")}
     matches = catalog.find(raw,fps)
+    neighbors = neighbors or {}
+    present = {m["variant_id"] for m in matches}
+    for key in neighbors.keys() - present:
+        candidate = catalog.get(key)
+        if candidate:
+            matches.append(candidate)
     reference_hits = catalog.reference_matches(fps) if fps else set()
     low, high = limits()
     by_game = {}
@@ -122,7 +128,7 @@ def rank(catalog, texts, visual=None, calibration=None):
                 no.update(evidence["conflicts"])
         score = min(100,max(0,sum(WEIGHTS[k] for k in yes)-sum(max(12,WEIGHTS.get(k,0)) for k in no)))
         ranked.append({"identity":card,"score":score,"matched":sorted(yes),"conflicts":sorted(no)})
-    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),r["identity"]["variant_id"] or ""))
+    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),-neighbors.get(r["identity"]["variant_id"],0),r["identity"]["variant_id"] or ""))
     best = ranked[0] if ranked else {"identity":None,"score":0,"matched":[],"conflicts":[]}
     score = best["score"]
     close = [c["identity"] for c in ranked if score-c["score"]<10]
@@ -184,7 +190,7 @@ def rank(catalog, texts, visual=None, calibration=None):
                 evidence={"matched":best["matched"],"conflicts":conflict,"inputs":evidence,"visual":visual})
 
 
-def inspect(side, rect):
+def inspect(side, rect, artwork=None):
     """Use the rectified pixels and the already measured quality and texture evidence."""
     q = side.get("quality") or {}
     row = (side.get("view_analysis") or [{}])[0]
@@ -200,9 +206,18 @@ def inspect(side, rect):
         info["ocr"]="insufficient quality"
         return "",info
     info["_descriptor"]=descriptor(rect)
+    if artwork is not None:
+        # The OCR worker receives pixels without a trusted side assignment.
+        # Keep the two retrieval lists separate until evidence is joined.
+        info["_neighbors"] = {view: artwork.nearest(view, info["_descriptor"])
+                              for view in ("front", "back")}
     response = read_rect(rect)
     info["ocr"]=response["status"]
-    return "\n".join(response.get("recognized_lines",[])),info
+    text = "\n".join(response.get("recognized_lines",[]))
+    if info["ocr"] == "evaluated":
+        from ..centering_side import classify_card_side
+        info["side_hint"] = classify_card_side(text)["side"]
+    return text,info
 
 
 def read_closeup(rect):
@@ -222,7 +237,14 @@ def identify(catalog, jobs, label=""):
         except (ValueError, cv2.error, OSError, RuntimeError):
             visual[key] = {"usable":False, "ocr":"unavailable"}
     vectors={key:info.pop("_descriptor",None) for key,info in visual.items()}
-    result = rank(catalog, texts, visual)
+    neighbors = {}
+    for side, vector in vectors.items():
+        cached = visual[side].pop("_neighbors", {})
+        if getattr(catalog, "artwork", None) and visual[side].get("usable"):
+            candidates = cached[side] if side in cached else catalog.artwork.nearest(side, vector)
+            for key, similarity in candidates.items():
+                neighbors[key] = max(neighbors.get(key, 0), similarity)
+    result = rank(catalog, texts, visual, neighbors=neighbors)
     supplemental = {}
     for side in ("front", "back"):
         job = jobs.get(side+"_closeup")
@@ -238,7 +260,7 @@ def identify(catalog, jobs, label=""):
         combined = dict(texts)
         for side, extra in supplemental.items():
             combined[side] = texts.get(side, "")[:2999] + "\n" + extra
-        augmented = rank(catalog, combined, visual)
+        augmented = rank(catalog, combined, visual, neighbors=neighbors)
         old_id = (result.get("identity") or {}).get("variant_id")
         new_id = (augmented.get("identity") or {}).get("variant_id")
         # A possible card found only through close-up text is a suggestion.
@@ -251,6 +273,8 @@ def identify(catalog, jobs, label=""):
                 result["status"] = "moderate"
             result["unresolved"] = list(dict.fromkeys(result["unresolved"] + ["close-up identifiers"]))
         result["evidence"]["supplemental_views"] = sorted(s+"_closeup" for s in supplemental)
+    if neighbors:
+        result["evidence"]["artwork_candidates"] = list(neighbors)
     variant=(result.get("identity") or {}).get("variant_id")
     if variant and getattr(catalog,"references",None):
         for side,vector in vectors.items():

@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y \
     libxrender-dev \
     libgomp1 \
     tesseract-ocr \
-    tesseract-ocr-eng \
+    tesseract-ocr-eng tesseract-ocr-jpn \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements

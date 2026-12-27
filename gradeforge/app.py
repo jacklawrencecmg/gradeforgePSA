@@ -10,6 +10,7 @@ from .vision_runtime import readiness as vision_readiness
 
 import io
 import hashlib
+import sqlite3
 import json
 import os
 import cv2
@@ -419,7 +420,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
 
     @app.post("/api/photo/capture-check")
-    async def capture_check(photo: UploadFile = File(...), slot: str = Form(...),
+    async def capture_check(scan: bool = Form(False), photo: UploadFile = File(...), slot: str = Form(...),
                             primary: UploadFile | None = File(None)):
         """Use the grading pipeline itself; no stored analysis or grade."""
         from .smart_capture import PREVIEW_SLOTS, inputs_for
@@ -440,8 +441,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             files[full] = reference
         inputs = inputs_for(files, side)
         def inspect():
+            primary_view = []
+            def remember(_side, rect, quality, checks):
+                primary_view.append((rect, quality, checks))
+            identify = scan and cfg.smart_capture and slot == "front_full"
             result, _ = analyze_side(*inputs[:1], side, *inputs[1:],
-                duplicates=duplicate_roles({side: inputs})[side], preview_only=True)
+                duplicates=duplicate_roles({side: inputs})[side], preview_only=True,
+                on_primary=remember if identify else None)
             if not result.get("ok"):
                 return dict(accepted=False, reason=result.get("reason") or "Card outline unavailable.")
             quality = result["quality"]
@@ -450,7 +456,14 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 accepted = (quality["card_width_px"] >= MIN_PX_FINE and
                             quality["sharpness_var"] >= 20 and quality["perspective_skew"] <= .08 and
                             not glare["border_overexposed"] and glare["clipped_fraction"] <= .04)
-                return dict(accepted=accepted, quality=quality, glare={k: glare[k] for k in ("border_overexposed", "clipped_fraction")},
+                extra = {}
+                if primary_view:
+                    from .smart_capture import scan_front
+                    try:
+                        extra["scan"] = scan_front(store.intelligence, *primary_view[0])
+                    except (RuntimeError, ValueError, OSError, KeyError, TypeError, cv2.error, sqlite3.Error):
+                        extra["scan"] = {"scan_status": "unavailable"}
+                return dict(**extra, accepted=accepted, quality=quality, glare={k: glare[k] for k in ("border_overexposed", "clipped_fraction")},
                             reason="" if accepted else "Retake square-on with sharp detail and diffuse lighting.")
             registration = result.get("registration") or {}
             lighting = slot.startswith("angled_") or slot == "back_light_1"

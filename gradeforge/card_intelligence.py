@@ -41,7 +41,7 @@ def languages():
     try:
         proc = subprocess.run(["tesseract", "--list-langs"], capture_output=True, timeout=3, check=True)
         available = set(proc.stdout.decode("utf-8", "replace").split())
-        return "+".join(lang for lang in ("eng", "jpn") if lang in available)
+        return "+".join(lang for lang in ("eng", "jpn", "fra", "deu", "spa", "ita", "por", "kor", "chi_sim") if lang in available)
     except (OSError, subprocess.SubprocessError):
         return ""
 

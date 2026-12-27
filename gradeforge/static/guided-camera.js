@@ -420,13 +420,13 @@
   video.addEventListener('loadedmetadata',syncFrame);
   video.addEventListener('resize',syncFrame);
 
-  function attach(target,blob,verifiedReference,verified=false) {
+  function attach(target,blob,verifiedReference,verified=false,scan=null) {
     if(!blob) throw new Error();
     const files=new DataTransfer();
     files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
     target.files=files.files;
     window.captureLighting?.remember(target.files[0],capturedLight);
-    if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference});
+    if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference,scan});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
     target.dispatchEvent(new Event('change',{bubbles:true}));
@@ -440,11 +440,12 @@
     still.toBlob(async blob=>{
       if(mine!==session)return;
       try {
-        let verifiedReference;
+        let verifiedReference,scan;
         {
           const body=new FormData();
           body.set('photo',blob,target.id+'.jpg');
           body.set('slot',target.id);
+          if(target.id==='front_full' && window.smartCapture?.active)body.set('scan','1');
           const primary=document.getElementById(target.id.startsWith('back_')?'back_full':'front_full');
           verifiedReference=primary!==target?primary?.files[0]:undefined;
           if(verifiedReference)body.set('primary',verifiedReference);
@@ -455,6 +456,7 @@
             const response=await fetch('/api/photo/capture-check',{method:'POST',body,signal:abort.signal});
             if(!response.ok)throw Error();
             const result=await response.json();
+            scan=result.scan;
             if(result.accepted!==true)
               warning=result.reason || 'Card detail is insufficient. Retake this view.';
           } catch { warning='Backend photo check unavailable. Retake or explicitly use this photo for a limited assessment.'; }
@@ -471,13 +473,15 @@
             return;
           }
         }
-        attach(target,blob,verifiedReference,true);
+        attach(target,blob,verifiedReference,true,scan);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
         if(!next)return close();
         input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
-        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(slotFor(input),1,1).help;
+        const suggestion=scan?.choices?.[0];
+        const flip=suggestion?'Possible match: '+suggestion+'. Flip to check the back. ':'Great! Now flip your card over. ';
+        el('#gc-help').textContent=(input.id==='back_full'?flip:window.smartCapture.instruction+' ')+layout(slotFor(input),1,1).help;
         previous=null; lastTime=-1; lastSample=0;
         outline(layout(slotFor(input),lines.width,lines.height),false);
         waiting=switcher.disabled=false;

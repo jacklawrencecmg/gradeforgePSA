@@ -11,3 +11,5 @@ The previous f5889ce merge candidate passed all 21 checks. Revalidate the combin
 Front-only uploader change requires fresh merge checks. Production health returned 0.12.1 before push. No release attempted.
 
 Alignment candidate needs fresh CI and physical camera validation. No backend measurement, evidence acceptance or deployment thresholds changed.
+
+Scan Card needs fresh CI and representative real card validation. Do not infer launch readiness from text fixtures.

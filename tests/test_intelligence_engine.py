@@ -396,3 +396,84 @@ def test_printed_reverse_face_lookup_and_prefix_filter(catalog):
     assert result["total"] == 1
     assert result["items"][0]["subject"] == "Cloistered Youth // Unholy Fiend"
     assert not search.search("unholy fiend", "etched foil")["items"]
+
+
+def test_scan_thumbnail_rights_and_vector_retrieval(tmp_path, catalog):
+    from concurrent.futures import Future
+    import cv2
+    import hashlib
+    from gradeforge.intelligence.identify import identify
+    from gradeforge.intelligence.references import descriptor, load
+    from gradeforge.smart_capture import scan_choices
+    from tests.synth import textured_side
+
+    db = tmp_path/"refs.sqlite"
+    service = Intelligence(db)
+    key = rank(catalog, {"front": BASE})["identity"]["variant_id"]
+    image, _ = textured_side(122)
+    data = cv2.imencode(".png",image)[1].tobytes()
+    (tmp_path/"original.png").write_bytes(data)
+    csv = tmp_path/"refs.csv"
+    for rights in ("", "licensed"):
+        csv.write_text("variant_id,side,source_url,rights,file,sha256,display_rights\n"
+                       f"{key},front,https://source.example/a,licensed,original.png,{hashlib.sha256(data).hexdigest()},{rights}\n")
+        load(db, csv, tmp_path)
+        service.catalog = index = Catalog(db)
+        v = descriptor(image)
+        assert index.artwork.nearest("front",v)[key] > .99
+        assert not index.artwork.nearest("back",v)
+        assert not index.artwork.nearest("front",-v)
+        job = Future()
+        job.set_result(("", {"_descriptor":v, "usable":True}))
+        result = identify(index, {"front":job})
+        assert result["requires_confirmation"] and result["identity"] is None
+        suggestions = scan_choices(result, service)
+        assert "Shohei Ohtani" in suggestions["choices"][0]
+        assert bool(suggestions["thumbnails"][0]) == bool(rights)
+        assert not suggestions["identified"]
+
+
+def test_scan_conflict_and_unseen(catalog):
+    from gradeforge.smart_capture import scan_choices
+    for texts in ({"front":"Unlisted XYZ"}, {"front":BASE, "back":"#300"}):
+        scan = scan_choices(rank(catalog, texts), None)
+        assert not scan["identified"]
+        assert not scan["capture_card"]
+    result = rank(catalog, {"front":BASE}, {"front":{"usable":True,"side_hint":"back"}})
+    scan = scan_choices(result,None)
+    assert scan["scan_status"] == "reverse" and not scan["choices"]
+
+
+def test_scan_orientation_does_not_mutate_pixels(catalog, monkeypatch):
+    import numpy as np
+    from gradeforge.smart_capture import scan_front
+    from gradeforge.intelligence import identify
+    service = Intelligence.__new__(Intelligence)
+    service.catalog = catalog
+    image = np.zeros((660,480,3),np.uint8)
+    image[:50] = 255
+    def read(rect):
+        return {"status":"evaluated","recognized_lines":[BASE] if rect[0,0,0] else []}
+    monkeypatch.setattr(identify, "read_rect", read)
+    for angle in range(4):
+        view = np.rot90(image,angle)
+        before = view.copy()
+        scan = scan_front(service, view, {"sharpness_var":45}, {})
+        assert "Shohei Ohtani" in scan["choices"][0]
+        assert np.array_equal(view,before)
+    assert not scan_front(service, image, {"sharpness_var":0}, {})["choices"]
+
+
+def test_scan_metric_denominators():
+    from tests.benchmark_scan import metrics
+    rows = [
+        dict(expected="one", card="a", cards=["a"], automatic="one", ms=100, error=False),
+        dict(expected="two", card="b", cards=["a","b"], automatic=None, ms=200, error=False),
+        dict(expected=None, card=None, cards=["x"], automatic="x", ms=500, error=False),
+        dict(expected=None, card=None, cards=[], automatic=None, ms=10, error=True),
+    ]
+    report = metrics(rows)
+    assert report["top_one"] == .5 and report["top_three"] == 1
+    assert report["false_identification"] == .5 and report["exact_printing"] == .5
+    assert report["errors"] == 1 and report["unknown_abstention"] == 0
+    assert metrics(rows[:1])["unknown_abstention"] is None

@@ -29,3 +29,5 @@ Centering c37952d retains individual axes and reports the available answers per 
 Extracted shared photo controls, styles and preview lifecycle. The calculator keeps manual border measurement and validates only the front. Fixed contrast sampling aliasing on regular artwork in the shared preview.
 
 Added rectangular alignment markers and axis guides, robust scanline slope estimates, rotation and perspective feedback and orientation-aware camera and upload validation. Smart identity dimensions are returned only for unambiguous results.
+
+Scan Card: traced missing single-front recognition to the two-photo scheduling requirement. Added front preflight recognition, direction retries, licensed candidate retrieval and a rights-aware evaluation runner.

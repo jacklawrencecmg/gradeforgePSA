@@ -209,26 +209,97 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
         except (RuntimeError, ValueError, OSError, KeyError, TypeError):
             match = {}
     card = match.get("identity") or {}
-    certain = bool(card and not match.get("requires_confirmation", True))
+    suggestions = scan_choices(match, intelligence)
+    certain = suggestions["identified"]
     profiles = select_profiles(card) if certain else []
     if not identify:
         profiles.extend(p for p in profile_hint if p in PROFILES)
     if finish:
         profiles += select_profiles({"finish": finish, "parallel": finish})
-    def label(row):
-        parts = [row.get(k) for k in ("year", "manufacturer", "product", "subject")]
-        if row.get("number"):
-            parts.append("#"+str(row["number"]))
-        parts.extend(row.get(k) for k in ("parallel", "finish", "set"))
-        if row.get("print_run"):
-            parts.append("/"+str(row["print_run"]))
-        return " · ".join(dict.fromkeys(str(v) for v in parts if v))[:120]
-    candidates = ([card] if card else []) + [a["identity"] for a in match.get("alternatives", [])]
     return {"sides": {s: advise(s, result, files, profiles) for s, result in sides.items()},
-            "capture_card": {k: card[k] for k in ("width_mm", "height_mm", "domain", "product", "set")
-                             if certain and card.get(k)},
-            "profiles": sorted(set(profiles)), "identified": certain, "choices": list(dict.fromkeys(label(c) for c in candidates if label(c)))[:3],
+            **suggestions,
+            "profiles": sorted(set(profiles)),
             "reused": sum(bool(step.get("reused")) for result in sides.values()
                           for row in result.get("view_analysis", [])
                           for step in row.get("region_execution", {}).values()),
             "seconds": round(perf_counter()-started, 3)}
+
+
+def scan_choices(match, intelligence):
+    """Expose only checklist data. Never pass OCR text or a numerical score to capture."""
+    import base64
+    import sqlite3
+    card = match.get("identity") or {}
+    evidence = match.get("evidence", {})
+    visual = evidence.get("visual", {})
+    wrong_side = visual.get("front", {}).get("side_hint") == "back"
+    certain = bool(card and not wrong_side and not match.get("requires_confirmation", True))
+    def label(row):
+        parts = [row.get(k) for k in ("year", "manufacturer", "product", "subject")]
+        if row.get("number"):
+            parts.append("#"+str(row["number"]))
+        for field in ("subset", "parallel", "variation", "finish", "set", "language"):
+            value = row.get(field)
+            parts.extend(value if isinstance(value, list) else [value])
+        if row.get("print_run"):
+            parts.append("/"+str(row["print_run"]))
+        return " · ".join(dict.fromkeys(str(v) for v in parts if v))[:120]
+
+    matched = set(evidence.get("matched", ()))
+    certain = certain and {"subject", "number"} <= matched and not evidence.get("conflicts")
+    artwork = set(evidence.get("artwork_candidates", ()))
+    choices, thumbnails, card_ids = [], [], []
+    candidates = ([dict(identity=card, matched=matched, conflicts=evidence.get("conflicts"))] if card else [])
+    candidates.extend(match.get("alternatives", []))
+    for entry in candidates:
+        item = entry["identity"]
+        key = item.get("variant_id")
+        signals = set(entry.get("matched", ()))
+        if entry.get("conflicts") or wrong_side:
+            continue
+        if not (signals & {"subject", "reference"} or key in artwork or
+                {"number", "product"} <= signals):
+            continue
+        name = label(item)
+        if not name or name in choices:
+            continue
+        choices.append(name)
+        card_ids.append(item.get("card_id"))
+        thumb = None
+        if key and (key in artwork or "reference" in signals):
+            try:
+                with sqlite3.connect(intelligence.catalog.db) as db:
+                    row = db.execute("SELECT jpeg FROM ci_scan_thumbnails WHERE variant=? ORDER BY source LIMIT 1",
+                                     (key,)).fetchone()
+                    if row:
+                        thumb = base64.b64encode(row[0]).decode("ascii")
+            except sqlite3.Error:
+                pass  # A missing optional preview must not prevent capture.
+        thumbnails.append(thumb)
+        if len(choices) == 3:
+            break
+    unresolved = set(match.get("unresolved", ()))
+    if wrong_side:
+        level = "reverse"
+    elif certain and "reference" in matched and {"subject", "number"} <= matched:
+        level = "corroborated"
+    elif choices and unresolved & {"parallel", "variation", "image variation", "serial", "finish"}:
+        level = "printing"
+    elif choices:
+        level = "probable"
+    elif {"set", "product"} & matched and not evidence.get("conflicts"):
+        level = "set"
+    else:
+        level = "unknown"
+    return {"choices": choices, "card_ids": card_ids, "thumbnails": thumbnails, "scan_status": level,
+            "identified": certain and bool(choices),
+            "capture_card": {k: card[k] for k in ("width_mm", "height_mm", "domain", "product", "set")
+                             if certain and card.get(k)}}
+
+
+def scan_front(intelligence, rect, quality, checks):
+    """Run within the existing bounded photo check, without creating a grading job."""
+    from concurrent.futures import Future
+    job = Future()
+    job.set_result(intelligence.inspect_primary(rect, quality, checks))
+    return scan_choices(intelligence.analyze({"front": job}, ""), intelligence)

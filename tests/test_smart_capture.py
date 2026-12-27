@@ -266,3 +266,23 @@ def test_pixel_reuse_rebuilds_view_metadata_and_invalidates_dependencies(monkeyp
     monkeypatch.setattr(pipeline, "inspect_pixels", failed)
     for _ in range(2):
         assert not run().get("pixel_inspection_reused")
+
+
+def test_front_preflight_reuses_rectification_without_a_grade(client, monkeypatch):
+    from gradeforge.intelligence import identify
+    photo = comprehensive_photos()["front_full"]
+    files = {"photo": ("card.jpg", photo, "image/jpeg")}
+    reads = []
+
+    def read(rect):
+        reads.append(rect.shape)
+        return {"status":"evaluated","recognized_lines":["2024 Topps Chrome #1 Shohei Ohtani Base"]}
+
+    monkeypatch.setattr(identify, "read_rect", read)
+    regular = client.post("/api/photo/capture-check", data={"slot":"front_full"}, files=files).json()
+    assert "scan" not in regular and not reads
+    smart = client.post("/api/photo/capture-check", data={"slot":"front_full","scan":"1"}, files=files).json()
+    assert smart["accepted"] == regular["accepted"]
+    assert len(reads)==1 and "Shohei Ohtani" in smart["scan"]["choices"][0]
+    assert "grade" not in smart and "recognized_lines" not in smart["scan"]
+    assert not client.get("/api/history").json()["items"]

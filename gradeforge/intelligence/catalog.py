@@ -188,6 +188,8 @@ class Catalog:
         self.db = str(db)
         self.version = version or manifest()["version"]
         with sqlite3.connect(self.db) as c:
+            from .references import ArtworkIndex
+            self.artwork = ArtworkIndex(c, self.version)
             self.options = {}
             for rid, name, color, pattern, finish in c.execute(
                     "SELECT release_id,parallel,color,pattern,finish FROM ci_release_options WHERE release_id LIKE ?",

@@ -72,3 +72,10 @@ CREATE TABLE IF NOT EXISTS ci_visual_vectors (
  width INTEGER NOT NULL, height INTEGER NOT NULL,
  rights TEXT NOT NULL, usage TEXT NOT NULL, lighting TEXT,
  PRIMARY KEY(variant,side,source,method));
+
+-- Matching rights alone never grant permission to display an image.
+CREATE TABLE IF NOT EXISTS ci_scan_thumbnails (
+ variant TEXT NOT NULL REFERENCES ci_variants(id),
+ source TEXT NOT NULL REFERENCES ci_sources(id),
+ jpeg BLOB NOT NULL,
+ PRIMARY KEY(variant,source));

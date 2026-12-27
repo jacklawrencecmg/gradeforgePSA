@@ -1785,3 +1785,40 @@ def test_library_geometry_uses_catalog_and_resets_on_edit(chromium, static_url):
             assert geometry()[1] == pytest.approx(expected)
     finally:
         page.close()
+
+
+@pytest.mark.parametrize('width', [390, 1280])
+def test_scan_card_front_to_reverse(chromium, static_url, width):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width":width, "height":844})
+    checks = []
+    page.route("**/api/smart", lambda r:r.fulfill(json={"enabled":True, "default":True}))
+
+    def capture(route):
+        body = route.request.post_data_buffer
+        checks.append(body)
+        route.fulfill(json={"accepted":True,"scan":{"choices":["Possible base","Possible parallel"],
+                          "identified":False,"scan_status":"printing"}})
+
+    page.route("**/api/photo/capture-check", capture)
+    page.route("**/api/smart/check", lambda r:r.fulfill(json={
+        "slots":["back_full","front_full"],"choices":["Refined card"],"identified":True,
+        "sides":{s:{"ready":{},"suggestions":[]} for s in ("front","back")}}))
+    try:
+        page.goto(static_url)
+        expect(page.locator("#smart-start")).to_have_text("Scan Card")
+        page.locator("#front_full").set_input_files(make_photo())
+        expect(page.locator("#smart-match")).to_contain_text("parallel")
+        assert len(checks)==1 and b'name="scan"' in checks[0]
+        page.get_by_role("button",name="Use Possible base").click()
+        page.evaluate("window.original=document.querySelector('#front_full').files[0]")
+        page.locator("#back_full").set_input_files(make_photo())
+        expect(page.locator("#scan-candidates")).to_contain_text("Refined card")
+        expect(page.locator("#smart-name")).to_have_value("Possible base")
+        assert page.evaluate("original===document.querySelector('#front_full').files[0]")
+        assert len(checks)==2 and b'name="scan"' not in checks[1]
+        page.locator("#front_full").set_input_files([])
+        expect(page.locator("#smart-name")).to_have_value("")
+        expect(page.locator("#scan-candidates")).to_be_empty()
+    finally:
+        page.close()

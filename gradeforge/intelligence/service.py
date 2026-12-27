@@ -48,9 +48,38 @@ class Intelligence:
         migrate(db)
         self.catalog = Catalog(db)
 
-    @staticmethod
-    def inspect_primary(rect, quality, checks):
-        return inspect({"ok":True, "quality":quality, "view_analysis":[{"checks":checks}]}, rect)
+    def inspect_primary(self, rect, quality, checks):
+        """Choose a reading direction without combining OCR from different rotations."""
+        import cv2
+        import time
+        started = time.monotonic()
+        side = {"ok":True, "quality":quality, "view_analysis":[{"checks":checks}]}
+        text, info = inspect(side, rect, self.catalog.artwork)
+        if info.get("ocr") != "evaluated":
+            return text, info
+
+        def strength(text):
+            words = norm(text).split()[:700]
+            names = {" ".join(words[i:i+n]) for i in range(len(words)) for n in range(1,7)}
+            if names & self.catalog.names:
+                return 2
+            # Retain useful reverse identifiers even when a subject is absent.
+            from .recognition import extract
+            parsed = extract(text)
+            return int(any(parsed.get(k) for k in ("number", "manufacturer", "year", "product")))
+
+        best = strength(text)
+        info["reading_rotation"] = 0
+        for degrees, turn in ((180, cv2.ROTATE_180), (90, cv2.ROTATE_90_CLOCKWISE),
+                              (270, cv2.ROTATE_90_COUNTERCLOCKWISE)):
+            if best == 2 or time.monotonic()-started > 1.5:
+                break
+            candidate, other = inspect(side, cv2.rotate(rect, turn), self.catalog.artwork)
+            score = strength(candidate)
+            if score > best:
+                text, info, best = candidate, other, score
+                info["reading_rotation"] = degrees
+        return text, info
 
     def analyze(self, jobs, label):
         return identify(self.catalog, jobs, label)

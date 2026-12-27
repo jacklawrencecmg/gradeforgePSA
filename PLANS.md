@@ -25,3 +25,5 @@ Keep preview guidance local and separate from evidence. Check registered illumin
 Free Centering uses the shared Analysis uploader and full-card guidance for one required front. Keep back and detail views exclusive to Analysis.
 
 Precision alignment: shared preview-only guide, catalog dimensions when known and silhouette estimates otherwise. Preserve independent server measurements.
+
+Scan Card reuses front preflight and refines candidates with reverse evidence. Require separate permission for displaying reference images. See docs/SCAN_CARD.md.

@@ -166,6 +166,8 @@ window.GemPhotos = (() => {
                     setStatus(state.decoded?'warning':'error',message);
                 },25000);
                 else if(kind==='ready'||kind==='warning') input.setCustomValidity('');
+                if(state.verdict?.scan && (kind==='ready'||kind==='warning'))
+                    window.smartCapture?.frontResult?.(input,state.verdict.scan);
                 state.status=kind; status.dataset.state=kind; status.textContent=message; onStatus(input,state,img); };
             function clearPreview() {
                 state.version++;
@@ -220,8 +222,11 @@ window.GemPhotos = (() => {
                     const primary=referenceFor(input);
                     const reference=primary===input?undefined:primary?.files[0];
                     const verified=primaryOnly ? null : capturePreflight.get(file);
+                    if(verified?.scan)state.verdict={scan:verified.scan};
                     if (verified?.slot!==slot || verified.reference!==reference) {
                         const body=new FormData();
+                        if(!primaryOnly && slot==='front_full' && window.smartCapture?.active)
+                            body.set('scan','1');
                         body.set('slot',slot); body.set('photo',file);
                         if(primary!==input && reference)body.set('primary',reference);
                         const abort=state.abort=new AbortController();
@@ -233,7 +238,7 @@ window.GemPhotos = (() => {
                             if(version!==state.version || state.status!=='pending')return;
                             state.verdict=result;
                             if(!accepted(result))warnings.unshift(result.reason || 'Backend evidence check incomplete.');
-                            else if(version===state.version && (primary===input || primary?.files[0]===reference))capturePreflight.set(file,{slot,reference});
+                            else if(version===state.version && (primary===input || primary?.files[0]===reference))capturePreflight.set(file,{slot,reference,scan:result.scan});
                         } catch { warnings.unshift('Backend check unavailable. Review this photo before analysis.'); }
                         finally {clearTimeout(timeout);}
                         if(version!==state.version || state.status!=='pending')return;
