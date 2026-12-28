@@ -1,5 +1,5 @@
-// Only a random reference and routing/retry information go into tab storage.
-window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
+// Only a random reference, optional guidance choice and routing/retry information go into tab storage.
+window.captureDraft = function({selected,valid,reverseLight,refresh,active,getStrategy,restoreStrategy}){
     const store='ggiq-capture-v1', endpoint='/api/smart/draft';
     const el=id=>document.getElementById(id);
     const save=el('draft-save'), resume=el('draft-resume'), discard=el('draft-delete');
@@ -56,7 +56,7 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
     }
     save.onclick=async()=>{
         if(running || submitting || !selected().length || !selected().every(valid))return;
-        const version=revision, body=new FormData();
+        const version=revision, body=new FormData(), strategy=getStrategy?.();
         const edited=new FormData();
         window.smartCapture.prepare(edited);
         if(edited.has('label'))body.set('card_hint',edited.get('label'));
@@ -67,7 +67,7 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
             const r=await fetch(endpoint,{method:'POST',body,headers:analysisHeaders(draft?.analysis_instance)});
             if(!r.ok)throw Error();
             const ref=await r.json();
-            remember({...ref,expires:Date.now()+ref.ttl*1000});
+            remember({...ref,strategy,expires:Date.now()+ref.ttl*1000});
             if(version!==revision || submitting){await clear();return;}
             track();
             note.textContent='Photos saved for 15 minutes. Return to Smart Analysis in this tab to resume.';
@@ -99,6 +99,7 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
                 files.items.add(new File([photo],slot+'.jpg',{type:photo.type}));
                 inputs.push({input,files,method:photo.name});
             }
+            restoreStrategy?.(ref.strategy);
             for(const {input,files,method} of inputs){
                 input.files=files.files;
                 if(method!=='library')input.dataset.method=method;
