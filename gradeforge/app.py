@@ -727,6 +727,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             progress = tracker.get_progress(progress_id) if progress_id else None
             stage = progress.current_stage if progress and progress.current_stage else "Photo processing"
             print(f"[GemGradeIQ] Analysis error {reference}: {stage}: {type(e).__name__}", flush=True)
+            # Log code locations only, never exception arguments, locals or request data.
+            import traceback
+            frames = traceback.extract_tb(e.__traceback__)
+            locations = [{"file": f.filename.rsplit("/", 1)[-1], "line": f.lineno, "function": f.name} for f in frames]
+            print(json.dumps({"event": "analysis_failure_location", "reference": reference,
+                              "exception": type(e).__name__, "frames": locations}), flush=True)
             if progress:
                 tracker.fail_stage(progress_id, stage, "Processing failed. Reference: " + reference)
             if isinstance(e, HTTPException):
