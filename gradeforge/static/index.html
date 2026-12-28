@@ -346,8 +346,9 @@
 <script defer src="/static/guided-camera.js?v=16"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
 <script defer src="/static/capture-draft.js?v=2"></script>
-<script defer src="/static/smart-capture.js?v=10"></script>
+<script defer src="/static/smart-capture.js?v=11"></script>
 <script src="/static/identity.js?v=5" defer></script>
+<script src="/static/twin.js?v=1" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -1834,6 +1835,7 @@
             html+='<h3>What may be limiting your grade?</h3>';
             if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
+            if(result.digital_twin && result.id)html+='<details id="card-twin" hidden></details>';
             if(plain.flagged?.length){
                 html+='<h3>What GemGradeIQ Found</h3>';
                 for(const flag of plain.flagged){
@@ -2175,6 +2177,7 @@
             html += '</details></div>';
 
             document.getElementById('analysis-results-container').innerHTML = html;
+            window.renderCardTwin?.(document.getElementById('card-twin'),result);
             const frontImage=document.getElementById('report-front');
             if(frontImage) {
                 frontImage.onload=()=>frontImage.hidden=false;
