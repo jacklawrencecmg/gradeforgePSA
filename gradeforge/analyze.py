@@ -190,6 +190,8 @@ def analyze_card(front_bytes: bytes | None, back_bytes: bytes | None,
     if tracker:
         tracker.start_stage(progress_id, "Generating Comprehensive Report")
     result["plain"] = plain_summary(result)
+    from .digital_twin import rebuild
+    rebuild(result)
     processed = result["photo_analysis"]["photos_with_measurements"]
     result["processing"] = {
         "photos_received": total_photos, "photos_processed": processed,
@@ -224,6 +226,8 @@ def reassess(result: dict, model: dict | None = None, reliability: dict | None =
         verify(result)
     attach_confidence(result)
     result["plain"] = plain_summary(result)
+    from .digital_twin import rebuild
+    rebuild(result)
     # Update in place: callers persist the original result object after review.
     clean = to_py(result)
     result.clear()

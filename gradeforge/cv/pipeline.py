@@ -7,6 +7,7 @@ registration (ORB) -> evidence crops from the original photos -> completeness.
 from __future__ import annotations
 
 from time import perf_counter
+from math import isfinite
 from .reuse import inspect_view, differential as reuse_differential
 from .reuse import centering as reuse_centering, alignment, perimeter_key, perimeter as reuse_perimeter
 import cv2
@@ -34,6 +35,13 @@ from ..vision_runtime import inspect_models
 
 
 def to_py(obj):
+    # Most values in the report are already native scalars. Avoid repeating
+    # numpy type checks on every landmark, without admitting nonfinite values.
+    kind = type(obj)
+    if kind is float:
+        return obj if isfinite(obj) else None
+    if obj is None or kind is str or kind is bool or kind is int:
+        return obj
     if isinstance(obj, dict):
         return {k: to_py(v) for k, v in obj.items()
                 if not (k in ("mask", "labels", "img", "aligned", "valid", "warp3", "to_template") and isinstance(v, np.ndarray))}

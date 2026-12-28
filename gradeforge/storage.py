@@ -125,6 +125,8 @@ class Store:
 
     def save(self, label: str, result: dict, arts: dict, editor=None, attempt=None, authorization=None) -> str:
         aid = uuid.uuid4().hex[:12]
+        if result.get("digital_twin"):
+            result["digital_twin"]["assessment_id"] = aid
         import hashlib
         from .evidence_backend import required
         remote=required()
