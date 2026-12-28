@@ -13,3 +13,7 @@ Front-only uploader change requires fresh merge checks. Production health return
 Alignment candidate needs fresh CI and physical camera validation. No backend measurement, evidence acceptance or deployment thresholds changed.
 
 Scan Card needs fresh CI and representative real card validation. Do not infer launch readiness from text fixtures.
+
+## Engine 4 integration
+
+Hold for fresh CI, scientific approval, immutable evidence infrastructure and mobile hardware verification. See ENGINE_4.md.

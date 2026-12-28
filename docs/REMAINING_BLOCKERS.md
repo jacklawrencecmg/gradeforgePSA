@@ -15,3 +15,7 @@ Free Centering parity: physical Safari and Android camera validation still outst
 Alignment perimeter estimates depend on contrast and can be ambiguous for transparent stock, irregular edges and busy backgrounds. Confirm physical device performance before release.
 
 Scan Card: catalog 2026.12.22-1 includes 55,750 variants, 52,002 for Magic, and zero installed fingerprints. No labeled real scan set or licensed display library was available. Missing games and manufacturers require approved sources. Logo recognition, trained embedding benchmarks and real calibration remain open.
+
+## Engine 4 integration
+
+Production originals and logs, exact live revision, approved locked storage, Fly access, licensed artwork and independent physical grading outcomes remain unresolved. See ENGINE_4.md.

@@ -52,3 +52,7 @@ Front-only parity: 21 local centering and lifecycle checks passed. The first cam
 Alignment: 18 targeted Chromium and script tests passed. The initial oversized landscape case lost orientation guidance, now restored alongside distance feedback. The catalog test initially targeted a hidden tab and passed after opening Card Intelligence. Synthetic video is not physical validation.
 
 Scan Card: 75 local identity and Smart Capture tests passed, 12 browser cases passed and three focused API/browser retests passed (two repeated). A synthetic front was identified at 2 of 4 rotations before and all 4 after. The independent synthetic runner rejected the wrong catalog version. On 2026.12.22-1 it ranked the three known text fixtures first and abstained on one unknown. These are software checks only.
+
+## Engine 4 integration
+
+Local runs reported 98 recovery, 71 recognition, 83 integrity and report, 25 capture and 3 speech, script and economics passes. Suites overlap. Two concurrent directional browser tests timed out. Require isolated rerun and fresh CI. See ENGINE_4.md for twelve synthetic measurements.

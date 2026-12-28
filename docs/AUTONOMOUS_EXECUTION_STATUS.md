@@ -31,3 +31,7 @@ Extracted shared photo controls, styles and preview lifecycle. The calculator ke
 Added rectangular alignment markers and axis guides, robust scanline slope estimates, rotation and perspective feedback and orientation-aware camera and upload validation. Smart identity dimensions are returned only for unambiguous results.
 
 Scan Card: traced missing single-front recognition to the two-photo scheduling requirement. Added front preflight recognition, direction retries, licensed candidate retrieval and a rights-aware evaluation runner.
+
+## Engine 4 integration
+
+Recovery, recognition, capture and reporting changes c3a9f0e through 4e3f6e2. See ENGINE_4.md.
