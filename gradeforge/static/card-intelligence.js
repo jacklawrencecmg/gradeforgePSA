@@ -24,7 +24,30 @@ $id('ci-calculate').onclick=()=>{const ids=['ci-raw','ci-gem','ci-other','ci-cos
 const extra=['ci-insurance','ci-extra'].map(id=>$id(id).validity.valid?Number(field(id)):NaN);
 const cost=baseCost+extra[0]+extra[1];
 if(!Number.isFinite(cost)){text('ci-economics','Enter nonnegative insurance and other costs or leave them blank.');return;}
-const net=1-fee/100,high=(gem-raw)*net-cost,low=(other-raw)*net-cost;const out=['Incremental net versus selling raw:', 'PSA 10: '+money(high),'Non-10 scenario: '+money(low)];if(net>0&&gem>other){const p=-low/(high-low);out.push(p<=0?'Both scenarios break even or better.':p>1?'Neither scenario is profitable at these inputs.':'Break-even PSA 10 probability: '+(p*100).toFixed(1)+'%');}const q=field('ci-prob');if(q!==''){const p=Number(q)/100;if(!Number.isFinite(p)||p<0||p>1){text('ci-economics','Probability must be between 0 and 100%.');return;}out.push('Assumption-weighted incremental net: '+money(p*high+(1-p)*low));}out.push('Scenario calculation only. Verify sold comps, costs and grade assumptions.');text('ci-economics',out.join('\n'));};
+const net=1-fee/100,high=(gem-raw)*net-cost,low=(other-raw)*net-cost;
+if(!Number.isFinite(high)||!Number.isFinite(low)){
+  text('ci-economics','Check your sale prices and costs.');return;
+}
+const out=['Incremental net versus selling raw:', 'PSA 10: '+money(high),'Non-10 scenario: '+money(low)];
+if(Math.min(high,low)>=0)out.push('Both scenarios break even or better.');
+else if(Math.max(high,low)<=0)out.push('Neither scenario is profitable at these inputs.');
+else {
+  const p=-low/(high-low);
+  out.push('Break-even PSA 10 probability: '+(p*100).toFixed(1)+'%');
+  out.push(high>low?'Only the PSA 10 scenario is profitable.':'Only the non-10 scenario is profitable. Check comparable sales.');
+}
+if(net>0 && Number.isFinite(raw+cost/net)){
+  out.push('Graded sale price needed to break even: '+money(Math.ceil((raw+cost/net)*100)/100));
+}
+const q=field('ci-prob');
+if(q!==''){
+  const p=Number(q)/100;
+  if(!Number.isFinite(p)||p<0||p>1){text('ci-economics','Probability must be between 0 and 100%.');return;}
+  out.push('Assumption-weighted incremental net: '+money(p*high+(1-p)*low));
+}
+out.push('Scenario calculation only. Verify sold comps, costs and grade assumptions.');
+text('ci-economics',out.join('\n'));
+};
 const KEY='ggiq-local-history-v1';
 const validId=id=>typeof id==='string' && /^[a-zA-Z0-9]{1,80}$/.test(id);
 function read(){

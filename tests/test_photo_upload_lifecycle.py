@@ -258,6 +258,11 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
         page.fill("#ci-extra", "3")
         page.click("#ci-calculate")
         expect(page.locator("#ci-economics")).to_contain_text("$32.00")
+        expect(page.locator("#ci-economics")).to_contain_text("break even: $139.45")
+        page.fill("#ci-fee", "100")
+        page.click("#ci-calculate")
+        expect(page.locator("#ci-economics")).to_contain_text("Neither scenario is profitable")
+        expect(page.locator("#ci-economics")).not_to_contain_text("Infinity")
         page.fill("#ci-extra", "-1")
         page.click("#ci-calculate")
         expect(page.locator("#ci-economics")).to_contain_text("nonnegative")
@@ -351,6 +356,20 @@ def test_comprehensive_browser_to_saved_report(chromium, app_url, monkeypatch, w
         assert progress["total_features"] == len(CHECKS)
         saved = page.request.get("/api/history/" + result["id"]).json()["result"]
         assert saved["photo_analysis"] == ledger
+        twin = saved["digital_twin"]
+        assert twin == result["digital_twin"]
+        assert twin["assessment_id"] == result["id"]
+        assert twin["verified_originals"] == 23
+        viewer = page.locator("#card-twin")
+        viewer.locator("summary").first.click()
+        for face in ("front", "back"):
+            if face == "back":
+                viewer.get_by_label("Card side").select_option(face)
+            img = viewer.locator("img")
+            expect(img).to_have_attribute("alt", "Rectified "+face+" photograph")
+            expect(img).to_be_visible()
+            assert img.evaluate("i=>[i.naturalWidth,i.naturalHeight]") == twin["sides"][face]["geometry"]["canvas"]
+        viewer.locator("summary").first.click()
         expect(page.locator("#psa-data")).to_be_visible()
         expect(page.locator(".photo-inspection")).to_have_count(23)
         expect(page.locator(".condition-grid > div")).to_have_count(4)

@@ -25,8 +25,20 @@ def measure(name, files, mode):
                 for event in v.get("autonomous_recovery", [])]
     available = confidence.get("grade_available") is True
     assert not available or decision["grade"] is not None
+    twin = result["digital_twin"]
+    observations = [node for face in twin["sides"].values() for node in face["observations"]]
+    assert len(observations) == len(files)
+    assert {node["container"] for node in observations} == set(files)
+    assert twin["verified_originals"] == len({row["sha256"] for row in result["photo_analysis"]["photos"]
+                                             if row["verified_evidence"]})
+    assert twin["grading"]["grade"] == decision["grade"]
+    assert not any(node["to_unit"] for node in observations if not node["verified"])
     followup = integrity.get("next_photo")
     return dict(case=name, mode=mode, photos=len(files), seconds=round(elapsed,3),
+                twin_version=twin["version"], verified_originals=twin["verified_originals"],
+                mapped_observations=sum(row["to_unit"] is not None for row in observations),
+                region_states={name: {r["region"]:r["status"] for r in face["coverage"]}
+                               for name, face in twin["sides"].items()},
                 grade_available=available, grade=decision["grade"] if available else None,
                 grade_ceiling=gem["grade_ceiling"], outcome=integrity.get("outcome"),
                 unresolved_defects=sum(f.get("status")=="candidate" and f.get("severity")!="info" for f in findings),
