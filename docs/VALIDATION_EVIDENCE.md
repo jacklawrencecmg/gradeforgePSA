@@ -56,3 +56,7 @@ Scan Card: 75 local identity and Smart Capture tests passed, 12 browser cases pa
 ## Engine 4 integration
 
 Local runs reported 98 recovery, 71 recognition, 83 integrity and report, 25 capture and 3 speech, script and economics passes. Suites overlap. Two concurrent directional browser tests timed out. Require isolated rerun and fresh CI. See ENGINE_4.md for twelve synthetic measurements.
+
+## Master 5.0
+
+See [implementation register and execution journal](MASTER_5.md). Local controls through 7d8a5c2 do not authorize deployment. Production incident data, locked storage verification, independent physical validation and Fly credentials remain unavailable.

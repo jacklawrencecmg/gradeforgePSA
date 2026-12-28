@@ -38,17 +38,17 @@ One local run per cell via tests.test_smart_evidence_p0.submission with OpenCV s
 
 | Photos | Repeats | Verified | Assessed | Outcome | Next | Seconds |
 |---|---|---|---|---|---|---|
-| | 7 | False | 7 | 22 | complete_with_limitations | none | 14.89 | 
-| | 7 | True | 2 | 18 | partial | angled_1 | 4.53 | 
-| | 4 | False | 4 | 22 | complete_with_limitations | none | 11.534 | 
-| | 4 | True | 2 | 18 | partial | angled_2 | 5.049 | 
-| | 2 | False | 2 | 18 | partial | angled_1 | 3.232 | 
-| | 2 | True | 2 | 18 | partial | angled_1 | 3.05 | 
-| | 13 | False | 13 | 20 | partial | back_light_1 | 22.892 | 
-| | 13 | True | 2 | 18 | partial | angled_2 | 5.349 | 
-| | 23 | False | 23 | 20 | partial | back_light_1 | 60.721 | 
-| | 23 | True | 2 | 18 | partial | angled_1 | 8.563 | 
-| | 24 | False | 24 | 22 | complete_with_limitations | none | 45.86 | 
-| | 24 | True | 2 | 18 | partial | angled_1 | 7.297 | 
+| 7 | False | 7 | 22 | complete_with_limitations | none | 14.89 |
+| 7 | True | 2 | 18 | partial | angled_1 | 4.53 |
+| 4 | False | 4 | 22 | complete_with_limitations | none | 11.534 |
+| 4 | True | 2 | 18 | partial | angled_2 | 5.049 |
+| 2 | False | 2 | 18 | partial | angled_1 | 3.232 |
+| 2 | True | 2 | 18 | partial | angled_1 | 3.05 |
+| 13 | False | 13 | 20 | partial | back_light_1 | 22.892 |
+| 13 | True | 2 | 18 | partial | angled_2 | 5.349 |
+| 23 | False | 23 | 20 | partial | back_light_1 | 60.721 |
+| 23 | True | 2 | 18 | partial | angled_1 | 8.563 |
+| 24 | False | 24 | 22 | complete_with_limitations | none | 45.86 |
+| 24 | True | 2 | 18 | partial | angled_1 | 7.297 |
 
 Across this mixed set only, median 7.930 s, p95 52.547 s, maximum 60.721 s.

@@ -31,3 +31,7 @@ Scan Card reuses front preflight and refines candidates with reverse evidence. R
 ## Engine 4 integration
 
 See [Engine 4 register](docs/ENGINE_4.md) for updated P0 through P2 status and release dependencies.
+
+## Master 5.0
+
+See [implementation register](docs/MASTER_5.md) for dependencies, verification scope and release holds.

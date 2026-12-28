@@ -35,3 +35,7 @@ Scan Card: traced missing single-front recognition to the two-photo scheduling r
 ## Engine 4 integration
 
 Recovery, recognition, capture and reporting changes c3a9f0e through 4e3f6e2. See ENGINE_4.md.
+
+## Master 5.0
+
+See [implementation register and execution journal](MASTER_5.md). Local controls through 7d8a5c2 do not authorize deployment. Production incident data, locked storage verification, independent physical validation and Fly credentials remain unavailable.

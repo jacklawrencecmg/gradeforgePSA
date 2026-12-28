@@ -19,3 +19,7 @@ Scan Card: catalog 2026.12.22-1 includes 55,750 variants, 52,002 for Magic, and 
 ## Engine 4 integration
 
 Production originals and logs, exact live revision, approved locked storage, Fly access, licensed artwork and independent physical grading outcomes remain unresolved. See ENGINE_4.md.
+
+## Master 5.0
+
+See [implementation register and execution journal](MASTER_5.md). Local controls through 7d8a5c2 do not authorize deployment. Production incident data, locked storage verification, independent physical validation and Fly credentials remain unavailable.
