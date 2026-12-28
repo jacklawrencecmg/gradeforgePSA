@@ -15,6 +15,10 @@ class WormEvidence:
         data=bytes(data)
         sha=hashlib.sha256(data).hexdigest()
         until=datetime.now(timezone.utc)+timedelta(days=self.days,minutes=10)
+        # S3 retention timestamps can be returned at whole-second precision.
+        # Round UP before writing and sealing the manifest; never shorten retention.
+        if until.microsecond:
+            until=until.replace(microsecond=0)+timedelta(seconds=1)
         response=self.client.put_object(Bucket=self.bucket,Key="evidence/"+sha,
             Body=data,ChecksumSHA256=base64.b64encode(bytes.fromhex(sha)).decode(),
             ObjectLockMode="COMPLIANCE",ObjectLockRetainUntilDate=until)
