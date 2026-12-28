@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from time import perf_counter
 
 from .cv.pipeline import analyze_side, duplicate_roles
-from .cv.quality import MIN_PX_FINE
+from .capture_validation import full_view
 from .intelligence.profiles import select_profiles, PROFILES
 from .integrity import REQUIRED
 
@@ -41,7 +41,19 @@ def advise(side, result, supplied, profiles):
     registration = result.get("registration") or {}
     stack = registration.get("lighting_stack") or {}
     changes = stack.get("illumination") or {}
-    directional = any(change.get("directional") for change in changes.values())
+    views = {r["role"]: r for r in result.get("view_analysis", []) if r.get("role")}
+    source = views.get("primary")
+    structure = "unavailable"
+    light_slots = ("angled_1", "angled_2") if side == "front" else ("back_light_1",)
+    lights = [slot for slot in light_slots if slot in supplied]
+    # Roles are compacted when a slot is empty. A recovered macro keeps its
+    # original role and must never displace a dedicated light in that mapping.
+    by_role = {f"light{i}": slot for i, slot in enumerate(lights, 1)}
+    failed_lights = {r.get("role", f"light{i}") for i, r in enumerate(registration.get("lighting", []), 1)
+                     if not r.get("ok")}
+    failed_lights.update(role for role, row in views.items()
+                         if row.get("duplicate_of") or not row.get("usable") or not row.get("region_verified"))
+    directional = any(change.get("directional") and role not in failed_lights for role, change in changes.items())
     failed_slots = {side+"_"+m["slot"] for m in registration.get("macros", [])
                     if m.get("slot") and not (m.get("registered") and m.get("slot_valid", True))}
 
@@ -60,8 +72,7 @@ def advise(side, result, supplied, profiles):
             if role == "primary":
                 slot = primary
             elif role.startswith("light") and role[5:].isdigit():
-                slots = [k for k in (("angled_1", "angled_2") if side == "front" else ("back_light_1",)) if k in supplied]
-                slot = dict(enumerate(slots, 1)).get(int(role[5:]))
+                slot = by_role.get(role)
             else:
                 region = row.get("slot")
                 slot = "detail" if region == "surface" else side + "_" + (region or "closeup")
@@ -77,10 +88,8 @@ def advise(side, result, supplied, profiles):
                 warnings[slot] = "Keep the card still and move the light to one side."
             else:
                 warnings[slot] = "Could not match this region. Include more surrounding artwork."
-        lights = [k for k in (("angled_1", "angled_2") if side == "front" else ("back_light_1",))
-                  if k in supplied]
-        for index, slot in enumerate(lights, 1):
-            change = changes.get(f"light{index}")
+        for role, slot in by_role.items():
+            change = changes.get(role)
             if change and (not change.get("directional") or not stack.get("diversity_ok")):
                 warnings.setdefault(slot, "Keep the card flat and move the light to a different side.")
         ranked = []
@@ -89,42 +98,59 @@ def advise(side, result, supplied, profiles):
             if suggestion["slot"] not in seen:
                 ranked.append(suggestion)
                 seen.add(suggestion["slot"])
-        return dict(ready=categories, suggestions=ranked, limitations=limitations, photo_warnings=warnings, illumination=changes)
+        # Recheck after one corrective full view before prescribing close-ups
+        # for each region obscured by the very same exposure.
+        if ranked and ranked[0]["slot"] == primary:
+            ranked = ranked[:1]
+        return dict(ready=categories, structure=structure, suggestions=ranked,
+                    limitations=limitations, photo_warnings=warnings, illumination=changes)
 
     limitations = []
 
-    if not result.get("ok"):
+    if not result.get("ok") or (source is not None and (
+            source.get("duplicate_of") or source.get("status") != "evaluated"
+            or not source.get("usable") or not source.get("region_verified"))):
         message = f"Retake the {side} with the entire outline on a contrasting background."
-        if "Duplicate" in result.get("reason", ""):
+        if "Duplicate" in result.get("reason", "") or (source and source.get("duplicate_of")):
             message = f"Retake the {side}. This matches another photograph."
         elif "Acetate" in profiles:
             message = f"Retake the {side} on a plain contrasting backing so the transparent edge is visible."
         ask(100, primary, "centering", message)
         return summary()
     quality = result["quality"]
-    if quality["sharpness_var"] < 20 or quality["card_width_px"] < MIN_PX_FINE or quality["perspective_skew"] > .08:
-        ask(95, primary, "centering", f"Retake the {side} in focus, straight above the card. Fill the guide.")
+    surface = result["surface"]
+    reason, correction = full_view(quality, surface["glare"])
+    # Alternate lighting can recover surface detail but not a blurred primary.
+    if reason not in ("ready", "glare") or quality["sharpness_var"] < 20:
+        ask(95, primary, "centering", f"Retake the {side}. {correction}")
         return summary()
+    # The same scope as the confidence report: measured exterior geometry
+    # cannot verify internal damage, authenticity, or stock separation.
+    if source and 0 < (result.get("detection", {}).get("rectangularity") or 0) <= 1:
+        structure = "visible_outline_only"
     rois = {r["id"]: r for r in result["completeness"]["rois"]}
     categories["centering"] = bool(quality["sufficient_for"]["centering"]
                                    and result.get("centering", {}).get("measurable"))
     if not categories["centering"]:
         limitations.append(f"The {side} design has no reliable centering reference." if special_outline else
                            f"The {side} border could not be measured reliably.")
+    interrupted = {failure.get("component") for failure in (source or {}).get("detector_failures", [])}
+    if interrupted:
+        limitations.append(f"Some {side} checks were interrupted. Keep your photos for analysis.")
     findings = {f.get("target") for f in result["findings"] if f.get("severity") != "info"
                 and f.get("status") != "rejected" and not f.get("classification","").startswith("artifact")}
-    for row in result.get("view_analysis", []):
-        if row.get("suggested_slot") and row.get("slot") and row["slot"] != row["suggested_slot"]:
-            group = "corners" if row["slot"].startswith("corner_") else "edges"
-            ask(94, side+"_"+row["slot"], group, "Check the selected region and include more artwork.")
+    # An incorrectly assigned supplemental photo remains flagged above. Its
+    # mere presence is not a reason to retake an independently covered area.
     for kind, positions in (("corner", ("tl", "tr", "bl", "br")), ("edge", ("top", "right", "left", "bottom"))):
         group = kind+"s"
+        if group in interrupted:
+            continue
         ok = True
         for pos in positions:
             key = kind+"_"+pos
             region = rois.get(key, {})
             flagged = key in findings
-            if region.get("inspectable") != "yes" or flagged:
+            if region.get("inspectable") != "yes" or region.get("outline_only") or flagged:
                 ok = False
                 if not region.get("outline_only") or flagged:
                     location = {"tl":"upper-left","tr":"upper-right","bl":"lower-left","br":"lower-right"}.get(pos,pos)
@@ -139,9 +165,15 @@ def advise(side, result, supplied, profiles):
                         message = f"Show the {location} {kind} on the {side} in soft light to check the paper fibers."
                     ask(priority, side+"_"+key, group, message)
         categories[group] = ok
+    glare = reason == "glare"
+    relief = bool(rois.get("artwork_relief", {}).get("inspectable") == "yes"
+                  and surface.get("artwork_relief_assessed") and stack.get("diversity_ok") and directional)
+    if surface["glare"].get("border_overexposed") or (glare and relief):
+        ask(96, primary, "surface", f"Retake the {side} in soft, indirect light to clear glare from the card.")
+        return summary()
+    if "multi_light" in interrupted:
+        return summary()
     if side == "front":
-        glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
-        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes" and (not changes or directional)
         reflective = bool(REFLECTIVE.intersection(profiles))
         surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
         categories["surface"] = relief and not glare and not surface_flag and bool(result["surface"].get("ring", {}).get("assessed"))
@@ -157,17 +189,17 @@ def advise(side, result, supplied, profiles):
                 message = "Keep the transparent card on a plain backing and move the light to the side."
             if slot in supplied and not relief and registration.get("lighting"):
                 # Allow a deliberate retake without automatically repeating the same view.
-                failed = next((i for i, light in enumerate(registration["lighting"])
-                               if not light.get("ok") and str(light.get("role", "light")).startswith("light")), 1)
-                suggestions.append(dict(priority=90, slot=f"angled_{min(failed+1, 2)}", category="surface",
+                failed = next((key for role, key in by_role.items() if role in failed_lights), None)
+                if failed is None:
+                    failed = next((key for role, key in by_role.items()
+                                   if not changes.get(role, {}).get("directional")), slot)
+                suggestions.append(dict(priority=90, slot=failed, category="surface",
                                         message="Retake the angled front with all four edges visible and move the light sideways."))
             else:
                 ask(90 if glare or reflective else 75, slot, "surface", message)
         if surface_flag:
             ask(70, "detail", "surface", "Show the front surface mark closely in diffuse light.")
     else:
-        glare = result["surface"]["glare"].get("clipped_fraction", 0) > .04
-        relief = rois.get("artwork_relief", {}).get("inspectable") == "yes" and (not changes or directional)
         categories["surface"] = relief and not glare and result["surface"]["ring"]["assessed"]
         if not relief or glare:
             ask(89 if glare else 74, "back_light_1", "surface",

@@ -14,7 +14,7 @@ import cv2
 
 from .card_intelligence import _image
 from .cv.detect import detect_card, rectify, CARD_W_MM
-from .cv.quality import assess_quality, MIN_PX_ANY
+from .cv.quality import assess_quality
 from .cv.surface import glare_report
 
 BACK_MARKERS = re.compile(
@@ -89,20 +89,18 @@ def inspect_centering_front(data: bytes) -> dict:
     # geometry and visibility here, never multi-light or macro evidence.
     glare = glare_report(image, mask, None, image.shape[1] / CARD_W_MM)
     quality = assess_quality(det, image, mask, {}, glare)
-    reason = centering_limitation(det, original.shape, quality, glare)
-    return dict(side="front", accepted=not reason, reason=reason or result["reason"])
+    code, reason = _centering_check(det, original.shape, quality, glare)
+    return dict(side="front", accepted=not reason, reason=reason or result["reason"],
+                reason_code=code, region="front_full", characteristic="centering")
 
 
 def centering_limitation(det, shape, quality, glare):
+    return _centering_check(det, shape, quality, glare)[1]
+
+
+def _centering_check(det, shape, quality, glare):
+    from .capture_validation import full_view
     h, w = shape[:2]
     if any(x <= 1 or y <= 1 or x >= w-2 or y >= h-2 for x, y in det.quad):
-        return "Include all four corners with a little space around the card."
-    if det.card_width_px < MIN_PX_ANY:
-        return "Move closer for more detail while keeping all four edges visible."
-    if quality["perspective_skew"] > .08:
-        return "Keep the camera directly above the flat card."
-    if glare["clipped_fraction"] > .04:
-        return "Move the light to reduce glare on the card."
-    if quality["sharpness_var"] < 20:
-        return "Hold steady and refocus on the printed borders."
-    return ""
+        return "outline", "Include all four corners with a little space around the card."
+    return full_view(dict(quality, card_width_px=det.card_width_px), glare, centering=True)

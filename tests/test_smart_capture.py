@@ -286,3 +286,104 @@ def test_front_preflight_reuses_rectification_without_a_grade(client, monkeypatc
     assert len(reads)==1 and "Shohei Ohtani" in smart["scan"]["choices"][0]
     assert "grade" not in smart and "recognized_lines" not in smart["scan"]
     assert not client.get("/api/history").json()["items"]
+
+
+def _director_result():
+    return dict(
+        ok=True,
+        detection={"rectangularity": .98},
+        quality=dict(sharpness_var=70, card_width_px=1200, perspective_skew=.01,
+                     sufficient_for={"centering":True}),
+        centering={"measurable":True},
+        surface={"glare":{"clipped_fraction":0}, "ring":{"assessed":True},
+                 "artwork_relief_assessed":True},
+        registration={"lighting_stack":{"diversity_ok":True,
+                                        "illumination":{"light1":{"directional":True}}}},
+        completeness={"rois":[{"id":key, "inspectable":"yes"} for key in (
+            "corner_tl","corner_tr","corner_bl","corner_br","edge_left","edge_right",
+            "edge_top","edge_bottom","artwork_relief","border_surface")]},
+        findings=[],
+        view_analysis=[{"role":"primary","decoded":True,"usable":True,
+                        "region_verified":True,"status":"evaluated"}])
+
+
+def test_skip_wrong_slot_retake_when_requested_region_already_measured():
+    result = _director_result()
+    result["registration"]["macros"] = [{"slot":"corner_tl","registered":False}]
+    result["view_analysis"].append({"slot":"corner_tl","role":"macro1","suggested_slot":"corner_br",
+                                    "decoded":True,"usable":False})
+    advice = advise("front",result,{"front_full","front_corner_tl","angled_1"},[])
+    assert not advice["suggestions"]
+    assert "front_corner_tl" in advice["photo_warnings"]
+    assert advice["ready"]["corners"]
+    result["completeness"]["rois"][0]["inspectable"] = "no"
+    advice = advise("front",result,{"front_full","front_corner_tl","angled_1"},[])
+    assert [s["slot"] for s in advice["suggestions"]] == ["front_corner_tl"]
+    assert not advice["ready"]["corners"]
+
+
+def test_differential_replacement_preserves_valid_direction_and_maps_actual_slot():
+    result = _director_result()
+    result["surface"]["artwork_relief_assessed"] = False
+    result["completeness"]["rois"][-2]["inspectable"] = "no"
+    result["registration"]["lighting"] = [{"ok":True}, {"ok":True}]
+    result["registration"]["lighting_stack"]["illumination"] = {
+        "light1":{"directional":False,"exposure_only":True},
+        "light2":{"directional":True,"direction":"right"}}
+    result["view_analysis"].append({"role":"light1","usable":False,"duplicate_of":"primary"})
+    advice = advise("front",result,{"front_full","angled_1","angled_2"},[])
+    assert [s["slot"] for s in advice["suggestions"]] == ["angled_1"]
+    assert "Duplicate" in advice["photo_warnings"]["angled_1"]
+    assert not advice["ready"]["surface"]
+
+
+def test_director_suggests_one_primary_correction_for_obscured_regions():
+    result = _director_result()
+    result["surface"]["glare"] = {"clipped_fraction":.12,"border_overexposed":True}
+    for region in result["completeness"]["rois"][:3]:
+        region["inspectable"] = "partial"
+    advice = advise("back",result,{"back_full","back_light_1"},[])
+    assert [s["slot"] for s in advice["suggestions"]] == ["back_full"]
+    assert "glare" in advice["suggestions"][0]["message"]
+    assert not advice["ready"]["surface"]
+    assert not advice["ready"]["corners"]
+
+
+def test_director_reports_outline_scope_and_never_counts_unverified_primary():
+    result = _director_result()
+    advice = advise("front",result,{"front_full","angled_1"},[])
+    assert advice["structure"] == "visible_outline_only"
+    for mutation in ({"duplicate_of":"back_full"}, {"region_verified":False}, {"usable":False}):
+        item = _director_result()
+        item["view_analysis"][0].update(mutation)
+        advice = advise("front",item,{"front_full","angled_1"},[])
+        assert advice["structure"] == "unavailable"
+        assert not any(advice["ready"].values())
+        assert advice["suggestions"][0]["slot"] == "front_full"
+
+
+def test_director_recovered_macro_exhausts_light_request_without_relabeling():
+    result = _director_result()
+    result["registration"]["lighting_stack"]["illumination"] = {"macro1":{"directional":True}}
+    result["registration"]["lighting"] = [{"role":"macro1","ok":True,"source":"registered_interior"}]
+    advice = advise("back",result,{"back_full","back_closeup"},[])
+    assert not advice["suggestions"]
+    assert advice["ready"]["surface"]
+    result["registration"]["lighting_stack"]["diversity_ok"] = False
+    advice = advise("back",result,{"back_full","back_closeup"},[])
+    assert not advice["ready"]["surface"]
+    assert advice["suggestions"][0]["slot"] == "back_light_1"
+
+
+def test_director_does_not_prescribe_retake_for_interrupted_detectors():
+    result = _director_result()
+    result["view_analysis"][0]["detector_failures"] = [
+        {"component":"corners"}, {"component":"multi_light"}]
+    result["surface"]["artwork_relief_assessed"] = False
+    for region in result["completeness"]["rois"][:4]:
+        region["inspectable"] = "no"
+    advice = advise("front",result,{"front_full","angled_1"},[])
+    assert not advice["suggestions"]
+    assert not advice["ready"]["corners"] and not advice["ready"]["surface"]
+    assert advice["ready"]["edges"] and advice["ready"]["centering"]
+    assert any("interrupted" in message for message in advice["limitations"])

@@ -89,6 +89,17 @@
         setupPhoto(input);
         window.bindCaptureCamera?.(input);
     }
+    // Count actionable views once. One exposure can resolve several gaps,
+    // and the estimate must be discarded whenever the inventory changes.
+    function recommendationCount(){
+        const keys=new Set(Object.values(advice).flatMap(s=>s.suggestions.map(r=>r.slot)));
+        return keys.size;
+    }
+    function estimate(){
+        const n=recommendationCount();
+        if(!n)return '';
+        return n===1?'1 photo recommended now.':n+' photos recommended now.';
+    }
     function display(){
         evidence.replaceChildren();
         const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
@@ -102,7 +113,17 @@
             tile.append(label,suggestions.some(s=>s.category===key)?'Photo recommended':ready?'Ready':'Unable to assess reliably');
             evidence.append(tile);
         }
-        const limit=Object.values(advice).flatMap(s=>s.limitations || [])[0];
+        const faces=['front','back'].map(side=>advice[side]);
+        const outlines=faces.filter(s=>s.structure==='visible_outline_only').length;
+        const complete=outlines===2 && !next && faces.every(s=>statuses.every(key=>s.ready[key]));
+        const scope=document.createElement('p');
+        scope.id='smart-scope';
+        scope.style.gridColumn='1 / -1';
+        const structure=['Unable to assess','Visible outline on one side only','Visible outlines only'][outlines];
+        const overall=next?estimate():complete?'Ready for analysis.':'Limited assessment only.';
+        scope.textContent='Structure: '+structure+'. Grading evidence: '+overall;
+        evidence.append(scope);
+        const limit=faces.flatMap(s=>s.limitations || [])[0];
         guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
@@ -353,7 +374,7 @@
             if(window.guidedSession)window.guidedSession(target);
             else target.click();
         },
-        get instruction(){return next?.message || '';},
+        get instruction(){return next ? next.message+' '+estimate() : '';},
         async advance(target){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
                 await new Promise(resolve=>setTimeout(resolve,60));

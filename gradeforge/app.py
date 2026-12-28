@@ -311,7 +311,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "version": __version__, "standards_versions": available_versions()}
+        data = {"status": "ok", "version": __version__, "standards_versions": available_versions()}
+        revision = os.environ.get("GRADEFORGE_BUILD_REVISION", "")
+        if re.fullmatch("[0-9a-f]{40}", revision):
+            data["revision"] = revision
+        return data
     
     @app.get("/api/storage/status")
     def storage_status():
@@ -420,12 +424,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
 
     @app.post("/api/photo/capture-check")
-    async def capture_check(scan: bool = Form(False), photo: UploadFile = File(...), slot: str = Form(...),
+    async def capture_check(request: Request, response: Response, scan: bool = Form(False), photo: UploadFile = File(...), slot: str = Form(...),
                             primary: UploadFile | None = File(None)):
         """Use the grading pipeline itself; no stored analysis or grade."""
+        from .capture_validation import explain, full_view
         from .smart_capture import PREVIEW_SLOTS, inputs_for
         from .cv.pipeline import analyze_side, duplicate_roles
-        from .cv.quality import MIN_PX_ANY, MIN_PX_FINE
+        from .cv.quality import MIN_PX_ANY
         if slot not in PREVIEW_SLOTS:
             raise HTTPException(400, "Unknown photo slot")
         data = await _read(photo)
@@ -437,9 +442,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         if slot != full:
             reference = await _read(primary) if primary else None
             if not reference:
-                return dict(accepted=False, reason="Capture the full card first to verify this region.")
+                return explain(slot, dict(accepted=False, reason_code="missing_primary", reason="Capture the full card first to verify this region."))
             files[full] = reference
         inputs = inputs_for(files, side)
+        # Reuse only exact, scoped intermediates. No identity or grade is cached.
+        scope = inspection_scope(request, response) if cfg.smart_capture and scan else None
         def inspect():
             primary_view = []
             def remember(_side, rect, quality, checks):
@@ -447,15 +454,14 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             identify = scan and cfg.smart_capture and slot == "front_full"
             result, _ = analyze_side(*inputs[:1], side, *inputs[1:],
                 duplicates=duplicate_roles({side: inputs})[side], preview_only=True,
-                on_primary=remember if identify else None)
+                on_primary=remember if identify else None, reuse_scope=scope)
             if not result.get("ok"):
-                return dict(accepted=False, reason=result.get("reason") or "Card outline unavailable.")
+                return dict(accepted=False, reason_code="outline", reason=result.get("reason") or "Show all four edges against a contrasting background.")
             quality = result["quality"]
             glare = result["surface"]["glare"]
             if slot == full:
-                accepted = (quality["card_width_px"] >= MIN_PX_FINE and
-                            quality["sharpness_var"] >= 20 and quality["perspective_skew"] <= .08 and
-                            not glare["border_overexposed"] and glare["clipped_fraction"] <= .04)
+                code, reason = full_view(quality, glare)
+                accepted = code == "ready"
                 extra = {}
                 if primary_view:
                     from .smart_capture import scan_front
@@ -464,7 +470,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     except (RuntimeError, ValueError, OSError, KeyError, TypeError, cv2.error, sqlite3.Error):
                         extra["scan"] = {"scan_status": "unavailable"}
                 return dict(**extra, accepted=accepted, quality=quality, glare={k: glare[k] for k in ("border_overexposed", "clipped_fraction")},
-                            reason="" if accepted else "Retake square-on with sharp detail and diffuse lighting.")
+                            reason_code=code, reason=reason)
             registration = result.get("registration") or {}
             lighting = slot.startswith("angled_") or slot == "back_light_1"
             matches = registration.get("lighting" if lighting else "macros", [])
@@ -493,11 +499,14 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 verified = bool(stack.get("diversity_ok") and comparison.get("directional")
                                 and row.get("landmark_validation", {}).get("verified"))
                 return dict(accepted=verified, optics=optics, source_resolution=native,
+                            reason_code="ready" if verified else "lighting_diversity",
                             lighting=comparison, reason="" if verified else
                             "Keep the card flat and move the light to a different side.")
-            return dict(accepted=accepted, optics=optics, source_resolution=native, reason="" if accepted else
+            return dict(accepted=accepted, optics=optics, source_resolution=native,
+                        reason_code="ready" if accepted else "registration" if not match.get("ok" if lighting else "registered") else "region_unverified",
+                        reason="" if accepted else
                         "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
-        return await run_in_threadpool(inspect)
+        return explain(slot, await run_in_threadpool(inspect))
 
     @app.post("/api/centering/check-front")
     async def check_centering_front(photo: UploadFile = File(...)):
