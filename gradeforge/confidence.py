@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-VERSION = "evidence-confidence-1.2"
+VERSION = "evidence-confidence-1.3"
 WEIGHTS = {
     "image_quality": 25, "photo_completeness": 15, "feature_completion": 20,
     "measurement_reliability": 15, "cross_image_consistency": 15,
@@ -410,13 +410,25 @@ def calculate_confidence(result):
             description = f"Partial assessment ({len(measured)} of {len(fs)})"
         else:
             description = "Measured"
-        categories[group]["condition"] = description
+        # Retain the legacy coverage-weighted index. Reliability describes only
+        # actual measurements, so it is undefined when no detector succeeded.
+        categories[group].update(
+            condition=description,
+            measured_reliability=round(mean(f["confidence"] for f in measured), 1) if measured else None,
+            human_review=sum(f["assessment_scope"] == "human_review" for f in fs),
+            screened=sum("photo_screen" in f for f in fs),
+            measured_by_side={side: sum(f.get("side") == side for f in measured) for side in SIDES},
+        )
     categories["defect_detection"] = {"confidence": pct(defect), "condition_score": None, "condition": "Detection support only"}
     # Structural reliability is restricted to measured outline evidence, not a claim of physical integrity.
+    outlines = [name for name, side in sides.items() if side.get("ok")
+                and (side.get("detection") or {}).get("rectangularity") is not None
+                and (not views or evidence.get((name, "primary"), {}).get("usable"))]
     categories["structural_integrity"] = {
+        "evaluated": len(outlines), "total": len(SIDES), "sides": outlines,
         "confidence": pct(mean(unit((s.get("detection") or {}).get("rectangularity")) * _quality(s)
                                for s in sides.values())),
-        "condition_score": None, "condition": "Visible outline only", "note": "Outline geometry only; internal structure requires physical inspection."}
+        "condition_score": None, "condition": "Visible outline only" if outlines else "No verified outline", "note": "Outline geometry only; internal structure requires physical inspection."}
     for side_name,side in sides.items():
         eligible=[v for v in views if v.get("side")==side_name and v.get("role")=="primary"
                   and evidence.get((side_name,"primary"),{}).get("usable")]

@@ -13,8 +13,11 @@ def submission(count, duplicate=False):
         photos["back_light_1"] = reverse_exposure()
     if count == 13:
         photos = {k: photos[k] for k in REQUIRED}
-    if count in (2, 7):
+    if count in (2, 4, 7):
         keys = ["front_full", "back_full"]
+        if count == 4:
+            photos["back_light_1"] = reverse_exposure()
+            keys.extend(["angled_1", "back_light_1"])
         if count == 7:
             keys.extend(["front_corner_tl", "front_edge_left", "back_corner_br"])
             photos.update(front_closeup=photos["angled_1"], back_closeup=reverse_exposure())
@@ -87,7 +90,7 @@ if __name__ == "__main__":
     import cv2
 
     cv2.setNumThreads(1)
-    for count in (2, 7, 13, 23, 24):
+    for count in (2, 4, 7, 13, 23, 24):
         for duplicate in ([False, True] if count > 2 else [False]):
             started = time.monotonic()
             result = submission(count, duplicate)
@@ -102,3 +105,22 @@ if __name__ == "__main__":
                                   available=confidence["grade_available"],
                                   outcome=integrity["outcome"],
                                   seconds=round(time.monotonic()-started, 3))), flush=True)
+
+
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_four_photo_reliability_and_actions(duplicate):
+    result = submission(4, duplicate)
+    confidence = result["analysis_confidence"]
+    integrity = result["integrity"]
+    surface = confidence["categories"]["surface"]
+    assert integrity["verified_photos"] == (2 if duplicate else 4)
+    assert bool(surface["evaluated"]) is not duplicate
+    assert (surface["measured_reliability"] is None) is duplicate
+    assert len(confidence["recommendations"]) <= 1
+    assert confidence["recommendations"] == [s["how"] for s in result["plain"]["next_steps"] if s["kind"]=="photo"]
+    if duplicate:
+        assert not confidence["grade_available"]
+        assert integrity["next_photo"]["message"] in confidence["recommendations"]
+    else:
+        assert all(surface["measured_by_side"].values())
+        assert surface["human_review"] > 0

@@ -149,7 +149,7 @@ def verify(result):
     # Preserve each unresolved feature, even when another feature in its
     # category was measured. Human-only and inapplicable checks are separate.
     unresolved = [dict(side=f.get("side"), category=f.get("category"),
-                       feature=f.get("id") or f.get("label") or f.get("name"),
+                       feature=f.get("id") or f.get("label") or f.get("name"), label=f.get("name") or f.get("label"),
                        status=f.get("execution_status"), scope=f.get("assessment_scope"),
                        reason=f.get("reason") or f.get("note") or
                        next(iter(f.get("deductions") or []), None) or
@@ -177,3 +177,12 @@ def verify(result):
                         message="Keep the entire back flat and visible. Move the light sideways, not the card, to reveal scratches and dents.")
     if followup:
         result["integrity"]["next_photo"] = followup
+    if result.get("requested_mode") == "smart":
+        # Raw detector requests predate cross-view recovery. Preserve them for
+        # diagnosis but only present a remaining evidence gap as an action.
+        confidence.setdefault("inspection_notes", confidence.get("recommendations", []))
+        confidence["recommendations"] = [followup["message"]] if followup else []
+        if calibration_only:
+            confidence["grade_unavailable_reason"] = (
+                "The available checks are complete. Photographs alone cannot establish a PSA 10. "
+                "No validated outcome model is available. More photos will not resolve this limitation.")

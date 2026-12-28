@@ -75,7 +75,7 @@ def plain_summary(result: dict) -> dict:
     headline = {
         "ruled_out": "The photos show a problem that rules out a PSA 10.",
         "unlikely": "A PSA 10 looks unlikely from these photos.",
-        "uncertain": "From these photos this is too close to call between a PSA 9 and a PSA 10.",
+        "uncertain": "Some observations still need verification before a grade can be established.",
         "credible_candidate": "A PSA 10 is a credible possibility. Photos alone can never confirm one.",
         "insufficient_evidence": "There isn't enough photo evidence yet to say.",
     }.get(status, "Result unavailable.")
@@ -87,7 +87,7 @@ def plain_summary(result: dict) -> dict:
         grade_line = f"With the problems you confirmed, the best this card could grade is a PSA {lo}."
     elif susp:
         grade_line = (f"No damage has been confirmed. The best this card could grade is a PSA {hi}, and a PSA {lo} only if every one of the "
-                      f"{len(susp)} flagged item{'s' if len(susp) != 1 else ''} below turns out to be real damage. Most flags on a photo are false alarms, "
+                      f"{len(susp)} flagged item{'s' if len(susp) != 1 else ''} below turns out to be real damage. Reflections can resemble damage, "
                       "so check them before reading anything into the lower number.")
     else:
         grade_line = f"No damage was found in these photos. The best this card could grade is a PSA {hi}."
@@ -141,6 +141,13 @@ def plain_summary(result: dict) -> dict:
         followup = integrity.get("next_photo")
         if followup:
             steps.insert(0, {"kind": "photo", "title": "Additional evidence needed",
+                             "where_to_upload": [followup["slot"]], "how": followup["message"]})
+    if result.get("requested_mode") == "smart":
+        # Keep only the director's next photo. Inspection and review remain available.
+        steps = [step for step in steps if step["kind"] != "photo"]
+        followup = integrity.get("next_photo")
+        if followup:
+            steps.insert(0, {"kind": "photo", "title": "Additional evidence recommended",
                              "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {
         "unresolved_features": integrity.get("unresolved_features", []),
