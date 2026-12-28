@@ -10,8 +10,9 @@ from uuid import NAMESPACE_URL, uuid5
 
 from .findings import PHYSICAL
 from .gem import reconcile_duplicate_findings
+from .twin_measurements import category_review as category_review, explain, image_geometry, scope
 
-VERSION = "defect-inventory-1"
+VERSION = "defect-inventory-2"
 
 
 def _box(box, canvas):
@@ -104,7 +105,10 @@ def inventory(result, instance_id):
                 g.get("severity_interval") or g.get("registration_uncertainty_unavailable")
                 for g in group)
             sev = f.get("severity")
-            reviewed = reviewed and sev in ("minor", "moderate")
+            reviewed = bool(reviewed and box and roles.get("primary") and sev in ("minor", "moderate")
+                            and all((g.get("resolvability") or {}).get("at_resolution_limit") is False
+                                    and g.get("classification") != "indeterminate_resolution" for g in group))
+            geometry = image_geometry(f, face.get("detection"), box, roles.get("primary"))
             record = dict(
                 version=VERSION, id=uuid5(NAMESPACE_URL, f"ggiq/{instance_id}/{side}/{fid}").hex,
                 finding_id=fid, aliases=ids[1:], side=side, target=f.get("target"),
@@ -113,7 +117,9 @@ def inventory(result, instance_id):
                 severity=sev if reviewed else "unresolved",
                 box_boundary_clearance_normalized=distances,
                 severity_basis="reviewed_finding" if reviewed else "unresolved",
-                severity_level=None, physical_dimensions=None,
+                severity_level=None, physical_dimensions=None, geometry_evidence=geometry,
+                registration_uncertainty_unavailable=any(g.get("registration_uncertainty_unavailable") for g in group),
+                measurement_scope=scope(geometry),
                 severity_intervals=[g["severity_interval"] for g in group if g.get("severity_interval")],
                 nominal_registration_intervals=f.get("measurement_intervals") or {},
                 detectors=[g.get("detector") for g in group if g.get("detector")],
@@ -133,4 +139,13 @@ def inventory(result, instance_id):
                     row["conflicts"] = [other["finding_id"] for other in
                                         (accepted if row["status"] == "rejected" else rejected)]
                     row.update(status="contradicted", severity="unresolved", severity_basis="conflict")
+            # A disagreement about severity on an identical site survives
+            # semantic deduplication and must not resolve to the higher label.
+            reviewed_site = [r for r in site if r["status"] == "confirmed"]
+            if len({r["severity"] for r in reviewed_site}) > 1:
+                for row in reviewed_site:
+                    row["conflicts"] = [other["finding_id"] for other in reviewed_site if other is not row]
+                    row.update(status="contradicted", severity="unresolved", severity_basis="conflict")
+    for row in records:
+        row["severity_rationale"] = explain(row)
     return records
