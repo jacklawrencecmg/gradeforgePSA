@@ -91,18 +91,38 @@
     }
     // Count actionable views once. One exposure can resolve several gaps,
     // and the estimate must be discarded whenever the inventory changes.
-    function recommendationCount(){
-        const keys=new Set(Object.values(advice).flatMap(s=>s.suggestions.map(r=>r.slot)));
-        return keys.size;
+    const attempts=new Map();
+    let remaining=0;
+    function actionable(items){
+        // One supplemental exposure and one deliberate retry for an unchanged
+        // gap. A refresh is not an attempt. A new gap or primary starts fresh.
+        for(const key of attempts.keys()){
+            if(!items.some(item=>item.slot===key))attempts.delete(key);
+        }
+        return items.filter(item=>{
+            const key=item.slot;
+            if(foundation.includes(key) || item.priority===100)return true;
+            const exposure=el(key)?.files[0];
+            if(!exposure){attempts.delete(key);return true;}
+            const gap=JSON.stringify([item.category,item.targets,item.message]);
+            const last=attempts.get(key);
+            const count=last?.gap===gap ? last.count+Number(last.exposure!==exposure) : 1;
+            attempts.set(key,{gap,exposure,count});
+            return count<2;
+        });
     }
     function estimate(){
-        const n=recommendationCount();
+        const n=remaining;
         if(!n)return '';
         return n===1?'1 photo recommended now.':n+' photos recommended now.';
     }
     function display(){
         evidence.replaceChildren();
-        const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
+        const all=Object.values(advice).flatMap(s=>s.suggestions);
+        const suggestions=actionable(all).sort((a,b)=>b.priority-a.priority ||
+            (b.targets?.length || 0)-(a.targets?.length || 0));
+        remaining=new Set(suggestions.map(item=>item.slot)).size;
+        const paused=suggestions.length<all.length;
         next=suggestions[0]||null;
         if(next)requests++;
         reverseLight(next?.slot==='back_light_1' || expanded);
@@ -115,7 +135,7 @@
         }
         const faces=['front','back'].map(side=>advice[side]);
         const outlines=faces.filter(s=>s.structure==='visible_outline_only').length;
-        const complete=outlines===2 && !next && faces.every(s=>statuses.every(key=>s.ready[key]));
+        const complete=outlines===2 && !paused && !next && faces.every(s=>statuses.every(key=>s.ready[key]));
         const scope=document.createElement('p');
         scope.id='smart-scope';
         scope.style.gridColumn='1 / -1';
@@ -123,7 +143,7 @@
         const overall=next?estimate():complete?'Ready for analysis.':'Limited assessment only.';
         scope.textContent='Structure: '+structure+'. Grading evidence: '+overall;
         evidence.append(scope);
-        const limit=faces.flatMap(s=>s.limitations || [])[0];
+        const limit=paused?'The same evidence is still missing. Review your photos or proceed with a limited assessment.':faces.flatMap(s=>s.limitations || [])[0];
         guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
@@ -263,6 +283,7 @@
         evidenceWarnings({});
         revision++;
         controller?.abort();
+        if(!active || !changed || foundation.includes(changed))attempts.clear();
         if(!active){busy=false;return;}
         const current=revision;
         next=null; busy=false;

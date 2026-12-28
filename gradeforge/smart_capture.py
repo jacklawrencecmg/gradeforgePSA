@@ -53,7 +53,24 @@ def advise(side, result, supplied, profiles):
                      if not r.get("ok")}
     failed_lights.update(role for role, row in views.items()
                          if row.get("duplicate_of") or not row.get("usable") or not row.get("region_verified"))
-    directional = any(change.get("directional") and role not in failed_lights for role, change in changes.items())
+    directions = {role for role, change in changes.items()
+                  if change.get("directional") and role not in failed_lights}
+    # A lighting-stack summary alone cannot certify the individual detector
+    # executions. Require actual comparison roles whenever a ledger is present.
+    relief_gaps = []
+    execution_failed = False
+    if source and "checks" in source:
+        directions = {role for role in directions if role != "primary" and
+                      (views.get(role, {}).get("landmark_validation") or {}).get("verified")}
+        for key, feature in (("surface_relief_line", "linear_marks"), ("surface_relief_dipole", "dents")):
+            check = source["checks"].get(key, {})
+            witnesses = set(check.get("compared_views") or ())
+            if check.get("status") == "failed":
+                execution_failed = True
+            if (check.get("status") != "evaluated" or check.get("value") is None
+                    or "primary" not in witnesses or not witnesses.intersection(directions)):
+                relief_gaps.append(side+"_"+feature)
+
     failed_slots = {side+"_"+m["slot"] for m in registration.get("macros", [])
                     if m.get("slot") and not (m.get("registered") and m.get("slot_valid", True))}
 
@@ -96,6 +113,14 @@ def advise(side, result, supplied, profiles):
         seen = set()
         for suggestion in sorted(suggestions, key=lambda r: -r["priority"]):
             if suggestion["slot"] not in seen:
+                slot = suggestion["slot"]
+                # These are opportunities, never predicted grades or probabilities.
+                if slot in light_slots:
+                    suggestion["targets"] = relief_gaps or [side+"_surface_visibility"]
+                elif slot == primary:
+                    suggestion["targets"] = [side+"_"+key for key, ok in categories.items() if not ok]
+                else:
+                    suggestion["targets"] = [slot]
                 ranked.append(suggestion)
                 seen.add(suggestion["slot"])
         # Recheck after one corrective full view before prescribing close-ups
@@ -167,15 +192,17 @@ def advise(side, result, supplied, profiles):
         categories[group] = ok
     glare = reason == "glare"
     relief = bool(rois.get("artwork_relief", {}).get("inspectable") == "yes"
-                  and surface.get("artwork_relief_assessed") and stack.get("diversity_ok") and directional)
+                  and surface.get("artwork_relief_assessed") and stack.get("diversity_ok") and directions and not relief_gaps)
     if surface["glare"].get("border_overexposed") or (glare and relief):
         ask(96, primary, "surface", f"Retake the {side} in soft, indirect light to clear glare from the card.")
         return summary()
-    if "multi_light" in interrupted:
+    if execution_failed or "multi_light" in interrupted:
+        if not interrupted:
+            limitations.append(f"Some {side} checks were interrupted. Keep your photos for analysis.")
         return summary()
+    surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
     if side == "front":
         reflective = bool(REFLECTIVE.intersection(profiles))
-        surface_flag = any(t == "artwork" or str(t).startswith("ring_") for t in findings)
         categories["surface"] = relief and not glare and not surface_flag and bool(result["surface"].get("ring", {}).get("assessed"))
         if not relief or glare or (reflective and surface_flag):
             slot = "angled_1" if "angled_1" not in supplied else "angled_2"
@@ -200,11 +227,18 @@ def advise(side, result, supplied, profiles):
         if surface_flag:
             ask(70, "detail", "surface", "Show the front surface mark closely in diffuse light.")
     else:
-        categories["surface"] = relief and not glare and result["surface"]["ring"]["assessed"]
+        categories["surface"] = relief and not glare and not surface_flag and result["surface"]["ring"]["assessed"]
+        if surface_flag and relief and not glare:
+            ask(70, "back_closeup", "surface", "Show the back surface mark closely with nearby artwork in diffuse light.")
         if not relief or glare:
             ask(89 if glare else 74, "back_light_1", "surface",
                 "Review the back lighting photo. Move the light farther to one side." if "back_light_1" in supplied
                 else "Show the whole back again. Keep the camera steady and move the light to one side.")
+    if len(relief_gaps) == 1:
+        feature = "dents" if relief_gaps[0].endswith("_dents") else "linear marks"
+        for item in suggestions:
+            if item["slot"] in light_slots:
+                item["message"] += f" This helps check for {feature}."
     if not categories["surface"] and not any(r["category"]=="surface" for r in suggestions):
         limitations.append(f"Some {side} surface details remain unclear.")
     return summary()
