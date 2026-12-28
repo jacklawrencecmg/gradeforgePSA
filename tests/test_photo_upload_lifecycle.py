@@ -254,6 +254,13 @@ def test_card_intelligence_scenarios_and_history(chromium, static_url):
             page.locator("#ci-"+key).fill(value)
         page.locator("#ci-calculate").click()
         expect(page.locator("#ci-economics")).to_contain_text("$37.50")
+        page.fill("#ci-insurance", "2.50")
+        page.fill("#ci-extra", "3")
+        page.click("#ci-calculate")
+        expect(page.locator("#ci-economics")).to_contain_text("$32.00")
+        page.fill("#ci-extra", "-1")
+        page.click("#ci-calculate")
+        expect(page.locator("#ci-economics")).to_contain_text("nonnegative")
         page.evaluate("""localStorage.setItem('ggiq-local-history-v1', JSON.stringify(['old123']))""")
         page.evaluate("window.GGIQHistory.remember('abc123')")
         page.locator("#ci-history-refresh").click()
@@ -1166,14 +1173,17 @@ def test_smart_resume_after_reload(chromium, app_url):
         page.click("#mode-smart")
         front=comprehensive_photos()["front_full"]
         page.locator("#front_full").set_input_files({"name":"private.jpg","mimeType":"image/jpeg","buffer":front})
+        page.fill("#smart-name", "Édition privée 123")
         page.click("#draft-save")
         expect(page.locator("#draft-status")).to_contain_text("Photos saved")
+        assert "privée" not in page.evaluate("JSON.stringify(sessionStorage)")
         assert "private.jpg" not in page.evaluate("JSON.stringify(sessionStorage)")
         page.on("dialog", lambda d:d.accept())
         page.reload()
         page.click("#mode-smart")
         page.click("#draft-resume")
         expect(page.locator("#draft-status")).to_contain_text("restored")
+        expect(page.locator("#smart-name")).to_have_value("Édition privée 123")
         assert page.evaluate("front_full.files[0].size")==len(front)
         expect(page.locator("#smart-guidance")).to_contain_text("Flip")
         with page.expect_response(lambda r:r.url.endswith("/api/smart/draft") and r.request.method=="DELETE") as removal:
@@ -1820,5 +1830,32 @@ def test_scan_card_front_to_reverse(chromium, static_url, width):
         page.locator("#front_full").set_input_files([])
         expect(page.locator("#smart-name")).to_have_value("")
         expect(page.locator("#scan-candidates")).to_be_empty()
+    finally:
+        page.close()
+
+
+def test_camera_voice_opt_in(chromium, static_url):
+    from playwright.sync_api import expect
+    page = chromium.new_page(viewport={"width": 390, "height": 844})
+    try:
+        page.add_init_script("""
+            window.cues=[];
+            Object.defineProperty(window,'speechSynthesis',{value:{
+                speak:line=>cues.push(line.text),cancel:()=>cues.push('cancel')
+            }});
+            window.SpeechSynthesisUtterance=class {constructor(text){this.text=text;}};
+            Object.defineProperty(navigator,'mediaDevices',{value:{
+                getUserMedia:async()=>{throw Error('denied');}
+            }});
+        """)
+        page.goto(static_url, wait_until="domcontentloaded")
+        page.locator(".gc-launch").first.click()
+        expect(page.locator("#gc-status")).to_contain_text("Camera unavailable")
+        assert page.evaluate("cues.length") == 0
+        page.click("#gc-voice")
+        page.wait_for_function("cues.length===1")
+        assert page.evaluate("cues[0]") == page.locator("#gc-status").text_content()
+        page.click("#gc-close")
+        assert page.evaluate("cues[1]") == "cancel"
     finally:
         page.close()

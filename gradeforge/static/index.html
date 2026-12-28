@@ -343,10 +343,10 @@
 <script src="/static/photo-upload.js?v=2"></script>
 <link rel="stylesheet" href="/static/guided-camera.css?v=5">
 <script defer src="/static/capture-lighting.js?v=2"></script>
-<script defer src="/static/guided-camera.js?v=15"></script>
+<script defer src="/static/guided-camera.js?v=16"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
-<script defer src="/static/capture-draft.js?v=1"></script>
-<script defer src="/static/smart-capture.js?v=9"></script>
+<script defer src="/static/capture-draft.js?v=2"></script>
+<script defer src="/static/smart-capture.js?v=10"></script>
 <script src="/static/identity.js?v=5" defer></script>
 </head>
 <body class="gg-analysis">
@@ -1495,7 +1495,7 @@
   <section class="form-section ggiq-intel"><h3>Reference card comparison</h3><p>Choose an independently identified matching card design, side and finish. Compare to your selected front photograph. This measures visual agreement, not authenticity or grade.</p><label for="ci-reference">Reference image</label><input id="ci-reference" type="file" accept="image/*"><button id="ci-compare" type="button" class="btn btn-primary">Compare reference</button><pre id="ci-comparison" aria-live="polite"></pre></section>
   <section class="form-section ggiq-intel"><h3>Market value &amp; submission economics</h3><p>Find sold comparables, then enter representative raw and graded sale prices. Optional active-listing research is available when the operator configures an eBay API account. All prices and probability inputs are your assumptions, not GemGradeIQ market predictions.</p><div class="ggiq-intel-actions"><button type="button" class="btn btn-secondary" id="ci-sold-raw">Find raw sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-9">Find PSA 9 sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-10">Find PSA 10 sold listings</button></div>
   <div class="ggiq-intel-actions"><button id="ci-market-active" type="button" class="btn btn-secondary">Look up active asking prices</button></div><p id="ci-market-status" role="status"></p><div id="ci-market-results"></div>
-  <div class="ggiq-intel-fields"><label>Raw sale price ($)<input id="ci-raw" type="number" min="0" step=".01"></label><label>PSA 10 sale price ($)<input id="ci-gem" type="number" min="0" step=".01"></label><label>Non-10 average sale price ($)<input id="ci-other" type="number" min="0" step=".01"></label><label>All grading &amp; shipping costs ($)<input id="ci-cost" type="number" min="0" step=".01"></label><label>Selling fee (%)<input id="ci-fee" type="number" min="0" max="100" step=".1" value="0"></label><label>Assumed PSA 10 probability (%) (optional)<input id="ci-prob" type="number" min="0" max="100" step=".1"></label></div><button id="ci-calculate" class="btn btn-primary" type="button">Calculate scenarios</button><pre id="ci-economics" aria-live="polite"></pre></section>
+  <div class="ggiq-intel-fields"><label>Raw sale price ($)<input id="ci-raw" type="number" min="0" step=".01"></label><label>PSA 10 sale price ($)<input id="ci-gem" type="number" min="0" step=".01"></label><label>Non-10 average sale price ($)<input id="ci-other" type="number" min="0" step=".01"></label><label>All grading &amp; shipping costs ($)<input id="ci-cost" type="number" min="0" step=".01"></label><label>Insurance ($, optional)<input id="ci-insurance" type="number" min="0" step=".01"></label><label>Other costs ($, optional)<input id="ci-extra" type="number" min="0" step=".01"></label><label>Selling fee (%)<input id="ci-fee" type="number" min="0" max="100" step=".1" value="0"></label><label>Assumed PSA 10 probability (%) (optional)<input id="ci-prob" type="number" min="0" max="100" step=".1"></label></div><button id="ci-calculate" class="btn btn-primary" type="button">Calculate scenarios</button><pre id="ci-economics" aria-live="polite"></pre></section>
   <section class="form-section ggiq-intel"><h3>Live camera framing guide</h3><p>Use the outline to center your card and hold the camera parallel. The preview and brightness/focus estimates stay on your device. No frame is sent to the server by this guide.</p><div class="ggiq-intel-actions"><button id="ci-camera-start" type="button" class="btn btn-primary">Start camera</button><button id="ci-camera-stop" type="button" class="btn btn-secondary">Stop camera</button></div><div id="ci-camera-wrap" hidden><video id="ci-video" autoplay muted playsinline></video><div class="ci-card-guide" aria-hidden="true"></div></div><p id="ci-camera-status" role="status">Camera is off.</p></section>
   <section class="form-section ggiq-intel"><h3>Experimental 3D surface view</h3><p>For a fixed camera and a matte card, capture four images using equal calibrated directional lights at 45° from the surface normal, from right, left, bottom and top. Keep exposure, focus, position and light intensity fixed. Do not use these results for reflective foil or chrome cards. The reconstruction is normalized relative relief, not measured physical depth.</p><div class="ggiq-intel-fields"><label>Right light<input id="ci-light-right" type="file" accept="image/*"></label><label>Left light<input id="ci-light-left" type="file" accept="image/*"></label><label>Bottom light<input id="ci-light-bottom" type="file" accept="image/*"></label><label>Top light<input id="ci-light-top" type="file" accept="image/*"></label></div><button id="ci-surface" class="btn btn-secondary" type="button">Reconstruct relative relief</button><p id="ci-surface-status" role="status"></p><div id="ci-surface-view" hidden><label for="ci-map">Surface diagnostic</label><select id="ci-map"><option value="height">Relative relief</option><option value="curvature">Relative curvature</option><option value="diffuse_response">Diffuse response</option><option value="fit_residual">Lighting fit error</option></select><p>Each map is scaled separately. Gaps indicate unsupported regions.</p><label for="ci-surface-angle">Rotate surface view</label><input id="ci-surface-angle" type="range" min="-180" max="180" value="35"><canvas id="ci-surface-canvas" width="600" height="420" aria-label="Experimental relative surface relief"></canvas></div></section>
 <section class="form-section ggiq-intel"><h3>My grading history</h3><p>Recent analysis IDs saved in this browser, not a public collection feed. Reports may no longer be available if deleted or access changes. Clear the browser history list on shared devices.</p><div class="ggiq-intel-actions"><button id="ci-history-refresh" type="button" class="btn btn-secondary">Refresh</button><button id="ci-history-clear" type="button" class="btn btn-secondary">Clear local list</button></div><p id="ci-history-status" role="status"></p><div id="ci-history"></div></section>
@@ -1756,7 +1756,7 @@
                 result.identification?.requires_confirmation?null:card.parallel].filter(Boolean).join(' · ');
             const reviewed=(gem.characteristics || []);
             const limits=(gem.reasons_psa9 || []).filter(r=>r.text && ['official_limit','confirmed_defect','near_limit'].includes(r.strength)).slice(0,3);
-            const confidenceLabel=score===null?'Unavailable':score+'/100';
+            const confidenceLabel=score===null?'Unavailable':confidence.classification || 'Uncalibrated';
             html+='<section class="ggiq-summary"><div class="report-lead">';
             if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
             html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
@@ -1780,7 +1780,7 @@
             if(integrity?.outcome==='recoverable_failure') html+='<p>Processing was interrupted. Retry with your existing photos.</p>';
             if(integrity?.outcome==='complete_with_limitations') html+='<p>Some checks were limited. See the detailed analysis.</p>';
             if(followup) {
-                html+='<p>'+esc(followup.message)+'</p>';
+                html+='<h3>Additional Evidence Recommended</h3><p>'+esc(followup.message)+'</p>';
                 if(canContinue)html+='<button type="button" id="continue-view" class="btn btn-secondary">'+
                     (followup.replace?'Replace photo':'Add recommended photo')+'</button>'+
                     '<p>Checking photos is free. Submitting a new analysis may use a credit.</p>';
@@ -1796,13 +1796,20 @@
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
                 const items=reviewed.filter(c=>c.group===group);
+                const measurements=confidence.categories?.[group];
                 const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
                     items.some(c=>c.roi_state==='partial')?'Partial coverage':
+                    measurements?.evaluated===0?'Unable to assess':
+                    measurements?.evaluated<measurements?.total?'Partial coverage':
                     !items.some(c=>c.status==='clear')?'Inconclusive':
                     items.every(c=>c.status==='clear')?'No issue detected':'Partial coverage';
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
             }
             html+='</div>';
+            const structure=confidence.categories?.structural_integrity;
+            if(structure)html+='<p><strong>Structural integrity</strong> · '+esc(structure.condition || 'Unable to assess')+'. Internal layers require physical inspection.</p>';
+            const surface=confidence.categories?.surface;
+            if(surface?.evaluated===0)html+='<p>Clear photos can show the outline without revealing fine scratches or dents. No reliable surface measurement was available.</p>';
             for(const side of ['front','back']){
                 const face=result[side], c=face?.centering;
                 const assessment=confidence.features?.find(f=>f.id===side+'_centering');
@@ -1827,6 +1834,24 @@
             html+='<h3>What may be limiting your grade?</h3>';
             if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
+            if(plain.flagged?.length){
+                html+='<h3>What GemGradeIQ Found</h3>';
+                for(const flag of plain.flagged){
+                    if(!['front','back'].includes(flag.side))continue;
+                    const finding=result[flag.side]?.findings?.find(f=>f.id===flag.id);
+                    if(!finding || finding.status==='rejected')continue;
+                    const files=finding.evidence?.files || {};
+                    const kind=flag.confirmed?'Confirmed in review':finding.classification?.startsWith('physical_probable')?'Probable':'Needs verification';
+                    html+='<details><summary>'+esc(flag.where)+' · '+esc(flag.what)+' · '+kind+'</summary><p>'+esc(flag.size)+' · '+esc(finding.summary || flag.how_sure)+'</p>';
+                    if(result.id)for(const [key,file] of Object.entries(files)){
+                        if(!['primary_annotated','primary_original'].includes(key) && !key.startsWith('light_') && !key.startsWith('macro_'))continue;
+                        if(!file.file?.startsWith(flag.side+'_') || !/^[a-zA-Z0-9_]+[.]png$/.test(file.file))continue;
+                        const url='/api/history/'+encodeURIComponent(result.id)+'/evidence/'+file.file;
+                        html+='<figure><a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" style="max-width:100%;height:auto" alt="'+esc(file.label)+'" src="'+url+'"></a><figcaption>'+esc(file.label)+'</figcaption></figure>';
+                    }
+                    html+='</details>';
+                }
+            }
             if(!projected && !followup && !supported && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
             if(!projected && supported && ceiling.conservative!==ceiling.optimistic){
                 html+='<p>'+ceilingText+'. These are upper limits. Measurement uncertainty prevents a single estimate.</p>';
@@ -1854,12 +1879,13 @@
             } else {
                 html += '<section class="confidence-panel"><h3>Estimated PSA grade probability</h3><p>Not available for this analysis. A verified outcome model and sufficient photographic evidence are required. The Confidence Score measures evidence strength, not grade odds.</p></section>';
             }
-            html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Confidence</th></tr></thead><tbody>';
+            html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Evidence reliability</th></tr></thead><tbody>';
             const categoryNames={centering:'Centering',corners:'Corners',edges:'Edges',surface:'Surface',structural_integrity:'Structural integrity',defect_detection:'Defect detection'};
             for (const key of [...Object.keys(categoryNames),...Object.keys(confidence.categories || {}).filter(k=>!Object.hasOwn(categoryNames,k))]) {
                 const item=confidence.categories?.[key];
-                const value=item?.evaluated!==0 && typeof item?.confidence==='number'?item.confidence:null;
-                html += '<tr><td>'+esc(categoryNames[key] || ({front_surface:'Front photo quality',back_surface:'Back photo quality',front_geometry:'Front outline visibility',back_geometry:'Back outline visibility'})[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition ?? item?.condition_score ?? 'Unable to assess reliably')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
+                const index=item && 'measured_reliability' in item?item.measured_reliability:item?.confidence;
+                const value=item?.evaluated!==0 && Number.isFinite(index)?index:null;
+                html += '<tr><td>'+esc(categoryNames[key] || ({front_surface:'Front photo quality',back_surface:'Back photo quality',front_geometry:'Front outline visibility',back_geometry:'Back outline visibility'})[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition ?? item?.condition_score ?? 'Unable to assess reliably')+'</td><td><div class="ggiq-mini">'+(value===null?'Not measured':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'/100</span>')+'</div></td></tr>';
             }
             html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. Photo quality describes visibility. Surface assessment requires measurable marks or verified lighting comparisons.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
             if (score !== null || confidence.features?.length || ledger.photos?.length) {
@@ -1868,14 +1894,15 @@
                 if (ledger.photos) {
                     const evidence = new Map((confidence.photo_evidence || []).map(v => [v.side + '/' + v.role, v]));
                     if (ledger.photos_with_measurements != null) html += '<p>Photos inspected: '+esc(ledger.photos_with_measurements)+' / '+esc(ledger.photo_count)+'</p>';
-                    html += '<p>Distinct photos used as evidence: '+esc(ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
+                    html += '<p>Distinct photos used as evidence: '+esc(integrity?.verified_photos ?? ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
                     if (ledger.unique_checks_evaluated != null) html += '<p>Analytical checks measured on at least one view: '+esc(ledger.unique_checks_evaluated)+' / '+esc(ledger.registered_checks)+'</p>';
                     html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Inconclusive checks: '+esc(ledger.counts?.unable_to_assess)+(ledger.counts?.not_applicable != null ? ' · Not applicable to this view: '+esc(ledger.counts.not_applicable) : '')+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
                     for (const photo of ledger.photos) {
                         const proof = evidence.get(photo.side + '/' + photo.role);
                         const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
-                        const disposition = photo.duplicate_of ? 'Duplicate' : photo.usable ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
+                        const disposition = photo.duplicate_of ? 'Duplicate' : (photo.verified_evidence ?? photo.usable) ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
                         html += '<details class="feature-confidence photo-inspection"><summary>'+esc(photo.side+' '+role)+' — '+disposition+'</summary>';
+                        if(photo.limitation)html+='<p>'+esc(photo.limitation)+'</p>';
                         if(photo.quality_class)html+='<p>Photo quality · '+esc(photo.quality_class)+'</p>';
                         if(photo.diagnostics)html+='<details><summary>Additional optical and geometry measurements</summary><ul>'+
                           Object.entries(photo.diagnostics).map(([key,c])=>'<li>'+esc(key.replaceAll('_',' '))+' · '+esc(c.value??c.status.replaceAll('_',' '))+'</li>').join('')+
@@ -1982,6 +2009,7 @@
                     html += '</details>';
                 }
                 html += '</section><section class="confidence-panel"><h3>How to improve confidence</h3>';
+                if(confidence.inspection_notes?.length)html+='<details><summary>Original photo checks before recovery</summary><p>These observations may have been resolved by other photos.</p><ul>'+confidence.inspection_notes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>';
                 html += (confidence.recommendations || []).length ? '<ul>'+confidence.recommendations.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>' : '<p>No additional evidence requests were returned.</p>';
                 html += '<button type="button" class="btn" id="return-to-photos">Review or replace photos</button></section>';
             }
@@ -2207,6 +2235,6 @@ function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{}
 <script src="/static/ordinal-admin.js?v=1" defer></script>
 <script src="/static/duplicate-admin.js?v=1" defer></script>
 <script src="/static/collection.js?v=2" defer></script>
-<script src="/static/card-intelligence.js?v=5" defer></script>
+<script src="/static/card-intelligence.js?v=6" defer></script>
 </body>
 </html>

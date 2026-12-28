@@ -57,6 +57,9 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
     save.onclick=async()=>{
         if(running || submitting || !selected().length || !selected().every(valid))return;
         const version=revision, body=new FormData();
+        const edited=new FormData();
+        window.smartCapture.prepare(edited);
+        if(edited.has('label'))body.set('card_hint',edited.get('label'));
         for(const p of selected())body.set(p.id,p.files[0],captureMethods.get(p.files[0]) || 'library');
         running=true; render();
         note.textContent='Saving selected photos…';
@@ -82,6 +85,8 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
             if(r.status===404){remember(null);note.textContent='Temporary photos unavailable or expired.';return;}
             if(!r.ok)throw Error();
             const photos=await r.formData();
+            const hint=photos.get('card_hint');
+            photos.delete('card_hint');
             if(!active() || draft!==ref || version!==revision || selected().length || submitting){
                 note.textContent='Resume cancelled. Your current selection is unchanged.';return;
             }
@@ -99,6 +104,10 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active}){
                 if(method!=='library')input.dataset.method=method;
             }
             for(const {input} of inputs)input.dispatchEvent(new Event('change',{bubbles:true}));
+            if(hint){
+                el('smart-name').value=hint;
+                el('smart-name').dispatchEvent(new Event('input',{bubbles:true}));
+            }
             track();
             note.textContent=ref.retry?'Restored. Check saved reports before retrying your last submission.':'Photos restored. Review the card details before submitting.';
         }catch{note.textContent='Unable to resume. Try again in your original session.';}

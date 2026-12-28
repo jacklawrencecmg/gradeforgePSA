@@ -23,6 +23,7 @@
       <button type="button" id="gc-again" hidden>Retake</button>
       <button type="button" id="gc-use" hidden>Use photo</button>
       <button type="button" id="gc-switch" hidden>Switch camera</button>
+      <button type="button" id="gc-voice" hidden aria-pressed="false">Voice off</button>
       <button type="button" id="gc-file">Choose file</button>
     </footer>`;
   document.body.append(dialog);
@@ -31,7 +32,45 @@
   const shoot=el('#gc-shoot'), again=el('#gc-again'), use=el('#gc-use'), meter=el('progress');
   const sample=document.createElement('canvas'), liveContext=sample.getContext('2d',{willReadFrequently:true});
   let session=0, stream, timer, input, previous, locked, lastTime;
-  const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
+  const voice=el('#gc-voice');
+  let speech, speaking, cueTimer;
+  try {
+    speech=window.speechSynthesis;
+    voice.hidden=!(speech && window.SpeechSynthesisUtterance);
+  } catch { voice.hidden=true; }
+  function quiet(){
+    clearTimeout(cueTimer);
+    if(speaking){
+      speaking=null;
+      try { speech.cancel(); } catch {}
+    }
+  }
+  function cue(text){
+    quiet();
+    if(voice.getAttribute('aria-pressed')!=='true')return;
+    // Wait for a stable visual cue, never enqueue stale directions.
+    cueTimer=setTimeout(()=>{
+      if(!dialog.open || speech.speaking || speech.pending)return;
+      try {
+        const line=new SpeechSynthesisUtterance(text);
+        line.lang='en-US';
+        line.onend=line.onerror=()=>{if(speaking===line)speaking=null;};
+        speaking=line;
+        speech.speak(line);
+      } catch { speaking=null; }
+    },350);
+  }
+  voice.onclick=()=>{
+    const on=voice.getAttribute('aria-pressed')!=='true';
+    voice.setAttribute('aria-pressed',String(on));
+    voice.textContent=on?'Voice on':'Voice off';
+    cue(el('#gc-status').textContent);
+  };
+  const say = text => {
+    if(el('#gc-status').textContent===text)return;
+    el('#gc-status').textContent=text;
+    cue(text);
+  };
 
   let lighting,controls,capturedLight;
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
@@ -390,6 +429,7 @@
   }
   let continuous=false, waiting=false, anchor=null, signature;
   function close() {
+    quiet();
     continuous=waiting=switcher.disabled=false;
     anchor=null;capturedLight=null;
     stop(); input=null; still.width=0; sample.width=0;
@@ -429,6 +469,7 @@
     if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference,scan});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
+    try { navigator.vibrate?.(30); } catch {}
     target.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function advance(){
