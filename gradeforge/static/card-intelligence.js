@@ -20,7 +20,34 @@ $id('ci-save-label').onclick=()=>{const label=identity().slice(0,120);$id('ci-an
 $id('ci-compare').onclick=async()=>{const a=front(),b=$id('ci-reference').files[0];if(!a||!b){text('ci-comparison','Select both the full front photo and reference.');return;}const button=$id('ci-compare');button.disabled=true;text('ci-comparison','Matching card regions…');try{const r=await request('/api/card/compare',{photo:a,reference:b});text('ci-comparison',r.status==='evaluated'?['Registration correlation: '+r.registration_cc.toFixed(3),'Overlap: '+(r.overlap_fraction*100).toFixed(1)+'%',...Object.entries(r.metrics||{}).map(([k,v])=>k.replaceAll('_',' ')+': '+Number(v).toFixed(3)),r.note].join('\n'):r.reason||'Comparison unavailable');}catch(e){text('ci-comparison',e.message);}finally{button.disabled=false;}};
 for(const [id,suffix] of [['ci-sold-raw',' -PSA -BGS -CGC'],['ci-sold-9',' PSA 9'],['ci-sold-10',' PSA 10']])$id(id).onclick=()=>{if(!identity()){text('ci-economics','Enter confirmed card details before searching.');return;}const url=new URL('https://www.ebay.com/sch/i.html');url.searchParams.set('_nkw',identity()+suffix);url.searchParams.set('LH_Sold','1');url.searchParams.set('LH_Complete','1');window.open(url.href,'_blank','noopener,noreferrer');};
 const money=n=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(n);
-$id('ci-calculate').onclick=()=>{const ids=['ci-raw','ci-gem','ci-other','ci-cost','ci-fee'];const vals=ids.map(id=>field(id)===''?NaN:Number(field(id)));if(vals.some(v=>!Number.isFinite(v)||v<0)||vals[4]>100){text('ci-economics','Enter all five valid nonnegative amounts, with selling fee between 0 and 100%.');return;}const [raw,gem,other,cost,fee]=vals,net=1-fee/100,high=(gem-raw)*net-cost,low=(other-raw)*net-cost;const out=['Incremental net versus selling raw:', 'PSA 10: '+money(high),'Non-10 scenario: '+money(low)];if(net>0&&gem>other){const p=-low/(high-low);out.push(p<=0?'Both scenarios break even or better.':p>1?'Neither scenario is profitable at these inputs.':'Break-even PSA 10 probability: '+(p*100).toFixed(1)+'%');}const q=field('ci-prob');if(q!==''){const p=Number(q)/100;if(!Number.isFinite(p)||p<0||p>1){text('ci-economics','Probability must be between 0 and 100%.');return;}out.push('Assumption-weighted incremental net: '+money(p*high+(1-p)*low));}out.push('Scenario calculation only. Verify sold comps, costs and grade assumptions.');text('ci-economics',out.join('\n'));};
+$id('ci-calculate').onclick=()=>{const ids=['ci-raw','ci-gem','ci-other','ci-cost','ci-fee'];const vals=ids.map(id=>field(id)===''?NaN:Number(field(id)));if(vals.some(v=>!Number.isFinite(v)||v<0)||vals[4]>100){text('ci-economics','Enter all five valid nonnegative amounts, with selling fee between 0 and 100%.');return;}const [raw,gem,other,baseCost,fee]=vals;
+const extra=['ci-insurance','ci-extra'].map(id=>$id(id).validity.valid?Number(field(id)):NaN);
+const cost=baseCost+extra[0]+extra[1];
+if(!Number.isFinite(cost)){text('ci-economics','Enter nonnegative insurance and other costs or leave them blank.');return;}
+const net=1-fee/100,high=(gem-raw)*net-cost,low=(other-raw)*net-cost;
+if(!Number.isFinite(high)||!Number.isFinite(low)){
+  text('ci-economics','Check your sale prices and costs.');return;
+}
+const out=['Incremental net versus selling raw:', 'PSA 10: '+money(high),'Non-10 scenario: '+money(low)];
+if(Math.min(high,low)>=0)out.push('Both scenarios break even or better.');
+else if(Math.max(high,low)<=0)out.push('Neither scenario is profitable at these inputs.');
+else {
+  const p=-low/(high-low);
+  out.push('Break-even PSA 10 probability: '+(p*100).toFixed(1)+'%');
+  out.push(high>low?'Only the PSA 10 scenario is profitable.':'Only the non-10 scenario is profitable. Check comparable sales.');
+}
+if(net>0 && Number.isFinite(raw+cost/net)){
+  out.push('Graded sale price needed to break even: '+money(Math.ceil((raw+cost/net)*100)/100));
+}
+const q=field('ci-prob');
+if(q!==''){
+  const p=Number(q)/100;
+  if(!Number.isFinite(p)||p<0||p>1){text('ci-economics','Probability must be between 0 and 100%.');return;}
+  out.push('Assumption-weighted incremental net: '+money(p*high+(1-p)*low));
+}
+out.push('Scenario calculation only. Verify sold comps, costs and grade assumptions.');
+text('ci-economics',out.join('\n'));
+};
 const KEY='ggiq-local-history-v1';
 const validId=id=>typeof id==='string' && /^[a-zA-Z0-9]{1,80}$/.test(id);
 function read(){

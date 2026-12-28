@@ -18,7 +18,7 @@ WEIGHTS = dict(subject=22, number=22, year=12, product=13, manufacturer=5, set=6
 MATERIAL = ("subset","variation","image_variation","parallel","finish","edition","language","insert","tier","print_run","autograph",
             "memorabilia","artwork","rarity","number","product","year","subject","set","color","pattern")
 FIELDS_SCORED = ("manufacturer","product","year","subject","number","parallel","finish","serial")
-METHOD = "Checklist evidence v1. Weighted agreement, explicit contradictions and top-two separation. Scores are not probabilities."
+METHOD = "Checklist evidence v2. Weighted agreement, explicit contradictions and top-two separation. Scores are not probabilities."
 
 
 def limits():
@@ -87,14 +87,48 @@ def _distinct(choices):
     return [k for k in MATERIAL if len({str(c.get(k)) for c in choices})>1]
 
 
-def rank(catalog, texts, visual=None, calibration=None):
+def _unverified_printing(card, text, parsed, matches):
+    # Printing-specific cues can distinguish different cards sharing the
+    # same checklist number. Neither a missing entry nor an unobserved
+    # variant designation can confirm the default printing.
+    expected = set(seq(card.get("variation")))
+    observed = set(parsed["variation"])
+    # Release-only phrases such as "Award Winners Variation" may be absent
+    # from the global taxonomy but present on a sibling checklist entry.
+    for candidate in matches:
+        if candidate["release_id"] == card["release_id"] and candidate["number"] == card["number"]:
+            observed.update(flag for flag in seq(candidate.get("variation")) if contains(text, flag))
+    supported = expected | set(seq(card.get("artwork"))) | set(seq(card.get("image_variation")))
+    if card.get("insert"):
+        supported.add("Insert")
+    if card.get("first_bowman"):
+        supported.add("First Bowman")
+    if card.get("rookie"):
+        supported.add("Rookie")
+    if card.get("prospect"):
+        supported.add("Prospect")
+    if card.get("subset") == "Base" or card.get("parallel") == "Base":
+        supported.add("Base")
+    return bool(observed - supported or any(not contains(text, flag) for flag in expected - {"Insert"}))
+
+
+def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
     """Texts are kept separate for conflict detection. No raw OCR is sent to a provider."""
     visual = visual or {}
     raw = "\n".join(t[:6000] for t in texts.values() if t)
     text = norm(raw)
     fps = {s:v["fingerprint"] for s,v in visual.items() if v.get("usable") and v.get("fingerprint")}
     matches = catalog.find(raw,fps)
-    reference_hits = catalog.reference_matches(fps) if fps else set()
+    neighbors = neighbors or {}
+    present = {m["variant_id"] for m in matches}
+    for key in neighbors.keys() - present:
+        candidate = catalog.get(key)
+        if candidate:
+            matches.append(candidate)
+    # A matching front must not cancel a conflicting reverse (or vice versa).
+    # An empty set means no side-specific reference, not contradictory evidence.
+    side_hits = {side: catalog.reference_matches({side: fp}) for side, fp in fps.items()}
+    reference_hits = set().union(*side_hits.values())
     low, high = limits()
     by_game = {}
     ranked=[]
@@ -122,7 +156,7 @@ def rank(catalog, texts, visual=None, calibration=None):
                 no.update(evidence["conflicts"])
         score = min(100,max(0,sum(WEIGHTS[k] for k in yes)-sum(max(12,WEIGHTS.get(k,0)) for k in no)))
         ranked.append({"identity":card,"score":score,"matched":sorted(yes),"conflicts":sorted(no)})
-    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),r["identity"]["variant_id"] or ""))
+    ranked.sort(key=lambda r:(-r["score"],len(r["conflicts"]),-neighbors.get(r["identity"]["variant_id"],0),r["identity"]["variant_id"] or ""))
     best = ranked[0] if ranked else {"identity":None,"score":0,"matched":[],"conflicts":[]}
     score = best["score"]
     close = [c["identity"] for c in ranked if score-c["score"]<10]
@@ -134,6 +168,12 @@ def rank(catalog, texts, visual=None, calibration=None):
     if not card:
         reasons.extend(("subject","product","number"))
     else:
+        if any(hits and card["variant_id"] not in hits for hits in side_hits.values()):
+            reasons.append("reference conflict")
+        if visual.get("front", {}).get("side_hint") == "back":
+            reasons.append("card side")
+        if _unverified_printing(card, text, parsed, matches):
+            reasons.append("variation")
         for k in ("subject","number","year","product"):
             if k not in best["matched"] and k not in reasons:
                 reasons.append(k)
@@ -165,12 +205,21 @@ def rank(catalog, texts, visual=None, calibration=None):
         reasons.append("variation")
     if visual and not any(v.get("usable") for v in visual.values()):
         reasons.append("photo quality")
+    if card and parsed["serial"] and "serial" not in conflict and len(parsed["serial"])==1:
+        card=dict(card,serial_number=parsed["serial"][0][0])
+    # A collector correction can retrieve a candidate, but cannot create
+    # automatic certainty by completing the year, product or print run.
+    if not reasons and score >= high and texts.get("label"):
+        photo_only = rank(catalog, {s: texts[s] for s in ("front", "back") if s in texts},
+                          visual, neighbors=neighbors)
+        photographed = photo_only.get("identity") or {}
+        if photo_only["requires_confirmation"] or any(
+                photographed.get(k) != card.get(k) for k in ("variant_id", "serial_number")):
+            reasons.append("label-only evidence")
     status = "high" if not reasons and score>=high else "moderate" if score>=low and not conflict else "low"
     if status!="high" and not reasons:
         reasons.append("identity")
     unresolved=list(dict.fromkeys(reasons))
-    if card and parsed["serial"] and "serial" not in conflict and len(parsed["serial"])==1:
-        card=dict(card,serial_number=parsed["serial"][0][0])
     fields={k:(0 if k in conflict else 45 if k in different and k in best["matched"] else 90 if k in best["matched"] else None)
             for k in FIELDS_SCORED}
     evidence={k:extract(v,card and card["domain"]) for k,v in texts.items() if v}
@@ -184,7 +233,7 @@ def rank(catalog, texts, visual=None, calibration=None):
                 evidence={"matched":best["matched"],"conflicts":conflict,"inputs":evidence,"visual":visual})
 
 
-def inspect(side, rect):
+def inspect(side, rect, artwork=None):
     """Use the rectified pixels and the already measured quality and texture evidence."""
     q = side.get("quality") or {}
     row = (side.get("view_analysis") or [{}])[0]
@@ -200,9 +249,18 @@ def inspect(side, rect):
         info["ocr"]="insufficient quality"
         return "",info
     info["_descriptor"]=descriptor(rect)
+    if artwork is not None:
+        # The OCR worker receives pixels without a trusted side assignment.
+        # Keep the two retrieval lists separate until evidence is joined.
+        info["_neighbors"] = {view: artwork.nearest(view, info["_descriptor"])
+                              for view in ("front", "back")}
     response = read_rect(rect)
     info["ocr"]=response["status"]
-    return "\n".join(response.get("recognized_lines",[])),info
+    text = "\n".join(response.get("recognized_lines",[]))
+    if info["ocr"] == "evaluated":
+        from ..centering_side import classify_card_side
+        info["side_hint"] = classify_card_side(text)["side"]
+    return text,info
 
 
 def read_closeup(rect):
@@ -222,7 +280,14 @@ def identify(catalog, jobs, label=""):
         except (ValueError, cv2.error, OSError, RuntimeError):
             visual[key] = {"usable":False, "ocr":"unavailable"}
     vectors={key:info.pop("_descriptor",None) for key,info in visual.items()}
-    result = rank(catalog, texts, visual)
+    neighbors = {}
+    for side, vector in vectors.items():
+        cached = visual[side].pop("_neighbors", {})
+        if getattr(catalog, "artwork", None) and visual[side].get("usable"):
+            candidates = cached[side] if side in cached else catalog.artwork.nearest(side, vector)
+            for key, similarity in candidates.items():
+                neighbors[key] = max(neighbors.get(key, 0), similarity)
+    result = rank(catalog, texts, visual, neighbors=neighbors)
     supplemental = {}
     for side in ("front", "back"):
         job = jobs.get(side+"_closeup")
@@ -238,7 +303,7 @@ def identify(catalog, jobs, label=""):
         combined = dict(texts)
         for side, extra in supplemental.items():
             combined[side] = texts.get(side, "")[:2999] + "\n" + extra
-        augmented = rank(catalog, combined, visual)
+        augmented = rank(catalog, combined, visual, neighbors=neighbors)
         old_id = (result.get("identity") or {}).get("variant_id")
         new_id = (augmented.get("identity") or {}).get("variant_id")
         # A possible card found only through close-up text is a suggestion.
@@ -251,6 +316,8 @@ def identify(catalog, jobs, label=""):
                 result["status"] = "moderate"
             result["unresolved"] = list(dict.fromkeys(result["unresolved"] + ["close-up identifiers"]))
         result["evidence"]["supplemental_views"] = sorted(s+"_closeup" for s in supplemental)
+    if neighbors:
+        result["evidence"]["artwork_candidates"] = list(neighbors)
     variant=(result.get("identity") or {}).get("variant_id")
     if variant and getattr(catalog,"references",None):
         for side,vector in vectors.items():

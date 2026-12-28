@@ -136,3 +136,52 @@ def test_low_resolution_photo_is_flagged_insufficient():
 def test_not_an_image_fails_cleanly():
     res, rect = analyze_side(b"this is not an image", "front")
     assert not res["ok"] and rect is None
+
+
+@pytest.mark.parametrize("obscured,available", [("bottom","lr"), ("left","tb")])
+def test_partial_centering_keeps_only_supported_axis(obscured, available):
+    from gradeforge.cv.centering import measure_centering
+    card = np.full((1400, 1000, 3), 235, np.uint8)
+    card[60:1310, 50:930] = 80
+    if obscured == "bottom":
+        card[900:, :] = 235
+    else:
+        card[:, :350] = 235
+    result = measure_centering(card)
+    assert not result["measurable"]
+    assert set(result["partial_axes"]) == {available}
+    axis = result["partial_axes"][available]
+    assert axis["split"][0] == pytest.approx(41.7 if available == "lr" else 40, abs=1)
+    assert axis["uncertainty_pct"] > 0
+    assert "worst_pct" not in result
+
+
+def test_recovery_rejects_opposing_offsets_even_at_same_worst_share():
+    from gradeforge.cv.pipeline import recover_centering
+    def view(role, split):
+        return dict(role=role, usable=True, view_to_card=np.eye(3).tolist(),
+                    landmark_validation={"verified": True},
+                    alternative_centering=dict(measurable=True, worst_pct=60, uncertainty_pct=1,
+                                               lr_split=split, tb_split=[50, 50]))
+    left, right = view("light1", [60,40]), view("light2", [40,60])
+    assert recover_centering({}, {}, [left, right]) is None
+    partial = {"partial_axes": {"lr": dict(split=[60,40], uncertainty_pct=1)}}
+    assert recover_centering(partial, {}, [right]) is None
+    assert recover_centering(partial, {}, [left])[1] == "light1"
+
+
+def test_partial_axis_recovery_never_implies_a_complete_measurement():
+    from gradeforge.cv.pipeline import recover_partial_axes
+    primary = {"measurable": False, "partial_axes": {"lr": dict(split=[60, 40], uncertainty_pct=1)}}
+    view = dict(role="light1", usable=True, landmark_validation=dict(verified=True),
+                view_to_card=np.eye(3).tolist(),
+                partial_centering={"tb": dict(split=[55, 45], uncertainty_pct=1)})
+    axes = recover_partial_axes(primary, [view])
+    assert axes["tb"]["source_role"] == "light1"
+    assert axes["lr"] == primary["partial_axes"]["lr"]
+    assert not primary["measurable"]
+    for changes in (dict(duplicate_of="primary"), dict(landmark_validation={}),
+                    dict(view_to_card=np.diag([-1, -1, 1]).tolist())):
+        assert recover_partial_axes(primary, [dict(view, **changes)]) == primary["partial_axes"]
+    conflict = dict(view, role="light2", partial_centering={"tb": dict(split=[45,55], uncertainty_pct=1)})
+    assert "tb" not in recover_partial_axes(primary, [view, conflict])

@@ -6,10 +6,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+# Only newer pushes to this PR supersede this check. Reusable production
+# calls and manual runs get their own groups, including on the same SHA.
+concurrency:
+  group: photo-regression-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   upload-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,7 +29,126 @@ jobs:
       - run: bash scripts/install-pillow-backport.sh
       - run: python -m pip check
       - run: python -m playwright install --with-deps chromium
-      - run: python -m pytest tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q
+      - name: Browser and upload regressions
+        timeout-minutes: 25
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_back_exposure_recovery.py tests/test_photo_upload_lifecycle.py tests/test_analysis_confidence.py tests/test_view_analysis.py tests/test_gem_e2e.py tests/test_homepage.py tests/test_vision_runtime.py tests/test_vision_train.py tests/test_card_intelligence.py -q --junitxml=photo-upload.xml | tee photo-upload.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photo-upload-regression-evidence
+          path: |
+            photo-upload.xml
+            photo-upload.log
+          if-no-files-found: error
+      - name: Single-submission completion benchmark
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_completion | tee completion-benchmark.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-submission-completion
+          path: completion-benchmark.jsonl
+  defect-resolution-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+      - run: bash scripts/install-pillow-backport.sh
+      - name: Verify mandatory defect accuracy gate regressions
+        run: python -m pytest tests/test_defect_accuracy_gate.py -v --junitxml=defect-accuracy-gate.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-accuracy-gate-junit
+          path: defect-accuracy-gate.xml
+      - name: Mandatory synthetic defect corroboration accuracy gate
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_defect_resolution | tee defect-resolution.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-resolution-controls
+          path: defect-resolution.jsonl
+      - name: Measure localization and duplicate site accounting
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_defect_localization | tee defect-localization.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: defect-localization-controls
+          path: defect-localization.jsonl
+      - name: Photographic grade ceiling regression
+        if: always()
+        run: |
+          set -o pipefail
+          python -m pytest tests/test_photographic_grade_ceiling.py -v -s --junitxml=photographic-grade-ceiling.xml | tee photographic-grade-ceiling.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: photographic-grade-ceiling
+          path: |
+            photographic-grade-ceiling.xml
+            photographic-grade-ceiling.log
+  perimeter-acceptance-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y libjpeg-dev zlib1g-dev libtiff-dev libwebp-dev libfreetype6-dev liblcms2-dev libopenjp2-7-dev
+      - run: bash scripts/install-pillow-backport.sh
+      - name: Registration uncertainty regression
+        run: python -m pytest tests/test_registration_uncertainty.py -v --junitxml=registration-uncertainty.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: registration-uncertainty
+          path: registration-uncertainty.xml
+      - name: Verify mandatory perimeter accuracy gate regressions
+        run: python -m pytest tests/test_perimeter_accuracy_gate.py -v
+      - name: Verify adaptive perimeter and successful recovery
+        if: always()
+        run: python -m pytest tests/test_adaptive_perimeter.py tests/test_perimeter_recovery.py -v --junitxml=perimeter-recovery.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perimeter-recovery
+          path: perimeter-recovery.xml
+      - name: Mandatory low-contrast macro recovery regressions
+        if: always()
+        run: python -m pytest tests/test_low_contrast_macro_recovery.py -v --junitxml=low-contrast-macro-recovery.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: low-contrast-macro-recovery-junit
+          path: low-contrast-macro-recovery.xml
+          if-no-files-found: error
+      - name: Measure photographic perimeter acceptance and coordinate error
+        if: always()
+        run: |
+          set -o pipefail
+          python -m tests.benchmark_perimeter | tee perimeter-acceptance.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: perimeter-acceptance-benchmark
+          path: perimeter-acceptance.jsonl
   docker-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 20

@@ -144,3 +144,33 @@ def test_optional_duplicate_does_not_reduce_or_inflate_confidence():
     score = calculate_confidence(data)["score"]
     data["front"]["registration"]["lighting"].append({"ok": True, "sha256": "frontangle"})
     assert calculate_confidence(data)["score"] == score
+
+
+def test_review_screen_requires_measured_candidates_and_distinct_usable_evidence():
+    from gradeforge.confidence import _screen_review_features
+    feature = dict(id="front_finish", side="front", assessment_scope="human_review")
+    item = dict(status="evaluated", value=2, compared_views=["primary", "light1"])
+    views = [dict(side="front", role="primary", checks={"surface_gloss_variation": item})]
+    light = dict(usable=True, container="angled_1")
+    evidence = {("front", "primary"): dict(usable=True, container="front_full"),
+                ("front", "light1"): light}
+    stack = dict(diversity_ok=True)
+
+    def screen():
+        row = feature.copy()
+        _screen_review_features([row], views, evidence, {"front": {"registration": {"lighting_stack": stack}}})
+        return row.get("photo_screen")
+
+    assert screen()["candidates"] == 2
+    stack["diversity_ok"] = False
+    assert screen() is None
+    stack["diversity_ok"] = True
+    light["usable"] = False
+    assert screen() is None
+    light["usable"] = True
+    item["status"] = "failed"
+    item["value"] = 0
+    assert screen() is None
+    item["status"] = "evaluated"
+    item["value"] = float("nan")
+    assert screen() is None

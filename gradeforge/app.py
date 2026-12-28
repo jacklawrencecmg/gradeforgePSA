@@ -10,6 +10,7 @@ from .vision_runtime import readiness as vision_readiness
 
 import io
 import hashlib
+import sqlite3
 import json
 import os
 import cv2
@@ -76,7 +77,7 @@ class PerformanceMiddleware(BaseHTTPMiddleware):
         response.headers['X-XSS-Protection'] = '1; mode=block'
         
         # Enable compression
-        response.headers['Vary'] = 'Accept-Encoding'
+        response.headers.add_vary_header('Accept-Encoding')
         
         return response
 
@@ -310,7 +311,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/health")
     def health():
-        return {"status": "ok", "version": __version__, "standards_versions": available_versions()}
+        data = {"status": "ok", "version": __version__, "standards_versions": available_versions()}
+        revision = os.environ.get("GRADEFORGE_BUILD_REVISION", "")
+        if re.fullmatch("[0-9a-f]{40}", revision):
+            data["revision"] = revision
+        return data
     
     @app.get("/api/storage/status")
     def storage_status():
@@ -418,6 +423,91 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             error_msg = "Photo validation failed."
             raise HTTPException(500, detail={"code": "validation_error", "message": error_msg})
 
+    @app.post("/api/photo/capture-check")
+    async def capture_check(request: Request, response: Response, scan: bool = Form(False), photo: UploadFile = File(...), slot: str = Form(...),
+                            primary: UploadFile | None = File(None)):
+        """Use the grading pipeline itself; no stored analysis or grade."""
+        from .capture_validation import explain, full_view
+        from .smart_capture import PREVIEW_SLOTS, inputs_for
+        from .cv.pipeline import analyze_side, duplicate_roles
+        from .cv.quality import MIN_PX_ANY
+        if slot not in PREVIEW_SLOTS:
+            raise HTTPException(400, "Unknown photo slot")
+        data = await _read(photo)
+        if not data:
+            raise HTTPException(400, "Photo required")
+        side = "back" if slot.startswith("back_") else "front"
+        full = side + "_full"
+        files = {slot: data}
+        if slot != full:
+            reference = await _read(primary) if primary else None
+            if not reference:
+                return explain(slot, dict(accepted=False, reason_code="missing_primary", reason="Capture the full card first to verify this region."))
+            files[full] = reference
+        inputs = inputs_for(files, side)
+        # Reuse only exact, scoped intermediates. No identity or grade is cached.
+        scope = inspection_scope(request, response) if cfg.smart_capture and scan else None
+        def inspect():
+            primary_view = []
+            def remember(_side, rect, quality, checks):
+                primary_view.append((rect, quality, checks))
+            identify = scan and cfg.smart_capture and slot == "front_full"
+            result, _ = analyze_side(*inputs[:1], side, *inputs[1:],
+                duplicates=duplicate_roles({side: inputs})[side], preview_only=True,
+                on_primary=remember if identify else None, reuse_scope=scope)
+            if not result.get("ok"):
+                return dict(accepted=False, reason_code="outline", reason=result.get("reason") or "Show all four edges against a contrasting background.")
+            quality = result["quality"]
+            glare = result["surface"]["glare"]
+            if slot == full:
+                code, reason = full_view(quality, glare)
+                accepted = code == "ready"
+                extra = {}
+                if primary_view:
+                    from .smart_capture import scan_front
+                    try:
+                        extra["scan"] = scan_front(store.intelligence, *primary_view[0])
+                    except (RuntimeError, ValueError, OSError, KeyError, TypeError, cv2.error, sqlite3.Error):
+                        extra["scan"] = {"scan_status": "unavailable"}
+                return dict(**extra, accepted=accepted, quality=quality, glare={k: glare[k] for k in ("border_overexposed", "clipped_fraction")},
+                            reason_code=code, reason=reason)
+            registration = result.get("registration") or {}
+            lighting = slot.startswith("angled_") or slot == "back_light_1"
+            matches = registration.get("lighting" if lighting else "macros", [])
+            match = matches[0] if matches else {}
+            accepted = bool(match.get("ok") if lighting else match.get("registered") and match.get("slot_valid", False))
+            role = "light1" if lighting else "macro1"
+            row = next((r for r in result.get("view_analysis", []) if r["role"] == role), {})
+            checks = row.get("checks", {})
+            def measured(key):
+                item = checks.get(key, {})
+                return item.get("value") if item.get("status") == "evaluated" else None
+            optics = {k: measured(k) for k in ("width_px", "height_px", "laplacian_variance",
+                                                "highlight_fraction", "shadow_fraction")}
+            # Full-view registration can enlarge a small upload to the primary
+            # canvas. Both the source and inspected view must support detail.
+            native = row.get("source_resolution")
+            optical_ok = (all(v is not None for v in optics.values()) and
+                          min(optics["width_px"], optics["height_px"]) >= MIN_PX_ANY and
+                          (native is None or min(native) >= MIN_PX_ANY) and
+                          optics["laplacian_variance"] >= 20 and
+                          optics["highlight_fraction"] <= .10 and optics["shadow_fraction"] <= .35)
+            accepted = accepted and bool(row.get("usable")) and optical_ok
+            if lighting and accepted:
+                stack = registration.get("lighting_stack") or {}
+                comparison = stack.get("illumination", {}).get(role, {})
+                verified = bool(stack.get("diversity_ok") and comparison.get("directional")
+                                and row.get("landmark_validation", {}).get("verified"))
+                return dict(accepted=verified, optics=optics, source_resolution=native,
+                            reason_code="ready" if verified else "lighting_diversity",
+                            lighting=comparison, reason="" if verified else
+                            "Keep the card flat and move the light to a different side.")
+            return dict(accepted=accepted, optics=optics, source_resolution=native,
+                        reason_code="ready" if accepted else "registration" if not match.get("ok" if lighting else "registered") else "region_unverified",
+                        reason="" if accepted else
+                        "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
+        return explain(slot, await run_in_threadpool(inspect))
+
     @app.post("/api/centering/check-front")
     async def check_centering_front(photo: UploadFile = File(...)):
         """Verify the front-side cues without creating a stored analysis."""
@@ -471,6 +561,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
     def standards():
         std = load_standards()
         return {"meta": std.meta(), "grades": std.data["grades"], "leeway_note": std.data.get("leeway_note")}
+
+    def analysis_response(payload, response):
+        # Stored reports already passed strict JSON serialization at publication.
+        # Avoid recursively rebuilding large landmark arrays on the event loop.
+        result = JSONResponse(payload)
+        result.raw_headers.extend(response.raw_headers)  # preserve every Set-Cookie
+        return result
 
     @app.post("/api/analyze")
     async def analyze(request: Request, response: Response, front: UploadFile = File(...), back: UploadFile | None = File(None),
@@ -579,9 +676,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 if previous is not None:
                     print(json.dumps(dict(event="analysis_retry", state="saved" if previous else "conflict")), flush=True)
                     if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
-                        saved = store.get(previous)
+                        saved = store.get_public(previous)
                         if saved:
-                            return {"id":previous, "label":saved["label"], **saved["result"], **_analysis_route()}
+                            return await run_in_threadpool(analysis_response, {"id": previous, "label": saved["label"], **saved["result"], **_analysis_route()}, response)
                     raise HTTPException(409, "This request is already in progress or unavailable. Check saved reports before retrying.")
                 claim = token
             if acct:
@@ -589,14 +686,18 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                     ticket = acct.reserve(request)
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
+            from .publication_gate import capture
+            selected_model, authorization = capture(store)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   store.load_model(), store.reliability(), progress_id, store.intelligence, label, reuse, submission)
+                                                   selected_model, store.reliability(), progress_id, store.intelligence, label, reuse, submission)
+            if selected_model is not None and store.load_model()!=selected_model:
+                raise HTTPException(409,"Model authorization changed during analysis; retry required")
             result["photos"] = shots.build_inventory(result, uploads)
             if progress_id:
                 progress = get_progress_tracker().get_progress(progress_id)
                 if progress:
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
-            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim)
+            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim, authorization=authorization)
             ledger = result["photo_analysis"]
             # Untrusted pilot diagnostics stay outside billing, request identity and grading.
             metrics = request.headers.get("X-Capture-Summary", "")
@@ -615,7 +716,6 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                                   missing=result["integrity"]["missing_core"],
                                   failures=[f["component"] for f in result["processing_failures"]],
                                   seconds=result["processing"]["total_pipeline_seconds"])), flush=True)
-            store.log_prediction(aid, result)
         except Exception as e:
             if acct:
                 acct.refund(ticket)
@@ -653,7 +753,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             progress = tracker.get_progress(progress_id)
             if progress:
                 result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
-        return {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}
+        return await run_in_threadpool(analysis_response, {"id": aid, "label": label.strip()[:120], **result, **_analysis_route()}, response)
 
     @app.post("/api/batch")
     async def batch(request: Request, response: Response, archive: UploadFile = File(...)):
@@ -690,15 +790,19 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             fb = zf.read(sides["front"]) if "front" in sides else None
             bb = zf.read(sides["back"]) if "back" in sides else None
             try:
+                from .publication_gate import capture
+                selected_model, authorization = capture(store)
                 result, arts = await run_in_threadpool(analyze_card, fb, bb, None, None, None, None, None, None,
-                                                       store.load_model(), store.reliability(), None, store.intelligence, card)
+                                                       selected_model, store.reliability(), None, store.intelligence, card)
             except BaseException as e:
                 if acct and not rows:
                     acct.refund(ticket)
                 print(f"[GemGradeIQ] Batch analysis error {type(e).__name__}", flush=True)
                 raise
-            aid = store.save(card[:120], result, arts, editor)
-            store.log_prediction(aid, result)
+            if selected_model is not None and store.load_model()!=selected_model:
+                if acct and not rows:acct.refund(ticket)
+                raise HTTPException(409,"Model authorization changed during analysis; retry required")
+            aid = store.save(card[:120], result, arts, editor, authorization=authorization)
             if acct:
                 acct.set_owner(aid, ticket, None, user)
                 acct.log_grade(aid, "batch", request, user)
@@ -723,11 +827,30 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         return {"items": items}
 
     @app.get("/api/history/{aid}")
-    def history_item(aid: str):
-        rec = store.get(aid)
+    def history_item(aid: str, request: Request, response: Response):
+        rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
-        return rec
+        response.headers["Vary"] = "Accept"
+        response.headers["Cache-Control"] = "private, no-store"
+        if request.headers.get("accept") == "application/vnd.gemgradeiq.economics+json":
+            # Project only after ownership and publication checks. Never transmit
+            # the full landmark arrays, evidence ledger or outcomes to the calculator.
+            result = rec["result"]
+            confidence = result.get("analysis_confidence") or {}
+            decision = (result.get("gem") or {}).get("most_likely") or {}
+            supported = (confidence.get("projection_supported") is True
+                         and confidence.get("grade_available") is True)
+            summary = {
+                "analysis_confidence": {"projection_supported": supported},
+                "gem": {"most_likely": {"grade": decision.get("grade") if supported else None}},
+            }
+            identity = result.get("identification")
+            if identity:
+                summary["identification"] = {key: identity.get(key) for key in
+                    ("identity", "revision", "requires_confirmation", "market_query")}
+            return {"id": aid, "result": summary}
+        return analysis_response(rec, response)
 
     @app.post("/api/history/{aid}/outcome")
     def outcome(aid: str, body: Outcome):
@@ -764,24 +887,25 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/image/{side}")
     def image(aid: str, side: str):
-        p = store.image_path(aid, side)
+        p = store.image_bytes(aid, side)
         if p is None:
             raise HTTPException(404, "No such image")
-        return FileResponse(p, media_type="image/png")
+        return Response(p, media_type="image/png")
 
     @app.get("/api/history/{aid}/evidence/{name}")
     def evidence(aid: str, name: str):
-        p = store.evidence_path(aid, name)
+        p = store.evidence_bytes(aid, name)
         if p is None:
             raise HTTPException(404, "No such evidence file")
-        return FileResponse(p, media_type="image/png")
+        return Response(p, media_type="image/png")
 
     @app.get("/api/history/{aid}/original/{side}/{role}")
     def original(aid: str, side: str, role: str):
-        p = store.original_path(aid, side, role)
+        p = store.original_bytes(aid, side, role)
         if p is None:
             raise HTTPException(404, "No such original")
-        return FileResponse(p, media_type="application/octet-stream")
+        from fastapi.responses import Response
+        return Response(p, media_type="application/octet-stream")
 
     @app.post("/api/history/{aid}/{side}/findings/{fid}/review")
     def review(aid: str, side: str, fid: str, body: Review):
@@ -809,15 +933,36 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/history/{aid}/report.pdf")
     def report(aid: str):
-        rec = store.get(aid)
+        from .evidence_backend import required
+        from .derived_evidence import verify_binding
+        from .publication_gate import generation, digest, publication_transaction
+        binding=None
+        if required():
+            with store._conn() as c:
+                binding=(verify_binding(c,aid),generation(c))
+        rec = store.get_public(aid)
         if rec is None:
             raise HTTPException(404, "Unknown analysis id")
-        paths = {s: store.image_path(aid, s) for s in ("front", "back")}
-        pdf = build_pdf(rec, paths, store.dir / "evidence" / aid)
+        paths = {s: store.image_bytes(aid, s) for s in ("front", "back")}
+        pdf = build_pdf(rec, paths, lambda name:store.evidence_bytes(aid,name))
+        from .evidence_backend import required
+        if required():
+            import hashlib
+            from .derived_evidence import seal
+            with publication_transaction(store) as c:
+                if binding!=(verify_binding(c,aid),generation(c)):
+                    raise HTTPException(409,"Assessment or authorization changed")
+                pdf=seal(c,aid,"report/"+digest(binding)+"/"+hashlib.sha256(pdf).hexdigest(),pdf)
         return Response(pdf, media_type="application/pdf",
                         headers={"Content-Disposition": f'attachment; filename="gradeforge_{aid}.pdf"'})
 
-    dataset_api.register(app, store)
+    ds, _ = dataset_api.register(app, store)
+    from . import ordinal_api
+    ordinal_api.register(app, ds, acct)
+    from . import defect_api
+    defect_api.register(app, store, acct)
+    from . import duplicate_admin
+    duplicate_admin.register(app, store, acct)
 
     @app.exception_handler(404)
     async def page_not_found(request: Request, exc):

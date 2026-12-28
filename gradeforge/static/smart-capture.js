@@ -60,7 +60,7 @@
         el('smart-discard').disabled=submitting;
         start.disabled=busy || submitting;
         start.hidden=!window.guidedSession || (!nextSlot() && !busy);
-        start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Start guided capture';
+        start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Scan Card';
     }
     // A supplemental lighting exposure is separate from all 23 standard views.
     // Reuse the upload lifecycle and preserve its assignment on mode changes.
@@ -89,9 +89,40 @@
         setupPhoto(input);
         window.bindCaptureCamera?.(input);
     }
+    // Count actionable views once. One exposure can resolve several gaps,
+    // and the estimate must be discarded whenever the inventory changes.
+    const attempts=new Map();
+    let remaining=0;
+    function actionable(items){
+        // One supplemental exposure and one deliberate retry for an unchanged
+        // gap. A refresh is not an attempt. A new gap or primary starts fresh.
+        for(const key of attempts.keys()){
+            if(!items.some(item=>item.slot===key))attempts.delete(key);
+        }
+        return items.filter(item=>{
+            const key=item.slot;
+            if(foundation.includes(key) || item.priority===100)return true;
+            const exposure=el(key)?.files[0];
+            if(!exposure){attempts.delete(key);return true;}
+            const gap=JSON.stringify([item.category,item.targets,item.message]);
+            const last=attempts.get(key);
+            const count=last?.gap===gap ? last.count+Number(last.exposure!==exposure) : 1;
+            attempts.set(key,{gap,exposure,count});
+            return count<2;
+        });
+    }
+    function estimate(){
+        const n=remaining;
+        if(!n)return '';
+        return n===1?'1 photo recommended now.':n+' photos recommended now.';
+    }
     function display(){
         evidence.replaceChildren();
-        const suggestions=Object.values(advice).flatMap(s=>s.suggestions).sort((a,b)=>b.priority-a.priority);
+        const all=Object.values(advice).flatMap(s=>s.suggestions);
+        const suggestions=actionable(all).sort((a,b)=>b.priority-a.priority ||
+            (b.targets?.length || 0)-(a.targets?.length || 0));
+        remaining=new Set(suggestions.map(item=>item.slot)).size;
+        const paused=suggestions.length<all.length;
         next=suggestions[0]||null;
         if(next)requests++;
         reverseLight(next?.slot==='back_light_1' || expanded);
@@ -102,25 +133,72 @@
             tile.append(label,suggestions.some(s=>s.category===key)?'Photo recommended':ready?'Ready':'Unable to assess reliably');
             evidence.append(tile);
         }
-        const limit=Object.values(advice).flatMap(s=>s.limitations || [])[0];
+        const faces=['front','back'].map(side=>advice[side]);
+        const outlines=faces.filter(s=>s.structure==='visible_outline_only').length;
+        const complete=outlines===2 && !paused && !next && faces.every(s=>statuses.every(key=>s.ready[key]));
+        const scope=document.createElement('p');
+        scope.id='smart-scope';
+        scope.style.gridColumn='1 / -1';
+        const structure=['Unable to assess','Visible outline on one side only','Visible outlines only'][outlines];
+        const overall=next?estimate():complete?'Ready for analysis.':'Limited assessment only.';
+        scope.textContent='Structure: '+structure+'. Grading evidence: '+overall;
+        evidence.append(scope);
+        const limit=paused?'The same evidence is still missing. Review your photos or proceed with a limited assessment.':faces.flatMap(s=>s.limitations || [])[0];
         guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
+    let captureCard=null, identityFront=null, selection='';
+    el('smart-name').addEventListener('input',()=>{selection=el('smart-name').value;});
     function resetIdentity(){
+        captureCard=null;
+        if(identityFront!==file('front_full'))selection='';
+        identityFront=file('front_full');
+        el('scan-candidates').replaceChildren();
         profiles=[];
-        el('smart-name').value=confirmed='';
+        confirmed='';el('smart-name').value=selection;
         el('smart-options').replaceChildren();
         el('smart-match').textContent='';
         el('smart-identity').hidden=true;
     }
     function identify(result){
+        captureCard=result.identified ? result.capture_card : null;
         el('smart-identity').hidden=false;
         const names=result.choices || [];
         confirmed=result.identified && names.length?names[0]:'';
-        el('smart-match').textContent=confirmed?'We found your card. Check the match above.':
-            names.length?'Possible matches. Choose a name or leave blank.':'You can continue without a card name.';
+        const status=el('smart-match');
+        const messages={
+            reverse:'This looks like the back. Check the front photo.',
+            printing:'Check the parallel or finish before choosing a match.',
+            probable:'Possible match. Check the card number and finish.',
+            corroborated:'Artwork and printed details agree. Check the match.',
+            set:'Only the set or product was recognized. The back may help.',
+            unavailable:'Card scan unavailable. You can still analyze your photos.'
+        };
+        status.textContent=messages[result.scan_status] ||
+            (names.length?'Choose a possible match or leave blank.':'No reliable match yet. You can still analyze your photos.');
         el('smart-options').replaceChildren(...names.map(name=>new Option(name,name)));
-        if(confirmed) el('smart-name').value=confirmed.slice(0,120);
+        const list=el('scan-candidates');
+        list.replaceChildren();
+        for(const [i,name] of names.slice(0,3).entries()){
+            const button=document.createElement('button');
+            button.type='button';
+            const thumb=result.thumbnails?.[i];
+            if(thumb){
+                const img=new Image();
+                img.alt='Catalog reference';img.width=56;
+                img.src='data:image/jpeg;base64,'+thumb;
+                button.append(img);
+            }
+            button.append(document.createTextNode('Use '+name));
+            button.onclick=()=>{
+                el('smart-name').value=selection=name;
+                status.textContent='Your selection is saved for this scan. Edit the name to correct it.';
+                list.replaceChildren();
+            };
+            list.append(button);
+        }
+        el('smart-name').value=selection || confirmed.slice(0,120);
+        if(selection)status.textContent='Your entry is kept. Check it against the suggested matches.';
     }
     async function check(current,changed){
         const request=new FormData();
@@ -177,6 +255,7 @@
             }
             assessed=inventory;
             Object.assign(advice,result.sides);
+            evidenceWarnings(advice);
             display();
         }catch{
             if(current!==revision)return;
@@ -189,15 +268,32 @@
             if(current===revision){busy=false;refresh();}
         }
     }
+    function evidenceWarnings(sides) {
+        const warnings = Object.assign({}, ...Object.values(sides).map(s=>s.photo_warnings || {}));
+        for(const input of photoInputs){
+            const state = uploadStates.get(input);
+            if(!state?.evidenceNote) continue;
+            const message = input.files.length && warnings[input.id];
+            state.evidenceNote.hidden = !message;
+            state.evidenceNote.textContent = message ? 'Review recommended. ' + message : '';
+            state.qualityStatus.hidden = Boolean(message && state.status === 'ready');
+        }
+    }
     function schedule(changed){
+        evidenceWarnings({});
         revision++;
         controller?.abort();
+        if(!active || !changed || foundation.includes(changed))attempts.clear();
         if(!active){busy=false;return;}
         const current=revision;
         next=null; busy=false;
         el('smart-retry').hidden=true;
         evidence.replaceChildren();
-        if(foundation.some((k,i)=>file(k)!==baseline[i]))resetIdentity();
+        if(identityFront!==file('front_full') || file('back_full')!==baseline[1])resetIdentity();
+        if(file('front_full') && !file('back_full')){
+            const scan=uploadStates.get(el('front_full')).verdict?.scan;
+            if(scan)identify(scan);
+        }
         const missing=foundation.find(id=>!file(id));
         if(missing){
             reverseLight(expanded);
@@ -276,6 +372,19 @@
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
     window.smartCapture={draft,
+        frontResult(target,result){
+            if(!active || target!==el('front_full') || file('back_full') || !file('front_full'))return;
+            identify(result);
+        },
+        priorLight(id){
+            if(!['angled_1','angled_2'].includes(id))return null;
+            const slots=['angled_1','angled_2'].filter(k=>file(k));
+            const other=slots.find(k=>k!==id);
+            if(!other || assessed.get(other)!==file(other) || assessed.get('front_full')!==file('front_full'))return null;
+            return advice.front?.illumination?.['light'+(slots.indexOf(other)+1)]?.direction;
+        },
+        get captureCard(){return confirmed && el('smart-name').value===confirmed.slice(0,120) ? captureCard : null;},
+        get lightingProfiles(){return profiles.slice();},
         get active(){return active;},refresh,blockReason,
         offer(slot){
             if(slot==='back_light_1')reverseLight(true);
@@ -286,7 +395,7 @@
             if(window.guidedSession)window.guidedSession(target);
             else target.click();
         },
-        get instruction(){return next?.message || '';},
+        get instruction(){return next ? next.message+' '+estimate() : '';},
         async advance(target){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
                 await new Promise(resolve=>setTimeout(resolve,60));

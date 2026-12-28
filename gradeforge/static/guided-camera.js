@@ -1,6 +1,7 @@
 /* Preview coordinates only. The saved frame never includes the guide or sample canvas. */
 (() => {
   'use strict';
+  const slotFor = target => target.dataset.slot || target.id;
   const slots = document.querySelectorAll('#form .upload-area input[type=file]');
   if (!slots.length || !window.HTMLDialogElement?.prototype.showModal) return;
   const dialog = document.createElement('dialog');
@@ -15,11 +16,14 @@
     </div>
     <p role="status" id="gc-status"></p>
     <progress max="1" value="0" aria-label="Hold steady for automatic capture"></progress>
+    <small id="gc-adjust" role="status"></small>
     <footer>
+      <button type="button" id="gc-torch" hidden>Torch · Off</button>
       <button type="button" id="gc-shoot" disabled>Take photo now</button>
       <button type="button" id="gc-again" hidden>Retake</button>
       <button type="button" id="gc-use" hidden>Use photo</button>
       <button type="button" id="gc-switch" hidden>Switch camera</button>
+      <button type="button" id="gc-voice" hidden aria-pressed="false">Voice off</button>
       <button type="button" id="gc-file">Choose file</button>
     </footer>`;
   document.body.append(dialog);
@@ -28,8 +32,47 @@
   const shoot=el('#gc-shoot'), again=el('#gc-again'), use=el('#gc-use'), meter=el('progress');
   const sample=document.createElement('canvas'), liveContext=sample.getContext('2d',{willReadFrequently:true});
   let session=0, stream, timer, input, previous, locked, lastTime;
-  const say = text => { if (el('#gc-status').textContent!==text) el('#gc-status').textContent=text; };
+  const voice=el('#gc-voice');
+  let speech, speaking, cueTimer;
+  try {
+    speech=window.speechSynthesis;
+    voice.hidden=!(speech && window.SpeechSynthesisUtterance);
+  } catch { voice.hidden=true; }
+  function quiet(){
+    clearTimeout(cueTimer);
+    if(speaking){
+      speaking=null;
+      try { speech.cancel(); } catch {}
+    }
+  }
+  function cue(text){
+    quiet();
+    if(voice.getAttribute('aria-pressed')!=='true')return;
+    // Wait for a stable visual cue, never enqueue stale directions.
+    cueTimer=setTimeout(()=>{
+      if(!dialog.open || speech.speaking || speech.pending)return;
+      try {
+        const line=new SpeechSynthesisUtterance(text);
+        line.lang='en-US';
+        line.onend=line.onerror=()=>{if(speaking===line)speaking=null;};
+        speaking=line;
+        speech.speak(line);
+      } catch { speaking=null; }
+    },350);
+  }
+  voice.onclick=()=>{
+    const on=voice.getAttribute('aria-pressed')!=='true';
+    voice.setAttribute('aria-pressed',String(on));
+    voice.textContent=on?'Voice on':'Voice off';
+    cue(el('#gc-status').textContent);
+  };
+  const say = text => {
+    if(el('#gc-status').textContent===text)return;
+    el('#gc-status').textContent=text;
+    cue(text);
+  };
 
+  let lighting,controls,capturedLight;
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
   const rules={holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
   let lastSample=0, deviceId='';
@@ -57,13 +100,25 @@
   }
   const near='Too close. Move back slightly.', far='Too far away. Move closer.';
   function feedback(text) {
-    const state=text===near?'close':text===far?'far':text?'adjust':'ready';
+    const state=lighting?.issue && text===lighting.issue?lighting.level:text?.startsWith(near)?'close':text===far?'far':text?'adjust':'ready';
     dialog.dataset.signal=state;
-    say(text || 'Perfect — hold still.');
+    say((lighting?.arrow && text===lighting.issue?lighting.arrow+' ':'')+(text || 'Perfect — hold still.'));
     return state;
   }
 
-  function layout(id,w,h) {
+  // Catalog size is a framing hint only. Never infer physical scale from pixels.
+  function cardRatio() {
+    const card=window.GemIdentity?.captureCard?.() || window.smartCapture?.captureCard;
+    const w=Number(card?.width_mm),h=Number(card?.height_mm);
+    const ratio=Math.min(w,h)/Math.max(w,h);
+    if(w>0 && h>0 && ratio>.25 && ratio<.98) return ratio;
+    const label=[card?.domain,card?.product,card?.set,card?.subject].join(' ');
+    if(/yu[ -]?gi[ -]?oh/i.test(label)) return 59/86;
+    if(/pok[eé]mon|magic[: ]+the gathering/i.test(label)) return 63/88;
+    return 5/7;
+  }
+
+  function layout(id,w,h,ratio=cardRatio()) {
     const corner=id.includes('_corner_'), edge=id.includes('_edge_');
     const part=id.split('_').pop(), detail=id==='detail', angle=id.startsWith('angled_');
     if (corner || edge) {
@@ -78,14 +133,16 @@
       return {segments,sides,help:corner?'Match the tip and both edges to the L. Include some artwork.':
         'Match the '+part+' edge to the line. Center the middle of that edge.'};
     }
-    const ratio=detail ? 1 : angle ? .65 : 5/7;
+    if(angle) ratio*=.91;
     const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : .80;
     const width=Math.min(w,h*ratio)*fill, height=width/ratio;
+    const prior=angle && window.smartCapture?.priorLight?.(id);
+    const opposite={left:'right',right:'left',top:'bottom',bottom:'top'}[prior];
     const tilt=angle?(id==='angled_1'?1:-1)*.065:0;
     const points=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>
       [(w+x*width)/2,h/2+y*height*(.5+x*tilt)]);
     return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
-      help:id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail in the square. Hold steady for a sharp photo.':
+      help:opposite?'Keep the card still. Move the light toward the '+opposite+'.':id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail inside the guide. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
@@ -98,7 +155,38 @@
     pen.lineCap='round';
     pen.setLineDash([1,6]);
     pen.lineWidth=5; pen.strokeStyle='#182236'; pen.stroke();
-    pen.lineWidth=3; pen.strokeStyle=colors[state] || '#76C7FF'; pen.stroke();
+    if(lighting && state && state!=='ready'){
+      pen.save();pen.setLineDash([]);pen.lineWidth=2;
+      for(const tile of lighting.risky.slice(0,6)){
+        pen.beginPath();pen.strokeStyle=tile.clip>.36?colors.close:colors.far;
+        pen.arc(tile.x,tile.y,6,0,2*Math.PI);pen.stroke();
+      }
+      pen.restore();pen.beginPath();
+      for(const [a,b] of guide.segments){pen.moveTo(...a);pen.lineTo(...b);}
+    }
+    pen.lineWidth=3; pen.strokeStyle=colors[state] || colors.far; pen.stroke();
+    if(guide.segments.length!==4)return;
+    pen.save();
+    pen.setLineDash([]);
+    const x=lines.width/2,y=lines.height/2;
+    pen.beginPath();
+    for(const [[ax,ay],[bx,by]] of guide.segments){
+      pen.moveTo(x,y);pen.lineTo((ax+bx)/2,(ay+by)/2);
+    }
+    pen.lineWidth=1;pen.globalAlpha=.45;pen.stroke();
+    pen.globalAlpha=1;
+    pen.beginPath();
+    for(const [a,b] of guide.segments){
+      for(const [start,end] of [[a,b],[b,a]]){
+        pen.moveTo(...start);
+        pen.lineTo(...start.map((v,i)=>v+.14*(end[i]-v)));
+      }
+    }
+    pen.lineWidth=5;pen.stroke();
+    pen.beginPath();pen.moveTo(x-7,y);pen.lineTo(x+7,y);
+    pen.moveTo(x,y-7);pen.lineTo(x,y+7);
+    pen.lineWidth=2;pen.stroke();
+    pen.restore();
   }
 
   // Search for a coherent boundary along each requested segment. A single
@@ -134,7 +222,7 @@
 
   // When the narrow guide misses, estimate the outer silhouette from
   // several scanlines. Ignore isolated differences and require consensus.
-  function framing(gray,w,h,guide) {
+  function silhouette(gray,w,h) {
     function side(vertical,reverse) {
       const n=vertical?w:h, span=vertical?h:w, offsets=[];
       for(let j=3;j<=7;j++) {
@@ -146,16 +234,36 @@
         const base=(pixel(0)+pixel(1)+pixel(2))/3;
         for(let d=3;d<n*.65;d++) {
           if(Math.abs(pixel(d)-base)>25 && Math.abs(pixel(d+1)-base)>25) {
-            offsets.push(d);break;
+            offsets.push({cross,d});break;
           }
         }
       }
       if(offsets.length<3) return null;
-      offsets.sort((a,b)=>a-b);
-      const mid=offsets[Math.floor(offsets.length/2)];
-      return offsets.filter(d=>Math.abs(d-mid)<n*.08).length>=3?mid:null;
+      // Robust line slope from independent background-to-card transitions.
+      const slopes=[];
+      offsets.forEach((p,i)=>{
+        for(const q of offsets.slice(i+1))slopes.push((q.d-p.d)/(q.cross-p.cross));
+      });
+      const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+      const slope=median(slopes);
+      const centers=offsets.map(p=>p.d-slope*(p.cross-span/2));
+      const distance=median(centers);
+      if(centers.filter(d=>Math.abs(d-distance)<Math.max(2,n*.015)).length<3)return null;
+      return {distance,slope};
     }
-    const margin={left:side(true,false), right:side(true,true),top:side(false,false),bottom:side(false,true)};
+    const sides=[side(true,false),side(true,true),side(false,false),side(false,true)];
+    const [left,right,top,bottom]=sides.map(s=>s?.distance ?? null);
+    const margin={left,right,top,bottom};
+    if(sides.includes(null))return {margin};
+    const [l,r,t,b]=sides.map(s=>s.slope);
+    const ratio=(w-left-right)/(h-top-bottom);
+    const rotation=Math.atan((t-b+r-l)/4);
+    const perspective=Math.max(Math.abs(l+r),Math.abs(t+b));
+    return {margin,ratio,rotation,perspective};
+  }
+
+  function framing(gray,w,h,guide) {
+    const {margin}=guide.perimeter || silhouette(gray,w,h);
     if(guide.sides) {
       for(const key of guide.sides) {
         const size=['left','right'].includes(key)?w:h;
@@ -197,7 +305,7 @@
     return false;
   }
 
-  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video) {
+  function evaluate(guide,w,h,source=video,ctx=liveContext,checkMotion=source===video,id=input?.dataset.slot || input?.id) {
     ctx.drawImage(source,0,0,w,h);
     const rgba=ctx.getImageData(0,0,w,h).data;
     const gray=new Uint8Array(w*h);
@@ -210,10 +318,28 @@
       if(v>=251) glare++;
       if(Math.abs(v-gray[i-1])+Math.abs(v-gray[i-w])>28) sharp++;
     }
+    if(!guide.sides && !guide.detail){
+      const perimeter=silhouette(gray,w,h);
+      const {ratio,rotation,perspective}=perimeter;
+      if(ratio>.25 && ratio<4 && Math.abs(rotation)<.17 && (guide.angle || perspective<.18)){
+        const short=Math.min(ratio,1/ratio);
+        const nominal=cardRatio();
+        // Keep normal framing stable. Adapt to coherent specialty outlines only.
+        const aspect=!guide.angle && short<.98 && Math.abs(short-nominal)>.05 ? short : nominal;
+        Object.assign(guide,layout(id,w,h,ratio>1 ? 1/aspect : aspect));
+      }
+      guide.perimeter=perimeter;
+    }
+    const sampleLight=window.captureLighting?.inspect(id,guide,w,h,gray,rgba,window.smartCapture?.lightingProfiles);
+    const colorShift=lighting && sampleLight && Math.abs(lighting.color-sampleLight.color)>12;
+    if(source===video || source===still) lighting=sampleLight;
+    if(sampleLight && source!==video && source!==still)
+      window.captureLighting.remember(document.getElementById(id)?.files?.[0],sampleLight);
+    const adjusting=source===video && sampleLight && controls?.update(sampleLight);
     const steady=!checkMotion || steadyFrame(gray,w,h,light/count);
     if(source===video && (!locked || !steady)) previous={gray,mean:light/count};
     // Compare the central artwork on every frame, even after an intervening hand.
-    if(continuous) {
+    if(continuous && (source===video || source===still)) {
       signature=[];
       for(let y=2;y<14;y++) for(let x=3;x<13;x++) {
         let sum=0;
@@ -223,11 +349,22 @@
       }
       const mean=signature.reduce((a,b)=>a+b)/signature.length;
       signature=signature.map(v=>v-mean);
-      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<12)
+      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<(sampleLight?.p.kind==='directional'?2:12))
         return input.id==='back_full'?'Flip your card over.':'Show the next view.';
     }
-    if(light/count<38) return 'Too dark — add more light.';
-    if(glare/count>(guide.angle ? .36 : .28) || light/count>236) return 'Glare detected — adjust the angle.';
+    if(sampleLight?.level==='close')return sampleLight.issue;
+    if(!sampleLight && light/count<38) return 'Too dark — add more light.';
+    if(!sampleLight && (glare/count>(guide.angle ? .36 : .28) || light/count>236)) return 'Glare detected — adjust the angle.';
+    if(guide.perimeter && !guide.angle){
+      const {rotation,perspective}=guide.perimeter;
+      // A wide card can exceed the guide while internal artwork still matches it.
+      const {left,right}=guide.perimeter.margin;
+      const [start,end]=guide.segments[0];
+      if(guide.perimeter.ratio>1 && w<h && w-left-right>(end[0]-start[0])*1.1)
+        return near+' Straighten the card within the wide guide.';
+      if(perspective>.14)return 'Hold the camera parallel to the card.';
+      if(Math.abs(rotation)>.08)return rotation>0?'Rotate the card counterclockwise.':'Rotate the card clockwise.';
+    }
     if(!guide.detail) {
       const edges=guide.segments.map(segment=>boundary(segment,gray,w,h));
       const minimum=guide.angle?rules.tiltHits:edges.length===2?rules.cornerHits:rules.minHits;
@@ -245,15 +382,27 @@
     const pixels=Math.min(source.videoWidth||source.naturalWidth||source.width,source.videoHeight||source.naturalHeight||source.height);
     if(pixels<rules.minPixels) return 'Choose a higher resolution camera.';
     if(sharp/count<.018) return 'Image blurry — hold still.';
+    if(sampleLight?.issue)return sampleLight.issue;
+    if(sampleLight?.p.kind==='directional'){
+      const references=id==='back_light_1'?['back_full']:['front_full',id==='angled_1'?'angled_2':'angled_1'];
+      if(references.some(k=>window.captureLighting.unchanged(document.getElementById(k)?.files?.[0],sampleLight))){
+        sampleLight.issue='Keep the card flat and move the light sideways.';
+        sampleLight.level='far';
+        return sampleLight.issue;
+      }
+    }
+    if(adjusting || (checkMotion && colorShift))return 'Hold steady.';
     return steady?'':'Hold steady.';
   }
 
   // Match cv.quality.MIN_PX_FINE for a whole card fitted to this guide.
   // A lower-resolution photo can still support a partial inspection.
-  function resolutionHint(id,w,h) {
+  function resolutionHint(id,guide,scale) {
     if(!id.endsWith('_full')) return '';
-    const [a,b]=layout(id,w,h).segments[0];
-    return b[0]-a[0]<900?'Use a higher resolution image for fine corner and edge detail.':'';
+    const [a,b]=guide.segments[0];
+    const [c,d]=guide.segments[1];
+    return Math.min(b[0]-a[0],d[1]-c[1])*scale<900?
+      'Use a higher resolution image for fine corner and edge detail.':'';
   }
 
   // Library previews use the same slot geometry, without touching the live stability sample.
@@ -263,10 +412,13 @@
     const w=canvas.width=Math.round(img.naturalWidth*scale);
     const h=canvas.height=Math.round(img.naturalHeight*scale);
     if(Math.min(w,h)<16) return 'Include more of the surrounding area.';
-    return evaluate(layout(id,w,h),w,h,img,canvas.getContext('2d')) || resolutionHint(id,img.naturalWidth,img.naturalHeight);
+    const guide=layout(id,w,h);
+    const issue=evaluate(guide,w,h,img,canvas.getContext('2d'),false,id);
+    return issue || resolutionHint(id,guide,1/scale);
   };
 
   function stop() {
+    controls?.stop();controls=null;lighting=null;
     session++;
     switcher.hidden=true;
     delete dialog.dataset.signal;
@@ -277,8 +429,9 @@
   }
   let continuous=false, waiting=false, anchor=null, signature;
   function close() {
+    quiet();
     continuous=waiting=switcher.disabled=false;
-    anchor=null;
+    anchor=null;capturedLight=null;
     stop(); input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
@@ -301,19 +454,22 @@
     sample.height=lines.height=Math.max(1,Math.round(h*k));
     previous=null; locked=0; lastTime=-1; meter.value=0;
     feedback('Hold steady.');
-    outline(layout(input.id,sample.width,sample.height),false);
+    outline(layout(slotFor(input),sample.width,sample.height),false);
     return true;
   }
   video.addEventListener('loadedmetadata',syncFrame);
   video.addEventListener('resize',syncFrame);
 
-  function attach(target,blob) {
+  function attach(target,blob,verifiedReference,verified=false,scan=null) {
     if(!blob) throw new Error();
     const files=new DataTransfer();
     files.items.add(new File([blob],target.id+'.jpg',{type:blob.type}));
     target.files=files.files;
+    window.captureLighting?.remember(target.files[0],capturedLight);
+    if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference,scan});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
+    try { navigator.vibrate?.(30); } catch {}
     target.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function advance(){
@@ -325,15 +481,50 @@
     still.toBlob(async blob=>{
       if(mine!==session)return;
       try {
-        attach(target,blob);
+        let verifiedReference,scan;
+        {
+          const body=new FormData();
+          body.set('photo',blob,target.id+'.jpg');
+          body.set('slot',target.id);
+          if(target.id==='front_full' && window.smartCapture?.active)body.set('scan','1');
+          const primary=document.getElementById(target.id.startsWith('back_')?'back_full':'front_full');
+          verifiedReference=primary!==target?primary?.files[0]:undefined;
+          if(verifiedReference)body.set('primary',verifiedReference);
+          const abort=new AbortController();
+          const timeout=setTimeout(()=>abort.abort(),15000);
+          let warning='';
+          try {
+            const response=await fetch('/api/photo/capture-check',{method:'POST',body,signal:abort.signal});
+            if(!response.ok)throw Error();
+            const result=await response.json();
+            scan=result.scan;
+            if(result.accepted!==true)
+              warning=result.reason || 'Card detail is insufficient. Retake this view.';
+          } catch { warning='Backend photo check unavailable. Retake or explicitly use this photo for a limited assessment.'; }
+          finally { clearTimeout(timeout); }
+          if(mine!==session)return;
+          if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
+          if(warning || !continuous){
+            still.dataset.warning=warning;
+            waiting=switcher.disabled=false;
+            stop();
+            video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
+            still.hidden=again.hidden=use.hidden=false;
+            say(warning?'Review recommended. '+warning+' Retake or use this photo.':'Photo captured.');
+            return;
+          }
+        }
+        attach(target,blob,verifiedReference,true,scan);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
         if(!next)return close();
         input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
-        el('#gc-help').textContent=(input.id==='back_full'?'Great! Now flip your card over. ':window.smartCapture.instruction+' ')+layout(input.id,1,1).help;
+        const suggestion=scan?.choices?.[0];
+        const flip=suggestion?'Possible match: '+suggestion+'. Flip to check the back. ':'Great! Now flip your card over. ';
+        el('#gc-help').textContent=(input.id==='back_full'?flip:window.smartCapture.instruction+' ')+layout(slotFor(input),1,1).help;
         previous=null; lastTime=-1; lastSample=0;
-        outline(layout(input.id,lines.width,lines.height),false);
+        outline(layout(slotFor(input),lines.width,lines.height),false);
         waiting=switcher.disabled=false;
         say('Show the next view.');
       } catch { if(mine===session)fail(); }
@@ -345,14 +536,16 @@
     if(syncFrame() && automatic===true) return;
     still.width=video.videoWidth; still.height=video.videoHeight;
     still.getContext('2d').drawImage(video,0,0);
-    const issue=evaluate(layout(input.id,sample.width,sample.height),sample.width,sample.height,still,liveContext,automatic===true);
+    const guide=layout(slotFor(input),sample.width,sample.height);
+    const issue=evaluate(guide,sample.width,sample.height,still,liveContext,automatic===true);
     if(issue && automatic===true) {
       locked=0; meter.value=0; feedback(issue);
       return;
     }
-    still.dataset.warning=issue || resolutionHint(input.id,still.width,still.height);
+    capturedLight=lighting;
+    still.dataset.warning=issue || resolutionHint(slotFor(input),guide,still.width/sample.width);
     still.dataset.method=automatic===true?'automatic':'manual';
-    if(continuous && !issue)return advance();
+    if(!issue && (continuous || lighting?.p.kind==='directional'))return advance();
     stop();
     video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
     still.hidden=again.hidden=use.hidden=false;
@@ -363,16 +556,16 @@
     const now=performance.now();
     if(now-lastSample>rules.maxGap) {
       previous=null; locked=0; meter.value=0;
-      if(lastSample) { outline(layout(input.id,lines.width,lines.height),false); feedback('Hold steady.'); }
+      if(lastSample) { outline(layout(slotFor(input),lines.width,lines.height),false); feedback('Hold steady.'); }
     }
     if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
     syncFrame();
-    if(video.currentTime===lastTime) return;
+    if(video.currentTime===lastTime || (lighting?.issue && now-lastSample<170)) return;
     lastSample=now;
     lastTime=video.currentTime;
     const w=sample.width, h=sample.height;
     frame.hidden=false; shoot.disabled=false;
-    const guide=layout(input.id,w,h);
+    const guide=layout(slotFor(input),w,h);
     const hint=evaluate(guide,w,h);
     outline(guide,feedback(hint));
     locked=hint?0:(locked || now);
@@ -388,7 +581,7 @@
     frame.style.aspectRatio='3/4';
     frame.style.setProperty('--gc-ratio',.75);
     lines.width=240; lines.height=320;
-    outline(layout(input.id,240,320),false);
+    outline(layout(slotFor(input),240,320),false);
     again.hidden=use.hidden=still.hidden=true;
     lines.hidden=video.hidden=shoot.hidden=meter.hidden=false;
     use.disabled=false;
@@ -403,6 +596,7 @@
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
+      controls=window.captureLighting?.control(s.getVideoTracks()[0],el('#gc-torch'),el('#gc-adjust'));
       await video.play();
       if(session===mine) listCameras(mine,preferred);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
@@ -438,15 +632,18 @@
   };
   function bindCamera(target) {
     const launch=document.createElement('button');
+    if(target.dataset.captureId) launch.id=target.dataset.captureId;
     launch.type='button'; launch.className='gc-launch';
     launch.textContent='Take a photo';
     const title=target.getAttribute('aria-label') || target.id.replaceAll('_',' ');
     launch.setAttribute('aria-label','Take a photo — '+title);
     launch.onclick=()=>{
+      const nativeCamera=document.getElementById(target.dataset.nativeCamera);
+      if(!navigator.mediaDevices?.getUserMedia && nativeCamera)return nativeCamera.click();
       continuous=guided || (window.smartCapture?.active && !target.files.length && target.id==='front_full');
       input=target;
       el('#gc-title').textContent=title;
-      el('#gc-help').textContent=layout(input.id,1,1).help+' Hold still for auto capture.';
+      el('#gc-help').textContent=layout(slotFor(input),1,1).help+' Hold still for auto capture.';
       dialog.showModal();
       start();
     };

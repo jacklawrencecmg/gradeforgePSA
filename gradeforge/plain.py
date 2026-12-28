@@ -75,7 +75,7 @@ def plain_summary(result: dict) -> dict:
     headline = {
         "ruled_out": "The photos show a problem that rules out a PSA 10.",
         "unlikely": "A PSA 10 looks unlikely from these photos.",
-        "uncertain": "From these photos this is too close to call between a PSA 9 and a PSA 10.",
+        "uncertain": "Some observations still need verification before a grade can be established.",
         "credible_candidate": "A PSA 10 is a credible possibility. Photos alone can never confirm one.",
         "insufficient_evidence": "There isn't enough photo evidence yet to say.",
     }.get(status, "Result unavailable.")
@@ -87,7 +87,7 @@ def plain_summary(result: dict) -> dict:
         grade_line = f"With the problems you confirmed, the best this card could grade is a PSA {lo}."
     elif susp:
         grade_line = (f"No damage has been confirmed. The best this card could grade is a PSA {hi}, and a PSA {lo} only if every one of the "
-                      f"{len(susp)} flagged item{'s' if len(susp) != 1 else ''} below turns out to be real damage. Most flags on a photo are false alarms, "
+                      f"{len(susp)} flagged item{'s' if len(susp) != 1 else ''} below turns out to be real damage. Reflections can resemble damage, "
                       "so check them before reading anything into the lower number.")
     else:
         grade_line = f"No damage was found in these photos. The best this card could grade is a PSA {hi}."
@@ -126,7 +126,35 @@ def plain_summary(result: dict) -> dict:
         if not conf:
             headline = "There is not enough verified evidence for a grade."
             grade_line = "Unassessed regions still need inspection."
+    integrity = result.get("integrity") or {}
+    confidence = result.get("analysis_confidence") or {}
+    if confidence.get("grade_available") is False:
+        ml = {}
+        reason = confidence.get("grade_unavailable_reason") or "The available evidence does not establish a single grade."
+        if reason:
+            headline = "Condition assessment available; no predicted grade." if confidence.get("projection_supported") else "No numerical grade yet."
+            grade_line = ("Photo-supported ceiling: PSA " + str(hi) + ". This is an upper bound, not a predicted grade. " + reason) if confidence.get("projection_supported") and hi is not None else reason
+            if confidence.get("projection_supported") and hi is not None and lo is not None and lo != hi:
+                grade_line += " The conservative scenario has a ceiling of PSA " + str(lo) + "."
+        if not confidence.get("projection_supported"):
+            hi = lo = None
+        followup = integrity.get("next_photo")
+        if followup:
+            steps.insert(0, {"kind": "photo", "title": "Additional evidence needed",
+                             "where_to_upload": [followup["slot"]], "how": followup["message"]})
+    if result.get("requested_mode") == "smart":
+        # Keep only the director's next photo. Inspection and review remain available.
+        steps = [step for step in steps if step["kind"] != "photo"]
+        followup = integrity.get("next_photo")
+        if followup:
+            steps.insert(0, {"kind": "photo", "title": "Additional evidence recommended",
+                             "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {
+        "unresolved_features": integrity.get("unresolved_features", []),
+        "evidence_score": confidence.get("score"),
+        "evaluated_characteristics": confidence.get("features_evaluated"),
+        "total_characteristics": confidence.get("features_total"),
+        "grade_result_kind": "prediction" if ml.get("grade") is not None and confidence.get("grade_available", True) else "ceiling_only" if hi is not None and confidence.get("projection_supported", True) else "insufficient_evidence",
         "headline": headline, "detail": e.get("summary", ""), "grade_line": grade_line,
         "best_possible": hi, "if_all_flags_real": lo, "n_confirmed": len(conf), "n_suspected": len(susp),
         "most_likely_grade": ml.get("grade"), "most_likely_note": ml.get("note", ""),

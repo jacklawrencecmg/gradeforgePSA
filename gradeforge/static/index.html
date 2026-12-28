@@ -18,11 +18,6 @@
             align-items: start;
         }
 
-        .upload-item-left {
-            display: flex;
-            flex-direction: column;
-        }
-
         .upload-item-right {
             display: flex;
             flex-direction: column;
@@ -332,36 +327,6 @@
         .confidence-category progress, .confidence-category p { grid-column: 1/-1; }
         .confidence-breakdown { display: grid; gap: 12px; }
         .feature-confidence { border-top: 1px solid #e2e8f0; }
-        /* Stable upload layout: no overlay pseudo-elements or interactive controls inside labels. */
-        #form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; padding: 20px; border: 1px solid #e0e5ec; border-radius: 16px; background: #fff; }
-        #form .upload-item-left, #form .upload-item-right { min-width: 0; }
-        #form label.upload-area { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; min-height: 0; height: auto; padding: 14px; gap: 8px; border: 2px dashed #a9b7c9; border-image: none; border-radius: 12px; background: #fafbfc; }
-        #form label.upload-area::before, #form label.upload-area::after { content: none; }
-        #form label.upload-area:hover, #form label.upload-area:focus-within { border-color: #0fa182; box-shadow: 0 0 0 3px #0fa18218; }
-        #form .upload-label { margin: 0; font-size: 16px; }
-        #form .upload-hint { display: block; margin: 0; color: #526174; font-size: 12px; }
-        #form .upload-instruction { background: none; padding: 0; margin: 0; font-size: 13px; color: #526174; flex-grow: 0; overflow-wrap: anywhere; }
-        #form .upload-frame { display: grid; place-items: center; min-height: 280px; height: auto; width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: #eef3f7; }
-        #form .upload-placeholder { display: grid; place-items: center; gap: 8px; color: #167c70; font-weight: 600; }
-        #form .upload-placeholder svg { width: 42px; height: 42px; }
-        #form .upload-frame img { display: block; width: 100%; height: auto; max-height: 600px; min-width: 0; object-fit: contain; }
-        #form [hidden] { display: none !important; }
-        #form .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-        #form .photo-actions button { flex: 1 1 120px; min-height: 44px; padding: 10px; border: 1px solid #b8d9d2; background: #f2fbf8; color: #126b5c; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
-        #form .photo-actions .remove-photo-btn { border-color: #b91c1c; background: #b91c1c; color: #fff; }
-        #form .photo-quality-gauge { width: 100%; height: 12px; accent-color: #0d9488; }
-        #form .photo-readiness { margin: 16px 0; padding: 16px; border: 1px solid #b8d9d2; border-radius: 12px; background: #fff; }
-        #form .photo-status { margin-top: 8px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; color: #526174; }
-        #form .photo-status[data-state="warning"] { color: #91520b; }
-        #form .photo-status[data-state="error"] { color: #a52636; }
-        #form .photo-status[data-state="ready"] { color: #126b5c; }
-        #form .photo-status[data-state="pending"] { color: #526174; }
-        #form .upload-area input[type="file"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-        #form .analysis-submit-error { color: #a52636; padding: 12px; border: 1px solid #f0b9bf; border-radius: 8px; background: #fff2f3; margin-top: 12px; overflow-wrap: anywhere; }
-        @media (max-width: 768px) {
-            #form .upload-item { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
-            #form .upload-frame { min-height: 280px; height: auto; }
-        }
         @media (max-width: 480px) {
             main { padding-left: 12px; padding-right: 12px; }
             .tab-navigation { flex-wrap: wrap; }
@@ -370,16 +335,20 @@
 
     <script src="/static/analysis_progress.js?v=evidence4"></script>
 <link rel="icon" type="image/png" href="/static/gem-favicon-diamond.png">
-<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=4">
+<link rel="stylesheet" href="/static/gemgradeiq-analysis.css?v=5">
   <link rel="stylesheet" href="/static/site.css">
   <script src="/static/site.js" defer></script>
 <link rel="stylesheet" href="/static/identity.css?v=1">
-<link rel="stylesheet" href="/static/guided-camera.css?v=4">
-<script defer src="/static/guided-camera.js?v=8"></script>
+<link rel="stylesheet" href="/static/photo-upload.css?v=1">
+<script src="/static/photo-upload.js?v=2"></script>
+<link rel="stylesheet" href="/static/guided-camera.css?v=5">
+<script defer src="/static/capture-lighting.js?v=2"></script>
+<script defer src="/static/guided-camera.js?v=16"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
-<script defer src="/static/capture-draft.js?v=1"></script>
-<script defer src="/static/smart-capture.js?v=6"></script>
-<script src="/static/identity.js?v=4" defer></script>
+<script defer src="/static/capture-draft.js?v=2"></script>
+<script defer src="/static/smart-capture.js?v=11"></script>
+<script src="/static/identity.js?v=5" defer></script>
+<script src="/static/twin.js?v=1" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -420,7 +389,7 @@
                         <p>Selected photos are sent for preliminary checks. Only Analyze Card submits a grading request.</p>
                         <div id="smart-evidence"></div>
                         <p id="smart-guidance" role="status"></p>
-                        <button type="button" id="smart-start" class="btn">Start guided capture</button>
+                        <button type="button" id="smart-start" class="btn">Scan Card</button>
                         <button type="button" id="smart-more" class="btn" aria-expanded="false">Add more photos</button>
                         <button type="button" id="smart-discard" class="btn" hidden>Discard photos</button>
                         <div>
@@ -433,7 +402,7 @@
                             <label for="smart-name">Card name or number (optional)</label>
                             <input id="smart-name" maxlength="120" list="smart-options" placeholder="Leave blank if unsure">
                             <datalist id="smart-options"></datalist>
-                            <p id="smart-match"></p>
+                            <p id="smart-match" role="status"></p><div id="scan-candidates"></div>
                         </div>
                     </div>
                 </section>
@@ -1527,12 +1496,12 @@
   <section class="form-section ggiq-intel"><h3>Reference card comparison</h3><p>Choose an independently identified matching card design, side and finish. Compare to your selected front photograph. This measures visual agreement, not authenticity or grade.</p><label for="ci-reference">Reference image</label><input id="ci-reference" type="file" accept="image/*"><button id="ci-compare" type="button" class="btn btn-primary">Compare reference</button><pre id="ci-comparison" aria-live="polite"></pre></section>
   <section class="form-section ggiq-intel"><h3>Market value &amp; submission economics</h3><p>Find sold comparables, then enter representative raw and graded sale prices. Optional active-listing research is available when the operator configures an eBay API account. All prices and probability inputs are your assumptions, not GemGradeIQ market predictions.</p><div class="ggiq-intel-actions"><button type="button" class="btn btn-secondary" id="ci-sold-raw">Find raw sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-9">Find PSA 9 sold listings</button><button type="button" class="btn btn-secondary" id="ci-sold-10">Find PSA 10 sold listings</button></div>
   <div class="ggiq-intel-actions"><button id="ci-market-active" type="button" class="btn btn-secondary">Look up active asking prices</button></div><p id="ci-market-status" role="status"></p><div id="ci-market-results"></div>
-  <div class="ggiq-intel-fields"><label>Raw sale price ($)<input id="ci-raw" type="number" min="0" step=".01"></label><label>PSA 10 sale price ($)<input id="ci-gem" type="number" min="0" step=".01"></label><label>Non-10 average sale price ($)<input id="ci-other" type="number" min="0" step=".01"></label><label>All grading &amp; shipping costs ($)<input id="ci-cost" type="number" min="0" step=".01"></label><label>Selling fee (%)<input id="ci-fee" type="number" min="0" max="100" step=".1" value="0"></label><label>Assumed PSA 10 probability (%) (optional)<input id="ci-prob" type="number" min="0" max="100" step=".1"></label></div><button id="ci-calculate" class="btn btn-primary" type="button">Calculate scenarios</button><pre id="ci-economics" aria-live="polite"></pre></section>
+  <div class="ggiq-intel-fields"><label>Raw sale price ($)<input id="ci-raw" type="number" min="0" step=".01"></label><label>PSA 10 sale price ($)<input id="ci-gem" type="number" min="0" step=".01"></label><label>Non-10 average sale price ($)<input id="ci-other" type="number" min="0" step=".01"></label><label>All grading &amp; shipping costs ($)<input id="ci-cost" type="number" min="0" step=".01"></label><label>Insurance ($, optional)<input id="ci-insurance" type="number" min="0" step=".01"></label><label>Other costs ($, optional)<input id="ci-extra" type="number" min="0" step=".01"></label><label>Selling fee (%)<input id="ci-fee" type="number" min="0" max="100" step=".1" value="0"></label><label>Assumed PSA 10 probability (%) (optional)<input id="ci-prob" type="number" min="0" max="100" step=".1"></label></div><button id="ci-calculate" class="btn btn-primary" type="button">Calculate scenarios</button><pre id="ci-economics" aria-live="polite"></pre></section>
   <section class="form-section ggiq-intel"><h3>Live camera framing guide</h3><p>Use the outline to center your card and hold the camera parallel. The preview and brightness/focus estimates stay on your device. No frame is sent to the server by this guide.</p><div class="ggiq-intel-actions"><button id="ci-camera-start" type="button" class="btn btn-primary">Start camera</button><button id="ci-camera-stop" type="button" class="btn btn-secondary">Stop camera</button></div><div id="ci-camera-wrap" hidden><video id="ci-video" autoplay muted playsinline></video><div class="ci-card-guide" aria-hidden="true"></div></div><p id="ci-camera-status" role="status">Camera is off.</p></section>
   <section class="form-section ggiq-intel"><h3>Experimental 3D surface view</h3><p>For a fixed camera and a matte card, capture four images using equal calibrated directional lights at 45° from the surface normal, from right, left, bottom and top. Keep exposure, focus, position and light intensity fixed. Do not use these results for reflective foil or chrome cards. The reconstruction is normalized relative relief, not measured physical depth.</p><div class="ggiq-intel-fields"><label>Right light<input id="ci-light-right" type="file" accept="image/*"></label><label>Left light<input id="ci-light-left" type="file" accept="image/*"></label><label>Bottom light<input id="ci-light-bottom" type="file" accept="image/*"></label><label>Top light<input id="ci-light-top" type="file" accept="image/*"></label></div><button id="ci-surface" class="btn btn-secondary" type="button">Reconstruct relative relief</button><p id="ci-surface-status" role="status"></p><div id="ci-surface-view" hidden><label for="ci-map">Surface diagnostic</label><select id="ci-map"><option value="height">Relative relief</option><option value="curvature">Relative curvature</option><option value="diffuse_response">Diffuse response</option><option value="fit_residual">Lighting fit error</option></select><p>Each map is scaled separately. Gaps indicate unsupported regions.</p><label for="ci-surface-angle">Rotate surface view</label><input id="ci-surface-angle" type="range" min="-180" max="180" value="35"><canvas id="ci-surface-canvas" width="600" height="420" aria-label="Experimental relative surface relief"></canvas></div></section>
 <section class="form-section ggiq-intel"><h3>My grading history</h3><p>Recent analysis IDs saved in this browser, not a public collection feed. Reports may no longer be available if deleted or access changes. Clear the browser history list on shared devices.</p><div class="ggiq-intel-actions"><button id="ci-history-refresh" type="button" class="btn btn-secondary">Refresh</button><button id="ci-history-clear" type="button" class="btn btn-secondary">Clear local list</button></div><p id="ci-history-status" role="status"></p><div id="ci-history"></div></section>
 </div>
-        <div class="tab-content" id="dataset"><div id="ds" class="ggiq-summary"><p>Open this tab to access the grading dataset.</p></div></div>
+        <div class="tab-content" id="dataset"><div id="ds" class="ggiq-summary"><p>Open this tab to access the grading dataset.</p></div><section id="ordinal-admin" class="ggiq-summary" aria-label="Ordinal model administration"></section><section id="duplicate-admin" class="ggiq-summary" aria-label="Duplicate review administration"></section></div>
 </main>
 <footer class="gg-footer"><div class="gg-wrap"><div class="gg-footer-grid"><div><a class="gg-brand" href="/"><img src="/static/gem-logo-diamond.png" alt="" width="32" height="32"><span>GemGradeIQ</span></a><p>Photo-based insight for trading card collectors.</p></div><div><h3>Product</h3><a href="/app">Analyze card</a><a href="/pricing">Access &amp; pricing</a><a href="/calculator">Free centering calculator</a><a href="/profitability-calc">Profitability calculator</a></div><div><h3>Resources</h3><a href="/guides">Grading guides</a><a href="/about">About</a><a href="/faq">FAQ</a><a href="/contact">Contact</a></div><div><h3>Legal</h3><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/#faq">Grading limitations</a></div></div><div class="gg-footer-bottom"><span>© 2026 GemGradeIQ</span><span>Independent pre-grading tool. Not affiliated with PSA.</span></div></div></footer>
 
@@ -1554,47 +1523,7 @@
 
         // One shared upload lifecycle for all 23 slots. Native file inputs remain the source of truth.
         const analysisForm = document.getElementById('form');
-        const photoInputs = Array.from(analysisForm.querySelectorAll('.upload-area input[type="file"]'));
-        const uploadStates = new Map();
-        const captureMethods = new WeakMap();
-
-        function inspectPhoto(img) {
-            const warnings = [];
-            const w = img.naturalWidth, h = img.naturalHeight;
-            if (Math.min(w, h) < 600) warnings.push('Low resolution: use a higher-resolution photo.');
-            // Sample a small copy; never modify the original evidence sent for grading.
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(1, 256 / Math.max(w, h));
-            canvas.width = Math.max(1, Math.round(w * scale));
-            canvas.height = Math.max(1, Math.round(h * scale));
-            const ctx = canvas.getContext('2d', {willReadFrequently: true});
-            if (!ctx) return {warnings, score:null};
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-            const cw = canvas.width, ch = canvas.height, n = cw * ch;
-            const gray = new Float32Array(n);
-            let sum = 0, white = 0, dark = 0;
-            for (let i = 0; i < n; i++) {
-                const p = i * 4;
-                const y = .299 * pixels[p] + .587 * pixels[p+1] + .114 * pixels[p+2];
-                gray[i] = y; sum += y;
-                if (y > 250) white++;
-                if (y < 12) dark++;
-            }
-            if (sum/n < 42 || dark/n > .65) warnings.push('Possible poor lighting: use bright indirect light.');
-            if (white/n > .45) warnings.push('Possible overexposure or glare: adjust the light and check the card surface.');
-            let a = 0, b = 0, count = 0;
-            for (let y=1; y<ch-1; y++) for (let x=1; x<cw-1; x++) {
-                const i = y*cw+x, lap = 4*gray[i]-gray[i-1]-gray[i+1]-gray[i-cw]-gray[i+cw];
-                a += lap; b += lap*lap; count++;
-            }
-            const sharpness = count ? Math.max(0,b/count-(a/count)**2) : 0;
-            if (sharpness < 30) warnings.push('Possible blur: steady the camera and refocus.');
-            const clamp = n => Math.max(0,Math.min(1,n));
-            const score=Math.round(100*(.35*clamp(Math.min(w,h)/1200)+.35*clamp(sharpness/60)+.15*clamp((sum/n)/70)+.15*clamp(1-white/n)));
-            return {warnings,score};
-        }
-
+        const {photoInputs,uploadStates,captureMethods,setupPhoto}=GemPhotos.mount(analysisForm,{onStatus:updateReadiness});
         const readiness=document.getElementById('photo-readiness');
         const readinessFields=Object.fromEntries(['count','progress','accepted','warnings','rejected','checking','message','uploaded','required-uploaded','optional-uploaded'].map(key=>[key,document.getElementById('ggiq-ready-'+key)]));
         const submitStatus=document.getElementById('submission-status');
@@ -1664,133 +1593,6 @@
             clearPhotos.hidden=!photoInputs.some(i=>i.files.length);
             window[clearPhotos.hidden?'removeEventListener':'addEventListener']('beforeunload',warnOnExit);
         });
-        const viewer=document.createElement('dialog');
-        viewer.id='photo-viewer';
-        viewer.setAttribute('aria-label','Enlarged photo');
-        viewer.innerHTML='<form method="dialog"><button type="button" class="btn" aria-pressed="false">Zoom</button><button class="btn">Close</button></form><div><img alt=""></div>';
-        document.body.append(viewer);
-        const zoom=viewer.querySelector('button'), large=viewer.querySelector('img');
-        zoom.onclick=()=>zoom.setAttribute('aria-pressed',large.classList.toggle('magnified'));
-        viewer.onclose=()=>{large.removeAttribute('src');large.classList.remove('magnified');zoom.setAttribute('aria-pressed','false');};
-        function setupPhoto(input) {
-            const area = input.closest('.upload-area');
-            const host = input.closest('.upload-item-left');
-            const instruction = area.querySelector('.upload-instruction');
-            const title = area.querySelector('.upload-label').textContent.trim();
-            host.classList.add('ggiq-upload-card');
-            const kind=input.required?'required':'optional';
-            host.dataset.photoRequirement=kind;
-            const hint=area.querySelector('.upload-hint');
-            hint.classList.remove('ggiq-photo-required','ggiq-photo-optional');
-            hint.classList.add('ggiq-photo-tag','ggiq-photo-'+kind);
-            hint.textContent=input.required?'Required':'Optional';
-            hint.id=input.id+'-requirement';
-            input.setAttribute('aria-describedby', [input.getAttribute('aria-describedby'),hint.id].filter(Boolean).join(' '));
-            input.setAttribute('aria-label', title);
-            const frame = document.createElement('div');
-            frame.className = 'upload-frame';
-            const placeholder = document.createElement('div');
-            placeholder.className = 'upload-placeholder';
-            placeholder.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="3"/><circle cx="12" cy="12.5" r="4"/><path d="M8 5l1.5-2h5L16 5"/></svg><span>Choose or take a photo</span>';
-            const img = document.createElement('img');
-            img.alt = title + ' photo preview'; img.hidden = true;
-            frame.append(placeholder, img);
-            if(viewer.showModal) {
-                img.tabIndex=0;
-                img.setAttribute('role','button');
-                img.setAttribute('aria-label','Enlarge '+title);
-                img.onclick=event=>{
-                    event.preventDefault();
-                    large.alt=img.alt; large.src=img.src;
-                    viewer.showModal();
-                    large.parentElement.scrollTo(0,0);
-                };
-                img.onkeydown=event=>{
-                    if(['Enter',' '].includes(event.key)){event.preventDefault();img.click();}
-                };
-            }
-            area.insertBefore(frame, input);
-            const status = document.createElement('div');
-            status.className = 'photo-status';
-            status.setAttribute('role', 'status');
-            const actions = document.createElement('div');
-            actions.className = 'photo-actions'; actions.hidden = true;
-            const replace = document.createElement('button');
-            replace.type = 'button'; replace.textContent = 'Replace Photo';
-            replace.setAttribute('aria-label','Replace Photo — '+title);
-            const remove = document.createElement('button');
-            remove.type = 'button'; remove.textContent = 'Remove Photo'; remove.className = 'remove-photo-btn';
-            remove.setAttribute('aria-label','Remove '+title+' photo');
-            remove.innerHTML='<span aria-hidden="true">✕</span> Remove';
-            const quality=document.createElement('div'); quality.hidden=true;
-            const qualityLabel=document.createElement('p');
-            const gauge=document.createElement('progress'); gauge.className='photo-quality-gauge'; gauge.max=100; gauge.setAttribute('aria-label','Photo quality indicator');
-            quality.append(qualityLabel,gauge);
-            actions.append(remove); host.append(actions,status,quality,replace);
-            replace.hidden=true; replace.className='btn';
-            replace.style.marginTop='10px';
-            const state = {url:null, version:0, status:'empty'};
-            uploadStates.set(input, state);
-            const setStatus = (kind, message) => {
-                clearTimeout(state.timer);
-                if(kind==='pending')state.timer=setTimeout(()=>{
-                    if(state.status!=='pending')return;
-                    const message='Photo check timed out. Replace this photo to retry.';
-                    input.setCustomValidity(message);
-                    setStatus('error',message);
-                },25000);
-                else if(kind==='ready'||kind==='warning') input.setCustomValidity('');
-                state.status=kind; status.dataset.state=kind; status.textContent=message; updateReadiness(); };
-            function clearPreview() {
-                state.version++;
-                img.onload=null; img.onerror=null;
-                img.removeAttribute('src'); img.hidden=true;
-                if (state.url) URL.revokeObjectURL(state.url);
-                state.url=null; placeholder.hidden=false; actions.hidden=true; quality.hidden=true; replace.hidden=true; host.classList.remove('has-photo');
-                instruction.textContent=host.querySelector('.gc-launch')?'Automatic capture':'Click to upload photo';
-                setStatus('empty','');
-                input.setCustomValidity('');
-            }
-            replace.addEventListener('click', () => input.click());
-            remove.addEventListener('click', () => { input.value=''; input.dispatchEvent(new Event('change',{bubbles:true})); input.focus(); });
-            input.addEventListener('change', () => {
-                clearPreview();
-                const file=input.files[0];
-                const captureWarning=input.dataset.captureWarning;
-                delete input.dataset.captureWarning;
-                if(file && input.dataset.method) captureMethods.set(file,input.dataset.method);
-                delete input.dataset.method;
-                if (!file) return;
-                const version=state.version;
-                actions.hidden=false; replace.hidden=false; host.classList.add('has-photo');
-                instruction.textContent=file.name;
-                setStatus('pending','Checking photo quality…');
-                state.url=URL.createObjectURL(file);
-                img.onload=() => {
-                    if (version !== state.version) return;
-                    img.hidden=false; placeholder.hidden=true;
-                    let warnings=[], score=null;
-                    try { const measured=inspectPhoto(img); warnings=measured.warnings; score=measured.score; } catch (_) { warnings=['Automatic quality check unavailable. Inspect the photo manually.']; }
-                    if(captureWarning) warnings.unshift(captureWarning);
-                    else if(!captureMethods.has(file)) {
-                        try {
-                            const issue=window.checkPhotoRegion(input.id,img);
-                            if(issue) warnings.unshift(issue);
-                        } catch (_) { warnings.push('Check the framing before submitting.'); }
-                    }
-                    if (score !== null) { quality.hidden=false; qualityLabel.textContent='Preview quality'; gauge.value=score; }
-                    if (file.size > 30*1024*1024 || file.size === 0) { const message='Retake required: choose a nonempty image under 30 MB.'; setStatus('error',message); input.setCustomValidity(message); return; }
-                    setStatus(warnings.length?'warning':'ready', warnings.length?'Review recommended. '+warnings[0]:'Ready for submission. Card matching happens during analysis.');
-                };
-                img.onerror=() => {
-                    if (version !== state.version) return;
-                    const message='Retake required: image cannot be decoded. Choose a JPEG, PNG or supported image.';
-                    setStatus('error',message); input.setCustomValidity(message);
-                };
-                img.src=state.url;
-            });
-        }
-        photoInputs.forEach(setupPhoto);
         updateReadiness();
         analysisForm.addEventListener('reset', () => setTimeout(() => photoInputs.forEach(input => input.dispatchEvent(new Event('change'))),0));
 
@@ -1936,35 +1738,41 @@
             const confidence = result.analysis_confidence || {};
             const score = typeof confidence.score === 'number' && Number.isFinite(confidence.score) ? confidence.score : null;
             const supported = confidence.projection_supported === true;
-            const ceilingText = ceiling.conservative != null && ceiling.optimistic != null
+            const ceilingText = supported && ceiling.conservative != null && ceiling.optimistic != null
                 ? 'Evidence-based grade ceilings: ' + escapeHtml(String(ceiling.conservative)) + '–' + escapeHtml(String(ceiling.optimistic)) : 'Grade ceiling unavailable';
             const esc = value => escapeHtml(String(value ?? ''));
             const processing=result.processing || {};
             const ledger=result.photo_analysis || {};
             const failed=ledger.counts?.failed;
             const names={10:'GEM MINT',9:'MINT',8:'NM-MT',7:'NM',6:'EX-MT',5:'EX',4:'VG-EX',3:'VG',2:'GOOD',1:'POOR'};
-            const projected=supported && projection.grade!=null;
+            // Older saved reports supplied projection_supported without grade_available.
+            const issued=confidence.grade_available===true ||
+                (!('grade_available' in confidence) && !confidence.grade_unavailable_reason);
+            const projected=supported && issued && projection.grade!=null &&
+                (confidence.grading_status==null || confidence.grading_status==='projected');
+            const ceilingOnly=!projected && supported && Number.isFinite(ceiling.optimistic);
+            const plain=result.plain || {};
             const card=result.identification?.identity || {};
             const headline=[card.year,card.manufacturer,card.product||card.set,card.subject,
                 result.identification?.requires_confirmation?null:card.parallel].filter(Boolean).join(' · ');
             const reviewed=(gem.characteristics || []);
             const limits=(gem.reasons_psa9 || []).filter(r=>r.text && ['official_limit','confirmed_defect','near_limit'].includes(r.strength)).slice(0,3);
-            const confidenceLabel=score===null?'Unavailable':!projected?'Limited':confidence.classification;
+            const confidenceLabel=score===null?'Unavailable':confidence.classification || 'Uncalibrated';
             html+='<section class="ggiq-summary"><div class="report-lead">';
             if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
             html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
             if(result.identification?.requires_confirmation) html+=card.subject?
                 '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
-            html+='<div class="ggiq-hero"><div><h3>Projected PSA Grade</h3>'+
+            html+='<div class="ggiq-hero"><div><h3>'+(projected?'Projected PSA Grade':ceilingOnly?'Photo-supported grade ceiling':'Condition assessment')+'</h3>'+
                 (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):
-                    '<strong>Not established</strong><p>See the evidence below.</p>')+
+                    ceilingOnly?'<strong class="ggiq-grade">PSA '+esc(ceiling.optimistic)+'</strong><p>Upper limit only — not a predicted grade.</p>':'<strong>Not established</strong><p>More evidence needed. See measured condition below.</p>')+
                 '</div><div><h3>Analysis Confidence Score</h3><strong>'+esc(confidenceLabel)+'</strong><p>Evidence quality, not grade odds.</p></div></div></div></div>';
-            html+='<p>'+(projected?'An independent estimate. Only PSA can assign the official grade.':
-                'The available evidence does not support a single grade. Review the areas below.')+'</p>';
+            html+='<p>'+(projected?((projection.basis==='rules'?'Preliminary estimate based on measured grading rules. ':'An independent estimate. ')+'Only PSA can assign the official grade.'):
+                esc(plain.grade_line || confidence.grade_unavailable_reason || 'The available evidence does not support a single grade. Review the areas below.'))+'</p>';
             if(confidence.grading_status==='insufficient_evidence') html+='<p>No grading characteristic could be fully assessed. Photo checks alone cannot establish condition.</p>';
             const integrity=result.integrity;
             const followup=integrity?.next_photo;
-            const canContinue=followup && submitted && window.smartCapture?.active &&
+            const canContinue=followup && submitted &&
                 photoInputs.every(p=>p.files[0]===submitted.get(p.id));
             const target=photoInputs.find(i=>i.id===integrity?.retake && submitted?.get(i.id)===i.files[0] && i.files.length);
             if(integrity?.outcome==='partial') html+=confidence.projection_supported?
@@ -1973,7 +1781,7 @@
             if(integrity?.outcome==='recoverable_failure') html+='<p>Processing was interrupted. Retry with your existing photos.</p>';
             if(integrity?.outcome==='complete_with_limitations') html+='<p>Some checks were limited. See the detailed analysis.</p>';
             if(followup) {
-                html+='<p>'+esc(followup.message)+'</p>';
+                html+='<h3>Additional Evidence Recommended</h3><p>'+esc(followup.message)+'</p>';
                 if(canContinue)html+='<button type="button" id="continue-view" class="btn btn-secondary">'+
                     (followup.replace?'Replace photo':'Add recommended photo')+'</button>'+
                     '<p>Checking photos is free. Submitting a new analysis may use a credit.</p>';
@@ -1983,18 +1791,69 @@
                 html+='<p>'+tip+'</p><button type="button" id="retry-view" class="btn btn-secondary">Retake '+
                     esc(target.getAttribute('aria-label')||target.id.replaceAll('_',' '))+'</button>';
             }
+            if(integrity?.unresolved_features?.length){
+                html+='<details><summary>Characteristics needing more evidence</summary><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul></details>';
+            }
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
                 const items=reviewed.filter(c=>c.group===group);
+                const measurements=confidence.categories?.[group];
                 const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
                     items.some(c=>c.roi_state==='partial')?'Partial coverage':
+                    measurements?.evaluated===0?'Unable to assess':
+                    measurements?.evaluated<measurements?.total?'Partial coverage':
                     !items.some(c=>c.status==='clear')?'Inconclusive':
                     items.every(c=>c.status==='clear')?'No issue detected':'Partial coverage';
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
             }
-            html+='</div><h3>What may be limiting your grade?</h3>';
+            html+='</div>';
+            const structure=confidence.categories?.structural_integrity;
+            if(structure)html+='<p><strong>Structural integrity</strong> · '+esc(structure.condition || 'Unable to assess')+'. Internal layers require physical inspection.</p>';
+            const surface=confidence.categories?.surface;
+            if(surface?.evaluated===0)html+='<p>Clear photos can show the outline without revealing fine scratches or dents. No reliable surface measurement was available.</p>';
+            for(const side of ['front','back']){
+                const face=result[side], c=face?.centering;
+                const assessment=confidence.features?.find(f=>f.id===side+'_centering');
+                if(!face && !assessment)continue;
+                const usable=face?.ok && c?.measurable && face.quality?.sufficient_for?.centering!==false &&
+                    (!assessment || assessment.execution_status==='evaluated');
+                const axes=['lr','tb'].map(axis=>{
+                    const partial=face?.ok && !c?.measurable && c?.partial_axes?.[axis];
+                    const split=usable ? c[axis+'_split'] : partial?.split;
+                    const uncertainty=usable ? c.uncertainty_pct : partial?.uncertainty_pct;
+                    const label=axis==='lr'?'Left/right':'Top/bottom';
+                    return label+' '+(Array.isArray(split) && split.length===2 && split.every(Number.isFinite)
+                        ? split.join('/')+(Number.isFinite(uncertainty)?' (±'+uncertainty+' points)':'')
+                        : 'unavailable');
+                });
+                const explanation=usable ? (c.reliable===false?'Border is irregular. Treat ratios with caution.':
+                    c.source_role?'Measured on a verified alternate view.':'') :
+                    c?.reason || assessment?.result || 'Include the entire card in focus with even light.';
+                html+='<p class="centering-answer"><strong>'+(side==='front'?'Front':'Back')+
+                    ' centering</strong><br>'+esc(axes.join(' · '))+(explanation?'<br>'+esc(explanation):'')+'</p>';
+            }
+            html+='<h3>What may be limiting your grade?</h3>';
             if(limits.length) html+='<ul>'+limits.map(r=>'<li>'+esc(r.text)+'</li>').join('')+'</ul>';
             else html+='<p>No specific grade-limiting issue confirmed. Uncertain areas may still need inspection.</p>';
+            if(result.digital_twin && result.id)html+='<details id="card-twin" hidden></details>';
+            if(plain.flagged?.length){
+                html+='<h3>What GemGradeIQ Found</h3>';
+                for(const flag of plain.flagged){
+                    if(!['front','back'].includes(flag.side))continue;
+                    const finding=result[flag.side]?.findings?.find(f=>f.id===flag.id);
+                    if(!finding || finding.status==='rejected')continue;
+                    const files=finding.evidence?.files || {};
+                    const kind=flag.confirmed?'Confirmed in review':finding.classification?.startsWith('physical_probable')?'Probable':'Needs verification';
+                    html+='<details><summary>'+esc(flag.where)+' · '+esc(flag.what)+' · '+kind+'</summary><p>'+esc(flag.size)+' · '+esc(finding.summary || flag.how_sure)+'</p>';
+                    if(result.id)for(const [key,file] of Object.entries(files)){
+                        if(!['primary_annotated','primary_original'].includes(key) && !key.startsWith('light_') && !key.startsWith('macro_'))continue;
+                        if(!file.file?.startsWith(flag.side+'_') || !/^[a-zA-Z0-9_]+[.]png$/.test(file.file))continue;
+                        const url='/api/history/'+encodeURIComponent(result.id)+'/evidence/'+file.file;
+                        html+='<figure><a href="'+url+'" target="_blank" rel="noopener"><img loading="lazy" style="max-width:100%;height:auto" alt="'+esc(file.label)+'" src="'+url+'"></a><figcaption>'+esc(file.label)+'</figcaption></figure>';
+                    }
+                    html+='</details>';
+                }
+            }
             if(!projected && !followup && !supported && confidence.recommendations?.length) html+='<p>'+esc(confidence.recommendations[0])+'</p>';
             if(!projected && supported && ceiling.conservative!==ceiling.optimistic){
                 html+='<p>'+ceilingText+'. These are upper limits. Measurement uncertainty prevents a single estimate.</p>';
@@ -2013,7 +1872,7 @@
             html+='<h3>Worth submitting?</h3><p>Compare verified sales for this exact card with the raw price, grading, shipping and selling fees. Asking prices alone cannot establish a profit.</p></section>';
             if (result.identification) html += '<section id="ci-result" class="gg-identity" aria-label="Card identity"></section>';
             html+='<details id="grade-details"><summary>View detailed analysis</summary><p>'+ceilingText+'</p>';
-            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span></div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
+            html += '<div class="ggiq-counts"><div><strong>'+esc(confidence.features_evaluated ?? '—')+'/'+esc(confidence.features_total ?? '—')+'</strong><span>Grading characteristics assessed</span>'+(confidence.review_features_screened?'<small>'+esc(confidence.review_features_screened)+' more screened from photos. Final judgment requires review.</small>':'')+'</div><div><strong>'+esc(processing.photos_processed ?? '—')+'/'+esc(processing.photos_received ?? '—')+'</strong><span>Photos processed</span></div><div><strong>'+esc(failed ?? '—')+'</strong><span>Failed photo checks</span></div></div>';
             if(confidence.projection_limitations?.length)html+='<p>Partial evidence. Review the available measurements and grade ceilings. Missing or unverified evidence · '+esc(confidence.projection_limitations.join(', '))+'</p>';
             const probability=gem.reliability?.model_prediction?.p_psa10;
             const validated=gem.reliability?.model?.validated===true;
@@ -2022,28 +1881,30 @@
             } else {
                 html += '<section class="confidence-panel"><h3>Estimated PSA grade probability</h3><p>Not available for this analysis. A verified outcome model and sufficient photographic evidence are required. The Confidence Score measures evidence strength, not grade odds.</p></section>';
             }
-            html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Confidence</th></tr></thead><tbody>';
+            html += '<h3>Individual grading assessments</h3><table class="ggiq-category-table"><thead><tr><th>Category</th><th>Condition</th><th>Evidence reliability</th></tr></thead><tbody>';
             const categoryNames={centering:'Centering',corners:'Corners',edges:'Edges',surface:'Surface',structural_integrity:'Structural integrity',defect_detection:'Defect detection'};
             for (const key of [...Object.keys(categoryNames),...Object.keys(confidence.categories || {}).filter(k=>!Object.hasOwn(categoryNames,k))]) {
                 const item=confidence.categories?.[key];
-                const value=typeof item?.confidence==='number'?item.confidence:null;
-                html += '<tr><td>'+esc(categoryNames[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition_score ?? '—')+'</td><td><div class="ggiq-mini">'+(value===null?'—':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'%</span>')+'</div></td></tr>';
+                const index=item && 'measured_reliability' in item?item.measured_reliability:item?.confidence;
+                const value=item?.evaluated!==0 && Number.isFinite(index)?index:null;
+                html += '<tr><td>'+esc(categoryNames[key] || ({front_surface:'Front photo quality',back_surface:'Back photo quality',front_geometry:'Front outline visibility',back_geometry:'Back outline visibility'})[key] || key.replaceAll('_',' '))+'</td><td>'+esc(item?.condition ?? item?.condition_score ?? 'Unable to assess reliably')+'</td><td><div class="ggiq-mini">'+(value===null?'Not measured':'<progress max="100" value="'+value+'" aria-label="'+esc(categoryNames[key] || key)+' confidence" style="accent-color:'+(value>=90?'#0d9488':value>=60?'#ca9515':'#b91c1c')+'"></progress><span>'+value+'/100</span>')+'</div></td></tr>';
             }
-            html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. A dash means no supported measurement.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
-            if (score !== null) {
+            html += '</tbody></table><p class="ggiq-note">'+esc(confidence.meaning || 'Confidence not available.')+' Grade ceilings are upper bounds, not a calibrated grade range. Photo quality describes visibility. Surface assessment requires measurable marks or verified lighting comparisons.</p><p class="ggiq-note">'+(supported?esc(projection.note):'Insufficient verified evidence for a reliable point estimate.')+'</p></section>';
+            if (score !== null || confidence.features?.length || ledger.photos?.length) {
                 html += '<section class="confidence-panel"><h3>Evidence and execution summary</h3><p>Comprehensive reference views verified: '+esc(confidence.required_photos_usable)+' / '+esc((confidence.required_photos || []).length)+'</p>';
                 if (processing.total_pipeline_seconds != null) html += '<p>Measured backend analysis time: '+esc(processing.total_pipeline_seconds)+' seconds</p>';
                 if (ledger.photos) {
                     const evidence = new Map((confidence.photo_evidence || []).map(v => [v.side + '/' + v.role, v]));
                     if (ledger.photos_with_measurements != null) html += '<p>Photos inspected: '+esc(ledger.photos_with_measurements)+' / '+esc(ledger.photo_count)+'</p>';
-                    html += '<p>Distinct photos used as evidence: '+esc(ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
+                    html += '<p>Distinct photos used as evidence: '+esc(integrity?.verified_photos ?? ledger.photos_used)+' / '+esc(ledger.photo_count)+'</p>';
                     if (ledger.unique_checks_evaluated != null) html += '<p>Analytical checks measured on at least one view: '+esc(ledger.unique_checks_evaluated)+' / '+esc(ledger.registered_checks)+'</p>';
                     html += '<details><summary>Photo-by-photo inspection — '+esc(ledger.photo_count)+' photos, '+esc(ledger.registered_checks)+' registered checks per view</summary><p>'+esc(ledger.note)+'</p><p>Measured: '+esc(ledger.counts?.evaluated)+' · Inconclusive checks: '+esc(ledger.counts?.unable_to_assess)+(ledger.counts?.not_applicable != null ? ' · Not applicable to this view: '+esc(ledger.counts.not_applicable) : '')+' · Failed: '+esc(ledger.counts?.failed)+'</p>';
                     for (const photo of ledger.photos) {
                         const proof = evidence.get(photo.side + '/' + photo.role);
                         const role = photo.slot?.replaceAll('_', ' ') || (photo.role.startsWith('macro') ? 'close-up' : photo.role);
-                        const disposition = photo.duplicate_of ? 'Duplicate' : photo.usable ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
+                        const disposition = photo.duplicate_of ? 'Duplicate' : (photo.verified_evidence ?? photo.usable) ? (photo.role === 'primary' ? 'Primary evidence' : 'Registered evidence') : photo.status === 'evaluated' ? 'Independent inspection only' : 'Unable to assess';
                         html += '<details class="feature-confidence photo-inspection"><summary>'+esc(photo.side+' '+role)+' — '+disposition+'</summary>';
+                        if(photo.limitation)html+='<p>'+esc(photo.limitation)+'</p>';
                         if(photo.quality_class)html+='<p>Photo quality · '+esc(photo.quality_class)+'</p>';
                         if(photo.diagnostics)html+='<details><summary>Additional optical and geometry measurements</summary><ul>'+
                           Object.entries(photo.diagnostics).map(([key,c])=>'<li>'+esc(key.replaceAll('_',' '))+' · '+esc(c.value??c.status.replaceAll('_',' '))+'</li>').join('')+
@@ -2130,9 +1991,18 @@
                 }
                 html += '</div></details></section><section class="confidence-panel"><h3>Individual analytical results and confidence</h3>';
                 for (const f of confidence.features || []) {
-                    const scope = f.assessment_scope === 'human_review' ? 'Human review required' :
-                        f.assessment_scope === 'partial' ? 'Partial evidence' : 'Unable to assess';
-                    html += '<details class="feature-confidence"><summary>'+esc(f.name)+' — '+(f.execution_status === 'evaluated' ? esc(f.confidence)+'%' : scope)+'</summary><p>'+esc(f.result)+'</p><p>Condition score: '+(f.condition_score == null ? 'Not independently measured' : esc(f.condition_score))+'</p>';
+                    const scope=f.execution_status==='evaluated'?'Assessed':
+                        f.execution_status==='not_applicable'?'Not applicable':
+                        f.execution_status==='failed'?'Check interrupted':
+                        f.assessment_scope==='human_review'?'Human review required':
+                        f.assessment_scope==='partial'?'Partial evidence':'Unable to assess';
+                    const answer=f.photo_screen?.observation || f.result || f.deductions?.[0] ||
+                        'No reliable measurement was available for this check.';
+                    html += '<details class="feature-confidence characteristic-answer"><summary>'+esc(f.name)+
+                        ' — '+scope+'<br>'+esc(answer)+'</summary>';
+                    if(f.photo_screen && f.result && answer!==f.result) html+='<p>'+esc(f.result)+'</p>';
+                    if(f.photo_screen?.sources?.length) html+='<p>Views · '+esc(f.photo_screen.sources.filter(Boolean).join(', '))+'</p>';
+                    if(f.execution_status==='evaluated' && Number.isFinite(f.confidence))html+='<p>Evidence confidence · '+esc(f.confidence)+'/100</p>';
                     if (f.grade_ceiling != null) html += '<p>Characteristic grade ceiling: '+esc(Array.isArray(f.grade_ceiling)?f.grade_ceiling.join('–'):JSON.stringify(f.grade_ceiling))+'</p>';
                     if (f.measurement) html += '<pre>'+esc(JSON.stringify(f.measurement,null,2))+'</pre>';
                     if (f.evidence?.primary_sha256) html += '<p>Primary evidence SHA-256: '+esc(f.evidence.primary_sha256)+'</p>';
@@ -2141,6 +2011,7 @@
                     html += '</details>';
                 }
                 html += '</section><section class="confidence-panel"><h3>How to improve confidence</h3>';
+                if(confidence.inspection_notes?.length)html+='<details><summary>Original photo checks before recovery</summary><p>These observations may have been resolved by other photos.</p><ul>'+confidence.inspection_notes.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></details>';
                 html += (confidence.recommendations || []).length ? '<ul>'+confidence.recommendations.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>' : '<p>No additional evidence requests were returned.</p>';
                 html += '<button type="button" class="btn" id="return-to-photos">Review or replace photos</button></section>';
             }
@@ -2162,7 +2033,7 @@
             }
 
             // Grade Ceiling
-            if (gem.grade_ceiling) {
+            if (supported && gem.grade_ceiling && ceiling.optimistic != null && ceiling.conservative != null) {
                 html += '<div style="background: #f0f8ff; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
                 html += '<h3>Grade Ceiling Analysis</h3>';
                 html += '<p><strong>Conservative Ceiling:</strong> ' + gem.grade_ceiling.conservative + '/10</p>';
@@ -2306,6 +2177,7 @@
             html += '</details></div>';
 
             document.getElementById('analysis-results-container').innerHTML = html;
+            window.renderCardTwin?.(document.getElementById('card-twin'),result);
             const frontImage=document.getElementById('report-front');
             if(frontImage) {
                 frontImage.onload=()=>frontImage.hidden=false;
@@ -2313,8 +2185,14 @@
             }
             document.getElementById('continue-view')?.addEventListener('click',()=>{
                 document.querySelector('[data-tab="single-card"]').click();
-                if(window.smartCapture?.active && photoInputs.every(p=>p.files[0]===submitted.get(p.id)))
-                    window.smartCapture.offer(followup.slot);
+                if(!photoInputs.every(p=>p.files[0]===submitted.get(p.id)))return;
+                if(followup.slot==='back_light_1' || window.smartCapture?.active){
+                    window.smartCapture?.offer(followup.slot);
+                }else{
+                    const field=document.getElementById(followup.slot);
+                    field?.closest('.ggiq-upload-card')?.scrollIntoView({block:'center'});
+                    field?.click();
+                }
             });
             document.getElementById('retry-view')?.addEventListener('click',()=>{
                 document.querySelector('[data-tab="single-card"]').click();
@@ -2357,7 +2235,9 @@ async function api(path, opts) {
 function statBox(label,value,sub) { return el('div',{class:'stat'},el('small',{},label),el('b',{},value ?? '—'),sub?el('small',{},sub):null); }
 </script>
 <script src="/static/dataset.js?v=2" defer></script>
+<script src="/static/ordinal-admin.js?v=1" defer></script>
+<script src="/static/duplicate-admin.js?v=1" defer></script>
 <script src="/static/collection.js?v=2" defer></script>
-<script src="/static/card-intelligence.js?v=5" defer></script>
+<script src="/static/card-intelligence.js?v=7" defer></script>
 </body>
 </html>

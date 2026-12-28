@@ -83,6 +83,13 @@ def load(db, manifest_csv, root):
                       (source,row["source_url"],row["sha256"],"licensed",date.today().isoformat()))
             source=c.execute("SELECT id FROM ci_sources WHERE url=? AND digest=?",
                              (row["source_url"],row["sha256"])).fetchone()[0]
+            if side == "front" and row.get("display_rights") == "licensed":
+                scale = 192 / max(rect.shape[:2])
+                small = cv2.resize(rect, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+                ok, encoded = cv2.imencode(".jpg", small)
+                if ok:
+                    c.execute("INSERT OR REPLACE INTO ci_scan_thumbnails VALUES(?,?,?)",
+                              (key, source, encoded.tobytes()))
             vector=descriptor(rect)
             if vector is not None:
                 c.execute("INSERT OR IGNORE INTO ci_visual_vectors VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -99,3 +106,32 @@ if __name__=="__main__":
         args.add_argument(name,type=Path)
     values=args.parse_args()
     print("Reference records added", load(values.database,values.csv,values.images))
+
+
+class ArtworkIndex:
+    """Immutable side-specific flat cosine index. Rebuild on catalog reload."""
+    def __init__(self, connection, version):
+        self.blocks = {}
+        for side in ("front", "back"):
+            rows = connection.execute("""
+                SELECT variant,vector FROM ci_visual_vectors
+                WHERE method=? AND side=? AND usage='identity' AND rights='licensed'
+                  AND variant LIKE ? ORDER BY variant,source""", (VECTOR_VERSION, side, version+":%"))
+            blocks = []
+            while batch := rows.fetchmany(4096):
+                items = [(k, np.frombuffer(v, dtype="<f4")) for k, v in batch if len(v)==252]
+                if items:
+                    keys, vectors = zip(*items)
+                    blocks.append((keys, np.stack(vectors)))
+            self.blocks[side] = blocks
+
+    def nearest(self, side, vector, limit=8):
+        if vector is None or not np.isfinite(vector).all():
+            return {}
+        scores = {}
+        for keys, matrix in self.blocks.get(side, ()):
+            cosine = np.einsum("ij,j->i", matrix, vector)
+            # Retrieval only. A close neighbor is never proof of an exact printing.
+            for i in np.flatnonzero(np.isfinite(cosine) & (cosine >= .90)):
+                scores[keys[i]] = max(scores.get(keys[i], 0), float(cosine[i]))
+        return dict(sorted(scores.items(), key=lambda kv: -kv[1])[:limit])

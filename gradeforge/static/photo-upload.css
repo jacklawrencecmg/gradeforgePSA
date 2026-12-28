@@ -1,0 +1,101 @@
+.upload-item-left {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Stable upload layout: no overlay pseudo-elements or interactive controls inside labels. */
+#form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 28px; padding: 20px; border: 1px solid #e0e5ec; border-radius: 16px; background: #fff; }
+#form .upload-item-left, #form .upload-item-right { min-width: 0; }
+#form label.upload-area { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; width: 100%; min-height: 0; height: auto; padding: 14px; gap: 8px; border: 2px dashed #a9b7c9; border-image: none; border-radius: 12px; background: #fafbfc; }
+#form label.upload-area::before, #form label.upload-area::after { content: none; }
+#form label.upload-area:hover, #form label.upload-area:focus-within { border-color: #0fa182; box-shadow: 0 0 0 3px #0fa18218; }
+#form .upload-label { margin: 0; font-size: 16px; }
+#form .upload-hint { display: block; margin: 0; color: #526174; font-size: 12px; }
+#form .upload-instruction { background: none; padding: 0; margin: 0; font-size: 13px; color: #526174; flex-grow: 0; overflow-wrap: anywhere; }
+#form .upload-frame { display: grid; place-items: center; min-height: 280px; height: auto; width: 100%; min-width: 0; overflow: hidden; border-radius: 8px; background: #eef3f7; }
+#form .upload-placeholder { display: grid; place-items: center; gap: 8px; color: #167c70; font-weight: 600; }
+#form .upload-placeholder svg { width: 42px; height: 42px; }
+#form .upload-frame img { display: block; width: 100%; height: auto; max-height: 600px; min-width: 0; object-fit: contain; }
+#form [hidden] { display: none !important; }
+#form .photo-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#form .photo-actions button { flex: 1 1 120px; min-height: 44px; padding: 10px; border: 1px solid #b8d9d2; background: #f2fbf8; color: #126b5c; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+#form .photo-actions .remove-photo-btn { border-color: #b91c1c; background: #b91c1c; color: #fff; }
+#form .photo-quality-gauge { width: 100%; height: 12px; accent-color: #0d9488; }
+#form .photo-readiness { margin: 16px 0; padding: 16px; border: 1px solid #b8d9d2; border-radius: 12px; background: #fff; }
+#form .photo-status { margin-top: 8px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; color: #526174; }
+#form .evidence-note, #form .photo-status[data-state="warning"] { color: #91520b; }
+#form .photo-status[data-state="error"] { color: #a52636; }
+#form .photo-status[data-state="ready"] { color: #126b5c; }
+#form .photo-status[data-state="pending"] { color: #526174; }
+#form .upload-area input[type="file"] { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+#form .analysis-submit-error { color: #a52636; padding: 12px; border: 1px solid #f0b9bf; border-radius: 8px; background: #fff2f3; margin-top: 12px; overflow-wrap: anywhere; }
+@media (max-width: 768px) {
+    #form .upload-item { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 12px; }
+    #form .upload-frame { min-height: 280px; height: auto; }
+}
+#form .upload-item { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); align-items:start; background:#fff; }
+#form .ggiq-upload-card { min-width:0; border:1px solid var(--gf-border); border-radius:16px; padding:12px; background:var(--gf-white); box-shadow:var(--gf-shadow); }
+#form .ggiq-upload-card label.upload-area { border-color:var(--gf-control-border); background:var(--gf-frost-white); }
+#form .ggiq-upload-card.has-photo label.upload-area { border:1px solid var(--gf-border); background:white; }
+#form .upload-frame { background:var(--gf-upload-background); min-height:280px; }
+#form .upload-frame img { max-height:600px; width:100%; object-fit:contain; }
+#form .photo-actions .remove-photo-btn { background:var(--gf-danger); border-color:var(--gf-danger); color:white; width:100%; font-weight:600; }
+#form .photo-actions .remove-photo-btn:hover { background:#b91c1c; }
+#form .photo-quality-gauge { accent-color:var(--gf-mint-text); height:12px; }
+#form .ggiq-upload-card > button { width:100%; min-height:44px; }
+@media(max-width:768px) { #form .upload-item { grid-template-columns:minmax(0,1fr); } }
+#form .upload-frame { grid-template-columns:minmax(0,1fr); }
+#form .upload-frame img { max-width:100%; }
+#form .upload-hint.ggiq-photo-tag{display:inline-flex;align-items:center;justify-content:center;align-self:start;justify-self:start;width:fit-content;max-width:100%;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.4;letter-spacing:.015em;margin:3px 0}
+#form .upload-hint.ggiq-photo-required{background:var(--gf-mint-background);border:1px solid var(--gf-glacier-mint);color:var(--gf-mint-text)}
+#form .upload-hint.ggiq-photo-optional{background:var(--gf-lavender-background);border:1px solid var(--gf-border);color:var(--gf-text-secondary)}
+#form .upload-hint.ggiq-photo-required::before{content:"*";font-weight:900;font-size:15px;line-height:1}
+#form .ggiq-upload-card[data-photo-requirement="required"]{background:var(--gf-frame);border-color:transparent}
+#form .upload-item { border-color:var(--gf-border); }
+#form .upload-placeholder, #form .photo-status[data-state="ready"] { color:var(--gf-mint-text); }
+#form .upload-instruction { color:var(--gg-muted); }
+#form .ggiq-upload-card.has-photo { border-color:var(--gf-glacier-mint); }
+#form .ggiq-upload-card label.upload-area:is(:hover,:focus-within) {
+  border-color:var(--gf-blue-text); box-shadow:0 0 0 3px var(--gf-ice-blue);
+}
+#photo-viewer {margin:auto;width:min(94vw,880px);padding:12px;border:1px solid var(--gf-border);border-radius:16px}
+#photo-viewer::backdrop {background:#18223688}
+#photo-viewer form {display:flex;justify-content:space-between;margin-bottom:8px}
+#photo-viewer div {overflow:auto;max-height:72vh;max-height:72dvh}
+#photo-viewer img {display:block;width:100%;max-height:72vh;object-fit:contain}
+#photo-viewer img.magnified {width:240%;max-width:none;max-height:none}
+#form .upload-frame img[role=button] {cursor:zoom-in}
+#form .ggiq-upload-card {
+  font: 16px/1.6 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color:var(--gf-slate-navy);
+}
+#form .ggiq-upload-card label.upload-area {position:relative;cursor:pointer;text-align:center;transition:all 150ms ease}
+#form .ggiq-upload-card .upload-label {font-weight:800;line-height:1.3;text-align:center;position:relative}
+#form .ggiq-upload-card .upload-instruction {font-weight:600;line-height:1.8}
+#form .ggiq-upload-card .photo-status {padding:8px;min-height:32px}
+#form[data-purpose="centering"] {width:100%;max-width:360px;margin-inline:auto}
+#form .ggiq-upload-card label.upload-area {font:inherit;color:inherit;margin:0}
+#form .ggiq-upload-card .upload-instruction {position:relative;border-radius:6px}
+#form .ggiq-upload-card .btn, #photo-viewer .btn {
+  display:inline-flex;align-items:center;justify-content:flex-start;
+  font:700 15px/normal "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border:0 none var(--gf-control-border);border-radius:10px;background:var(--gf-tint);
+  color:var(--gg-ink);padding:14px 32px;position:static;gap:normal;cursor:pointer;
+  transition:all 150ms ease;
+}
+#form .ggiq-upload-card .btn:active {box-shadow:inset 0 0 0 2px var(--gf-blue-text)}
+#form .photo-quality-gauge {appearance:none;border-color:var(--gf-border);background:var(--gf-frost-white)}
+#form .photo-quality-gauge::-webkit-progress-bar {background:var(--gf-frost-white)}
+#form .photo-quality-gauge::-webkit-progress-value {background:var(--gf-holographic-gradient)}
+#form .photo-quality-gauge::-moz-progress-bar {background:var(--gf-holographic-gradient)}
+@media(max-width:768px){
+  #form[data-purpose="centering"] {max-width:calc(100vw - 66px)}
+  #form .ggiq-upload-card .btn, #photo-viewer .btn {padding:12px 24px}
+  #form .photo-actions .remove-photo-btn {padding:5px 10px;font-size:10px}
+}
+@media(max-width:480px){
+  #form[data-purpose="centering"] {max-width:calc(100vw - 50px)}
+  #form .photo-actions .remove-photo-btn {padding:4px 8px;font-size:9px}
+}
+#form .ggiq-upload-card label.upload-area:not(:hover,:focus-within) {box-shadow:none}
+#form .ggiq-upload-card p {margin:0;font-size:14px;line-height:1.6}

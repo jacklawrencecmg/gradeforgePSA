@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y \
     libxrender-dev \
     libgomp1 \
     tesseract-ocr \
-    tesseract-ocr-eng \
+    tesseract-ocr-eng tesseract-ocr-jpn \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements
@@ -41,6 +41,9 @@ EXPOSE 8000
 # Health check
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/').read()" || exit 1
+
+ARG GIT_REVISION
+ENV GRADEFORGE_BUILD_REVISION=${GIT_REVISION}
 
 # Run app
 CMD ["python", "-m", "uvicorn", "gradeforge.app:app", "--host", "0.0.0.0", "--port", "8000"]

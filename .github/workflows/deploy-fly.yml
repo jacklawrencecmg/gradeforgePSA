@@ -47,10 +47,11 @@ jobs:
       - name: Build and deploy existing app
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-        run: flyctl deploy --local-only --app gradeforgepsa --config fly.toml
+        run: flyctl deploy --local-only --app gradeforgepsa --config fly.toml --build-arg GIT_REVISION="$GITHUB_SHA"
       - name: Verify production routes and new stylesheet
         run: |
-          curl --retry 15 --retry-all-errors --retry-delay 3 --max-time 10 -fsS https://gradeforgepsa.fly.dev/api/health
+          curl --retry 15 --retry-all-errors --retry-delay 3 --max-time 10 -fsS https://gradeforgepsa.fly.dev/api/health -o /tmp/health.json
+          jq -e --arg sha "$GITHUB_SHA" '.status == "ok" and .revision == $sha' /tmp/health.json
           curl -fsS https://gradeforgepsa.fly.dev/admin -o /tmp/admin.html
           grep -q 'gemgradeiq-analysis.css' /tmp/admin.html
           curl -fsS https://gradeforgepsa.fly.dev/static/gemgradeiq-analysis.css -o /tmp/analysis.css

@@ -1,6 +1,7 @@
 """End-to-end tests of the multi-photo inspection pipeline on SYNTHETIC scenes with known ground truth.
 They show the detectors behave as designed on constructed images; they say nothing about accuracy on real cards."""
 import hashlib
+import json
 
 import numpy as np
 import pytest
@@ -38,8 +39,9 @@ def test_lighting_photos_register_across_different_poses(scene):
     assert all(r["residual_shift_px"] < 1.0 and r["cc"] > 0.9 for r in reg)
 
 
-def test_scratch_and_dent_found_only_through_lighting_differences(scene):
+def test_scratch_and_dent_found_only_through_lighting_differences(scene, record_property):
     _, res, _ = scene
+    record_property("dent_diagnostics", json.dumps({"registration": res["registration"], "findings": [{k: f.get(k) for k in ("id", "category", "box", "classification", "support", "measurements", "resolvability")} for f in res["findings"]]}, default=lambda v: v.tolist()))
     cats = {f["category"]: f for f in res["findings"]}
     assert cats["surface_relief_line"]["classification"] == "physical_probable_relief"
     assert cats["surface_relief_dipole"]["classification"] == "physical_probable_relief"
@@ -83,12 +85,13 @@ def test_nearly_identical_lighting_is_rejected_as_not_diverse():
     assert [r for r in res["completeness"]["rois"] if r["id"] == "artwork_relief"][0]["inspectable"] == "no"
 
 
-def test_albedo_stain_in_border_is_physical_when_present_in_every_photo():
+def test_albedo_stain_in_border_is_physical_when_present_in_every_photo(record_property):
     base, mask = synth.make_card(lr=(80, 80), tb=(80, 80))
     base = synth.add_stain(base, 40, 700, 25, 25, color=(60, 120, 170), strength=0.9)
     ps = photos([dict(), dict(ramp=(0.05, 0))], base=base, mask=mask)
     res, _ = analyze_side(ps[0], "front", ps[1:])
     st = [f for f in res["findings"] if f["category"] in ("surface_stain", "surface_spot")]
+    record_property("albedo_diagnostics", json.dumps({"registration": res["registration"], "findings": [{k: f.get(k) for k in ("id", "category", "box", "classification", "support", "measurements", "resolvability")} for f in st]}, default=lambda v: v.tolist()))
     assert st and st[0]["classification"] == "physical_probable_albedo"
     single, _ = analyze_side(ps[0], "front")
     st1 = [f for f in single["findings"] if f["category"] in ("surface_stain", "surface_spot")]
@@ -145,8 +148,11 @@ def test_review_flow_requires_evidence_and_changes_the_assessment(client):
     assert client.post(url, json={"action": "reject"}).status_code == 422
     ev = client.get(f"/api/history/{aid}/evidence/{f['evidence']['files']['primary_original']['file']}")
     assert ev.status_code == 200 and ev.headers["content-type"] == "image/png"
+    evidence_files = f["evidence"]["files"]
+    light_keys = [key for key in evidence_files if key.startswith("light_")]
+    assert light_keys, "A relief finding must retain lighting evidence"
     r = client.post(url, json={"action": "confirm", "reviewer": "JL", "severity": "moderate",
-                               "evidence_keys": ["primary_original", "light_light1"], "note": "visible hairline"})
+                               "evidence_keys": ["primary_original", light_keys[0]], "note": "visible hairline"})
     assert r.status_code == 200, r.text
     out = r.json()
     fc = next(x for x in out["findings"] if x["id"] == f["id"])

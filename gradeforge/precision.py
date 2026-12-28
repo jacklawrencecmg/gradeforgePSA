@@ -50,6 +50,89 @@ def overlap(a,b):
     return common/(a[2]*a[3]+b[2]*b[3]-common)
 
 
+def reconcile_physical_observations(observations):
+    """Advisory association only. Unknown error bounds never authorize merging."""
+    groups, ambiguous, excluded = [], [], []
+    for obs in observations:
+        try:
+            box = np.asarray(obs["box_px"], float)
+            error = float(obs["registration_error_px"])
+            matrix = np.asarray(obs["transform"], float)
+            if (obs.get("registration_verified") is not True or not obs.get("sha256")
+                    or matrix.shape != (3,3) or not np.isfinite(matrix).all()
+                    or np.linalg.matrix_rank(matrix) != 3 or box.shape != (4,)
+                    or not np.isfinite(box).all() or min(box[2:]) <= 0
+                    or not np.isfinite(error) or error < 0):
+                raise ValueError("unverified geometry")
+        except (KeyError, ValueError, TypeError, np.linalg.LinAlgError):
+            excluded.append(obs)
+            continue
+        plausible = []
+        for group in groups:
+            anchor = group["anchor"]
+            if obs["side"] != anchor["side"] or obs["shape"] != anchor["shape"]:
+                continue
+            if any(o["sha256"] == obs["sha256"] for o in group["observations"]):
+                continue
+            a = np.asarray(anchor["box_px"], float)
+            bound = error + float(anchor["registration_error_px"])
+            # Require strong overlap even after accounting for positional error.
+            if bound > .25 * min(*box[2:], *a[2:]):
+                continue
+            scores = [overlap(a, box + np.array([dx,dy,0,0]))
+                      for dx in (-bound,0,bound) for dy in (-bound,0,bound)]
+            if max(scores) >= .5:
+                plausible.append((group,min(scores)))
+        if len(plausible) == 1 and plausible[0][1] >= .5:
+            plausible[0][0]["observations"].append(obs)
+        else:
+            if plausible:
+                ambiguous.append({"observation":obs,"possible_sites":[g["id"] for g,_ in plausible]})
+            groups.append({"id":len(groups)+1,"anchor":obs,"observations":[obs]})
+    return {"groups":groups,"ambiguous":ambiguous,"excluded":excluded,"grade_effect":None}
+
+
+def reconcile_registered_condition(side, rows, registrations):
+    """Project independently detected full-view candidates using accepted registration."""
+    registered = {r["role"]:r for r in registrations if r.get("ok") is True}
+    observations = []
+    for row in rows:
+        if row.get("side") != side or not row.get("usable") or row.get("duplicate_of"):
+            continue
+        role = row["role"]
+        reg = registered.get(role, {})
+        if role != "primary" and reg.get("sha256") != row.get("sha256"):
+            continue
+        error = 0.0 if role == "primary" else reg.get("residual_shift_px")
+        if error is None:
+            continue
+        try:
+            matrix = np.asarray(row["view_to_card"], float)
+            if matrix.shape != (3,3) or not np.isfinite(matrix).all() or np.linalg.matrix_rank(matrix)!=3:
+                continue
+            for index, candidate in enumerate(row.get("independent_condition",{}).get("candidates",[])):
+                if not candidate.get("classification","").startswith("physical"):
+                    continue
+                box = project(candidate["box"], (1., 1.), matrix)
+                if box is None:
+                    continue
+                if role != "primary":
+                    from .cv.register import local_landmark_error
+                    local_error = local_landmark_error(row.get("landmark_validation", {}), box)
+                    if local_error is None:
+                        continue
+                    error = max(float(reg["residual_shift_px"]), local_error)
+                category = candidate["category"]
+                shape = "linear" if category in ("surface_linear_mark","surface_relief_line") else category
+                observations.append(dict(side=side,role=role,sha256=row["sha256"],
+                    observation_id=role+":"+str(index),box_px=list(box),shape=shape,
+                    registration_verified=True,registration_error_px=error,
+                    transform=matrix.tolist(),classification=candidate["classification"]))
+        except (KeyError,ValueError,TypeError,cv2.error,np.linalg.LinAlgError):
+            continue
+    return reconcile_physical_observations(observations)
+
+
 def fuse(side, rows):
     """Conservative greedy matching to an immutable anchor, never across sides."""
     groups=[]
@@ -62,8 +145,13 @@ def fuse(side, rows):
                 or row.get("side")!=side or "view_to_card" not in row):
             continue
         seen.add(row["sha256"])
-        matrix=np.asarray(row["view_to_card"],float)
-        source=np.linalg.inv(np.asarray(row.get("source_to_view",np.eye(3)),float))
+        try:
+            matrix=np.asarray(row["view_to_card"],float)
+            source=np.linalg.inv(np.asarray(row.get("source_to_view",np.eye(3)),float))
+            if matrix.shape != (3,3) or not np.isfinite(matrix).all() or not np.isfinite(source).all():
+                continue
+        except (ValueError, TypeError, np.linalg.LinAlgError):
+            continue
         for candidate in row.get("local_inspection",{}).get("candidates",[]):
             box=candidate["box_normalized"]
             canonical=project(box,row["resolution"],matrix)
@@ -95,6 +183,26 @@ def fuse(side, rows):
     return sorted(repeated,key=lambda g:-len(g["views"]))
 
 
+def alternative_regions(rows):
+    """Index verified alternative observations, without promoting optical signals to defects."""
+    regions = {}
+    seen = set()
+    for row in rows:
+        if not row.get("usable") or row.get("duplicate_of") or row.get("region_verified") is False:
+            continue
+        if not row.get("sha256") or row["sha256"] in seen or not row.get("view_to_card"):
+            continue
+        seen.add(row["sha256"])
+        for key, check in row.get("checks", {}).items():
+            if check.get("status") != "evaluated" or check.get("value") is None:
+                continue
+            group = regions.setdefault(row["side"] + ":" + key, [])
+            group.append(dict(role=row["role"], slot=row.get("slot"), sha256=row["sha256"],
+                              quality=row.get("quality_index"), value=check["value"]))
+    return {key: sorted(items, key=lambda x: -(x["quality"] or 0)) for key, items in regions.items()}
+
+
+
 def summarize(result):
     rows=result["photo_analysis"]["photos"]
     measured=set()
@@ -123,6 +231,7 @@ def summarize(result):
                 rules=result["assessment"].get("model_version"),profile_version=VERSION,
                 checks=len(CHECKS),additional_checks=len(EXTRA),measured=len(measured),
                 diagnostic_counts=dict(counts),matched_signals=repeated,failed_sides=failures,
+                alternative_region_evidence=alternative_regions(rows),
                 coordinate_space="rectified card pixels and EXIF-oriented source pixels, x y width height",
                 distribution=None,calibration=None,
                 limitation="Repeated contrast can be print, reflections or wear. No grade deduction or PSA probability is inferred.")

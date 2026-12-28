@@ -24,6 +24,9 @@ def classify_candidate(per_image: list[dict], thin: bool, near_clip_present: boo
             why += " (the other photos are glare-covered or not registered here)"
         return "indeterminate_single_image", [why + ": cannot separate physical damage from artifact."]
     if differential:
+        if len(present) < 2:
+            return "indeterminate_angle_dependent", [
+                "Lighting difference detected, but fewer than two valid exposures have measurable local response."]
         reasons.append(f"Appearance differs between {len(valid)} valid lighting images.")
         return "physical_probable_relief", reasons
     if len(present) == len(valid):

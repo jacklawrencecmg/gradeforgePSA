@@ -58,9 +58,11 @@ def import_csv(csv_path: Path, photos: Path, store: Store, rights_attested: bool
         try:
             grade = int(r["psa_grade"])
             lights = lambda side: [b for b in (_read(photos / r[f"{side}_light_{i}"]) for i in range(1, 5) if r.get(f"{side}_light_{i}")) if b] or None
+            from .publication_gate import capture
+            _, authorization = capture(store)
             result, arts = analyze_card(front, back, lights("front"), lights("back"), None, None, None,
                                         {"finish": r.get("finish") or "unknown"}, None, None)
-            aid = store.save(ref, result, arts)       # no prediction_log entry: this analysis happens after grading, so it is not prospective
+            aid = store.save(ref, result, arts, authorization=authorization)       # no prediction_log entry: this analysis happens after grading, so it is not prospective
             card = ds.create_card(label=ref, card_type=r["card_type"], finish=r.get("finish") or "unknown", set_name=r.get("set_name", ""),
                                   year=int(r["year"]) if r.get("year") else None, subject=r.get("subject", ""), card_number=r.get("card_number", ""),
                                   variant=r.get("variant", ""), selection_basis=r.get("selection_basis") or "mixed_or_unknown",

@@ -46,22 +46,34 @@ def measure_centering(rect: np.ndarray) -> dict:
     views = _views(lab, w, h)
 
     med, mad, refs = {}, {}, []
+    missing = []
     for name, view in views.items():
         length = view.shape[1]
         pos, ref = _scan(view, inset, band, 12.0, run, int(0.30 * length))
         valid = pos[~np.isnan(pos)]
         if valid.size < 0.6 * pos.size:
-            return {"measurable": False,
-                    "reason": f"No clear border-to-artwork transition found on the {name} side "
-                              "(borderless or full-art card, or the border and artwork are too similar in color)."}
+            missing.append(name)
+            continue
         med[name] = float(np.median(valid))
         mad[name] = float(1.4826 * np.median(np.abs(valid - np.median(valid))))
         refs.append(ref)
 
     floor = inset + band + run + 1
-    if min(med.values()) <= floor:
-        return {"measurable": False,
-                "reason": "Border is too thin to measure reliably (borderless or full-art design)."}
+    thin = [name for name, value in med.items() if value <= floor]
+    if missing or thin:
+        # A valid opposing pair can still answer one axis. Keep these
+        # observations outside full measurements, grade ceilings and masks.
+        reason = ("No clear border-to-artwork transition found on the " +
+                  " and ".join(missing) + " side(s). A borderless design may need a reference."
+                  if missing else "Border is too thin to measure reliably (borderless or full-art design).")
+        partial = {}
+        for axis, first, second in (("lr", "left", "right"), ("tb", "top", "bottom")):
+            if any(k not in med or med[k] <= floor or mad[k] > .012 * w for k in (first, second)):
+                continue
+            total = med[first] + med[second]
+            partial[axis] = dict(split=[round(100 * med[k] / total, 1) for k in (first, second)],
+                                 uncertainty_pct=round(100 * max(1.5, mad[first], mad[second]) / total, 2))
+        return {"measurable": False, "reason": reason, "partial_axes": partial}
     worst_mad = max(mad.values())
     consistent = worst_mad <= 0.012 * w
 

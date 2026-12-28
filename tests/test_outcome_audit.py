@@ -24,3 +24,23 @@ def test_outcomes_are_stratified_without_exposing_identifiers():
         if g["grader"]=="PSA":
             assert g["false_tens"]==20 and g["missed_tens"]==0
             assert g["accuracy"]["mean_error"]==1
+
+
+@pytest.mark.parametrize("change", [
+    dict(photos=["photo-1", "photo-1"]), dict(photos=[" photo-0 "]),
+    dict(reference_photos=["photo-0"]), dict(reference_photos=["photo-1"]),
+    dict(related_instance_group="same"), dict(synthetic=True), dict(training_only=True),
+])
+def test_physical_holdout_contamination(change):
+    train = dict(record(0), partition="train", related_instance_group="same")
+    for order in ([train, dict(record(1), **change)], [dict(record(1), **change), train]):
+        with pytest.raises(ValueError):
+            audit(order)
+
+
+def test_availability_includes_abstentions_and_suppresses_small_grade_bins():
+    rows = [record(i) for i in range(20)]
+    group = audit(rows+[dict(record(21), predicted=None, actual=8)])[0]
+    assert group["availability"]["n"] == 21 and group["abstentions"] == 1
+    assert group["by_actual_grade"]["9"]["exact"]["k"] == 0
+    assert "exact" not in group["by_actual_grade"]["8"]

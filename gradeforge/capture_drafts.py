@@ -74,8 +74,14 @@ def mount(app, cfg, acct, read_file, route):
             raise HTTPException(429, "Try saving again shortly.")
         try:
             files, seen, total = [], set(), 0
-            async with request.form(max_files=len(PREVIEW_SLOTS), max_fields=0) as form:
+            async with request.form(max_files=len(PREVIEW_SLOTS), max_fields=1) as form:
+                hint = ""
                 for slot, photo in form.multi_items():
+                    if slot == "card_hint" and isinstance(photo, str):
+                        if len(photo) > 120 or not photo.isprintable():
+                            raise HTTPException(400, "Invalid card name.")
+                        hint = photo.strip()
+                        continue
                     if slot not in PREVIEW_SLOTS or slot in seen or not hasattr(photo, "read"):
                         raise HTTPException(400, "Invalid capture slot.")
                     data = await read_file(photo)
@@ -91,6 +97,8 @@ def mount(app, cfg, acct, read_file, route):
                     files.append((slot, method, data))
             if not files:
                 raise HTTPException(400, "Choose photos first.")
+            if hint:
+                files.append(("card_hint", "text", hint.encode()))
             return dict(key=snapshots.save(scope, files), ttl=TTL, **route())
         finally:
             admission.release()
@@ -107,10 +115,14 @@ def mount(app, cfg, acct, read_file, route):
 
         def parts():
             for slot, method, data in files:
+                if slot == "card_hint":
+                    yield f'--{boundary}\r\nContent-Disposition: form-data; name="card_hint"\r\n\r\n'.encode()
+                    yield data + b"\r\n"
+                    continue
                 yield (f'--{boundary}\r\nContent-Disposition: form-data; name="{slot}"; '
                        f'filename="{method}"\r\nContent-Type: application/octet-stream\r\n\r\n').encode()
                 yield data
                 yield b"\r\n"
             yield f"--{boundary}--\r\n".encode()
         return StreamingResponse(parts(), media_type="multipart/form-data; boundary="+boundary,
-                                 headers={"X-Content-Type-Options":"nosniff"})
+                                 headers={"X-Content-Type-Options":"nosniff", "Cache-Control":"private, no-store"})

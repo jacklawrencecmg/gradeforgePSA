@@ -241,15 +241,17 @@ class Dataset:
             raise ValueError("A reason is required to exclude a card.")
         with self.store._conn() as c:
             c.execute("UPDATE cards SET excluded=1, exclude_reason=? WHERE card_uid=?", (reason[:200], uid))
+            from .model_revocation import revoke_cards
+            revoke_cards(c,[uid],"Dataset excluded")
             self._audit(c, uid, "excluded", actor, {"reason": reason})
 
     # ------------------------------------------------------------------ images
     def _content_sha(self, aid: str) -> str | None:
         parts = []
         for side in ("front", "back"):
-            p = self.store.dir / "originals" / aid / f"{side}_primary.bin"
-            if p.is_file():
-                parts.append(f"{side}:{hashlib.sha256(p.read_bytes()).hexdigest()}")
+            p = self.store.original_bytes(aid,side,"primary")
+            if p is not None:
+                parts.append(f"{side}:{hashlib.sha256(p).hexdigest()}")
         return "|".join(parts) or None
 
     def link_image(self, uid: str, analysis_id: str, phase: str, captured_on: str | None = None, note: str = "", actor: str = "") -> dict:
@@ -279,7 +281,33 @@ class Dataset:
                     if set(r["content_sha"].split("|")) & set(sha.split("|")):
                         raise ValueError(f"These exact photo files are already linked to card {r['card_uid']}: "
                                          "the same photo cannot belong to two cards.")
+        from . import card_identity as identity
+        from . import duplicate_review as duplicates
+        from . import duplicate_ingestion
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            identity.initialize(c)
+            duplicates.initialize(c)
+            # Screen existing originals too, including pre-migration links.
+            for prior in c.execute("SELECT card_uid,analysis_id FROM card_images WHERE card_uid<>?",(uid,)):
+                for side in ("front","back"):
+                    p=self.store.original_bytes(prior["analysis_id"],side,"primary")
+                    if p is not None:
+                        for h in identity.fingerprints(p):
+                            c.execute("INSERT OR IGNORE INTO card_fingerprints VALUES (?,?,?,?)",(prior["card_uid"],prior["analysis_id"],side,h))
+            for side in ("front","back"):
+                p=self.store.original_bytes(analysis_id,side,"primary")
+                if p is not None:
+                    hashes=identity.fingerprints(p)
+                    candidates=set()
+                    for prior in c.execute("SELECT DISTINCT card_uid,analysis_id,hash FROM card_fingerprints WHERE card_uid<>? AND side=?",(uid,side)):
+                        if any(identity.similar(h,prior["hash"]) for h in hashes):
+                            candidates.add((prior["card_uid"],prior["analysis_id"]))
+                    for other_uid,other_aid in sorted(candidates):
+                        duplicate_ingestion.persist_candidate(c,self.store,uid,analysis_id,
+                            other_uid,other_aid,side,actor or "system")
+                    for h in set(hashes):
+                        c.execute("INSERT OR IGNORE INTO card_fingerprints VALUES (?,?,?,?)",(uid,analysis_id,side,h))
             c.execute("INSERT INTO card_images(card_uid, analysis_id, phase, captured_on, note, content_sha, linked) VALUES (?,?,?,?,?,?,?)",
                       (uid, analysis_id, phase, captured_on, note[:200], sha, time.time()))
             self._audit(c, uid, "image_linked", actor, {"analysis_id": analysis_id, "phase": phase, "captured_on": captured_on})
@@ -341,6 +369,12 @@ class Dataset:
         quality = photo_quality(rec["result"])
         now = time.time()
         with self.store._conn() as c:
+            c.execute("BEGIN IMMEDIATE")
+            from . import card_identity as identity
+            identity.initialize(c)
+            if cert:identity.reserve_cert(c,uid,cert)
+            if c.execute("SELECT 1 FROM submissions WHERE card_uid=? AND grade IS NOT NULL",(uid,)).fetchone():
+                raise ValueError("Result already recorded")
             c.execute("""INSERT INTO submissions(card_uid, submitted_on, service, cert, grade, qualifier, grade_date, result_recorded,
                          primary_analysis_id) VALUES (?,?,?,?,?,?,?,?,?)
                          ON CONFLICT(card_uid) DO UPDATE SET cert=excluded.cert, grade=excluded.grade, qualifier=excluded.qualifier,
@@ -352,6 +386,8 @@ class Dataset:
             c.execute("INSERT OR REPLACE INTO frozen VALUES (?,?,?,?,?,?,?)",
                       (uid, primary, now, hashlib.sha256(snap_json.encode()).hexdigest(), quality["tier"], json.dumps(quality),
                        self._initial_prediction_json(primary)))
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "result_recorded", actor, {"grade": grade, "qualifier": qualifier, "cert": cert, "primary": primary})
         return self.get_card(uid)
 
@@ -376,8 +412,16 @@ class Dataset:
                     raise ValueError("grade must be 1-10")
                 c.execute("UPDATE submissions SET grade=? WHERE card_uid=?", (int(grade), uid))
             if cert is not None:
+                from . import card_identity as identity
+                identity.initialize(c)
+                identity.reserve_cert(c,uid,sub["cert"])
+                identity.reserve_cert(c,uid,re.sub(r"\s+", "", cert))
                 c.execute("UPDATE submissions SET cert=? WHERE card_uid=?", (re.sub(r"\s+", "", cert), uid))
             c.execute("UPDATE submissions SET verification_status='unverified', verified_by=NULL, verified_on=NULL WHERE card_uid=?", (uid,))
+            from .model_revocation import revoke_cards
+            revoke_cards(c,[uid],"Dataset result_corrected")
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "result_corrected", actor, {"reason": reason, "before": old, "grade": grade, "cert": cert})
         return self.get_card(uid)
 
@@ -392,12 +436,21 @@ class Dataset:
                 raise ValueError("Record the result first.")
             if not sub["cert"]:
                 raise ValueError("No certification number recorded: record the cert before verifying.")
+            from . import card_identity as identity
+            identity.initialize(c)
+            for existing in c.execute("SELECT card_uid,cert FROM submissions WHERE cert IS NOT NULL"):
+                identity.reserve_cert(c,existing["card_uid"],existing["cert"])
             seen = re.sub(r"\s+", "", cert_number_seen or "")
             ok = seen == sub["cert"] and int(cert_page_grade) == int(sub["grade"])
             status = "verified" if ok else "conflict"
             c.execute("""UPDATE submissions SET verification_status=?, verified_by=?, verified_on=?, verification_ref=?, cert_page_grade=?,
                          cert_page_checked_url=? WHERE card_uid=?""",
                       (status, verified_by[:60], _today(), reference[:200], int(cert_page_grade), cert_verification_url(seen), uid))
+            if sub["verification_status"]=="verified" or status=="conflict":
+                from .model_revocation import revoke_cards
+                revoke_cards(c,[uid],"Certification verification changed")
+            from .evidence_manifest import seal_certification
+            seal_certification(c,uid)
             self._audit(c, uid, "verification", verified_by, {"status": status, "cert_seen": seen, "page_grade": cert_page_grade})
         return self.get_card(uid)
 
@@ -416,6 +469,9 @@ class Dataset:
             snap = c.execute("SELECT feature_version, frozen FROM gem_snapshots WHERE analysis_id=?",
                              (frz["analysis_id"],)).fetchone() if frz else None
             img = c.execute("SELECT * FROM card_images WHERE analysis_id=?", (frz["analysis_id"],)).fetchone() if frz else None
+        from . import duplicate_review as duplicates
+        with self.store._conn() as c:
+            if duplicates.quarantined(c,uid): why.append("unresolved physical-card duplicate quarantine")
         if not sub or not sub["grade"]:
             why.append("no PSA result recorded")
             return False, why
@@ -454,7 +510,7 @@ class Dataset:
             if not (sub and sub["grade"] and snap):
                 continue
             s = json.loads(snap["snapshot_json"])
-            out.append({"card_uid": uid, "analysis_id": frz["analysis_id"], "partition": card["partition"], "psa_grade": sub["grade"],
+            out.append({"card_uid": uid, "analysis_id": frz["analysis_id"], "partition": card["partition"], "group_key": card["group_key"], "psa_grade": sub["grade"],
                         "qualifier": sub["qualifier"] or "", "card_type": card["card_type"], "finish": card["finish"],
                         "year": card["year"], "set_name": card["set_name"], "selection_basis": card["selection_basis"],
                         "quality_tier": frz["quality_tier"], "frozen_ts": frz["frozen_ts"], "snapshot": s, "features": s["features"],

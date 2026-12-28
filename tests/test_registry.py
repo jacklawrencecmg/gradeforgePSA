@@ -12,7 +12,7 @@ from tests.dataset_fixtures import add_card, new_ds, populate
 N = 900
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture()
 def big(tmp_path_factory):
     ds = new_ds(tmp_path_factory.mktemp("big"))
     populate(ds, N, learnable=True, seed=1)
@@ -39,7 +39,7 @@ def test_unverified_cards_do_not_count_toward_readiness(tmp_path):
     assert Registry(ds).retrain()["trained"] is False
 
 
-def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big):
+def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big, tmp_path):
     ds, reg = big
     ready = reg.readiness()
     assert ready["ready_to_train"] and ready["ready_to_test"], ready
@@ -70,20 +70,81 @@ def test_full_lifecycle_train_calibrate_test_once_promote_rollback(big):
     with pytest.raises(ValueError, match="synthetic"):
         reg.promote(v)
     ds.allow_synthetic = True
+    with pytest.raises(ValueError, match="synthetic"):
+        reg.promote(v)
+    assert reg.champion() is None and ds.store.load_model() is None
+    with pytest.raises(ValueError, match="no champion"):
+        reg.rollback()
+    reused = reg.retrain("attempted cohort reuse")
+    with pytest.raises(ValueError, match="Permanent cohort leakage"):
+        reg.evaluate_on_test(reused["version"], confirm=True)
+    # Use genuinely different synthetic originals, identifiers and groups for
+    # the second one-shot evaluation. Never reset a reservation ledger.
+    second = new_ds(tmp_path / "independent")
+    populate(second, N, seed=2, start=N)
+    challenger = Registry(second)
+    t2 = challenger.retrain("second")
+    assert t2["trained"] and t2["synthetic"]
+    assert {r["group_key"] for r in ds.rows()}.isdisjoint(r["group_key"] for r in second.rows())
+    r2 = challenger.evaluate_on_test(t2["version"], confirm=True)
+    assert r2["evaluated"]
+    if r2["status"] == "passed_test":
+        with pytest.raises(ValueError, match="synthetic"):
+            challenger.promote(t2["version"])
+    assert any(x["version"] == v for x in reg.versions())
+
+
+def test_authorized_registry_transitions(tmp_path, monkeypatch):
+    """Isolated contract simulation. No fitted coefficients, deployable models or accuracy data."""
+    from gradeforge import binary_activation, gem_model
+    from tests.dataset_fixtures import make_analysis
+
+    ds = new_ds(tmp_path, synthetic=False)
+    reg = Registry(ds)
+    # Simulate the authorized input contract independently of the synthetic training store.
+    for i in range(50):
+        card = ds.create_card(label="contract fixture", card_type="sports_modern_base",
+                              rights_attested=True, group_key=f"contract-{i}",
+                              origin="real_physical_card", selection_basis="all_owned_cards")
+        if card["partition"] == "test":
+            break
+    assert card["partition"] == "test"
+    uid = card["card_uid"]
+    aid, _ = make_analysis(ds.store, i, 51)
+    ds.link_image(uid, aid, "pre_grading", "2026-01-05")
+    ds.record_submission(uid, "2026-02-01", "Regular")
+    ds.record_result(uid, 9, cert="50000001")
+    ds.verify_result(uid, verified_by="contract fixture", cert_number_seen="50000001", cert_page_grade=9)
+    snap = ds.create_snapshot("isolated registry contract")
+    assert len(snap["manifest"]) == 1
+    sid = snap["id"]
+    v = "contract-first"
+    for name in (v, "contract-worse", "contract-better"):
+        model = dict(version=name, feature_version=gem_model.FEATURE_VERSION, synthetic=False,
+                     validated=True, snapshot_id=sid, reference_label="held-out test predictions")
+        report = dict(evaluated=True, synthetic=False, validity={"passed": True}, snapshot=sid,
+                      performance={"n": 1, "model": {"auc": None, "brier_improvement": None}})
+        reg._save(name, model)
+        with ds.store._conn() as c:
+            c.execute("""INSERT INTO model_versions(version,status,synthetic,snapshot_id,test_json)
+                         VALUES (?,'passed_test',0,?,?)""", (name, sid, json.dumps(report)))
+            binary_activation.seal(c, name, model, report)
+
+    def scores(model, rows):
+        assert [r["card_uid"] for r in rows] == [uid]
+        score = {v: .3, "contract-worse": .7, "contract-better": .1}[model["version"]]
+        return np.array([score]), None, np.array([0])
+
+    monkeypatch.setattr(reg, "predict_rows", scores)
     out = reg.promote(v)
     assert out["promoted"] == v and reg.champion() == v
     assert ds.store.load_model()["version"] == v and ds.store.load_model()["validated"] is True
-    # second model: must not be worse than the champion on the same test cards
-    t2 = reg.retrain("second")
-    r2 = reg.evaluate_on_test(t2["version"], confirm=True)
-    assert r2["evaluated"]
-    if r2["status"] == "passed_test":
-        try:
-            reg.promote(t2["version"])
-        except ValueError as e:
-            assert "worse than" in str(e)
+    with pytest.raises(ValueError, match="worse than"):
+        reg.promote("contract-worse")
+    assert reg.champion() == v
+    assert reg.promote("contract-better")["retired"] == v
     rb = reg.rollback()
-    assert rb["rolled_back"] and (ds.store.load_model() is None or ds.store.load_model()["version"] != rb["rolled_back"])
+    assert rb["rolled_back"] == "contract-better" and ds.store.load_model()["version"] == v
     assert any(x["version"] == v for x in reg.versions())
 
 
@@ -144,9 +205,15 @@ def test_test_partition_is_left_untouched_when_it_is_too_small(tmp_path):
     assert t["trained"]
 
 
-def test_grouped_report_and_provenance_and_leakage_audit(big):
-    ds, reg = big
+def test_grouped_report_and_provenance_and_leakage_audit(tmp_path):
+    # Sharded execution must not depend on another test training a model.
+    ds = new_ds(tmp_path)
+    populate(ds, N, learnable=True, seed=1)
+    reg = Registry(ds)
+    trained = reg.retrain("provenance audit")
+    assert trained["trained"], trained
     v = reg.versions()[-1]["version"]
+    assert v == trained["version"]
     rep = reg.report(v, "card_type")
     assert rep["partition"] in ("test", "val") and rep["synthetic_warning"]
     assert {g["group"] for g in rep["by_group"]["groups"]} <= {"sports_modern_base", "sports_modern_chrome", "tcg_holo", "sports_vintage"}

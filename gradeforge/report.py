@@ -17,7 +17,7 @@ SEV = {"ok": (60, 170, 80), "warn": (230, 160, 30), "bad": (210, 50, 50), "unkno
 
 
 def _annotated_png(path: Path, overlays: list[dict], max_w: int = 700) -> bytes | None:
-    img = cv2.imread(str(path))
+    img = cv2.imdecode(__import__("numpy").frombuffer(path,__import__("numpy").uint8),cv2.IMREAD_COLOR) if isinstance(path,bytes) else cv2.imread(str(path))
     if img is None:
         return None
     for o in overlays:
@@ -111,7 +111,7 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
                                 ("FONTSIZE", (0, 0), (-1, 0), 8), ("VALIGN", (0, 0), (-1, -1), "TOP")]))
         story += [Spacer(1, 4), ct, Spacer(1, 4)]
         sd = g["standards"]
-        story.append(Paragraph("Official PSA wording used (read from psacard.com/gradingstandards)", body))
+        story.append(Paragraph("PSA grading guidance and GemGradeIQ interpretations", body))
         for i in sd["official_items"]:
             story.append(Paragraph(f"• {_e(i['text'])}", small))
         story.append(Paragraph("GemGradeIQ assumptions (not PSA rules, uncalibrated)", body))
@@ -202,8 +202,12 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
                     rec = f["evidence"].get("files", {}).get(key)
                     if not rec:
                         continue
-                    p = evidence_dir / rec["file"]
-                    im = cv2.imread(str(p)) if p.is_file() else None
+                    if callable(evidence_dir):
+                        data=evidence_dir(rec["file"])
+                        im=cv2.imdecode(__import__("numpy").frombuffer(data,__import__("numpy").uint8),cv2.IMREAD_COLOR) if data else None
+                    else:
+                        p = evidence_dir / rec["file"]
+                        im = cv2.imread(str(p)) if p.is_file() else None
                     if im is None:
                         continue
                     sc = 120.0 / max(im.shape[:2])
@@ -217,7 +221,7 @@ def build_pdf(record: dict, image_paths: dict, evidence_dir: Path | None = None)
 
     story += [PageBreak(), Paragraph("Limitations", h2)]
     for text in [
-        "PSA's official grading standards page could not be read automatically; numeric limits come from secondary sources and are marked unverified in the criteria database.",
+        "Only some PSA criteria have been verified. Secondary guidance and internal sensitivity assumptions cannot establish an official grade.",
         "Defect thresholds are GemGradeIQ model assumptions, uncalibrated until validated against real PSA outcomes.",
         "Every detector is a hand-written classical image-processing rule; no trained or pretrained defect model is used, and none has been validated on real cards.",
         "Artwork relief is judged only from differences between registered lighting photos. Print lines, staining, foil damage, and alteration/authenticity are not assessed automatically.",

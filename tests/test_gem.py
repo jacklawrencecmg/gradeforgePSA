@@ -200,3 +200,18 @@ def test_validated_model_prediction_only_used_when_evidence_is_sufficient():
     # an unvalidated model is never used
     g = analyze_gem(result(), STD, model={**model, "validated": False})
     assert g["most_likely"]["basis"] is None
+
+
+def test_versioned_front_limit_is_separate_from_internal_sensitivity():
+    from gradeforge.standards import load_standards
+    current = load_standards("1.1.1")
+    prior = load_standards("1.1.0")
+    for grade in prior.grades:
+        assert current.front_limit(grade) == prior.front_limit(grade)
+        assert current.back_limit(grade) == prior.back_limit(grade)
+    front = next(x for x in current.official_items if x["id"] == "psa10_front_centering")
+    assert front["published_max_pct"] == 55
+    assert front["max_pct_basis"] == "internal_sensitivity_only"
+    assert not front["quoted"]
+    g = gem(front=side("front", pct=57.5, unc=.5))
+    assert "sensitivity analysis only" in char(g, "front_centering")["observed"]

@@ -1,0 +1,25 @@
+# Remaining blockers for PR 25
+
+- R1–R4 require fresh merge-ref CI after fixes. The earlier 0709900 core run was cancelled. Its results cannot certify the new head.
+- A clean photographic ceiling does not establish a PSA 10. No authorized active model was supplied to the completion benchmark. Require independently graded, consented physical cards, verified identity and certification provenance, separated training/calibration/test cohorts, passed held-out criteria and explicit promotion. No synthetic model is eligible.
+- A 23-view submission without genuinely distinct back illumination may still need the directional view. Do not infer absence of relief from repeated lighting.
+- Real-world false retake rate, Smart versus Comprehensive accuracy, device camera behavior, live transactions, backup restore and production performance remain unverified. Do not use synthetic timing or agreement to authorize rollout.
+
+## Seven-photo production report
+The aggregate counts do not identify the five exclusions. Need the saved result and authorized original exposures for replay. Fly authentication is required to compare the running backend with the deployment workflow. Production startup requires a verified S3 Object Lock configuration and two separate trusted identities. See infra/worm/README.md. Do not provision or lock customer data without approved retention and infrastructure.
+
+Verify exposure, torch, white balance, battery consumption and capture stability on physical Safari and Android devices. The on-device preview is a guide-region estimate. Registered direction uses the brighter side relative to the primary exposure, with residual scatter as a comparison diagnostic. It cannot prove source angle or distinguish every reflective pattern. Validate thresholds on authorized physical submissions before release.
+
+Free Centering parity: physical Safari and Android camera validation still outstanding. Fly CLI has no authenticated session here. Production storage approval remains unconfirmed.
+
+Alignment perimeter estimates depend on contrast and can be ambiguous for transparent stock, irregular edges and busy backgrounds. Confirm physical device performance before release.
+
+Scan Card: catalog 2026.12.22-1 includes 55,750 variants, 52,002 for Magic, and zero installed fingerprints. No labeled real scan set or licensed display library was available. Missing games and manufacturers require approved sources. Logo recognition, trained embedding benchmarks and real calibration remain open.
+
+## Engine 4 integration
+
+Production originals and logs, exact live revision, approved locked storage, Fly access, licensed artwork and independent physical grading outcomes remain unresolved. See ENGINE_4.md.
+
+## Master 5.0
+
+See [implementation register and execution journal](MASTER_5.md). Local controls through 7d8a5c2 do not authorize deployment. Production incident data, locked storage verification, independent physical validation and Fly credentials remain unavailable.
