@@ -219,16 +219,15 @@ def _centering_char(side_name: str, s: dict | None, std: Standards) -> dict:
             obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) straddles the nominal 55/45 limit: the photo cannot say which side it falls on."
         elif zone == "discretion_band":
             status, impact = "minor_concern", "possible"
-            obs = (f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is above 55/45 but within PSA's stated 'approximately 55/45 to 60/40' range. "
-                   "A PSA 10 here depends on grader judgment and eye appeal.")
-            notes.append("Official wording: the front tolerance 'not to exceed approximately 55/45 to 60/40'. Where inside that range a card "
-                         "lands is a grader judgment GemGradeIQ cannot predict.")
+            obs = (f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) exceeds PSA's approximate 55/45 front limit. "
+                   "GemGradeIQ uses 55/45 to 60/40 for sensitivity analysis only. A grader considers eye appeal.")
+            notes.append("PSA lists approximately 55/45. The 60/40 outer bound is an internal assumption.")
         elif zone == "straddles_outer":
             status, impact = "blocks_10", "likely_block"
-            obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is at the outer end of PSA's stated range (60/40) or beyond it."
+            obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) exceeds PSA's approximate 55/45 limit and overlaps the internal 60/40 boundary."
         else:
             status, impact = "blocks_10", "block"
-            obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is worse than 60/40 even at the optimistic end: outside PSA's stated PSA 10 range."
+            obs = f"{pct:.1f}/{100 - pct:.1f} (±{unc:.1f}) is worse than 60/40 even at the optimistic end, beyond PSA's approximate 55/45 front limit."
     else:
         if zone == "inside_nominal":
             status, impact = "clear", "none"
