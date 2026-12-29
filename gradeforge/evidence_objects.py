@@ -1,4 +1,6 @@
 """Local POSIX evidence object store; privileged filesystem writers are outside its trust boundary."""
+from contextlib import contextmanager
+import fcntl
 import hashlib
 import os
 import re
@@ -12,8 +14,25 @@ def path(store,sha):
     if root.is_symlink():raise ValueError("Invalid object directory")
     return root/sha
 
+@contextmanager
+def _publication_lock(directory, mode):
+    # The hard-link publish and removal of the pending name must appear
+    # indivisible to cooperating readers, including other worker processes.
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, mode)
+        yield fd
+    finally:
+        os.close(fd)
+
+
 def verify(store,sha,size):
     p=path(store,sha)
+    with _publication_lock(p.parent, fcntl.LOCK_SH):
+        return _verify_file(p, sha, size)
+
+
+def _verify_file(p, sha, size):
     fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
     with os.fdopen(fd,"rb") as f:
         a=os.fstat(f.fileno())
@@ -40,15 +59,14 @@ def put(store,data):
             f.flush()
             os.fchmod(f.fileno(),0o400)
             os.fsync(f.fileno())
-        try:
-            os.link(tmp,p,follow_symlinks=False)
-        except FileExistsError:
-            pass
-        finally:
-            os.unlink(tmp)
-        d=os.open(p.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
-        try:os.fsync(d)
-        finally:os.close(d)
+        with _publication_lock(p.parent, fcntl.LOCK_EX) as directory:
+            try:
+                os.link(tmp, p, follow_symlinks=False)
+            except FileExistsError:
+                pass
+            finally:
+                os.unlink(tmp)
+            os.fsync(directory)
         verify(store,sha,len(data))
         return {"sha256":sha,"bytes":len(data)}
     finally:

@@ -59,3 +59,7 @@ Production health and main matched 10a7896 (deploy run 52403124057) before this 
 | P1 40, 47, 51 | fb7549e excludes PSA 9.5 from recorded outcomes and market matches. test_outcome_audit distinguishes projections and other graders. | Numeric intake only. No additional company predictions. |
 
 Local runs before integrating main passed 53 and 96 tests respectively (overlapping suites). Physical-device, issuer outcomes and licensed artwork benchmarks remain outstanding.
+
+### P0 16 and 55 — concurrent publication
+
+Run 52423996475 shard 4 on c201645 exposed a local store race. The pending and final names briefly shared one inode. A forced interleaving reproduced the rejection. Serialize link, unlink and directory sync with an exclusive POSIX directory lock and take a shared lock for verification. Do not accept persistent extra links. This protects cooperating local workers only. Remote WORM behavior is unchanged. The local object and retention suites passed 9 tests, plus 3,200 threaded writes across 100 digests. CI must rerun on the fix.
