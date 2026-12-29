@@ -1,0 +1,27 @@
+name: Fly production diagnostics
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fly-production-diagnostics.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+    steps:
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - name: Inspect machine state and recent logs
+        run: |
+          flyctl status --app gradeforgepsa || true
+          flyctl checks list --app gradeforgepsa || true
+          flyctl machine list --app gradeforgepsa || true
+          for id in 080001eae09e48 819572a9166998; do
+            flyctl machine status "$id" --app gradeforgepsa || true
+            flyctl logs --app gradeforgepsa --instance "$id" --no-tail || true
+          done
+      - name: Verify public health
+        run: curl --max-time 30 --retry 2 --retry-all-errors -fsS https://gradeforgepsa.fly.dev/api/health
