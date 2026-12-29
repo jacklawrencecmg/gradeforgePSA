@@ -10,6 +10,7 @@ import time
 from fastapi import HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from ..standards import valid_recorded_grade
 from .market import listings, GRADERS
 from .service import PROVIDERS
 from .sales import summary
@@ -87,7 +88,7 @@ def mount(app, store, accounts):
 
     @app.get("/api/history/{aid}/market")
     def market(aid: str, company: str="raw", grade: float | None=None, revision: int | None=None):
-        if company != "raw" and (company not in GRADERS or not grade or not 1<=grade<=10 or grade*2%1):
+        if company != "raw" and (company not in GRADERS or not valid_recorded_grade(company, grade)):
             raise HTTPException(422,"Choose a grading company and a valid grade")
         rec=store.get(aid)
         if not rec:

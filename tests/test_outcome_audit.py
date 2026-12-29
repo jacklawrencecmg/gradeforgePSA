@@ -44,3 +44,11 @@ def test_availability_includes_abstentions_and_suppresses_small_grade_bins():
     assert group["availability"]["n"] == 21 and group["abstentions"] == 1
     assert group["by_actual_grade"]["9"]["exact"]["k"] == 0
     assert "exact" not in group["by_actual_grade"]["8"]
+
+
+def test_returned_grades_follow_company_scale():
+    with pytest.raises(ValueError, match="Unsupported grade"):
+        audit([dict(record(1), actual=9.5)])
+    for company in ("BGS", "CGC", "SGC"):
+        audit([dict(record(1), grader=company, actual=9.5)])
+    audit([dict(record(1), actual=8.5, predicted=9.5)])

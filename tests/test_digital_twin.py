@@ -18,6 +18,10 @@ def test_scalar_conversion_preserves_safety():
 def test_verified_graph_and_review(duplicate):
     result = submission(7, duplicate)
     graph = result['digital_twin']
+    screens = graph["review_screens"]
+    assert len(screens) == 9
+    assert sum(s["status"] == "screened" for s in screens) == (3 if duplicate else 9)
+    assert all(s["review_required"] for s in screens)
     assert graph['verified_originals'] == (2 if duplicate else 7)
     assert graph['absolute_scale'] is None
     assert graph['grading']['grade'] is None

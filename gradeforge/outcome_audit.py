@@ -4,6 +4,7 @@ from collections import defaultdict
 import json
 import math
 from pathlib import Path
+from .standards import valid_recorded_grade
 from .evaluation import grade_accuracy, _prop
 from .ordinal import agreement, calibration
 
@@ -54,7 +55,7 @@ def audit(rows):
             score=row[field]
             if score is None and field=="predicted":
                 continue
-            if type(score) not in (float,int) or not 1<=score<=10 or score*2%1:
+            if not valid_recorded_grade(grader if field == "actual" else "", score):
                 raise ValueError("Unsupported grade")
         groups[grader,"overall","all"].append(row)
         for name in ("manufacturer","product","parallel","material","quality","model_version"):
