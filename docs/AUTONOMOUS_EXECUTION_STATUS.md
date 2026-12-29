@@ -39,3 +39,7 @@ Recovery, recognition, capture and reporting changes c3a9f0e through 4e3f6e2. Se
 ## Master 5.0
 
 See [implementation register and execution journal](MASTER_5.md). Local controls through 7d8a5c2 do not authorize deployment. Production incident data, locked storage verification, independent physical validation and Fly credentials remain unavailable.
+
+## Follow-up to merged PR 25, 2026-12-29
+
+Production health and main matched 10a7896 (deploy run 52403124057) before this follow-up. The previous storage provisioning assessment is historical. Confirm retention via authorized operational checks. Follow-up CI and deployment remain unverified at this checkpoint. See docs/MASTER_5.md for scope and controls.

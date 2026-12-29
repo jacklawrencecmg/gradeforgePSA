@@ -44,3 +44,18 @@ The graph and inventory changes are in 0bcd53a and e351741, viewer in 225a034, d
 In a shared two-CPU environment the first comprehensive browser attempt exceeded 120 seconds and the next inherited a disposed context. Both directional submissions passed. Both comprehensive submissions then passed in isolation with the same assertions and timeouts using the Docker OpenMP limits. The 390 and 1440 pixel Chromium workflows returned 23 verified photographs, missing reverse surface and a partial result in 84.322 and 90.323 backend seconds. Both opened the actual rectified front and reverse in the saved-report workflow. These synthetic tests do not measure production capacity. Local median native report conversion on a fixed synthetic seven-view payload across five repetitions fell from 248 ms to 122 ms with equality asserted. No claim of overall latency reduction.
 
 Production hold remains in place. CI and benchmark artifacts must correspond to the final pushed SHA. Verification of the prior head is not transferable.
+
+## Follow-up to merged PR 25, 2026-12-29
+
+Production health and main matched 10a7896 (deploy run 52403124057) before this follow-up. The previous storage provisioning assessment is historical. Confirm retention via authorized operational checks. Follow-up CI and deployment remain unverified at this checkpoint. See docs/MASTER_5.md for scope and controls.
+
+| Priority and requirements | Change and acceptance evidence | Limits |
+|---|---|---|
+| P0 4, 18, 41–46 | ad93c4f and fb7549e require grade availability and keep review observations tied to supported sources. test_digital_twin verifies nine screened characteristics vs three with duplicate inputs. | Synthetic, still subject to human review. Original incident unavailable. |
+| P0 5, 29 | ad93c4f rejects expired reference rights and malformed vectors on final comparison. test_release_evidence | No real catalog accuracy claim. |
+| P1 10, 38 | 6ca092c flags ambiguous exterior boundaries without substituting geometry. test_exterior_screen | No holder classification or verified removal of an outer rail. |
+| P1 11–13, 49 | 94682f1 and ad93c4f enable capture strategies only with GRADEFORGE_ADAPTIVE_PROFILES. test_capture_strategies covers temporary restore and viewports. | Keep disabled until validated on devices. |
+| P1 25–26, 32 | ca4e412 scopes severity and reconciles overlapping edge runs. test_twin_measurements | No absolute scale or new severity calibration. |
+| P1 40, 47, 51 | fb7549e excludes PSA 9.5 from recorded outcomes and market matches. test_outcome_audit distinguishes projections and other graders. | Numeric intake only. No additional company predictions. |
+
+Local runs before integrating main passed 53 and 96 tests respectively (overlapping suites). Physical-device, issuer outcomes and licensed artwork benchmarks remain outstanding.
