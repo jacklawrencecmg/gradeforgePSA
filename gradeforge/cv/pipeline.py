@@ -878,38 +878,60 @@ def reconcile_perimeter_observations(rois, rows):
     return recovered
 
 
-def recover_partial_axes(primary, rows):
-    """Combine only comparable, independently registered observations for display."""
-    axes = dict(primary.get("partial_axes", {}))
+def _axis_witnesses(primary, rows, eligible):
+    """Keep every signed interval until both full and per-axis decisions are made."""
     candidates = {"lr": [], "tb": []}
+    for axis, obs in primary.get("partial_axes", {}).items():
+        candidates[axis].append(obs)
     for row in rows:
-        if not row.get("partial_centering"):
-            continue
         turn = _registered_turn(row)
         if turn is None:
             continue
-        for axis, observation in row["partial_centering"].items():
+        for axis, observation in row.get("partial_centering", {}).items():
             candidate = dict(observation, source_role=row["role"])
             if turn:
                 candidate.update(split=observation["split"][::-1], source_rotation_deg=turn)
             candidates[axis].append(candidate)
+    for uncertainty, _, role, measured in eligible:
+        for axis in candidates:
+            split = measured.get(axis + "_split")
+            if split is not None:
+                candidates[axis].append(dict(split=split, uncertainty_pct=uncertainty,
+                                             source_role=role, source_rotation_deg=measured.get("source_rotation_deg", 0)))
+    return candidates
+
+
+def _consistent_axis(observations):
+    lower, upper = 0, 100
+    for observation in observations:
+        split = observation.get("split")
+        u = observation.get("uncertainty_pct")
+        if (not isinstance(split, (tuple, list)) or len(split) != 2
+                or not all(isinstance(x, (int, float)) and np.isfinite(x) and 0 < x < 100 for x in split)
+                or abs(sum(split) - 100) > .101
+                or not isinstance(u, (int, float)) or not np.isfinite(u) or u < 0):
+            return False
+        lower = max(lower, split[0] - u)
+        upper = min(upper, split[0] + u)
+    return lower <= upper
+
+
+def recover_partial_axes(primary, rows):
+    """A single consistent axis is display evidence only, never a full grade input."""
+    return _agreed_axes(_axis_witnesses(primary, rows, _full_candidates(rows)))
+
+
+def _agreed_axes(candidates):
+    axes = {}
     for axis, observations in candidates.items():
         if not observations:
             continue
-        if axis in axes:
-            observations.append(axes[axis])
-        lower = max(o["split"][0] - o["uncertainty_pct"] for o in observations)
-        upper = min(o["split"][0] + o["uncertainty_pct"] for o in observations)
-        if lower <= upper:
-            axes.setdefault(axis, min(observations, key=lambda o: o["uncertainty_pct"]))
-        else:
-            axes.pop(axis, None)
+        if _consistent_axis(observations):
+            axes[axis] = min(observations, key=lambda o: o["uncertainty_pct"])
     return axes
 
 
-def recover_centering(primary, quality, rows):
-    if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
-        return None
+def _full_candidates(rows):
     eligible = []
     for row in rows:
         c = row.get("alternative_centering")
@@ -929,6 +951,17 @@ def recover_centering(primary, quality, rows):
         except (KeyError, TypeError, ValueError):
             continue
         eligible.append((unc, pct, row["role"], c))
+    return eligible
+
+
+def recover_centering(primary, quality, rows):
+    if primary.get("measurable") and quality.get("sufficient_for", {}).get("centering"):
+        return None
+    eligible = _full_candidates(rows)
+    return _resolve_full(eligible, _axis_witnesses(primary, rows, eligible))
+
+
+def _resolve_full(eligible, witnesses):
     if not eligible:
         return None
     # Conflicting uncertainty intervals are not a basis for recovery.
@@ -936,21 +969,8 @@ def recover_centering(primary, quality, rows):
         return None
     # Equal worst shares can hide opposite offsets or disagreement on
     # the other axis. Compare signed splits as well as worst magnitudes.
-    for axis in ("lr", "tb"):
-        intervals = []
-        partial = primary.get("partial_axes", {}).get(axis)
-        if partial:
-            intervals.append((partial["split"][0], partial["uncertainty_pct"]))
-        for uncertainty, _, _, candidate in eligible:
-            split = candidate.get(axis + "_split")
-            if split is not None:
-                if not isinstance(split, (list, tuple)) or len(split) != 2:
-                    return None
-                if not all(isinstance(v, (int, float)) and np.isfinite(v) and 0 < v < 100 for v in split):
-                    return None
-                intervals.append((split[0], uncertainty))
-        if intervals and max(x-u for x,u in intervals) > min(x+u for x,u in intervals):
-            return None
+    if not all(_consistent_axis(obs) for obs in witnesses.values()):
+        return None
     _, _, role, c = min(eligible, key=lambda x: (x[0], -x[1], x[2]))
     return dict(c), role
 
@@ -1191,12 +1211,20 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
 
     # Recover only missing centering, from a distinct registered full-card view.
     # Never overwrite a valid primary measurement or choose the most flattering split.
-    if not cen.get("measurable") and any(row.get("partial_centering") for row in extra):
-        axes = recover_partial_axes(cen, extra)
-        cen = dict(cen, partial_axes=axes)
-        if any(axis.get("source_role") for axis in axes.values()):
-            cen["reason"] = "Verified views support individual axes only. A full centering assessment remains unavailable."
-    recovered_centering = recover_centering(cen, quality, extra)
+    recovered_centering = None
+    if not (cen.get("measurable") and quality["sufficient_for"].get("centering")):
+        eligible = _full_candidates(extra)
+        witnesses = _axis_witnesses(cen, extra, eligible)
+        recovered_centering = _resolve_full(eligible, witnesses)
+        if not recovered_centering and not cen.get("measurable") and any(witnesses.values()):
+            axes = _agreed_axes(witnesses)
+            cen = dict(cen, partial_axes=axes)
+            conflicts = [axis for axis, obs in witnesses.items() if obs and axis not in axes]
+            if conflicts:
+                cen["conflicting_axes"] = conflicts
+                cen["reason"] = "The photos disagree on border placement. Check the full card in even light."
+            elif any(axis.get("source_role") for axis in axes.values()):
+                cen["reason"] = "Verified views support individual axes only. A full centering assessment remains unavailable."
     if recovered_centering:
         cen, source_role = recovered_centering
         cen["source_role"] = source_role
