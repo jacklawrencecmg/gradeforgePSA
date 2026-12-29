@@ -39,3 +39,7 @@ See [implementation register](docs/MASTER_5.md) for dependencies, verification s
 ## Follow-up to merged PR 25, 2026-12-29
 
 Production health and main matched 10a7896 (deploy run 52403124057) before this follow-up. The previous storage provisioning assessment is historical. Confirm retention via authorized operational checks. Follow-up CI and deployment remain unverified at this checkpoint. See docs/MASTER_5.md for scope and controls.
+
+### P0 follow-up on c0f3bcd — centering and surface readiness
+
+A partial border disagreement could disappear before the full-view decision. Keep every eligible signed interval and expose only consistent axes for review. Partial axes cannot support a full assessment. Malformed surface counts now flag interrupted processing without requesting a repeat exposure. Two centering and seven readiness controls failed before correction. Local runs passed 122 tests during development, 41 focused tests and a separate pipeline control with overlapping suites. See test_recovery_orientation and test_director_gaps. CI pending at submission. No additional physical-card accuracy, grade availability or production claim. The original incident remains unavailable.

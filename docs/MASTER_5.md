@@ -63,3 +63,7 @@ Local runs before integrating main passed 53 and 96 tests respectively (overlapp
 ### P0 16 and 55 — concurrent publication
 
 Run 52423996475 shard 4 on c201645 exposed a local store race. The pending and final names briefly shared one inode. A forced interleaving reproduced the rejection. Serialize link, unlink and directory sync with an exclusive POSIX directory lock and take a shared lock for verification. Do not accept persistent extra links. This protects cooperating local workers only. Remote WORM behavior is unchanged. The local object and retention suites passed 9 tests, plus 3,200 threaded writes across 100 digests. CI must rerun on the fix.
+
+### P0 follow-up on c0f3bcd — centering and surface readiness
+
+A partial border disagreement could disappear before the full-view decision. Keep every eligible signed interval and expose only consistent axes for review. Partial axes cannot support a full assessment. Malformed surface counts now flag interrupted processing without requesting a repeat exposure. Two centering and seven readiness controls failed before correction. Local runs passed 122 tests during development, 41 focused tests and a separate pipeline control with overlapping suites. See test_recovery_orientation and test_director_gaps. CI pending at submission. No additional physical-card accuracy, grade availability or production claim. The original incident remains unavailable.
