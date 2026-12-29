@@ -35,3 +35,7 @@ See [Engine 4 register](docs/ENGINE_4.md) for updated P0 through P2 status and r
 ## Master 5.0
 
 See [implementation register](docs/MASTER_5.md) for dependencies, verification scope and release holds.
+
+## Follow-up to merged PR 25, 2026-12-29
+
+Production health and main matched 10a7896 (deploy run 52403124057) before this follow-up. The previous storage provisioning assessment is historical. Confirm retention via authorized operational checks. Follow-up CI and deployment remain unverified at this checkpoint. See docs/MASTER_5.md for scope and controls.

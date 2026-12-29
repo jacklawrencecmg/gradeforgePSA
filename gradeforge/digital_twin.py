@@ -4,7 +4,7 @@ from uuid import uuid4
 import numpy as np
 
 from .cv.register import local_landmark_error
-from .twin_defects import inventory
+from .twin_defects import inventory, category_review
 
 VERSION = "twin-1"
 FACES = ("front", "back")
@@ -105,7 +105,7 @@ def _face(result, face, observations):
                              limitations=roi.get("reasons", []),
                              registered_details=[n["sha256"] for n in graph if n.get("slot") == region
                                                  and n["to_unit"] and n["registration"].get("verified")]))
-    return dict(geometry=dict(canvas=canvas, primary=base["sha256"] if base else None,
+    return dict(exterior_screen=side.get("exterior_screen"), geometry=dict(canvas=canvas, primary=base["sha256"] if base else None,
                               perimeter_only=bool(base)),
                 observations=graph, coverage=coverage,
                 centering=_take(side.get("centering") or {}, "measurable", "reason", "lr_split",
@@ -137,6 +137,44 @@ def _project_sites(defects, rows, faces):
                 site["original_sites"][sha] = point
 
 
+def _decision(result):
+    """Do not publish a provisional internal grade that failed the final evidence gate."""
+    confidence = result.get("analysis_confidence") or {}
+    decision = (result.get("gem") or {}).get("most_likely") or {}
+    if confidence.get("grade_available") is not True:
+        return dict(grade=None, basis=None, abstention_reason=decision.get("abstention_reason")
+                    or confidence.get("grade_unavailable_reason") or "insufficient_evidence")
+    return _take(decision, "grade", "basis", "abstention_reason")
+
+
+def _review_screens(result):
+    """Link screening evidence to verified original containers without clearing a review."""
+    rows = result.get("photo_analysis", {}).get("photos", [])
+    sources = {r.get("container"):r for r in rows if r.get("container") and r.get("verified_evidence")
+               and r.get("sha256") and not r.get("duplicate_of")}
+    records = []
+    for f in result["analysis_confidence"]["features"]:
+        if f.get("assessment_scope") != "human_review":
+            continue
+        screen = f.get("photo_screen") or {}
+        slots = screen.get("sources") or []
+        selected = [sources[s] for s in slots if s in sources]
+        hashes = {row["sha256"] for row in selected}
+        usable = bool(screen.get("observation") and slots and len(hashes) == len(slots)
+                      and all(row["side"] == f["side"] or f["side"] == "both" for row in selected))
+        if screen.get("method") == "finding_visibility":
+            usable = usable and {r["side"] for r in selected} == set(FACES)
+        elif screen.get("method") != "surface_stain":
+            usable = (usable and len(hashes) >= 2 and any(r["role"]=="primary" for r in selected)
+                      and all((r.get("landmark_validation") or {}).get("verified")
+                              for r in selected if r["role"]!="primary"))
+        records.append(dict(id=f["id"], label=f.get("name") or f["id"], side=f["side"],
+                            status="screened" if usable else "unavailable",
+                            observation=screen["observation"] if usable else None,
+                            sources=slots if usable else [], review_required=True))
+    return records
+
+
 def rebuild(result):
     previous = result.get("digital_twin") or {}
     instance = previous.get("instance_id") or uuid4().hex
@@ -154,8 +192,8 @@ def rebuild(result):
         coordinates="face-relative, primary canvas, top left origin, x right, y down",
         catalog=_take(info, "status", "revision", "catalog_version", "requires_confirmation"),
         candidate=_take(card, "variant_id", "width_mm", "height_mm", "finish"),
-        absolute_scale=None, sides=faces, defects=defects,
+        absolute_scale=None, sides=faces, defects=defects, category_review=category_review(defects),
         verified_originals=len({n["sha256"] for s in faces.values() for n in s["observations"]
                                 if n["verified"] and n.get("sha256")}),
         completeness=_take(result.get("integrity") or {}, "outcome", "unresolved_count", "next_photo"),
-        grading=_take(decision.get("most_likely") or {}, "grade", "basis", "abstention_reason"))
+        review_screens=_review_screens(result), grading=_decision(result))

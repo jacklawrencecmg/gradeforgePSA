@@ -45,6 +45,23 @@
       const face = side.value;
       const layer = twin.sides[face];
       const findings = (twin.defects || []).filter(row => row.side === face && row.status !== 'rejected');
+      if (layer.exterior_screen?.status === 'possible_interference' && layer.exterior_screen.guidance)
+        append(body, 'p', layer.exterior_screen.guidance);
+      for (const group of twin.category_review || []) {
+        if (group.side === face) append(body,'p',label(group.category)+' · '+group.summary);
+      }
+      const screens = (twin.review_screens || []).filter(r => r.side === face || r.side === 'both');
+      if (screens.length) {
+        const review = append(body,'details');
+        append(review,'summary','Checks that still need a person');
+        append(review,'p','These photo checks can flag areas for inspection. They cannot confirm the final condition.');
+        for (const item of screens) {
+          const entry = append(review,'p');
+          append(entry,'strong',item.label);
+          append(entry,'span',' · '+(item.observation || 'Unable to screen reliably from the available photos.'));
+          if (item.sources.length) append(entry,'small',' Views used · '+item.sources.map(label).join(', '));
+        }
+      }
       const picker = select(body, 'Inspect finding', [['','No marker'], ...findings.map((row,i) =>
         [i, (i+1) + '. ' + label(row.category) + ' · ' + label(row.target) + ' · ' + label(row.status)])]);
       picker.hidden = !findings.length;
@@ -90,6 +107,8 @@
         append(details,'p', label(item.status) + ' · Severity ' + label(item.severity) +
           (validBox(item.box) ? '' : ' · Location unavailable'));
         const source = result[face].findings?.find(f => f.id === item.finding_id);
+        if (item.severity_rationale) append(details,'p',item.severity_rationale);
+        if (item.measurement_scope) append(details,'p',item.measurement_scope);
         if (source?.summary) append(details,'p',source.summary);
         if (item.status === 'confirmed') append(details,'p','Confirmed during review of this assessment.');
         if (item.conflicts?.length) append(details,'p','Observations disagree. Inspect the original region before relying on this finding.');

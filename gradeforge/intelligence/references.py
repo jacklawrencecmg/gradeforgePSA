@@ -24,15 +24,29 @@ def descriptor(image):
     return (v/length).astype("<f4") if length>1e-4 else None
 
 
+def _unit(vector):
+    """Cosine retrieval assumes the exact finite normalized descriptor format."""
+    if not isinstance(vector, np.ndarray) or vector.shape != (63,) or vector.dtype.kind != "f":
+        return False
+    return bool(np.isfinite(vector).all() and abs(np.linalg.norm(vector.astype(float))-1) <= 1e-5)
+
+
+def _read_vector(blob):
+    if not isinstance(blob, bytes) or len(blob) != 252:
+        return None
+    vector = np.frombuffer(blob, dtype="<f4")
+    return vector if _unit(vector) else None
+
+
 def compare(db,variant,side,vector):
     """Exact variant and side first, bounded cosine scan second. No grade effect."""
-    if vector is None or not variant:
+    if not _unit(vector) or not variant:
         return None
     with sqlite3.connect(db) as c:
         rows=c.execute("""SELECT vector FROM ci_visual_vectors
-            WHERE variant=? AND side=? AND method=? AND usage='identity'
+            WHERE variant=? AND side=? AND method=? AND usage='identity' AND rights='licensed'
             ORDER BY source LIMIT 64""",(variant,side,VECTOR_VERSION))
-        matches=[np.frombuffer(r[0],dtype="<f4") for r in rows if len(r[0])==252]
+        matches=[v for r in rows if (v := _read_vector(r[0])) is not None]
     if not matches:
         return None
     cosine=np.stack(matches)@vector
@@ -119,14 +133,15 @@ class ArtworkIndex:
                   AND variant LIKE ? ORDER BY variant,source""", (VECTOR_VERSION, side, version+":%"))
             blocks = []
             while batch := rows.fetchmany(4096):
-                items = [(k, np.frombuffer(v, dtype="<f4")) for k, v in batch if len(v)==252]
+                items = [(k, value) for k, v in batch if k.startswith(version+":")
+                         and (value := _read_vector(v)) is not None]
                 if items:
                     keys, vectors = zip(*items)
                     blocks.append((keys, np.stack(vectors)))
             self.blocks[side] = blocks
 
     def nearest(self, side, vector, limit=8):
-        if vector is None or not np.isfinite(vector).all():
+        if not _unit(vector):
             return {}
         scores = {}
         for keys, matrix in self.blocks.get(side, ()):

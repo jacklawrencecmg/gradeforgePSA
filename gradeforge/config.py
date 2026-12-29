@@ -49,11 +49,13 @@ class Settings:
 
     smart_capture: bool = True
     smart_default: bool = False
+    adaptive_profiles: bool = False
 
     @classmethod
     def from_env(cls) -> "Settings":
         e = os.environ
         return cls(
+            adaptive_profiles=_flag("GRADEFORGE_ADAPTIVE_PROFILES"),
             smart_default=_flag("GRADEFORGE_SMART_DEFAULT"),
             smart_capture=_flag("GRADEFORGE_SMART_CAPTURE", not e.get("FLY_APP_NAME") and not _flag("GRADEFORGE_PAYWALL")),
             paywall=_flag("GRADEFORGE_PAYWALL"),

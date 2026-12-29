@@ -330,7 +330,10 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     @app.get("/api/smart")
     def smart_available():
-        return {"enabled": cfg.smart_capture, "default": cfg.smart_capture and cfg.smart_default}
+        options = {"enabled": cfg.smart_capture, "default": cfg.smart_capture and cfg.smart_default}
+        if cfg.smart_capture and cfg.adaptive_profiles:
+            options["adaptive_profiles"] = True
+        return options
 
     from threading import BoundedSemaphore
     preview_capacity = BoundedSemaphore(1)
@@ -692,6 +695,12 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                                                    selected_model, store.reliability(), progress_id, store.intelligence, label, reuse, submission)
             if selected_model is not None and store.load_model()!=selected_model:
                 raise HTTPException(409,"Model authorization changed during analysis; retry required")
+            # This preference describes collection only. Never use it for billing,
+            # gate selection, grade calculation or the analysis retry key.
+            strategy = request.headers.get("X-Capture-Strategy")
+            if (cfg.smart_capture and cfg.adaptive_profiles and submission["mode"] == "smart"
+                    and strategy in {"quick", "smart", "precision"}):
+                result["capture_strategy"] = strategy
             result["photos"] = shots.build_inventory(result, uploads)
             if progress_id:
                 progress = get_progress_tracker().get_progress(progress_id)

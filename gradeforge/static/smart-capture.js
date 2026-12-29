@@ -33,6 +33,32 @@
     const selected=()=>photoInputs.filter(p=>p.files.length);
     const valid=p=>['ready','warning'].includes(uploadStates.get(p).status);
     const statuses=['centering','corners','edges','surface'];
+    // A strategy changes navigation only. Never drop evidence, alter the
+    // submission contract or treat a shorter guided session as complete.
+    const pilot=settings.adaptive_profiles===true;
+    const choice=el('capture-strategy');
+    const strategies=new Map([
+        ['quick','Screen first. Guidance pauses for optional single-area details. A limited assessment may have no grade.'],
+        ['smart','Follow one recommendation at a time as each photo is checked.'],
+        ['precision','Review every recommended view together. Follow the priority order or choose a specific area.']
+    ]);
+    let strategy='smart', outstanding=new Set();
+    function chooseStrategy(value){
+        strategy=pilot && strategies.has(value)?value:'smart';
+        choice.value=strategy;
+        el('strategy-note').textContent=strategies.get(strategy);
+    }
+    if(pilot){
+        el('capture-profiles').hidden=false;
+        chooseStrategy('smart');
+        choice.onchange=()=>{
+            chooseStrategy(choice.value);
+            // Rerank only a complete, current response. An in-flight check will
+            // render using the new choice when its inventory has been verified.
+            if(active && !busy && retry.hidden && advice.front && advice.back)display(false);
+            refresh();
+        };
+    }
     let draft;
     function blockReason(){
         const reason=photoBlock();
@@ -47,7 +73,8 @@
         draft?.render();
         if(!active)return;
         for(const p of photoInputs){
-            const hide=!expanded && !foundation.includes(p.id) && !file(p.id) && next?.slot!==p.id;
+            const expose=strategy==='precision' && outstanding.has(p.id);
+            const hide=!expose && !expanded && !foundation.includes(p.id) && !file(p.id) && next?.slot!==p.id;
             p.closest('.upload-item').classList.toggle('smart-fold',hide);
         }
         for(const section of form.querySelectorAll('.photo-section'))
@@ -58,6 +85,7 @@
         if(!submitting)submitStatus.textContent=reason || 'Ready to analyze. '+(next?.message || '');
         el('smart-discard').hidden=!selected().length;
         el('smart-discard').disabled=submitting;
+        choice.disabled=submitting;
         start.disabled=busy || submitting;
         start.hidden=!window.guidedSession || (!nextSlot() && !busy);
         start.textContent=busy?'Checking photos…':next?'Capture '+title(next.slot):selected().length?'Resume guided capture':'Scan Card';
@@ -116,16 +144,33 @@
         if(!n)return '';
         return n===1?'1 photo recommended now.':n+' photos recommended now.';
     }
-    function display(){
+    function priority(a,b){
+        const gain=item=>new Set(item.targets || []).size;
+        const important=item=>foundation.includes(item.slot) || item.priority>=85;
+        // Never put an optional detail ahead of a blocked primary or flagged
+        // defect. Prefer broad-coverage shots during screening.
+        if(strategy==='quick' && !important(a) && !important(b) && gain(a)!==gain(b))
+            return gain(b)-gain(a);
+        return b.priority-a.priority || gain(b)-gain(a);
+    }
+    function screeningPause(){
+        return strategy==='quick' && next && !foundation.includes(next.slot) &&
+            next.priority<85 && (next.targets?.length || 0)<2;
+    }
+    function wantsReverse(){
+        return expanded || next?.slot==='back_light_1' ||
+            (strategy==='precision' && outstanding.has('back_light_1'));
+    }
+    function display(countRequest=true){
         evidence.replaceChildren();
         const all=Object.values(advice).flatMap(s=>s.suggestions);
-        const suggestions=actionable(all).sort((a,b)=>b.priority-a.priority ||
-            (b.targets?.length || 0)-(a.targets?.length || 0));
-        remaining=new Set(suggestions.map(item=>item.slot)).size;
+        const suggestions=actionable(all).sort(priority);
+        outstanding=new Set(suggestions.map(item=>item.slot));
+        remaining=outstanding.size;
         const paused=suggestions.length<all.length;
         next=suggestions[0]||null;
-        if(next)requests++;
-        reverseLight(next?.slot==='back_light_1' || expanded);
+        if(next && countRequest)requests++;
+        reverseLight(wantsReverse());
         for(const key of statuses){
             const tile=document.createElement('div'), label=document.createElement('strong');
             label.textContent=key[0].toUpperCase()+key.slice(1);
@@ -144,7 +189,8 @@
         scope.textContent='Structure: '+structure+'. Grading evidence: '+overall;
         evidence.append(scope);
         const limit=paused?'The same evidence is still missing. Review your photos or proceed with a limited assessment.':faces.flatMap(s=>s.limitations || [])[0];
-        guide.textContent=(next?.message || limit || 'Review your photos or select Analyze Card.')+
+        guide.textContent=(screeningPause()?'Screening paused. Continue for more detail. ':'')+
+            (next?.message || limit || 'Review your photos or select Analyze Card.')+
             ' Visible areas only. A limited report can use a credit. A single grade depends on verified evidence from both sides.';
     }
     let captureCard=null, identityFront=null, selection='';
@@ -286,7 +332,7 @@
         if(!active || !changed || foundation.includes(changed))attempts.clear();
         if(!active){busy=false;return;}
         const current=revision;
-        next=null; busy=false;
+        next=null; busy=false; outstanding.clear(); remaining=0;
         el('smart-retry').hidden=true;
         evidence.replaceChildren();
         if(identityFront!==file('front_full') || file('back_full')!==baseline[1])resetIdentity();
@@ -349,7 +395,7 @@
     el('mode-comprehensive').onclick=()=>mode(false);
     more.onclick=()=>{
         expanded=!expanded;
-        reverseLight(expanded || next?.slot==='back_light_1');
+        reverseLight(wantsReverse());
         more.setAttribute('aria-expanded',String(expanded));
         more.textContent=expanded?'Show fewer photos':'Add more photos';
         el('card_description').closest('.form-section').classList.toggle('smart-fold',!expanded);
@@ -370,7 +416,8 @@
         return foundation.find(id=>!file(id)) || next?.slot;
     }
     start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
-    draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active});
+    draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active,
+        getStrategy:()=>pilot?strategy:undefined,restoreStrategy:chooseStrategy});
     window.smartCapture={draft,
         frontResult(target,result){
             if(!active || target!==el('front_full') || file('back_full') || !file('front_full'))return;
@@ -406,11 +453,11 @@
             const current=revision;
             await pending;
             if(current!==revision)return;
-            if(active && next && !file(next.slot))return el(next.slot);
+            if(active && next && !screeningPause() && !file(next.slot))return el(next.slot);
         },
         metrics(){
             if(began===null)return {};
-            return {'X-Capture-Summary':[Math.round((performance.now()-began)/1000),actions,requests].join(',')};
+            return {...(pilot && active?{'X-Capture-Strategy':strategy}:{}),'X-Capture-Summary':[Math.round((performance.now()-began)/1000),actions,requests].join(',')};
         },
         prepare(body){
             // Do not feed auto-generated matches back into the OCR evidence.

@@ -13,6 +13,8 @@ from .recognition import ALIASES, contains, extract, norm, number_in, numkey
 from .taxonomy import GAMES
 from .identify import seq
 
+from ..standards import valid_recorded_grade
+
 GRADERS = ("PSA","BGS","SGC","CGC","CSG","TAG","HGA","BVG","BAS","GMA","ISA","AGS")
 EXCLUDE = re.compile(r"\b(?:reprints?|rp|customs?|digital|nft|facsimile|replica|reproduction|proxy|"
     r"mystery|packs?|boxes?|box break|breaks?|spots?|lots?|bundle|collection lot|team set|"
@@ -27,7 +29,7 @@ NOTE = "Active eBay asking prices only. No completed sales or market valuation a
 def query(card, company="raw", grade=None):
     if not card or not card.get("subject") or not card.get("product") or not card.get("number") or not card.get("year"):
         return None
-    if company!="raw" and (company not in GRADERS or not grade or not 1<=grade<=10):
+    if company!="raw" and (company not in GRADERS or not valid_recorded_grade(company, grade)):
         return None
     tokens = [card.get("season") or card["year"], card.get("brand") or card.get("manufacturer"),
               card["product"],card.get("set"),card["subject"],"#"+card["number"],card.get("tier"),
@@ -144,7 +146,7 @@ def match_title(card, title, company="raw", grade=None):
     if company=="raw":
         check(not grades and not re.search(r"\b(?:"+"|".join(g.lower() for g in GRADERS)+r"|graded|slabbed|beckett)\b",t),"raw")
     else:
-        check(len(re.findall(r"\b(?:"+"|".join(GRADERS)+r")\b",normalized,re.I))==1 and len(grades)==1 and grades[0][0].upper()==company and float(grades[0][1])==grade
+        check(valid_recorded_grade(company, grade) and len(re.findall(r"\b(?:"+"|".join(GRADERS)+r")\b",normalized,re.I))==1 and len(grades)==1 and grades[0][0].upper()==company and float(grades[0][1])==grade
               and not re.search(r"\b(?:raw|ungraded|auto grade|auto only|authentic only)\b",t),"grading company and grade")
     return {"accepted":not reason,"match_score":round(100*len(evidence)/(len(reason)+len(evidence))),
             "matched":evidence,"conflicts":reason,"calibrated":False}

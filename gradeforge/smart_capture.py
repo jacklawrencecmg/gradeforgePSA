@@ -131,6 +131,9 @@ def advise(side, result, supplied, profiles):
                     limitations=limitations, photo_warnings=warnings, illumination=changes)
 
     limitations = []
+    exterior = result.get("exterior_screen") or {}
+    if exterior.get("status") == "possible_interference" and exterior.get("guidance"):
+        limitations.append(exterior["guidance"])
 
     if not result.get("ok") or (source is not None and (
             source.get("duplicate_of") or source.get("status") != "evaluated"

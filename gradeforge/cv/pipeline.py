@@ -23,6 +23,7 @@ from .corners import analyze_corners
 from .detect import CARD_W_MM, choose_canvas_width, decode_image, detect_card, rectify
 from .edges import analyze_edges
 from .evidence import write_evidence
+from .exterior import screen_exterior
 from .lighting import build_stack
 from .local_inspection import inspect_corner_crop, native_perimeter_signals
 from .prep import sha256
@@ -1223,6 +1224,7 @@ def analyze_side(data: bytes | None, side: str, lighting: list[bytes] | None = N
     }
     result = {
         "side": side, "ok": True,
+        "exterior_screen": screen_exterior(img, det.quad),
         "detection": {"card_width_px": round(det.card_width_px), "canvas": [w, h], "px_per_mm": round(ppm, 2),
                       "source_px_per_mm": round(src_ppm, 2), "source_scale": round(src_scale, 4),
                       "transform_original_to_canvas": np.asarray(M).round(8).tolist(), "rectangularity": round(det.rectangularity, 3),

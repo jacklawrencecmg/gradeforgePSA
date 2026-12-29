@@ -84,3 +84,14 @@ def load_standards(version: str | None = None) -> Standards:
             raise ValueError(f"Unknown standards version {version}; available: {available_versions()}")
         path = matches[0]
     return Standards(json.loads(path.read_text(encoding="utf-8")))
+
+
+def valid_recorded_grade(company: str, score: object) -> bool:
+    """Numeric intake only. Callers enforce supported companies and provenance.
+
+    A PSA projection can fall between 9 and 10, but a returned PSA grade
+    cannot. Other companies retain their existing half-step input bounds.
+    Numeric validity alone never verifies a label, certificate or outcome.
+    """
+    return (type(score) in (int, float) and 1 <= score <= 10
+            and score * 2 % 1 == 0 and not (company == "PSA" and score == 9.5))

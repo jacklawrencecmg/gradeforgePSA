@@ -345,10 +345,10 @@
 <script defer src="/static/capture-lighting.js?v=2"></script>
 <script defer src="/static/guided-camera.js?v=16"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=1">
-<script defer src="/static/capture-draft.js?v=2"></script>
-<script defer src="/static/smart-capture.js?v=11"></script>
+<script defer src="/static/capture-draft.js?v=3"></script>
+<script defer src="/static/smart-capture.js?v=12"></script>
 <script src="/static/identity.js?v=5" defer></script>
-<script src="/static/twin.js?v=1" defer></script>
+<script src="/static/twin.js?v=2" defer></script>
 </head>
 <body class="gg-analysis">
 <a class="gg-skip" href="#main">Skip to content</a>
@@ -386,6 +386,15 @@
                     </div>
                     <p id="mode-description">Provide all recommended photographic views for the most thorough evidence collection available.</p>
                     <div id="smart-panel" hidden>
+                        <div id="capture-profiles" class="form-group" hidden>
+                            <label for="capture-strategy">Capture guidance · Pilot</label>
+                            <select id="capture-strategy" aria-describedby="strategy-note">
+                                <option value="quick">Quick Grade</option>
+                                <option value="smart" selected>Smart Grade</option>
+                                <option value="precision">Precision Grade</option>
+                            </select>
+                            <p id="strategy-note" role="status"></p>
+                        </div>
                         <p>Selected photos are sent for preliminary checks. Only Analyze Card submits a grading request.</p>
                         <div id="smart-evidence"></div>
                         <p id="smart-guidance" role="status"></p>
