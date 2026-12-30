@@ -648,6 +648,7 @@ def test_guided_camera_streams_and_review(chromium, static_url):
               }
               if(scene==='moving')g.translate(Math.random()*16,0);
               const points={
+                closer:[[89,65],[711,65],[711,935],[89,935]],
                 near:[[58,20],[742,20],[742,980],[58,980]],
                 far:[[200,220],[600,220],[600,780],[200,780]],
                 shifted:[[200,100],[772,100],[772,900],[200,900]],
@@ -713,8 +714,8 @@ def test_guided_camera_streams_and_review(chromium, static_url):
         expect(page.locator("#gc-shoot")).to_be_enabled()
         page.wait_for_timeout(1500)
         expect(page.locator("#gc-use")).to_be_hidden()
-        for scene in ("handheld", "inset"):
-            if scene == "inset":
+        for scene in ("handheld", "closer", "inset"):
+            if scene in ("closer", "inset"):
                 launch("back_full")
             page.evaluate("s=>scene=s", scene)
             expect(page.locator("#guided-camera")).to_have_attribute("data-signal", "ready")
