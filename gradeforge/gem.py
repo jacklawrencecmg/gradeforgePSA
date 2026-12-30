@@ -314,9 +314,12 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 key_name = "radius_mm" if group == "corners" else "roughness_rms_mm"
                 item = next((i for i in (s.get("wear") or {}).get(group, [])
                              if key == group[:-1] + "_" + i["id"]), None)
-                if (item and item.get("outline_only") and isinstance(item.get(key_name), (int, float))
+                if (item and (item.get("outline_only") or (item.get("measurement_sources") or {}).get(key_name))
+                        and isinstance(item.get(key_name), (int, float))
                         and not isinstance(item[key_name], bool) and np.isfinite(item[key_name]) and item[key_name] >= 0):
                     detail = {key_name: item[key_name], "scope": "Outline only, estimated from image scale"}
+                    if (item.get("measurement_sources") or {}).get(key_name):
+                        detail["measurement_sources"] = item["measurement_sources"][key_name]
                     if not ids:
                         observed = "Outline measured. Whitening remains uncertain."
             states = {f["id"]: finding_state(f) for f in fs if f["id"] in ids}
