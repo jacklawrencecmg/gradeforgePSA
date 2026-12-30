@@ -7,7 +7,7 @@ def _report(roi_state, outline_only=True):
     ]}, "wear": {"corners": [{"id": "tl", "outline_only": outline_only, "radius_mm": 0.12}]}}
     # Use the actual characteristic builder, isolating downstream aggregation.
     from unittest.mock import patch
-    with patch("gradeforge.gem._assemble", side_effect=lambda result, std, sides, chars, *args: chars):
+    with patch("gradeforge.gem._experimental_diagnostics", return_value={}), patch("gradeforge.gem._assemble", side_effect=lambda result, std, sides, chars, *args: chars):
         return next(c for c in analyze_gem({"front": side}) if c["id"] == "front_corner_tl")
 
 def test_uninspectable_corner_preserves_measured_outline():
