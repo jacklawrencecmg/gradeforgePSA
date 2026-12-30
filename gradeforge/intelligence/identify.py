@@ -6,7 +6,7 @@ import time
 
 import cv2
 
-from ..card_intelligence import read_rect
+from ..card_intelligence import read_rect, read_identity_regions
 from .catalog import FIELDS
 from .references import fingerprint, descriptor, compare
 from .recognition import contains, extract, number_in, numkey
@@ -254,7 +254,7 @@ def inspect(side, rect, artwork=None):
         # Keep the two retrieval lists separate until evidence is joined.
         info["_neighbors"] = {view: artwork.nearest(view, info["_descriptor"])
                               for view in ("front", "back")}
-    response = read_rect(rect)
+    response = read_identity_regions(rect)
     info["ocr"]=response["status"]
     text = "\n".join(response.get("recognized_lines",[]))
     if info["ocr"] == "evaluated":
