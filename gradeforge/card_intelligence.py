@@ -29,7 +29,13 @@ def text_candidates(text):
     lines=[re.sub(r"\s+"," ",line).strip()[:120] for line in text.splitlines() if line.strip()]
     years=sorted(set(re.findall(r"\b(?:19[0-9]{2}|20[0-9]{2})\b",text)))
     numbers=list(dict.fromkeys(re.findall(r"(?:#|\bNo\.?\s*)([A-Z0-9-]{1,12})(?![A-Z0-9-])|\b([0-9]{1,4}/[0-9]{1,4})\b",text,re.I)))
-    return {"recognized_lines":lines[:25],"possible_years":years[:12],
+    # Product tokens are OCR observations, not verified checklist matches.
+    products = [name for name in ("Mosaic", "Prizm", "Optic", "Select", "Chrome", "Finest", "Inception")
+                if re.search(r"\b" + re.escape(name) + r"\b", text, re.I)]
+    manufacturers = [name for name in ("Panini", "Topps", "Bowman", "Upper Deck", "Donruss")
+                     if re.search(r"\b" + re.escape(name) + r"\b", text, re.I)]
+    return {"possible_products": products, "possible_manufacturers": manufacturers,
+            "recognized_lines":lines[:25],"possible_years":years[:12],
             "possible_card_numbers":[a or b for a,b in numbers][:12],
             "note":"OCR suggestions only. Confirm player, set, year, number and parallel manually."}
 
