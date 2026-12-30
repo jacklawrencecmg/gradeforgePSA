@@ -310,7 +310,7 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 observed = {"clear": "No finding at adequate coverage.", "limited": "No finding, but coverage is incomplete.",
                             "not_assessable": "Not assessable from the supplied photos."}.get(st, "See notes.")
             detail = None
-            if group in ("corners", "edges") and roi == "partial":
+            if group in ("corners", "edges") and roi in ("partial", "no") and side_ok:
                 key_name = "radius_mm" if group == "corners" else "roughness_rms_mm"
                 item = next((i for i in (s.get("wear") or {}).get(group, [])
                              if key == group[:-1] + "_" + i["id"]), None)
