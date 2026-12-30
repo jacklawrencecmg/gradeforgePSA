@@ -1609,6 +1609,35 @@
         submitError.className='analysis-submit-error'; submitError.setAttribute('role','alert'); submitError.hidden=true;
         document.getElementById('go').after(submitError);
         let pendingRequest;
+        async function recoverSavedAnalysis(attempt, headers, progress) {
+            // A timeout does not tell us whether publication succeeded. Never
+            // upload or claim another attempt during a delivery check.
+            progress?.stopPolling?.();
+            submitStatus.textContent='Checking for your saved report…';
+            progress?.updateStatusMessage?.(submitStatus.textContent);
+            const deadline=Date.now()+300000;
+            for(const wait of [0,2000,5000,10000,15000,...Array(9).fill(30000)]){
+                if(Date.now()+wait>deadline)break;
+                if(wait)await new Promise(resolve=>setTimeout(resolve,wait));
+                if(pendingRequest!==attempt || photoInputs.some(i=>attempt.submitted.get(i.id)!==i.files[0]))break;
+                const lookup=new AbortController();
+                const timer=setTimeout(()=>lookup.abort(),10000);
+                try {
+                    const result=await fetch('/api/analyze/result',{
+                        headers,cache:'no-store',signal:lookup.signal
+                    });
+                    if(result.ok){
+                        const report=await result.json();
+                        if(pendingRequest!==attempt || photoInputs.some(i=>attempt.submitted.get(i.id)!==i.files[0]))break;
+                        return report;
+                    }
+                    if(result.status!==404 && result.status<500)break;
+                } catch (_) {
+                    if(navigator.onLine===false)break;
+                } finally {clearTimeout(timer);}
+            }
+            throw Object.assign(new Error('Your report may still be saving. Keep these photos and try again shortly.'),{safe:true});
+        }
         analysisForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             if (submitting) {
@@ -1632,6 +1661,7 @@
             const progress=typeof analysisProgressManager==='undefined'?null:analysisProgressManager;
             const abort=new AbortController();
             const timeout=setTimeout(()=>abort.abort(),300000);
+            let stage='preparing';
             try {
                 const formData = new FormData(this);
                 const totalPhotos = photoInputs.reduce((n,input)=>n+input.files.length,0);
@@ -1657,23 +1687,35 @@
                 if (progress?.analysisId) url.searchParams.set('progress_id',progress.analysisId);
                 attempt.instance ||= progress?.instance;
                 window.smartCapture?.draft?.attempt(attempt);
-                const response=await fetch(url,{method:'POST',body:formData,signal:abort.signal,headers:{
-                    ...(typeof analysisHeaders==='function'?analysisHeaders(attempt.instance):{}),...window.smartCapture?.metrics(),'Idempotency-Key':attempt.key
-                }});
-                if (!response.ok) {
-                    let message='Please check your photos and try again.';
-                    try {
-                        const body=await response.json();
-                        if(response.status<500 && typeof body.detail==='string' && body.detail.length<180) message=body.detail;
-                    } catch (_) {}
-                    throw Object.assign(new Error(message),{safe:true});
+                const headers={...(typeof analysisHeaders==='function'?analysisHeaders(attempt.instance):{}),
+                    'Idempotency-Key':attempt.key};
+                stage='sending';
+                let data;
+                try {
+                    const response=await fetch(url,{method:'POST',body:formData,signal:abort.signal,
+                        headers:{...headers,...window.smartCapture?.metrics()}});
+                    if([502,504].includes(response.status)){
+                        data=await recoverSavedAnalysis(attempt,headers,progress);
+                    } else if(!response.ok){
+                        let message=response.status>=500?'The service is temporarily unavailable. Please retry shortly.':'Please check your photos and try again.';
+                        try {
+                            const body=await response.json();
+                            if(response.status<500 && typeof body.detail==='string' && body.detail.length<180) message=body.detail;
+                            if(body.detail?.code==='analysis_error' && /^[a-f0-9]{12}$/.test(body.detail.reference))
+                                message='Processing stopped. Please retry. Support reference '+body.detail.reference+'.';
+                        } catch (_) {}
+                        throw Object.assign(new Error(message),{safe:true});
+                    } else data=await response.json();
+                } catch(error) {
+                    if(error.safe || !abort.signal.aborted)throw error;
+                    data=await recoverSavedAnalysis(attempt,headers,progress);
                 }
-                const data=await response.json();
-                window.smartCapture?.draft?.clear();
+                stage='display';
                 window.GGIQHistory?.remember(data.id,data.analysis_instance);
                 if(photoInputs.every(i=>i.files[0]===submitted.get(i.id))) window.removeEventListener('beforeunload',warnOnExit);
                 displayPSAData(data,submitted);
                 offerPhotoMoves(data,submitted);
+                window.smartCapture?.draft?.clear();
                 if(data.integrity?.outcome==='recoverable_failure') pendingRequest=null;
                 progress?.updateStatistics({
                     total_photos: data.processing?.photos_received,
@@ -1685,7 +1727,10 @@
                 if(data.final_stages) progress?.updateStages(data.final_stages);
                 progress?.onAnalysisComplete(data.analysis_confidence?.grading_status);
             } catch (error) {
-                submitError.textContent='Analysis could not finish. '+(error.safe?error.message:'Check your connection and try again.')+' Your photos are still here.';
+                const explanation=stage==='display'?'Your report arrived but could not be displayed. Check My grading history.':
+                    stage==='preparing'?'Could not prepare your photos. Review the selected photos and try again.':
+                    'The report did not reach this device. Check your connection and retry with the same photos.';
+                submitError.textContent=(error.safe?error.message:explanation)+' Your photos are still here.';
                 submitError.hidden=false;
                 progress?.close();
                 submitError.scrollIntoView({block:'nearest'});

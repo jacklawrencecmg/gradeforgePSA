@@ -24,14 +24,14 @@ window.GemPhotos = (() => {
         function drainPreflight(){
             while(preflightActive<2 && preflightQueue.length){
                 const job=preflightQueue.shift();
-                if(job.signal.aborted){job.reject(new Error('Cancelled'));continue;}
+                if(job.signal.aborted || performance.now()>=job.deadline){job.reject(new Error('Cancelled'));continue;}
                 preflightActive++;
                 fetch(endpoint,{method:'POST',body:job.body,signal:job.signal})
                     .then(job.resolve,job.reject).finally(()=>{preflightActive--;drainPreflight();});
             }
         }
         function queuedPreflight(body,signal){
-            return new Promise((resolve,reject)=>{preflightQueue.push({body,signal,resolve,reject});drainPreflight();});
+            return new Promise((resolve,reject)=>{preflightQueue.push({body,signal,resolve,reject,deadline:performance.now()+15000});drainPreflight();});
         }
         const referenceFor = input => primaryOnly ? input : document.getElementById(input.id.startsWith('back_')?'back_full':'front_full');
 
