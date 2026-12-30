@@ -76,20 +76,23 @@ def read_rect(rect, mask=None):
     return {"status":"evaluated",**text_candidates(text)}
 
 
-def identify_card(data):
-    rect, mask = _card(data, 900)
+def read_identity_regions(rect, mask=None):
     result = read_rect(rect, mask)
     # A sparse full-card OCR pass may miss a small nameplate. Retry a
     # bounded lower-card region only when no product or number was read.
     if result.get("status") != "evaluated" or result.get("possible_products") or result.get("possible_card_numbers"):
         return result
     start = rect.shape[0] * 2 // 3
-    lower = read_rect(rect[start:], mask[start:])
+    lower = read_rect(rect[start:], mask[start:] if mask is not None else None)
     if lower.get("status") != "evaluated":
         return result
     lines = list(dict.fromkeys(result.get("recognized_lines", []) + lower.get("recognized_lines", [])))
     merged = text_candidates("\n".join(lines))
     return {**result, **merged, "ocr_regions": ["full_card", "lower_third"]}
+
+
+def identify_card(data):
+    return read_identity_regions(*_card(data, 900))
 
 
 def compare_cards(first,second):
