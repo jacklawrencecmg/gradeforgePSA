@@ -1878,3 +1878,65 @@ def test_camera_voice_opt_in(chromium, static_url):
         assert page.evaluate("cues[1]") == "cancel"
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_saved_smart_report_recovers_after_gateway_timeout(chromium, app_url, width):
+    from playwright.sync_api import expect
+    from .synth import comprehensive_photos
+    context = chromium.new_context(base_url=app_url, viewport={"width": width, "height": 844})
+    try:
+        page = context.new_page()
+        page.goto("/app")
+        page.click("#mode-smart")
+        photos = comprehensive_photos()
+        for key in ("front_full", "back_full"):
+            page.locator("#"+key).set_input_files(dict(name=key+".jpg", mimeType="image/jpeg",
+                                                       buffer=photos[key]))
+        expect(page.locator("#go")).to_be_enabled(timeout=60000)
+        saved = []
+
+        def lose_response(route):
+            result = route.fetch(timeout=120000)
+            assert result.ok
+            saved.append((route.request.headers["idempotency-key"], result.json()["id"]))
+            route.fulfill(status=504, body="Gateway timeout")
+
+        page.route("**/api/analyze?*", lose_response)
+        with page.expect_response("**/api/analyze/result", timeout=150000) as recovered:
+            page.click("#go")
+        response = recovered.value
+        assert response.ok and response.request.method == "GET"
+        assert saved == [(response.request.headers["idempotency-key"], response.json()["id"])]
+        assert response.json()["processing"]["photos_received"] == 2
+        expect(page.locator(".report-lead")).to_be_visible()
+        expect(page.locator(".analysis-submit-error")).to_be_hidden()
+    finally:
+        context.close()
+
+
+def test_progress_does_not_queue_requests_behind_a_slow_save(chromium, app_url):
+    page = chromium.new_page()
+    try:
+        page.goto(app_url)
+        assert page.evaluate("""async () => {
+            const manager=new AnalysisProgressManager();
+            manager.analysisId='synthetic';
+            let count=0, cancelled=false;
+            const original=window.fetch;
+            window.fetch=(url,options)=>new Promise((resolve,reject)=>{
+                count++;
+                options.signal.addEventListener('abort',()=>{
+                    cancelled=true;
+                    reject(new DOMException('Cancelled','AbortError'));
+                });
+            });
+            try {
+                const jobs=[manager.fetchProgress(),manager.fetchProgress(),manager.fetchProgress()];
+                manager.stopPolling();
+                await Promise.all(jobs);
+                return [count,cancelled,manager.pollRequest===null];
+            } finally { window.fetch=original; }
+        }""") == [1, True, True]
+    finally:
+        page.close()

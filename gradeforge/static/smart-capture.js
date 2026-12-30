@@ -82,7 +82,7 @@
         const reason=blockReason();
         el('go').disabled=submitting || !!reason;
         retryCheck.hidden=submitting || retry.hidden || !!photoBlock();
-        if(!submitting)submitStatus.textContent=reason || 'Ready to analyze. '+(next?.message || '');
+        if(!submitting)submitStatus.textContent=reason || next?.message || 'Select Analyze Card to continue.';
         el('smart-discard').hidden=!selected().length;
         el('smart-discard').disabled=submitting;
         choice.disabled=submitting;

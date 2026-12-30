@@ -106,3 +106,24 @@ def test_supplement_stops_after_unchanged_retake_and_resumes_on_progress(chromiu
                 expect(page.locator("#smart-guidance")).to_contain_text("Move the light")
     finally:
         page.close()
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), -1, True, "0", 0.5])
+def test_invalid_dent_count_is_processing_failure_not_retake(value):
+    result = _stack()
+    result["view_analysis"][0]["checks"]["surface_relief_dipole"]["value"] = value
+    advice = review(result)
+    assert not advice["ready"]["surface"]
+    assert not advice["suggestions"]
+    assert any("interrupted" in text for text in advice["limitations"])
+
+
+def test_partial_centering_does_not_require_replacing_a_valid_primary():
+    result = _stack()
+    result["centering"] = dict(measurable=False, conflicting_axes=["lr"],
+                               partial_axes={"tb": dict(split=[51, 49], uncertainty_pct=1)})
+    advice = review(result)
+    assert not advice["ready"]["centering"]
+    assert advice["ready"]["surface"]
+    assert not advice["suggestions"]
+    assert any("left/right" in text and "top/bottom" in text for text in advice["limitations"])

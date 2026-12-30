@@ -6,6 +6,7 @@ from .card_intelligence import identify_card, compare_cards
 from .centering_side import inspect_centering_front
 from .intelligence import api as intelligence_api
 from .surface_research import reconstruct
+from .evidence_backend import evidence_task
 from .vision_runtime import readiness as vision_readiness
 
 import io
@@ -337,6 +338,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     from threading import BoundedSemaphore
     preview_capacity = BoundedSemaphore(1)
+    # A browser abort does not stop a running OpenCV operation. Hold the
+    # permit inside the worker until it really exits, even on disconnect.
+    capture_capacity = BoundedSemaphore(2)
 
     def inspection_scope(request, response, existing=None):
         # Keep cache keys distinct from tokens used to authorize report access.
@@ -449,7 +453,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             files[full] = reference
         inputs = inputs_for(files, side)
         # Reuse only exact, scoped intermediates. No identity or grade is cached.
-        scope = inspection_scope(request, response) if cfg.smart_capture and scan else None
+        scope = inspection_scope(request, response) if cfg.smart_capture else None
         def inspect():
             primary_view = []
             def remember(_side, rect, quality, checks):
@@ -509,7 +513,16 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                         reason_code="ready" if accepted else "registration" if not match.get("ok" if lighting else "registered") else "region_unverified",
                         reason="" if accepted else
                         "Region registration or optical detail is insufficient. Include surrounding artwork, refocus and adjust lighting.")
-        return explain(slot, await run_in_threadpool(inspect))
+
+        def bounded_inspect():
+            if not capture_capacity.acquire(blocking=False):
+                raise HTTPException(429, "Photo check busy. Your photo can still be reviewed during analysis.")
+            try:
+                return inspect()
+            finally:
+                capture_capacity.release()
+
+        return explain(slot, await run_in_threadpool(bounded_inspect))
 
     @app.post("/api/centering/check-front")
     async def check_centering_front(photo: UploadFile = File(...)):
@@ -571,6 +584,26 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         result = JSONResponse(payload)
         result.raw_headers.extend(response.raw_headers)  # preserve every Set-Cookie
         return result
+
+    @app.get("/api/analyze/result")
+    def completed_analysis(request: Request, response: Response):
+        """Recover a lost response. An attempt key alone never grants report access."""
+        key = request.headers.get("Idempotency-Key", "")
+        missing = HTTPException(404, "No completed report available.")
+        if not re.fullmatch(r"[a-zA-Z0-9_-]{24,96}", key):
+            raise missing
+        aid = store.completed_attempt(hashlib.sha256(key.encode()).hexdigest())
+        if not aid:
+            raise missing
+        allowed = (acct.can_access(aid, request, acct.from_request(request)) if acct else
+                   store.guest_owns(aid, intelligence_api.editor(request, response)))
+        if not allowed:
+            raise missing
+        saved = store.get_public(aid)
+        if not saved:
+            raise missing
+        return analysis_response({"id": aid, "label": saved["label"],
+                                  **saved["result"], **_analysis_route()}, response)
 
     @app.post("/api/analyze")
     async def analyze(request: Request, response: Response, front: UploadFile = File(...), back: UploadFile | None = File(None),
@@ -675,11 +708,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 for slot, data in parts:
                     digest.update(slot.encode())
                     digest.update(hashlib.sha256(data or b"").digest())
-                previous = store.claim_attempt(token, digest.hexdigest())
+                previous = await run_in_threadpool(store.claim_attempt, token, digest.hexdigest())
                 if previous is not None:
                     print(json.dumps(dict(event="analysis_retry", state="saved" if previous else "conflict")), flush=True)
                     if previous and (acct.can_access(previous, request, user) if acct else store.guest_owns(previous, editor)):
-                        saved = store.get_public(previous)
+                        saved = await run_in_threadpool(evidence_task, store.get_public, previous)
                         if saved:
                             return await run_in_threadpool(analysis_response, {"id": previous, "label": saved["label"], **saved["result"], **_analysis_route()}, response)
                     raise HTTPException(409, "This request is already in progress or unavailable. Check saved reports before retrying.")
@@ -690,10 +723,11 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 except acc_mod.Paywall as e:
                     deny(e.code, e.message)
             from .publication_gate import capture
-            selected_model, authorization = capture(store)
+            selected_model, authorization = await run_in_threadpool(evidence_task, capture, store)
+            reliability = await run_in_threadpool(evidence_task, store.reliability)
             result, arts = await run_in_threadpool(analyze_card, fb, bb, fl or None, bl or None, per_side["front"] or None, per_side["back"] or None, None, traits,
-                                                   selected_model, store.reliability(), progress_id, store.intelligence, label, reuse, submission)
-            if selected_model is not None and store.load_model()!=selected_model:
+                                                   selected_model, reliability, progress_id, store.intelligence, label, reuse, submission)
+            if selected_model is not None and await run_in_threadpool(evidence_task, store.load_model) != selected_model:
                 raise HTTPException(409,"Model authorization changed during analysis; retry required")
             # This preference describes collection only. Never use it for billing,
             # gate selection, grade calculation or the analysis retry key.
@@ -706,7 +740,13 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 progress = get_progress_tracker().get_progress(progress_id)
                 if progress:
                     result["final_stages"] = [{"name": s.name, "status": s.status} for s in progress.stages]
-            aid = store.save(label.strip()[:120], result, arts, editor, attempt=claim, authorization=authorization)
+            saving = time.monotonic()
+            print(json.dumps({"event": "analysis_save_started", "photos": len(files)}), flush=True)
+            aid = await run_in_threadpool(
+                evidence_task, store.save, label.strip()[:120], result, arts, editor,
+                attempt=claim, authorization=authorization)
+            print(json.dumps({"event": "analysis_save_completed",
+                              "seconds": round(time.monotonic() - saving, 3)}), flush=True)
             ledger = result["photo_analysis"]
             # Untrusted pilot diagnostics stay outside billing, request identity and grading.
             metrics = request.headers.get("X-Capture-Summary", "")
@@ -729,7 +769,7 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             if acct:
                 acct.refund(ticket)
             if claim:
-                store.release_attempt(claim)
+                await run_in_threadpool(store.release_attempt, claim)
             progress_id = request.query_params.get("progress_id")
             reference = uuid.uuid4().hex[:12]
             tracker = get_progress_tracker()

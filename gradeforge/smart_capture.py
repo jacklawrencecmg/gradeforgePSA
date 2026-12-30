@@ -65,7 +65,12 @@ def advise(side, result, supplied, profiles):
         for key, feature in (("surface_relief_line", "linear_marks"), ("surface_relief_dipole", "dents")):
             check = source["checks"].get(key, {})
             witnesses = set(check.get("compared_views") or ())
-            if check.get("status") == "failed":
+            count = check.get("value")
+            if check.get("status") == "failed" or (
+                    check.get("status") == "evaluated" and count is not None
+                    and (type(count) not in (int, float) or not count >= 0 or count % 1 != 0)):
+                # Both detectors return counts. Invalid output is a processing
+                # limitation, not evidence that a different exposure will help.
                 execution_failed = True
             if (check.get("status") != "evaluated" or check.get("value") is None
                     or "primary" not in witnesses or not witnesses.intersection(directions)):
@@ -160,8 +165,19 @@ def advise(side, result, supplied, profiles):
     categories["centering"] = bool(quality["sufficient_for"]["centering"]
                                    and result.get("centering", {}).get("measurable"))
     if not categories["centering"]:
-        limitations.append(f"The {side} design has no reliable centering reference." if special_outline else
-                           f"The {side} border could not be measured reliably.")
+        measured = result.get("centering") or {}
+        axes = {"lr": "left/right", "tb": "top/bottom"}
+        disputed = [name for key, name in axes.items() if key in measured.get("conflicting_axes", [])]
+        available = [name for key, name in axes.items() if key in measured.get("partial_axes", {})]
+        if disputed:
+            message = f"The {side} photos disagree on {' and '.join(disputed)} centering."
+        elif special_outline:
+            message = f"The {side} design has no reliable centering reference."
+        else:
+            message = f"The {side} border could not be measured reliably."
+        if available:
+            message += f" Only {' and '.join(available)} measurements are available for review."
+        limitations.append(message)
     interrupted = {failure.get("component") for failure in (source or {}).get("detector_failures", [])}
     if interrupted:
         limitations.append(f"Some {side} checks were interrupted. Keep your photos for analysis.")

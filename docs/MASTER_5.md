@@ -63,3 +63,13 @@ Local runs before integrating main passed 53 and 96 tests respectively (overlapp
 ### P0 16 and 55 — concurrent publication
 
 Run 52423996475 shard 4 on c201645 exposed a local store race. The pending and final names briefly shared one inode. A forced interleaving reproduced the rejection. Serialize link, unlink and directory sync with an exclusive POSIX directory lock and take a shared lock for verification. Do not accept persistent extra links. This protects cooperating local workers only. Remote WORM behavior is unchanged. The local object and retention suites passed 9 tests, plus 3,200 threaded writes across 100 digests. CI must rerun on the fix.
+
+### P0 follow-up on c0f3bcd — centering and surface readiness
+
+A partial border disagreement could disappear before the full-view decision. Keep every eligible signed interval and expose only consistent axes for review. Partial axes cannot support a full assessment. Malformed surface counts now flag interrupted processing without requesting a repeat exposure. Two centering and seven readiness controls failed before correction. Local runs passed 122 tests during development, 41 focused tests and a separate pipeline control with overlapping suites. See test_recovery_orientation and test_director_gaps. CI pending at submission. No additional physical-card accuracy, grade availability or production claim. The original incident remains unavailable.
+
+### P0 report delivery follow-up to c0f3bcd
+
+Diagnostics 52564075659 timed out three times. Run 52565107020 showed recovery on the same revision. A two-photo job logged 3.575 seconds of pipeline time and a saved partial report roughly nine minutes after progress started. Attribution to the reported request and the exact remote delay remain unconfirmed. Redundant rollout 52564608790 was cancelled.
+
+Local reproduction found synchronous storage on the event loop and 21 overlapping aborted preflights. Move persistence to workers, reuse separate role clients within an operation, preserve every object verification, bound concurrent capture checks and progress polling. Timed-out reports have an owner-checked read-only retrieval path. No change to grading criteria. Local focused run passed 5 tests including 390 and 1440 pixel gateway recovery. Integrated run passed 25 and failed 3. Repeat after preflight bound passed 6 and failed 3. Both 24-photo cases exceeded deadlines and the next browser context failed. One overlapping run measured 229.261 seconds in grading. Keep these failures visible pending exact-revision CI. Physical device, live transaction and actual remote storage latency remain unverified.

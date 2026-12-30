@@ -109,6 +109,8 @@ class AnalysisProgressManager {
      * Stop polling for progress updates
      */
     stopPolling() {
+        this.pollRequest?.abort();
+        this.pollRequest=null;
         if (this.pollInterval) {
             clearInterval(this.pollInterval);
             this.pollInterval = null;
@@ -120,17 +122,20 @@ class AnalysisProgressManager {
      */
     async fetchProgress() {
         const id = this.analysisId;
-        if (!id) return;
+        if (!id || this.pollRequest) return;
+        const request=new AbortController();
+        this.pollRequest=request;
+        const timer=setTimeout(()=>request.abort(),10000);
 
         try {
-            const response = await fetch(`/api/analyze/${id}/progress`, {headers: analysisHeaders(this.instance)});
+            const response = await fetch(`/api/analyze/${id}/progress`, {headers: analysisHeaders(this.instance),signal:request.signal});
             if (!response.ok) {
                 console.error('Failed to fetch progress:', response.status);
                 return;
             }
 
             const progress = await response.json();
-            if (id !== this.analysisId || !this.pollInterval) return;
+            if (id !== this.analysisId || !this.pollInterval || request.signal.aborted) return;
             this.progressData = progress;
             this.updateProgressUI(progress);
 
@@ -141,7 +146,10 @@ class AnalysisProgressManager {
                 this.showError(progress.current_stage, progress.error_message, 'ANALYSIS_FAILED');
             }
         } catch (error) {
-            console.error('Error fetching progress:', error);
+            if (!request.signal.aborted) console.error('Error fetching progress:', error);
+        } finally {
+            clearTimeout(timer);
+            if(this.pollRequest===request)this.pollRequest=null;
         }
     }
 

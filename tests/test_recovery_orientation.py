@@ -85,3 +85,53 @@ def test_invalid_transform_or_unverified_view_cannot_supply_split(change):
 def test_rotation_cannot_hide_actual_contradiction():
     upright = dict(_upside_down(), role="light1", sha256="first", view_to_card=np.eye(3).tolist())
     assert pipeline.recover_centering({}, {}, [_upside_down(), upright]) is None
+
+
+def test_conflicting_partial_witness_blocks_full_recovery_but_preserves_other_axis():
+    full = _upside_down()
+    partial = dict(full, role="macro1", sha256="third",
+                   partial_centering={"lr": dict(split=[60, 40], uncertainty_pct=1)})
+    del partial["alternative_centering"]
+    rows = [partial, full]
+    assert pipeline.recover_centering({}, {}, rows) is None
+    axes = pipeline.recover_partial_axes({}, rows)
+    assert set(axes) == {"tb"}
+    assert axes["tb"]["split"] == [45, 55]
+    assert axes["tb"]["source_role"] == "light2"
+    assert pipeline.recover_centering({}, {}, [dict(partial, duplicate_of="primary"), full])
+
+
+def test_full_views_with_one_disputed_axis_keep_only_consistent_measurement():
+    first = _upside_down()
+    other = dict(first, role="light1", sha256="third",
+                 alternative_centering=dict(first["alternative_centering"], lr_split=[60, 40]))
+    assert pipeline.recover_centering({}, {}, [first, other]) is None
+    assert set(pipeline.recover_partial_axes({}, [first, other])) == {"tb"}
+
+
+def test_primary_conflict_survives_partial_merge_in_side_pipeline(monkeypatch):
+    from tests.synth import comprehensive_photos
+
+    photos = comprehensive_photos(offset_front=True)
+    measure = pipeline.measure_centering
+    # Inject an ambiguous primary border and an incompatible partial reading.
+    # The last, inverted view still goes through normal border measurement.
+    splits = iter(([40, 60], [60, 40]))
+
+    def ambiguous(rect):
+        split = next(splits, None)
+        if split is None:
+            return measure(rect)
+        return dict(measurable=False, reason="Incomplete border",
+                    partial_axes={"lr": dict(split=split, uncertainty_pct=1)})
+
+    monkeypatch.setattr(pipeline, "measure_centering", ambiguous)
+    result, _ = pipeline.analyze_side(photos["front_full"], "front",
+                                      [photos["angled_1"], photos["angled_2"]], preview_only=True)
+    assert all(row["landmark_validation"]["verified"] for row in result["view_analysis"][1:])
+    c = result["centering"]
+    assert not c["measurable"]
+    assert c["conflicting_axes"] == ["lr"]
+    assert set(c["partial_axes"]) == {"tb"}
+    assert c["partial_axes"]["tb"]["source_role"] == "light2"
+    assert not result["quality"]["sufficient_for"]["centering"]

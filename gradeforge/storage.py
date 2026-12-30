@@ -114,6 +114,13 @@ class Store:
             row = c.execute("SELECT fingerprint,aid FROM analysis_attempts WHERE token=?", (token,)).fetchone()
             return row["aid"] if row["fingerprint"] == fingerprint and row["aid"] else False
 
+    def completed_attempt(self, token):
+        """Look up a published report without claiming, renewing or charging an attempt."""
+        with self._conn() as c:
+            row = c.execute("SELECT aid FROM analysis_attempts WHERE token=? AND started>=?",
+                            (token, time.time() - 86400)).fetchone()
+            return row["aid"] if row else None
+
     def release_attempt(self, token):
         with self._conn() as c:
             c.execute("DELETE FROM analysis_attempts WHERE token=? AND aid IS NULL", (token,))

@@ -564,6 +564,11 @@ def test_retry_same_analysis_is_owner_only_and_costs_one_credit(tmp_path, photo)
         return browser.post("/api/analyze", files={"front": ("f.jpg", data, "image/jpeg")}, headers=headers)
     first = post(c, photo)
     assert first.status_code == 200
+    for _ in range(2):
+        recovered = c.get("/api/analyze/result", headers=headers)
+        assert recovered.status_code == 200
+        assert recovered.json()["id"] == first.json()["id"]
+    assert client(app).get("/api/analyze/result", headers=headers).status_code == 404
     assert post(c, photo).json()["id"] == first.json()["id"]
     assert post(client(app), photo).status_code == 409
     assert post(c, photo+b"changed").status_code == 409
