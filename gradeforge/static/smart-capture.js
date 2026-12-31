@@ -18,7 +18,7 @@
     const file=id=>el(id).files[0];
     const title=id=>el(id).getAttribute('aria-label');
     const comprehensive=el('mode-description').textContent;
-    const smart='Start with the front and back of your card. GemGradeIQ will guide you through any additional photographs needed for a reliable grading assessment.';
+    const smart='Place the card on a clean flat surface and hold the phone above it. Follow the guides and flip the card once. Photos are taken automatically when the camera is ready. Use Photo upload for pictures you already have.';
     const evidence=el('smart-evidence');
     let active=false, expanded=false, next=null, revision=0, busy=false, pending=Promise.resolve();
     let assessed=new Map();
@@ -42,7 +42,7 @@
         ['smart','Follow one recommendation at a time as each photo is checked.'],
         ['precision','Review every recommended view together. Follow the priority order or choose a specific area.']
     ]);
-    let strategy='smart', outstanding=new Set();
+    let strategy='smart', outstanding=new Set(), experience='flat', scanReport=null;
     function chooseStrategy(value){
         strategy=pilot && strategies.has(value)?value:'smart';
         choice.value=strategy;
@@ -259,6 +259,13 @@
         request.set('identify',both?'1':'0');
         request.set('finish',el('card_description').value);
         request.set('profiles',profiles.join('|'));
+        request.set('experience',experience);
+        if(window.scanCameraReport){
+            try{
+                const packed=JSON.stringify(window.scanCameraReport);
+                if(packed.length<=800)request.set('camera',packed);
+            }catch{}
+        }
         const abort=controller=new AbortController();
         // Release guided capture as well as the button even if a stalled
         // transport ignores cancellation or never finishes reading the body.
@@ -301,12 +308,15 @@
             }
             assessed=inventory;
             Object.assign(advice,result.sides);
+            scanReport=result.readiness || null;
+            showReadiness(scanReport);
             evidenceWarnings(advice);
             display();
         }catch{
             if(current!==revision)return;
-            assessed.clear(); advice={}; baseline=[]; next=null;
+            assessed.clear(); advice={}; baseline=[]; next=null; scanReport=null;
             evidence.replaceChildren();
+            showReadiness(null);
             guide.textContent='Check interrupted. Your photos are here. Retry the check before submitting a grading request.';
             el('smart-retry').hidden=false;
         }finally{
@@ -314,6 +324,29 @@
             if(current===revision){busy=false;refresh();}
         }
     }
+    function showReadiness(report){
+        const node=el('scan-readiness');
+        if(!node)return;
+        if(!active || !report?.summary){node.hidden=true;node.textContent='';return;}
+        const parts=[report.summary];
+        if(report.camera?.note)parts.push(report.camera.note);
+        if(Number.isFinite(report.coverage))
+            parts.push(Math.round(report.coverage*100)+'% of listed checks assessed. '+(report.coverage_meaning || ''));
+        node.textContent=parts.join(' ');
+        node.hidden=false;
+    }
+    function setExperience(value){
+        experience=value==='stand'?'stand':'flat';
+        el('scan-flat')?.setAttribute('aria-pressed',String(experience==='flat'));
+        el('scan-stand')?.setAttribute('aria-pressed',String(experience==='stand'));
+        const note=el('scan-experience-note');
+        if(note)note.textContent=experience==='stand'
+            ?'Keep the stand outside the card. Covered areas stay uninspected and are not marked clean.'
+            :'Place the card on a clean, flat, non-reflective surface. Hold the phone above it. Flip the card once.';
+        form.dataset.scan=experience;
+    }
+    el('scan-flat')?.addEventListener('click',()=>setExperience('flat'));
+    el('scan-stand')?.addEventListener('click',()=>setExperience('stand'));
     function evidenceWarnings(sides) {
         const warnings = Object.assign({}, ...Object.values(sides).map(s=>s.photo_warnings || {}));
         for(const input of photoInputs){
@@ -343,8 +376,9 @@
         const missing=foundation.find(id=>!file(id));
         if(missing){
             reverseLight(expanded);
-            assessed.clear(); advice={};baseline=[];
-            guide.textContent=missing==='front_full'?'Photograph the front of your card.':'Flip the card over and photograph the back.';
+            assessed.clear(); advice={};baseline=[]; scanReport=null;
+            showReadiness(null);
+            guide.textContent=missing==='front_full'?'Place the card face up and hold the phone above it.':'Flip the card once and scan the back.';
             refresh();return;
         }
         // Replace stale checks as one unit when multiple inputs change at once.

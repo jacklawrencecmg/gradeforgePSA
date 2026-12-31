@@ -832,7 +832,9 @@ def test_preview_cannot_certify_borderless_grading(chromium, app_url):
         expect(page.locator(".report-lead")).to_contain_text("Not established", timeout=90000)
         expect(page.locator(".ggiq-summary").filter(has=page.locator(".report-lead"))).to_contain_text(
             "outline measurements are available")
-        expect(page.locator(".condition-grid")).to_contain_text("Partial coverage")
+        expect(page.locator(".condition-grid")).to_contain_text("Outline measured · condition uncertain")
+        expect(page.locator(".condition-grid")).to_contain_text("Unable to assess")
+        expect(page.locator(".condition-grid")).not_to_contain_text("No issue detected")
         expect(page.locator('[data-stage="Corner Analysis"] .stage-status')).to_have_text("Partial")
         expect(page.locator('[data-stage="Projected PSA Grade Calculation"] .stage-status')).to_have_text("Unable to Assess")
     finally:

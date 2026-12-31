@@ -363,9 +363,18 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
 
     async def check_photos(request, slots, preview, scope):
         files = {}
-        async with request.form(max_files=len(slots), max_fields=3) as form:
+        experience, camera = "flat", None
+        async with request.form(max_files=len(slots), max_fields=5) as form:
             for key, upload in form.multi_items():
-                if key in ("finish", "identify", "profiles") and isinstance(upload, str):
+                if key in ("finish", "identify", "profiles", "experience", "camera") and isinstance(upload, str):
+                    if key == "experience":
+                        experience = upload[:16]
+                    elif key == "camera":
+                        try:
+                            parsed = json.loads(upload[:800])
+                        except json.JSONDecodeError:
+                            parsed = None
+                        camera = parsed if isinstance(parsed, dict) else None
                     continue
                 if key not in slots or key in files or not hasattr(upload, "read"):
                     raise HTTPException(400, "Check the selected views.")
@@ -383,7 +392,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 raise HTTPException(400, "Choose a photo.")
             advice = await run_in_threadpool(preview, files, store.intelligence,
                                             str(form.get("finish", ""))[:80], form.get("identify") == "1", scope,
-                                            str(form.get("profiles", ""))[:512].split("|"))
+                                            str(form.get("profiles", ""))[:512].split("|"),
+                                            experience=experience, camera=camera)
         advice["slots"] = sorted(files)
         print(json.dumps(dict(event="smart_check", sides=sorted(advice["sides"]), photos=len(files), seconds=advice["seconds"], reused=advice["reused"],
                               suggestions=sum(len(v["suggestions"]) for v in advice["sides"].values()))), flush=True)

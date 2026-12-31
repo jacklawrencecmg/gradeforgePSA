@@ -263,7 +263,8 @@ def advise(side, result, supplied, profiles):
     return summary()
 
 
-def preview(files, intelligence, finish="", identify=True, reuse_scope=None, profile_hint=()):
+def preview(files, intelligence, finish="", identify=True, reuse_scope=None, profile_hint=(),
+            *, experience="flat", camera=None, captures=None):
     started = perf_counter()
     inputs = {s: inputs_for(files, s) for s in SIDES if s+"_full" in files}
     duplicates = duplicate_roles(inputs)
@@ -301,13 +302,19 @@ def preview(files, intelligence, finish="", identify=True, reuse_scope=None, pro
         profiles.extend(p for p in profile_hint if p in PROFILES)
     if finish:
         profiles += select_profiles({"finish": finish, "parallel": finish})
-    return {"sides": {s: advise(s, result, files, profiles) for s, result in sides.items()},
+    advice = {s: advise(s, result, files, profiles) for s, result in sides.items()}
+    from .scan_session import readiness
+    return {"sides": advice,
             **suggestions,
             "profiles": sorted(set(profiles)),
             "reused": sum(bool(step.get("reused")) for result in sides.values()
                           for row in result.get("view_analysis", [])
                           for step in row.get("region_execution", {}).values()),
-            "seconds": round(perf_counter()-started, 3)}
+            "seconds": round(perf_counter()-started, 3),
+            # Original files only. Region crops extracted later are not photos.
+            "readiness": readiness(advice, photos=len(files), experience=experience,
+                                   captures=len(files) if captures is None else captures,
+                                   camera=camera)}
 
 
 def scan_choices(match, intelligence):

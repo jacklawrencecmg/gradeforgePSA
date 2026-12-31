@@ -343,10 +343,10 @@
 <script src="/static/photo-upload.js?v=2"></script>
 <link rel="stylesheet" href="/static/guided-camera.css?v=5">
 <script defer src="/static/capture-lighting.js?v=2"></script>
-<script defer src="/static/guided-camera.js?v=17"></script>
-<link rel="stylesheet" href="/static/smart-capture.css?v=1">
+<script defer src="/static/guided-camera.js?v=18"></script>
+<link rel="stylesheet" href="/static/smart-capture.css?v=2">
 <script defer src="/static/capture-draft.js?v=3"></script>
-<script defer src="/static/smart-capture.js?v=12"></script>
+<script defer src="/static/smart-capture.js?v=13"></script>
 <script src="/static/identity.js?v=5" defer></script>
 <script src="/static/twin.js?v=2" defer></script>
 </head>
@@ -362,7 +362,7 @@
         <div class="page-intro">
             <span class="eyebrow">AI-Powered Card Grading</span>
             <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
-            <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
+            <p>Tap Smart Scan, set the card on a clean flat surface, and follow the guides. Flip once. GemGradeIQ takes the photos.</p>
         </div>
 
         <!-- Tab Navigation -->
@@ -381,11 +381,17 @@
                 <input type="hidden" id="ci-analysis-label" name="label" value="">
                 <section id="capture-modes" hidden aria-label="Analysis experience">
                     <div class="capture-switch">
-                        <button type="button" id="mode-smart" aria-pressed="false">Smart Analysis · Beta</button>
-                        <button type="button" id="mode-comprehensive" aria-pressed="true">Comprehensive Analysis</button>
+                        <button type="button" id="mode-smart" aria-pressed="false">Smart Scan</button>
+                        <button type="button" id="mode-comprehensive" aria-pressed="true">Photo upload</button>
                     </div>
                     <p id="mode-description">Provide all recommended photographic views for the most thorough evidence collection available.</p>
                     <div id="smart-panel" hidden>
+                        <div id="scan-experience" role="group" aria-label="Scan setup">
+                            <button type="button" id="scan-flat" aria-pressed="true">Flat surface</button>
+                            <button type="button" id="scan-stand" aria-pressed="false">Card stand</button>
+                        </div>
+                        <p id="scan-experience-note">Place the card on a clean, flat, non-reflective surface. Hold the phone above it. Flip the card once.</p>
+                        <p id="scan-readiness" role="status" hidden></p>
                         <div id="capture-profiles" class="form-group" hidden>
                             <label for="capture-strategy">Capture guidance · Pilot</label>
                             <select id="capture-strategy" aria-describedby="strategy-note">
