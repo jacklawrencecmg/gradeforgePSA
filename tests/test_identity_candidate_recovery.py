@@ -47,3 +47,17 @@ def test_product_read_avoids_extra_ocr(monkeypatch):
     monkeypatch.setattr(ci, "read_rect", read)
     assert ci.identify_card(b"fixture")["possible_products"] == ["Mosaic"]
     assert len(calls) == 1
+
+
+def test_ordinary_words_do_not_block_nameplate_lookup():
+    import numpy as np
+    from gradeforge.card_intelligence import read_identity_regions
+    assert text_candidates("NOT NUMBERED\nNORTH")["possible_card_numbers"] == []
+    assert text_candidates("No. 17\nNo22\n# A-1")["possible_card_numbers"] == ["17", "22", "A-1"]
+    responses = iter([["NOT NUMBERED"] + [str(i) for i in range(24)], ["DAVANTE ADAMS", "MOSAIC"]])
+    def read(image):
+        return dict(status="evaluated", recognized_lines=next(responses))
+    result = read_identity_regions(np.zeros((90, 60, 3)), reader=read)
+    assert "DAVANTE ADAMS" in result["recognized_lines"]
+    assert result["possible_products"] == ["Mosaic"]
+    assert result["possible_card_numbers"] == []
