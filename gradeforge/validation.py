@@ -102,25 +102,50 @@ def evaluate_dataset(csv_path: str, with_consistency: bool = False) -> dict:
     path = Path(csv_path)
     if not path.exists():
         return {"n_total": 0, "message": f"No dataset at {csv_path}: no validation metrics computed."}
-    records, cons_rows = [], []
+    from .analyze import analyze_card
+    records, cons_rows, errors = [], [], []
+    counts = dict(submitted=0, invalid_label=0, input_error=0, evaluated=0, processing_error=0)
+    failures = []
     with path.open(newline="", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
+        for line, row in enumerate(csv.DictReader(fh), 2):
+            counts["submitted"] += 1
+            stage = "invalid_label"
             try:
                 grade = int(row["psa_grade"])
+                if not 1 <= grade <= 10:
+                    raise ValueError("Grade outside scale")
+                stage = "input_error"
                 fb = (path.parent / row["front_image"]).read_bytes()
                 bb = (path.parent / row["back_image"]).read_bytes()
-            except (KeyError, ValueError, OSError) as exc:
-                records.append({"actual": 0, "status": "error", "error": str(exc)})
+                stage = "processing_error"
+                result, _ = analyze_card(fb, bb)
+                record = record_from_result(grade, result)
+                issued = result["analysis_confidence"].get("grade_available") is True
+                if issued:
+                    value = result["gem"]["most_likely"]["grade"]
+                    if isinstance(value, bool) or not 1 <= value <= 10:
+                        raise ValueError("Invalid projection")
+                if with_consistency:
+                    cons_rows.append(consistency(fb, bb))
+            except (KeyError, TypeError, ValueError, OSError) as exc:
+                counts[stage] += 1
+                failures.append(dict(row=line, stage=stage, error=type(exc).__name__))
                 continue
-            if not 1 <= grade <= 10:
-                continue
-            from .analyze import analyze_card
-            result, _ = analyze_card(fb, bb)
-            records.append(record_from_result(grade, result))
-            if with_consistency:
-                cons_rows.append(consistency(fb, bb))
-    records = [r for r in records if r["status"] != "error"]
+            counts["evaluated"] += 1
+            records.append(record)
+            if issued:
+                errors.append(abs(value - grade))
     metrics = compute_metrics(records)
+    # Keep historical ceiling diagnostics separate from actually released grades.
+    metrics["population"] = counts
+    metrics["failed_rows"] = failures
+    metrics["projections"] = dict(
+        issued=len(errors),
+        availability_all=len(errors)/counts["submitted"] if counts["submitted"] else None,
+        availability_evaluated=len(errors)/len(records) if records else None,
+        mae=sum(errors)/len(errors) if errors else None,
+        within_one=sum(e <= 1 for e in errors)/len(errors) if errors else None,
+        exact=errors.count(0)/len(errors) if errors else None)
     if cons_rows:
         metrics["consistency_cards"] = len(cons_rows)
         metrics["consistency_rate"] = round(sum(c["ceilings_consistent"] for c in cons_rows) / len(cons_rows), 4)
@@ -181,7 +206,10 @@ def main():
     ap.add_argument("dataset_csv")
     ap.add_argument("--consistency", action="store_true", help="also test prediction stability under small image perturbations")
     args = ap.parse_args()
-    print(json.dumps(evaluate_dataset(args.dataset_csv, args.consistency), indent=2))
+    result = evaluate_dataset(args.dataset_csv, args.consistency)
+    print(json.dumps(result, indent=2))
+    if result.get("failed_rows") or not result["n_total"]:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

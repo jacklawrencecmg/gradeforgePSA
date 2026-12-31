@@ -94,3 +94,11 @@ faf46dd preserves measured geometry and separates reverse centering limits
 from multiple flaw limits. Ten focused tests passed. b735c03 exposes
 partial measurements without asserting clean condition, checked at 390 and
 1440 px in Chromium. No activation of new grading models or thresholds.
+
+The CSV evaluation previously discarded invalid rows and only reported
+ceiling-based diagnostics. The projections block now scores only grades
+released by the integrity gate. Availability includes all submitted rows
+and a separate evaluated denominator. Errors exit nonzero. This CSV tool
+does not establish independent physical identity or authorize a model.
+Use the dataset registry's group and image split audits before evaluation.
+Six focused validation tests passed including both new population controls.
