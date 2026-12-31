@@ -38,7 +38,7 @@ def negotiate_camera(report: dict | None) -> dict:
             value = report.get(key)
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 continue
-            if value > 0:
+            if value > 0 and (isinstance(value, int) or value.is_integer()):
                 return int(value)
         return None
 
@@ -71,7 +71,7 @@ def negotiate_camera(report: dict | None) -> dict:
         delivered["still_width"] * delivered["still_height"]
         if delivered["still_width"] and delivered["still_height"] else None
     )
-    if not delivered["video_width"]:
+    if not video_pixels:
         note = "Camera resolution is not available yet. Upload a full-resolution photo instead."
     elif not supports.get("image_capture"):
         note = "This browser did not expose still-photo capture. The scan uses the live camera frame, which is not a higher-resolution still."
@@ -81,8 +81,8 @@ def negotiate_camera(report: dict | None) -> dict:
         note = "Using the camera controls this browser actually exposes. No detail is added by enlargement."
     return {
         "requested": {
-            "width": positive("requested_width") or 3840,
-            "height": positive("requested_height") or 2160,
+            "width": positive("requested_width"),
+            "height": positive("requested_height"),
         },
         "negotiated": {
             "width": positive("negotiated_width", "settings_width"),
@@ -164,16 +164,16 @@ def readiness(sides: dict | None, *, photos: int, experience: str = "flat",
                 status, reason = "visible", "This side was photographed, but the characteristic is not fully assessed."
             characteristics.append(_characteristic(identity, side, group, status, reason))
         structure = face.get("structure") if isinstance(face, dict) else None
-        if f"{side}_structure" in hidden:
+        if f"{side}_structure" in hidden or f"{side}_stand" in hidden:
             struct_status, struct_reason = "not_observed", "Structure is hidden. It is not treated as intact."
         elif structure == "visible_outline_only":
             struct_status, struct_reason = "measurable", "Outline geometry is visible. Wear is not confirmed."
         elif face is None:
             struct_status, struct_reason = "not_observed", "No accepted photograph of this side yet."
-        elif structure in (None, "unavailable", ""):
-            struct_status, struct_reason = "visible", "The side is present, but structure is not fully assessed."
-        else:
+        elif structure == "visible":
             struct_status, struct_reason = "assessed", "Structural observations use accepted photographs only."
+        else:
+            struct_status, struct_reason = "captured", "This photograph does not establish a usable outline."
         characteristics.append(_characteristic(f"{side}_structure", side, "structure", struct_status, struct_reason))
 
     assessed = sum(item["status"] in ("assessed", "sufficient", "confirmed") for item in characteristics)
@@ -191,19 +191,22 @@ def readiness(sides: dict | None, *, photos: int, experience: str = "flat",
         seen.add(item["slot"])
         unique.append(item)
     nxt = unique[0] if unique else None
-    stopped = bool(nxt and captures >= MAX_AUTOMATIC_CAPTURES)
+    stopped = bool(nxt and experience != "upload" and captures >= MAX_AUTOMATIC_CAPTURES)
     if stopped:
         nxt = None
-    both = all(isinstance(sides.get(side), dict) for side in SIDES)
-    groups_ready = both and all(
-        sides[side].get("ready", {}).get(group) is True for side in SIDES for group in GROUPS
-    ) and not hidden
+    # An observable outline permits analysis without certifying hidden
+    # structural condition. Failed or obstructed measurements do not.
+    groups_ready = all(item["status"] in ("assessed", "measurable")
+                       for item in characteristics) and not hidden
     if groups_ready and not nxt and not stopped:
         status = "ready_to_analyze"
         summary = "Enough checked evidence to analyze. A numerical grade appears only when the measurements support one."
     elif stopped:
         status = "stopped"
         summary = "Scanning stopped at the capture limit. Accepted photos are kept. Use photo upload for anything still unresolved."
+    elif nxt:
+        status = "collecting"
+        summary = nxt.get("message") or "Follow the guide for the next photograph."
     elif sides.get("front") and not sides.get("back"):
         status = "needs_flip"
         summary = "Flip the card once, then scan the back."
@@ -212,7 +215,7 @@ def readiness(sides: dict | None, *, photos: int, experience: str = "flat",
         summary = "Place the card face up on a clean surface and hold the phone above it."
     else:
         status = "collecting"
-        summary = (nxt or {}).get("message") or "Follow the guide. The next useful photo is taken automatically when the picture is steady."
+        summary = "No further automatic view is recommended. Review your photos or continue with a limited assessment."
     if experience == "stand":
         limitations.append("Areas hidden by the stand stay uninspected. They are not marked clean.")
     elif experience == "flat":
