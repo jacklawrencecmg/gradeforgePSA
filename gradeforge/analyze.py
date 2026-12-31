@@ -21,11 +21,11 @@ from time import perf_counter
 def evaluate_gem(result: dict, std=None, model: dict | None = None, reliability: dict | None = None) -> dict:
     """Gem Mint analysis for a pipeline result. `model` is a trained-model dict from the store (or None)."""
     std = std or load_standards(result.get("standards_version"))
-    gem = analyze_gem(result, std, reliability=reliability)
-    if model and model.get("validated"):
-        gem = analyze_gem(result, std, model=model_public(model, extract_features(gem, result)), reliability=reliability)
-    elif model:
-        gem = analyze_gem(result, std, model=model_public(model), reliability=reliability)
+    def attach_model(observations):
+        features = extract_features(observations, result) if model.get("validated") else None
+        return model_public(model, features)
+
+    gem = analyze_gem(result, std, reliability=reliability, model_provider=attach_model if model else None)
     # Experimental detectors may emit nonfinite values. Missing measurements are
     # JSON null, not fabricated numbers or invalid JSON.
     result["advanced_ai_fusion"] = to_py(result.get("advanced_ai_fusion"))

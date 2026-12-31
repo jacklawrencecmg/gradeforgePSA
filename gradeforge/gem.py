@@ -19,6 +19,8 @@ Design rules:
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 from .next_gen_analysis import next_gen_analyzer
 from .quantum_analysis import quantum_analyzer
@@ -260,7 +262,8 @@ _CHAR_META = {
 
 
 def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None = None,
-                model: dict | None = None, reliability: dict | None = None) -> dict:
+                model: dict | None = None, reliability: dict | None = None, *,
+                model_provider: Callable[[dict], dict | None] | None = None) -> dict:
     """result: pipeline output with 'front'/'back' side dicts (and optionally 'card_traits')."""
     std = std or load_standards(result.get("standards_version"))
     traits = {**(result.get("card_traits") or {}), **(traits or {})}
@@ -375,6 +378,10 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
     findings = [f for side in sides.values() if side and side.get("ok")
                 for f in side.get("findings", []) if f.get("status") != "rejected"]
     result["advanced_ai_fusion"] = _experimental_diagnostics(findings)
+    # Model features depend on measured characteristics and finish only.
+    # Resolve the public prediction before assembling the single verdict.
+    if model_provider is not None:
+        model = model_provider({"characteristics": chars, "card_traits": {"finish": finish}})
     return _assemble(result, std, sides, chars, finish, model, reliability)
 
 
@@ -742,14 +749,13 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     # ----- evidence sufficiency and most likely grade -----
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
-    reconciliation = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
-    ambiguous_sites = [name for name, record in reconciliation.items() if record.get("ambiguous")]
+    ambiguous_sites = [name for name, record in site_evidence.items() if record.get("ambiguous")]
     if ambiguous_sites:
         evidence_gaps.extend(name + ": ambiguous physical defect correspondence" for name in ambiguous_sites)
     most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
     most_likely["physical_reconciliation"] = {name: {"groups": len(record.get("groups", [])),
         "ambiguous": len(record.get("ambiguous", [])), "grade_effect": None}
-        for name, record in reconciliation.items()}
+        for name, record in site_evidence.items()}
     most_likely["corroborated_candidates"] = [f["id"] for side in sides.values()
         for f in (side or {}).get("findings", []) if f.get("status") == "candidate"
         and f.get("automatic_resolution", {}).get("state") == "corroborated_candidate"]
