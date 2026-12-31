@@ -35,3 +35,8 @@ A partial border disagreement could disappear before the full-view decision. Kee
 Diagnostics 52564075659 timed out three times. Run 52565107020 showed recovery on the same revision. A two-photo job logged 3.575 seconds of pipeline time and a saved partial report roughly nine minutes after progress started. Attribution to the reported request and the exact remote delay remain unconfirmed. Redundant rollout 52564608790 was cancelled.
 
 Local reproduction found synchronous storage on the event loop and 21 overlapping aborted preflights. Move persistence to workers, reuse separate role clients within an operation, preserve every object verification, bound concurrent capture checks and progress polling. Timed-out reports have an owner-checked read-only retrieval path. No change to grading criteria. Local focused run passed 5 tests including 390 and 1440 pixel gateway recovery. Integrated run passed 25 and failed 3. Repeat after preflight bound passed 6 and failed 3. Both 24-photo cases exceeded deadlines and the next browser context failed. One overlapping run measured 229.261 seconds in grading. Keep these failures visible pending exact-revision CI. Physical device, live transaction and actual remote storage latency remain unverified.
+
+PR 30 remains gated on exact revision checks and independent validation.
+No licensed exact Mosaic design template, original incident images or
+independently labeled 300-card population verified here. Borderless ratios,
+real-world detector performance and grade availability targets remain unverified.

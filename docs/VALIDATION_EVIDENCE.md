@@ -78,3 +78,19 @@ Local reproduction found synchronous storage on the event loop and 21 overlappin
 ### Full-card guide follow-up to fd6f507
 
 The shared Analysis and Centering camera starts at 87% of the limiting span and uses the detected perimeter to accommodate the earlier 80% fit. Keep all four edges visible. No digital zoom, exposure changes or new delay. An additional 800 by 1000 synthetic scene tests green automatic capture with a card 870 pixels tall. The 17 selected Chromium cases passed together. The native portrait case intermittently returned no preview box in standalone testing, then passed four runs with failure logging. Physical autofocus, customer capture time and real-device success remain unverified. This implementation uses the current dynamic geometry rather than introducing PR 26's extra closer timer.
+
+### PR 30 P0 recovery
+At b05d871 the archived pytest logs in run 52831086683, shards 0 and 5,
+showed missing orientation and preflight OCR calls. The targeted reader had
+bypassed the scan provider. Both cases passed locally after reconnecting it
+(7 tests including identity controls). Ten OCR/card controls passed separately.
+The original Adams images and saved report were unavailable. The Mosaic
+text fixture is synthetic and proves no real recognition accuracy.
+
+c1a1c94 records nominal sampling estimates and optical transitions in ten
+segments per edge and the two adjoining flanks per corner. Three synthetic
+controls passed. This is not a calibrated apex radius or proof of damage.
+faf46dd preserves measured geometry and separates reverse centering limits
+from multiple flaw limits. Ten focused tests passed. b735c03 exposes
+partial measurements without asserting clean condition, checked at 390 and
+1440 px in Chromium. No activation of new grading models or thresholds.
