@@ -310,17 +310,20 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 observed = {"clear": "No finding at adequate coverage.", "limited": "No finding, but coverage is incomplete.",
                             "not_assessable": "Not assessable from the supplied photos."}.get(st, "See notes.")
             detail = None
-            if group in ("corners", "edges") and roi in ("partial", "no") and side_ok:
+            if group in ("corners", "edges") and side_ok:
                 key_name = "radius_mm" if group == "corners" else "roughness_rms_mm"
                 item = next((i for i in (s.get("wear") or {}).get(group, [])
                              if key == group[:-1] + "_" + i["id"]), None)
-                if (item and (item.get("outline_only") or (item.get("measurement_sources") or {}).get(key_name))
+                if (item and (item.get("outline_only") or (roi == "yes" and item.get("status") in
+                             ("clean_observed", "minor_candidate", "visible_candidate"))
+                         or (item.get("measurement_sources") or {}).get(key_name))
                         and isinstance(item.get(key_name), (int, float))
                         and not isinstance(item[key_name], bool) and np.isfinite(item[key_name]) and item[key_name] >= 0):
-                    detail = {key_name: item[key_name], "scope": "Outline only, estimated from image scale"}
+                    scope = "Measured outline" if roi == "yes" else "Outline only"
+                    detail = {key_name: item[key_name], "scope": scope + ", estimated from image scale"}
                     if (item.get("measurement_sources") or {}).get(key_name):
                         detail["measurement_sources"] = item["measurement_sources"][key_name]
-                    if not ids:
+                    if not ids and roi != "yes":
                         observed = "Outline measured. Whitening remains uncertain."
             states = {f["id"]: finding_state(f) for f in fs if f["id"] in ids}
             chars.append({"id": cid, "label": label, "group": group, "side": name,
@@ -624,10 +627,14 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         caps_c.append(cc)
         caps_o.append(co)
     cen = {c["side"]: c for c in chars if c["group"] == "centering"}
-    if f_ok and cen["front"].get("detail"):
-        fd = cen["front"]["detail"]
-        bd = (cen["back"].get("detail") or {})
-        c_cons, c_opt = _centering_ceilings(std, fd["worst_pct"], bd.get("worst_pct"), fd["uncertainty_pct"], bd.get("uncertainty_pct", 0.0))
+    # Either measured face can constrain the ceiling. Missing measurements
+    # remain explicit grade blockers below and contribute no invented ratio.
+    fd = cen["front"].get("detail") or {}
+    bd = cen["back"].get("detail") or {}
+    c_cons = None
+    if fd or bd:
+        c_cons, c_opt = _centering_ceilings(std, fd.get("worst_pct"), bd.get("worst_pct"),
+                                          fd.get("uncertainty_pct"), bd.get("uncertainty_pct"))
         caps_c.append(c_cons)
         caps_o.append(c_opt)
     # PSA describes a 9 as tolerating one minor flaw (secondary wording): two or more distinct flaw sites cap at 8 (model).
@@ -645,7 +652,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     for c in chars:
         if c["group"] != "centering" and c["grade_cap"][0] == cons and cons < 10:
             binding.append(c["id"])
-    if cons < 10 and any(c["group"] == "centering" for c in chars) and not binding:
+    if cons < 10 and c_cons == cons:
         binding.append("centering")
     if multi_c and cons == 8:
         binding.append("multiple_flaw_sites")
