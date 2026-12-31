@@ -102,3 +102,45 @@ and a separate evaluated denominator. Errors exit nonzero. This CSV tool
 does not establish independent physical identity or authorize a model.
 Use the dataset registry's group and image split audits before evaluation.
 Six focused validation tests passed including both new population controls.
+
+## Smart Scan release candidate after 27ef7b4
+
+Retain the shared camera on both pages. The free tool remains front-only.
+Retain the upload fallback and precision containers for restricted browsers
+and deliberate close-ups. All modes enter the same analysis form and the
+existing request recovery and billing paths. Only an explicit guided start
+opts into automatic finish. Require the current full inventory, both sides,
+no pending request or further suggestion, visible page and affirmative
+server readiness. A partial check cannot certify the opposite side.
+
+Consolidated the model path in analyze.py and gem.py. One observation
+pass feeds the model provider. The former second characteristic assembly
+and experimental diagnostics pass were redundant. Three controls reproduced
+the duplication, then 36 targeted checks passed. Keep saved reports and
+existing public APIs. No modules, routes, dependencies or data were deleted.
+Static and runtime coverage is insufficient to certify other removals.
+Keep original JPEG stills through review and retain the shutter frame
+as fallback. Camera capability reports do not establish physical accuracy.
+Twenty-one scan state tests passed. Known stand obstructions constrain
+readiness. Recognition of arbitrary stand shapes from images is unverified.
+
+Synthetic local comparison using tests.benchmark_completion.measure,
+b05d871 versus 02275af, one submission per count and concurrent processes.
+These are observations, not medians or validation of real cards.
+
+| Photos | Before s | After s | Assessed on both | Follow-up |
+|---|---|---|---|---|
+|2|5.212|1.794|18|front angle|
+|4|16.699|16.486|18|front angle|
+|7|27.029|28.651|18|front angle|
+|8|46.701|43.893|18|front angle|
+|13|84.124|76.777|20|reverse lighting|
+|23|157.596|160.627|20|reverse lighting|
+|24|146.744|166.133|22|none|
+
+All originals were verified on this fixture. Neither revision issued
+a grade in any case. At 24 views a 10 ceiling cannot prove a 10.
+These timings miss the Smart and comprehensive targets and predate
+the single-pass change. Do not infer scan duration, customer retakes,
+PSA accuracy or physical device compatibility. The Adams incident cannot
+be reproduced from the summary alone.

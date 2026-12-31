@@ -253,7 +253,7 @@
         // A side-only check may retain advice only for an unchanged opposite side.
         const otherChanged=changed && [...new Set([...inventory.keys(),...assessed.keys()])]
             .some(id=>side(id)!==side(changed) && inventory.get(id)!==assessed.get(id));
-        const both=otherChanged || changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
+        const both=document.getElementById("guided-camera")?.open || otherChanged || changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
         const slots=[...inventory.keys()].filter(id=>both || side(id)===side(changed)).sort();
         for(const id of slots)request.set(id,inventory.get(id));
         request.set('identify',both?'1':'0');
@@ -308,7 +308,8 @@
             }
             assessed=inventory;
             Object.assign(advice,result.sides);
-            scanReport=result.readiness || null;
+            // A partial response cannot certify the whole inventory or request a flip.
+            scanReport=both ? result.readiness || null : null;
             showReadiness(scanReport);
             evidenceWarnings(advice);
             display();
@@ -359,6 +360,8 @@
         }
     }
     function schedule(changed){
+        scanReport=null;
+        showReadiness(null);
         evidenceWarnings({});
         revision++;
         controller?.abort();
@@ -449,7 +452,7 @@
     function nextSlot(){
         return foundation.find(id=>!file(id)) || next?.slot;
     }
-    start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id));};
+    start.onclick=()=>{const id=nextSlot(); if(id)window.guidedSession(el(id),true);};
     draft=window.captureDraft?.({selected,valid,reverseLight,refresh,active:()=>active,
         getStrategy:()=>pilot?strategy:undefined,restoreStrategy:chooseStrategy});
     window.smartCapture={draft,
@@ -477,6 +480,15 @@
             else target.click();
         },
         get instruction(){return next ? next.message+' '+estimate() : '';},
+        finishScan(){
+            if(!active || submitting || document.hidden || next || blockReason() ||
+               scanReport?.status!=='ready_to_analyze' || scanReport.next ||
+               scanReport.capture_limit_reached || scanReport.photographs!==selected().length ||
+               selected().length!==assessed.size || !foundation.every(file) ||
+               !selected().every(p=>assessed.get(p.id)===file(p.id) && valid(p)))return;
+            scanReport=null;
+            form.requestSubmit(el('go'));
+        },
         async advance(target){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
                 await new Promise(resolve=>setTimeout(resolve,60));
@@ -486,7 +498,7 @@
             if(missing)return el(missing);
             const current=revision;
             await pending;
-            if(current!==revision)return;
+            if(current!==revision || scanReport?.capture_limit_reached)return;
             if(active && next && !screeningPause() && !file(next.slot))return el(next.slot);
         },
         metrics(){
