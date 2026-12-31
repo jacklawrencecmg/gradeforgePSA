@@ -1848,11 +1848,29 @@
             if(integrity?.unresolved_features?.length){
                 html+='<details><summary>Characteristics needing more evidence</summary><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul></details>';
             }
+            // Use the characteristic builder's supported geometry only. A measured
+            // outline cannot clear appearance checks or establish a grade.
+            const outlines=[];
+            const positions={tl:'top-left',tr:'top-right',bl:'bottom-left',br:'bottom-right'};
+            for(const item of reviewed){
+                const corner=item.group==='corners';
+                if(!corner && item.group!=='edges')continue;
+                const value=corner?item.detail?.radius_mm:item.detail?.roughness_rms_mm;
+                if(!Number.isFinite(value) || value<0)continue;
+                if(!['front','back'].includes(item.side))continue;
+                const position=item.id?.split('_').pop();
+                const label=corner && Object.hasOwn(positions,position)?
+                    (item.side==='front'?'Front':'Back')+' '+positions[position]+' corner':item.label;
+                const metric=corner?'radius':'roughness (RMS)';
+                outlines.push({group:item.group,partial:item.roi_state!=='yes',
+                    text:label+' · '+metric+' '+Number(value.toPrecision(3))+' mm'});
+            }
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
                 const items=reviewed.filter(c=>c.group===group);
                 const measurements=confidence.categories?.[group];
                 const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
+                    outlines.some(o=>o.group===group && o.partial) && !measurements?.evaluated?'Outline measured · condition uncertain':
                     items.some(c=>c.roi_state==='partial')?'Partial coverage':
                     measurements?.evaluated===0?'Unable to assess':
                     measurements?.evaluated<measurements?.total?'Partial coverage':
@@ -1861,6 +1879,11 @@
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
             }
             html+='</div>';
+            if(outlines.length){
+                html+='<details class="outline-measurements"><summary>Corner and edge measurements</summary>'+
+                    '<p>Estimates from image scale. Shape alone does not establish damage.</p>'+
+                    '<ul>'+outlines.map(o=>'<li>'+esc(o.text)+(o.partial?' · Whitening remains uncertain':'')+'</li>').join('')+'</ul></details>';
+            }
             const structure=confidence.categories?.structural_integrity;
             if(structure)html+='<p><strong>Structural integrity</strong> · '+esc(structure.condition || 'Unable to assess')+'. Internal layers require physical inspection.</p>';
             const surface=confidence.categories?.surface;
