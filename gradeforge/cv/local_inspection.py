@@ -200,7 +200,7 @@ def inspect_corner_crop(image, transform=None, slot=None, canvas_shape=None):
     return None
 
 
-def native_perimeter_signals(image, transform, slot, canvas_shape):
+def native_perimeter_signals(image, transform, slot, canvas_shape, *, full_view=False):
     """Sample original pixels along a registered perimeter, not a warped mask silhouette.
     Optical transitions are descriptive only; they do not establish missing stock.
     """
@@ -226,17 +226,33 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         if slot.startswith("corner_"):
             end = slot[-1]=="r" if name in ("top","bottom") else slot[-2]=="b"
             positions = positions[positions > .85*length] if end else positions[positions < .15*length]
-        offsets = np.arange(-12,13,dtype=float)*w/1000
+        if full_view:
+            # Map unit basis vectors back to source space. Never count
+            # interpolation as additional sensor samples. Bound each strip
+            # independently of full image size.
+            anchors = origin + np.linspace(0,length-1,9)[:,None]*tangent
+            grid = anchors[:,None,:] + np.array([[0.,0.],tangent,normal])
+            projected = cv2.perspectiveTransform(grid,inv)
+            density = np.linalg.norm(projected[:,1:]-projected[:,:1],axis=2)
+            if not np.isfinite(density).all() or density.min() <= 0:
+                continue
+            spacing = 1 / density[:,0].min()
+            count = min(4096, int((length-1)/spacing))
+            if count < 12:
+                continue
+            positions = np.linspace(0,length-1,count)
+            offsets = np.arange(-12,13,dtype=float)/density[:,1].min()
+        else:
+            offsets = np.arange(-12,13,dtype=float)*w/1000
         points = origin + positions[:,None,None]*tangent + offsets[None,:,None]*normal
         native = cv2.perspectiveTransform(points.reshape(1,-1,2),inv).reshape(points.shape)
         if not np.isfinite(native).all():
             continue
         valid = ((native[:,:,0]>=0)&(native[:,:,0]<=image.shape[1]-1)&
                  (native[:,:,1]>=0)&(native[:,:,1]<=image.shape[0]-1)).all(axis=1)
-        xy = np.rint(native).astype(int)
+        xy = np.rint(native[valid]).astype(int)
         if valid.sum()<12 or np.ptp(positions[valid])<.04*w:
             continue
-        xy=xy[valid]
         pixels=image[xy[:,:,1],xy[:,:,0]].astype(float)
         # Reject clipped and low-contrast transitions. The predicted edge is
         # only a search prior, not an observed physical boundary.
@@ -248,16 +264,38 @@ def native_perimeter_signals(image, transform, slot, canvas_shape):
         # Adjacent equal gradient maxima straddle the physical transition.
         weights=strength[good]
         peaks=peak[good]-1
-        observed=[]
-        for profile,k in zip(weights,peaks):
-            ids=np.arange(max(0,k-1),min(len(profile),k+2))
-            values=profile[ids]
-            observed.append(float(np.average(offsets[ids+1],weights=values)))
-        observed=np.asarray(observed)
+        ids = peaks[:,None] + np.arange(-1,2)
+        values = np.take_along_axis(weights,ids,axis=1)
+        observed = (offsets[ids+1]*values).sum(axis=1)/values.sum(axis=1)
         t=positions[valid][good]
         if np.ptp(t)<.04*w:
             continue
         fit=np.polyval(np.polyfit(t,observed,1),t)
+        if full_view:
+            # Saturation or competing transitions may be foil or printed
+            # artwork. Keep the remaining samples descriptive only.
+            saturated = (pixels.max(axis=2) >= 253).any(axis=1)
+            competing = np.where(abs(np.arange(23)-peak[:,None]+1)>3,strength,0).max(axis=1)
+            keep = (~saturated & (competing < .7*strength.max(axis=1)))[good]
+            if keep.sum() < 12:
+                continue
+            t,observed = t[keep],observed[keep]
+            xy_observed = xy[good,peak[good]][keep]
+            bins = []
+            for i in range(10):
+                use = np.minimum(9,(10*t/(length-1)).astype(int)) == i
+                if use.sum() < 12 or np.ptp(t[use]) < .04*length:
+                    bins.append(None)
+                    continue
+                line = np.polyval(np.polyfit(t[use],observed[use],1),t[use])
+                bins.append(dict(samples=int(use.sum()),
+                    transition_rms_card_px=round(float(np.sqrt(np.mean((observed[use]-line)**2))),4),
+                    source_endpoints_px=xy_observed[use][[0,-1]].tolist()))
+            if any(bins):
+                results.append(dict(edge=name, deciles=bins,
+                    minimum_source_px_per_canvas_px=float(density.min()),
+                    classification="unvalidated_optical_transition",grade_effect=None))
+            continue
         results.append(dict(edge=name, samples=int(good.sum()),
             sampled_fraction=float(good.sum()/len(positions)),
             transition_residual_rms_card_px=float(np.sqrt(np.mean((observed-fit)**2))),
@@ -365,3 +403,36 @@ def validate_perimeter_registration(reference, image, transform, slot, validatio
                                 artwork_error_px=artwork_error,samples=int(good.sum()), aperture=aperture))
     return dict(verified=bool(max(errors)<=2.),local_error_px=max(errors),
                 edges=diagnostics,method="outline_and_local_artwork",grade_effect=None)
+
+
+def full_perimeter_observations(image, transform, canvas_shape, quality, glare, sha256):
+    """Source-pixel strips from a detected full card, before cross-photo fusion.
+
+    Deciles run left to right or top to bottom in this view. Adjacent terminal
+    deciles cover a corner's flanks, not its apex or radius. Estimated sampling
+    density uses nominal card dimensions and does not calibrate physical scale.
+    """
+    from .detect import CARD_W_MM
+    from .quality import MIN_PX_FINE
+
+    if (not quality["card_width_px"] >= MIN_PX_FINE or not quality["sharpness_var"] >= 20
+            or not quality["perspective_skew"] <= .08 or glare["border_overexposed"]):
+        return None
+    edges = {}
+    for name in ("top", "bottom", "left", "right"):
+        signals = native_perimeter_signals(image,transform,"edge_"+name,canvas_shape,full_view=True)
+        if signals:
+            edge = signals[0]
+            edge["estimated_min_source_px_per_mm"] = round(
+                edge["minimum_source_px_per_canvas_px"]*(canvas_shape[1]-1)/CARD_W_MM, 2)
+            edges[name] = edge
+    if not edges:
+        return None
+    corners = {}
+    for corner, horizontal, vertical in (("tl","top","left"),("tr","top","right"),
+                                          ("bl","bottom","left"),("br","bottom","right")):
+        flanks = [(horizontal, 9 if corner[1]=="r" else 0), (vertical, 9 if corner[0]=="b" else 0)]
+        if all(edge in edges and edges[edge]["deciles"][index] for edge,index in flanks):
+            corners[corner] = flanks
+    return dict(edges=edges, corner_flanks=corners, sha256=sha256,
+                scale_basis="nominal card width", grade_effect=None)
