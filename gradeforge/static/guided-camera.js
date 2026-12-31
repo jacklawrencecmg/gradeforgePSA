@@ -74,7 +74,7 @@
 
   let lighting,controls,capturedLight;
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
-  const rules={holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
+  const rules={fullFit:.87, holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
   let lastSample=0, deviceId='';
   const switcher=el('#gc-switch');
   async function listCameras(mine, preferred) {
@@ -118,7 +118,7 @@
     return 5/7;
   }
 
-  function layout(id,w,h,ratio=cardRatio()) {
+  function layout(id,w,h,ratio=cardRatio(),fullFit=rules.fullFit) {
     const corner=id.includes('_corner_'), edge=id.includes('_edge_');
     const part=id.split('_').pop(), detail=id==='detail', angle=id.startsWith('angled_');
     if (corner || edge) {
@@ -134,7 +134,7 @@
         'Match the '+part+' edge to the line. Center the middle of that edge.'};
     }
     if(angle) ratio*=.91;
-    const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : .80;
+    const fill=id.endsWith('_closeup') ? .93 : detail ? .68 : id.endsWith("_full") ? fullFit : .80;
     const width=Math.min(w,h*ratio)*fill, height=width/ratio;
     const prior=angle && window.smartCapture?.priorLight?.(id);
     const opposite={left:'right',right:'left',top:'bottom',bottom:'top'}[prior];
@@ -144,6 +144,7 @@
     return {segments:points.map((p,i)=>[p,points[(i+1)%4]]),detail,angle,
       help:opposite?'Keep the card still. Move the light toward the '+opposite+'.':id==='back_light_1'?'Keep the back flat. Move the light sideways to reveal surface marks.':detail?'Center a textured surface detail inside the guide. Hold steady for a sharp photo.':
       angle?'Tilt the '+(tilt>0?'right':'left')+' side toward you. Fit all four edges inside the tilted guide.':
+      id.endsWith('_full')?'Fill the outline and leave a small gap around all four edges.':
       fill>.9?'Move closer. Keep all four corners inside the outline.':'Fit all four edges to the outline on a contrasting background.'};
   }
 
@@ -326,7 +327,13 @@
         const nominal=cardRatio();
         // Keep normal framing stable. Adapt to coherent specialty outlines only.
         const aspect=!guide.angle && short<.98 && Math.abs(short-nominal)>.05 ? short : nominal;
-        Object.assign(guide,layout(id,w,h,ratio>1 ? 1/aspect : aspect));
+        const oriented=ratio>1 ? 1/aspect : aspect;
+        // Use the measured silhouette to retain the old working distance for
+        // phones with longer minimum focus distances. No lens or image zoom.
+        const {top,bottom,left,right}=perimeter.margin;
+        const occupied=Math.max((w-left-right)/w,(h-top-bottom)/h);
+        const fit=Math.max(.80, Math.min(rules.fullFit, occupied));
+        Object.assign(guide,layout(id,w,h,oriented,fit));
       }
       guide.perimeter=perimeter;
     }
@@ -358,10 +365,13 @@
     if(guide.perimeter && !guide.angle){
       const {rotation,perspective}=guide.perimeter;
       // A wide card can exceed the guide while internal artwork still matches it.
-      const {left,right}=guide.perimeter.margin;
+      const {left,right,top,bottom}=guide.perimeter.margin;
       const [start,end]=guide.segments[0];
-      if(guide.perimeter.ratio>1 && w<h && w-left-right>(end[0]-start[0])*1.1)
+      if(guide.perimeter.ratio>1 && w<h && w-left-right>Math.min((end[0]-start[0])*1.1,id.endsWith('_full')?w*.91:w))
         return near+' Straighten the card within the wide guide.';
+      // A printed inner border can align while the physical rim is clipped.
+      if(id.endsWith('_full') && [left,right,top,bottom].every(Number.isFinite) &&
+         (Math.min(left,right)<w*.03 || Math.min(top,bottom)<h*.03))return near;
       if(perspective>.14)return 'Hold the camera parallel to the card.';
       if(Math.abs(rotation)>.08)return rotation>0?'Rotate the card counterclockwise.':'Rotate the card clockwise.';
     }
