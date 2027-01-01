@@ -15,6 +15,7 @@
       <canvas id="gc-still" hidden aria-label="Captured photo"></canvas>
     </div>
     <p role="status" id="gc-status"></p>
+    <p id="gc-capability" hidden></p>
     <progress max="1" value="0" aria-label="Hold steady for automatic capture"></progress>
     <small id="gc-adjust" role="status"></small>
     <footer>
@@ -75,7 +76,9 @@
   let lighting,controls,capturedLight;
   const colors={close:'#ff4949',far:'#ffbf36',ready:'#32e77b'};
   const rules={fullFit:.87, holdMs:550, maxGap:320, minPixels:400, minHits:13, tiltHits:12, cornerHits:12};
-  let lastSample=0, deviceId='';
+  let lastSample=0, deviceId='', cameraTuned=false, reviewBlob=null;
+  const initialVideo={width:3840,height:2160};
+  let requestedVideo=initialVideo;
   const switcher=el('#gc-switch');
   async function listCameras(mine, preferred) {
     try {
@@ -437,12 +440,12 @@
     stream=null; video.srcObject=null;
     previous=null; locked=0; sample.width=0; meter.value=0; shoot.disabled=true;
   }
-  let continuous=false, waiting=false, anchor=null, signature;
+  let autoFinish=false, continuous=false, waiting=false, anchor=null, signature;
   function close() {
     quiet();
     continuous=waiting=switcher.disabled=false;
     anchor=null;capturedLight=null;
-    stop(); input=null; still.width=0; sample.width=0;
+    stop(); reviewBlob=null; input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
   function fail() {
@@ -465,6 +468,7 @@
     previous=null; locked=0; lastTime=-1; meter.value=0;
     feedback('Hold steady.');
     outline(layout(slotFor(input),sample.width,sample.height),false);
+    if(stream)reportCamera(stream.getVideoTracks()[0],false);
     return true;
   }
   video.addEventListener('loadedmetadata',syncFrame);
@@ -479,18 +483,23 @@
     if(verified)window.capturePreflight?.set(target.files[0],{slot:target.id,reference:verifiedReference,scan});
     target.dataset.captureWarning=still.dataset.warning;
     target.dataset.method=still.dataset.method;
+    const report=window.scanCameraReport;
+    target.dataset.deliveredWidth=String(report?.still_width || still.width);
+    target.dataset.deliveredHeight=String(report?.still_height || still.height);
     try { navigator.vibrate?.(30); } catch {}
     target.dispatchEvent(new Event('change',{bubbles:true}));
   }
-  function advance(){
+  function advance(reviewOnly=false){
     const mine=session,target=input;
     waiting=shoot.disabled=switcher.disabled=true;
     locked=meter.value=0;
     anchor=signature;
     say('Photo captured. Checking photos…');
-    still.toBlob(async blob=>{
+    photograph().then(async blob=>{
       if(mine!==session)return;
       try {
+        if(!blob)throw Error('camera frame unavailable');
+        if(reviewOnly)return review(blob,still.dataset.warning);
         let verifiedReference,scan;
         {
           const body=new FormData();
@@ -515,19 +524,18 @@
           if(mine!==session)return;
           if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
           if(warning || !continuous){
-            still.dataset.warning=warning;
-            waiting=switcher.disabled=false;
-            stop();
-            video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
-            still.hidden=again.hidden=use.hidden=false;
-            say(warning?'Review recommended. '+warning+' Retake or use this photo.':'Photo captured.');
-            return;
+            return review(blob,warning);
           }
         }
         attach(target,blob,verifiedReference,true,scan);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
-        if(!next)return close();
+        if(!next){
+          const submit=autoFinish;
+          close();
+          if(submit)window.smartCapture.finishScan();
+          return;
+        }
         input=next;
         el('#gc-title').textContent=input.getAttribute('aria-label');
         const suggestion=scan?.choices?.[0];
@@ -538,7 +546,114 @@
         waiting=switcher.disabled=false;
         say('Show the next view.');
       } catch { if(mine===session)fail(); }
-    },'image/jpeg',.97);
+    }).catch(()=>{if(mine===session)fail();});
+  }
+  function review(blob,warning){
+    reviewBlob=blob;
+    frame.style.aspectRatio=still.width+'/'+still.height;
+    frame.style.setProperty('--gc-ratio',still.width/still.height);
+    still.dataset.warning=warning;
+    waiting=switcher.disabled=false;
+    stop();
+    video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
+    still.hidden=again.hidden=use.hidden=false;
+    say(warning?'Review recommended. '+warning+' Retake or use this photo.':'Photo captured.');
+  }
+  function frameBlob(){
+    return new Promise(resolve=>still.toBlob(resolve,'image/jpeg',.97));
+  }
+  // On browsers without usable still capture, encode the frozen frame,
+  // never a later video frame. A late device response cannot change a new scan.
+  async function photograph(){
+    const track=stream?.getVideoTracks?.()[0], mine=session;
+    const report=window.scanCameraReport || {};
+    delete report.still_width;
+    delete report.still_height;
+    if(typeof ImageCapture!=='function' || !track)return frameBlob();
+    let timeout, expire;
+    const deadline=new Promise(resolve=>{
+      expire=()=>{timeout=null;resolve(null);};
+      // Some video-only sources expose ImageCapture but never answer
+      // capability queries. Bound that separately from photo encoding.
+      timeout=setTimeout(expire,900);
+    });
+    const pending=(async()=>{
+      const camera=new ImageCapture(track);
+      let settings;
+      try {
+        const caps=await camera.getPhotoCapabilities?.();
+        const w=caps?.imageWidth?.max, h=caps?.imageHeight?.max;
+        if(Number.isInteger(w) && Number.isInteger(h) && w>0 && h>0 &&
+           Math.max(w,h)<=16384 && w*h<=52000000 && w*h>=still.width*still.height)
+          settings={imageWidth:w,imageHeight:h};
+      } catch { /* Some implementations only support default still settings. */ }
+      if(session!==mine || !timeout)return null;
+      clearTimeout(timeout);
+      timeout=setTimeout(expire,3000);
+      const blob=settings?await camera.takePhoto(settings):await camera.takePhoto();
+      if(!blob?.size || blob.size>30*1024*1024 || !timeout || mine!==session)return null;
+      const image=new Image(), url=URL.createObjectURL(blob);
+      try {
+        image.src=url;
+        await image.decode();
+        const w=image.naturalWidth,h=image.naturalHeight;
+        if(Math.max(w,h)>16384 || w*h>52000000 || w*h<still.width*still.height)return null;
+        return {image,blob,w,h};
+      } finally { URL.revokeObjectURL(url); }
+    })();
+    try {
+      const result=await Promise.race([pending,deadline]);
+      if(session!==mine)return null;
+      if(result){
+        const {blob,image,w,h}=result;
+        // Display a bounded review while retaining the original device file.
+        const scale=Math.min(1,Math.max(still.width,still.height)/Math.max(w,h));
+        still.width=Math.round(w*scale); still.height=Math.round(h*scale);
+        still.getContext('2d').drawImage(image,0,0,still.width,still.height);
+        window.scanCameraReport={...window.scanCameraReport,still_width:w,still_height:h};
+        return blob;
+      }
+    } catch { /* Unsupported, rejected or undecodable still. */ }
+    finally { clearTimeout(timeout); timeout=null; }
+    if(session!==mine)return null;
+    el('#gc-capability').textContent='Still capture unavailable. Using the original live frame.';
+    return frameBlob();
+  }
+  function reportCamera(track,tune){
+    try{
+      const caps=track?.getCapabilities?.()||{};
+      const settings=track?.getSettings?.()||{};
+      const maxW=Number(caps.width?.max), maxH=Number(caps.height?.max);
+      const current=Number(settings.width)||video.videoWidth||0;
+      if(tune && !cameraTuned && Number.isFinite(maxW) && maxW>current && maxW<=8192 && track.applyConstraints){
+        cameraTuned=true;
+        requestedVideo={width:maxW,height:Number.isFinite(maxH)?maxH:initialVideo.height};
+        Promise.resolve().then(()=>track.applyConstraints({width:{ideal:maxW},height:{ideal:requestedVideo.height}}))
+          .then(()=>{if(stream?.getVideoTracks()[0]===track)reportCamera(track,false);}).catch(()=>{});
+      }
+      const supports={device_orientation:'DeviceOrientationEvent' in window,device_motion:'DeviceMotionEvent' in window};
+      if('ImageCapture' in window)supports.image_capture=typeof ImageCapture==='function';
+      if('torch' in caps)supports.torch=caps.torch===true || caps.torch?.includes?.(true)===true;
+      if(caps.focusMode)supports.focus_mode=true;
+      if(caps.exposureCompensation!=null)supports.exposure_compensation=true;
+      if(caps.whiteBalanceMode)supports.white_balance=true;
+      if(caps.zoom!=null)supports.zoom=true;
+      window.scanCameraReport={
+        requested_width:requestedVideo.width,
+        requested_height:requestedVideo.height,
+        negotiated_width:Number(settings.width)||undefined,
+        negotiated_height:Number(settings.height)||undefined,
+        video_width:video.videoWidth||undefined,
+        video_height:video.videoHeight||undefined,
+        supports
+      };
+      const cap=el('#gc-capability');
+      const live=video.videoWidth?`Live preview ${video.videoWidth}×${video.videoHeight}. `:'';
+      cap.hidden=false;
+      cap.textContent=live+(supports.image_capture
+        ?'A still photo is requested when this camera allows it. The preview is not treated as that still.'
+        :'This browser has no still-photo capture. Automatic photos use the live frame, or upload a full-resolution picture.');
+    }catch{ /* A missing capability report must not stop the camera. */ }
   }
   function capture(automatic=false) {
     if(waiting)return;
@@ -555,11 +670,7 @@
     capturedLight=lighting;
     still.dataset.warning=issue || resolutionHint(slotFor(input),guide,still.width/sample.width);
     still.dataset.method=automatic===true?'automatic':'manual';
-    if(!issue && (continuous || lighting?.p.kind==='directional'))return advance();
-    stop();
-    video.hidden=lines.hidden=shoot.hidden=meter.hidden=true;
-    still.hidden=again.hidden=use.hidden=false;
-    say(still.dataset.warning?'Review recommended. '+still.dataset.warning+' Retake or use this photo.':'Photo captured.');
+    return advance(Boolean(issue) || (!continuous && lighting?.p.kind!=='directional'));
   }
   function tick() {
     if(waiting)return;
@@ -584,6 +695,7 @@
   }
   async function start(preferred='') {
     stop();
+    cameraTuned=false; reviewBlob=null; requestedVideo=initialVideo; window.scanCameraReport=null;
     const mine=session;
     nativeWidth=nativeHeight=0; still.width=0; lastTime=-1; lastSample=0;
     // Keep the inline video visible during startup on mobile Safari.
@@ -602,12 +714,13 @@
           facingMode:{ideal:'environment'},
           ...(preferred ? {deviceId:{ideal:preferred}} : {})
         }),
-        width:{ideal:2560},height:{ideal:1920}}});
+        width:{ideal:initialVideo.width},height:{ideal:initialVideo.height}}});
       if(session!==mine) { s.getTracks().forEach(t=>t.stop()); return; }
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
       controls=window.captureLighting?.control(s.getVideoTracks()[0],el('#gc-torch'),el('#gc-adjust'));
       await video.play();
+      if(session===mine)reportCamera(s.getVideoTracks()[0],true);
       if(session===mine) listCameras(mine,preferred);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
     } catch { if(session===mine) fail(); }
@@ -625,20 +738,17 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden && dialog.open) close();});
   use.onclick=()=>{
     if(use.disabled || !input) return;
-    const target=input, mine=session;
     use.disabled=true;
-    still.toBlob(blob=>{
-      if(mine!==session || !dialog.open) return;
-      try {
-        attach(target,blob);
-        close();
-      } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }
-    },'image/jpeg',.97);
+    try {
+      attach(input,reviewBlob);
+      close();
+    } catch { say('Could not attach the photo. Choose a file instead.'); use.disabled=false; }
   };
-  let guided=false;
-  window.guidedSession=target=>{
+  let guided=false, requestedFinish=false;
+  window.guidedSession=(target,finish=false)=>{
+    requestedFinish=finish===true;
     guided=true;
-    try {target.click();} finally {guided=false;}
+    try {target.click();} finally {guided=requestedFinish=false;}
   };
   function bindCamera(target) {
     const launch=document.createElement('button');
@@ -650,6 +760,7 @@
     launch.onclick=()=>{
       const nativeCamera=document.getElementById(target.dataset.nativeCamera);
       if(!navigator.mediaDevices?.getUserMedia && nativeCamera)return nativeCamera.click();
+      autoFinish=guided && requestedFinish;
       continuous=guided || (window.smartCapture?.active && !target.files.length && target.id==='front_full');
       input=target;
       el('#gc-title').textContent=title;

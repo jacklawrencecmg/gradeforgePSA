@@ -28,8 +28,14 @@ def _card(data,width=640):
 def text_candidates(text):
     lines=[re.sub(r"\s+"," ",line).strip()[:120] for line in text.splitlines() if line.strip()]
     years=sorted(set(re.findall(r"\b(?:19[0-9]{2}|20[0-9]{2})\b",text)))
-    numbers=list(dict.fromkeys(re.findall(r"(?:#|\bNo\.?\s*)([A-Z0-9-]{1,12})(?![A-Z0-9-])|\b([0-9]{1,4}/[0-9]{1,4})\b",text,re.I)))
-    return {"recognized_lines":lines[:25],"possible_years":years[:12],
+    numbers=list(dict.fromkeys(re.findall(r"(?:#[ \t]*|\bNo(?:\.[ \t]*|[ \t]+|(?=\d)))([A-Z0-9-]{1,12})(?![A-Z0-9-])|\b([0-9]{1,4}/[0-9]{1,4})\b",text,re.I)))
+    # Product tokens are OCR observations, not verified checklist matches.
+    products = [name for name in ("Mosaic", "Prizm", "Optic", "Select", "Chrome", "Finest", "Inception")
+                if re.search(r"\b" + re.escape(name) + r"\b", text, re.I)]
+    manufacturers = [name for name in ("Panini", "Topps", "Bowman", "Upper Deck", "Donruss")
+                     if re.search(r"\b" + re.escape(name) + r"\b", text, re.I)]
+    return {"possible_products": products, "possible_manufacturers": manufacturers,
+            "recognized_lines":lines[:25],"possible_years":years[:12],
             "possible_card_numbers":[a or b for a,b in numbers][:12],
             "note":"OCR suggestions only. Confirm player, set, year, number and parallel manually."}
 
@@ -70,8 +76,35 @@ def read_rect(rect, mask=None):
     return {"status":"evaluated",**text_candidates(text)}
 
 
+def read_identity_regions(rect, mask=None, *, reader=None):
+    """Use the calling pipeline's OCR provider for both passes."""
+    read = reader or read_rect
+    def recognize(image, valid):
+        return read(image) if reader is not None and valid is None else read(image, valid)
+
+    result = recognize(rect, mask)
+    if result.get("status") != "evaluated":
+        return result
+    parsed = text_candidates("\n".join(result.get("recognized_lines", [])))
+    # A sparse full-card OCR pass may miss a small nameplate. Retry a
+    # bounded lower-card region only when no product or number was read.
+    if any(result.get(k) or parsed[k] for k in ("possible_products", "possible_card_numbers")):
+        return result
+    start = rect.shape[0] * 2 // 3
+    lower = recognize(rect[start:], mask[start:] if mask is not None else None)
+    if lower.get("status") != "evaluated":
+        return result
+    # Reserve room for recovered text even if the full-card pass hit
+    # the line limit. Preserve full-card metadata across the merge.
+    lines = list(dict.fromkeys(result.get("recognized_lines", []) + lower.get("recognized_lines", [])))
+    merged = text_candidates("\n".join(lines))
+    if len(lines) > 25:
+        merged["recognized_lines"] = lines[:15] + lines[-10:]
+    return {**result, **merged, "ocr_regions": ["full_card", "lower_third"]}
+
+
 def identify_card(data):
-    return read_rect(*_card(data,900))
+    return read_identity_regions(*_card(data, 900))
 
 
 def compare_cards(first,second):

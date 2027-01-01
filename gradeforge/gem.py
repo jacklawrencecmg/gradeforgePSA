@@ -19,6 +19,8 @@ Design rules:
 """
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import numpy as np
 from .next_gen_analysis import next_gen_analyzer
 from .quantum_analysis import quantum_analyzer
@@ -260,7 +262,8 @@ _CHAR_META = {
 
 
 def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None = None,
-                model: dict | None = None, reliability: dict | None = None) -> dict:
+                model: dict | None = None, reliability: dict | None = None, *,
+                model_provider: Callable[[dict], dict | None] | None = None) -> dict:
     """result: pipeline output with 'front'/'back' side dicts (and optionally 'card_traits')."""
     std = std or load_standards(result.get("standards_version"))
     traits = {**(result.get("card_traits") or {}), **(traits or {})}
@@ -310,13 +313,20 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
                 observed = {"clear": "No finding at adequate coverage.", "limited": "No finding, but coverage is incomplete.",
                             "not_assessable": "Not assessable from the supplied photos."}.get(st, "See notes.")
             detail = None
-            if group in ("corners", "edges") and roi == "partial":
+            if group in ("corners", "edges") and side_ok:
                 key_name = "radius_mm" if group == "corners" else "roughness_rms_mm"
                 item = next((i for i in (s.get("wear") or {}).get(group, [])
                              if key == group[:-1] + "_" + i["id"]), None)
-                if item and item.get("outline_only") and item.get(key_name) is not None:
-                    detail = {key_name: item[key_name], "scope": "Outline only, estimated from image scale"}
-                    if not ids:
+                if (item and (item.get("outline_only") or (roi == "yes" and item.get("status") in
+                             ("clean_observed", "minor_candidate", "visible_candidate"))
+                         or (item.get("measurement_sources") or {}).get(key_name))
+                        and isinstance(item.get(key_name), (int, float))
+                        and not isinstance(item[key_name], bool) and np.isfinite(item[key_name]) and item[key_name] >= 0):
+                    scope = "Measured outline" if roi == "yes" else "Outline only"
+                    detail = {key_name: item[key_name], "scope": scope + ", estimated from image scale"}
+                    if (item.get("measurement_sources") or {}).get(key_name):
+                        detail["measurement_sources"] = item["measurement_sources"][key_name]
+                    if not ids and roi != "yes":
                         observed = "Outline measured. Whitening remains uncertain."
             states = {f["id"]: finding_state(f) for f in fs if f["id"] in ids}
             chars.append({"id": cid, "label": label, "group": group, "side": name,
@@ -368,6 +378,10 @@ def analyze_gem(result: dict, std: Standards | None = None, traits: dict | None 
     findings = [f for side in sides.values() if side and side.get("ok")
                 for f in side.get("findings", []) if f.get("status") != "rejected"]
     result["advanced_ai_fusion"] = _experimental_diagnostics(findings)
+    # Model features depend on measured characteristics and finish only.
+    # Resolve the public prediction before assembling the single verdict.
+    if model_provider is not None:
+        model = model_provider({"characteristics": chars, "card_traits": {"finish": finish}})
     return _assemble(result, std, sides, chars, finish, model, reliability)
 
 
@@ -620,10 +634,14 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
         caps_c.append(cc)
         caps_o.append(co)
     cen = {c["side"]: c for c in chars if c["group"] == "centering"}
-    if f_ok and cen["front"].get("detail"):
-        fd = cen["front"]["detail"]
-        bd = (cen["back"].get("detail") or {})
-        c_cons, c_opt = _centering_ceilings(std, fd["worst_pct"], bd.get("worst_pct"), fd["uncertainty_pct"], bd.get("uncertainty_pct", 0.0))
+    # Either measured face can constrain the ceiling. Missing measurements
+    # remain explicit grade blockers below and contribute no invented ratio.
+    fd = cen["front"].get("detail") or {}
+    bd = cen["back"].get("detail") or {}
+    c_cons = None
+    if fd or bd:
+        c_cons, c_opt = _centering_ceilings(std, fd.get("worst_pct"), bd.get("worst_pct"),
+                                          fd.get("uncertainty_pct"), bd.get("uncertainty_pct"))
         caps_c.append(c_cons)
         caps_o.append(c_opt)
     # PSA describes a 9 as tolerating one minor flaw (secondary wording): two or more distinct flaw sites cap at 8 (model).
@@ -641,7 +659,7 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     for c in chars:
         if c["group"] != "centering" and c["grade_cap"][0] == cons and cons < 10:
             binding.append(c["id"])
-    if cons < 10 and any(c["group"] == "centering" for c in chars) and not binding:
+    if cons < 10 and c_cons == cons:
         binding.append("centering")
     if multi_c and cons == 8:
         binding.append("multiple_flaw_sites")
@@ -731,14 +749,13 @@ def _assemble(result, std, sides, chars, finish, model, reliability):
     # ----- evidence sufficiency and most likely grade -----
     gap_chars = [c["id"] for c in chars if c["impact"] == "open" and not c["human_required"]]
     unreviewed = [fid for c in chars for fid in c["findings"] if not _is_confirmed(result, fid)]
-    reconciliation = {name: (side or {}).get("physical_reconciliation", {}) for name, side in sides.items()}
-    ambiguous_sites = [name for name, record in reconciliation.items() if record.get("ambiguous")]
+    ambiguous_sites = [name for name, record in site_evidence.items() if record.get("ambiguous")]
     if ambiguous_sites:
         evidence_gaps.extend(name + ": ambiguous physical defect correspondence" for name in ambiguous_sites)
     most_likely, sufficient = numerical_grade_decision(cons, opt, evidence_gaps, gap_chars, unreviewed, model)
     most_likely["physical_reconciliation"] = {name: {"groups": len(record.get("groups", [])),
         "ambiguous": len(record.get("ambiguous", [])), "grade_effect": None}
-        for name, record in reconciliation.items()}
+        for name, record in site_evidence.items()}
     most_likely["corroborated_candidates"] = [f["id"] for side in sides.values()
         for f in (side or {}).get("findings", []) if f.get("status") == "candidate"
         and f.get("automatic_resolution", {}).get("state") == "corroborated_candidate"]

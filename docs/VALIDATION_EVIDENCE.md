@@ -78,3 +78,69 @@ Local reproduction found synchronous storage on the event loop and 21 overlappin
 ### Full-card guide follow-up to fd6f507
 
 The shared Analysis and Centering camera starts at 87% of the limiting span and uses the detected perimeter to accommodate the earlier 80% fit. Keep all four edges visible. No digital zoom, exposure changes or new delay. An additional 800 by 1000 synthetic scene tests green automatic capture with a card 870 pixels tall. The 17 selected Chromium cases passed together. The native portrait case intermittently returned no preview box in standalone testing, then passed four runs with failure logging. Physical autofocus, customer capture time and real-device success remain unverified. This implementation uses the current dynamic geometry rather than introducing PR 26's extra closer timer.
+
+### PR 30 P0 recovery
+At b05d871 the archived pytest logs in run 52831086683, shards 0 and 5,
+showed missing orientation and preflight OCR calls. The targeted reader had
+bypassed the scan provider. Both cases passed locally after reconnecting it
+(7 tests including identity controls). Ten OCR/card controls passed separately.
+The original Adams images and saved report were unavailable. The Mosaic
+text fixture is synthetic and proves no real recognition accuracy.
+
+c1a1c94 records nominal sampling estimates and optical transitions in ten
+segments per edge and the two adjoining flanks per corner. Three synthetic
+controls passed. This is not a calibrated apex radius or proof of damage.
+faf46dd preserves measured geometry and separates reverse centering limits
+from multiple flaw limits. Ten focused tests passed. b735c03 exposes
+partial measurements without asserting clean condition, checked at 390 and
+1440 px in Chromium. No activation of new grading models or thresholds.
+
+The CSV evaluation previously discarded invalid rows and only reported
+ceiling-based diagnostics. The projections block now scores only grades
+released by the integrity gate. Availability includes all submitted rows
+and a separate evaluated denominator. Errors exit nonzero. This CSV tool
+does not establish independent physical identity or authorize a model.
+Use the dataset registry's group and image split audits before evaluation.
+Six focused validation tests passed including both new population controls.
+
+## Smart Scan release candidate after 27ef7b4
+
+Retain the shared camera on both pages. The free tool remains front-only.
+Retain the upload fallback and precision containers for restricted browsers
+and deliberate close-ups. All modes enter the same analysis form and the
+existing request recovery and billing paths. Only an explicit guided start
+opts into automatic finish. Require the current full inventory, both sides,
+no pending request or further suggestion, visible page and affirmative
+server readiness. A partial check cannot certify the opposite side.
+
+Consolidated the model path in analyze.py and gem.py. One observation
+pass feeds the model provider. The former second characteristic assembly
+and experimental diagnostics pass were redundant. Three controls reproduced
+the duplication, then 36 targeted checks passed. Keep saved reports and
+existing public APIs. No modules, routes, dependencies or data were deleted.
+Static and runtime coverage is insufficient to certify other removals.
+Keep original JPEG stills through review and retain the shutter frame
+as fallback. Camera capability reports do not establish physical accuracy.
+Twenty-one scan state tests passed. Known stand obstructions constrain
+readiness. Recognition of arbitrary stand shapes from images is unverified.
+
+Synthetic local comparison using tests.benchmark_completion.measure,
+b05d871 versus 02275af, one submission per count and concurrent processes.
+These are observations, not medians or validation of real cards.
+
+| Photos | Before s | After s | Assessed on both | Follow-up |
+|---|---|---|---|---|
+|2|5.212|1.794|18|front angle|
+|4|16.699|16.486|18|front angle|
+|7|27.029|28.651|18|front angle|
+|8|46.701|43.893|18|front angle|
+|13|84.124|76.777|20|reverse lighting|
+|23|157.596|160.627|20|reverse lighting|
+|24|146.744|166.133|22|none|
+
+All originals were verified on this fixture. Neither revision issued
+a grade in any case. At 24 views a 10 ceiling cannot prove a 10.
+These timings miss the Smart and comprehensive targets and predate
+the single-pass change. Do not infer scan duration, customer retakes,
+PSA accuracy or physical device compatibility. The Adams incident cannot
+be reproduced from the summary alone.

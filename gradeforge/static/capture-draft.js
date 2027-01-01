@@ -70,7 +70,7 @@ window.captureDraft = function({selected,valid,reverseLight,refresh,active,getSt
             remember({...ref,strategy,expires:Date.now()+ref.ttl*1000});
             if(version!==revision || submitting){await clear();return;}
             track();
-            note.textContent='Photos saved for 15 minutes. Return to Smart Analysis in this tab to resume.';
+            note.textContent='Photos saved for 15 minutes. Return to Smart Scan in this tab to resume.';
         }catch{
             note.textContent='Could not save. Keep this tab open. Temporary saves allow up to 64 MB.';
         }finally{running=false;render();}

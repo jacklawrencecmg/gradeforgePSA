@@ -832,7 +832,9 @@ def test_preview_cannot_certify_borderless_grading(chromium, app_url):
         expect(page.locator(".report-lead")).to_contain_text("Not established", timeout=90000)
         expect(page.locator(".ggiq-summary").filter(has=page.locator(".report-lead"))).to_contain_text(
             "outline measurements are available")
-        expect(page.locator(".condition-grid")).to_contain_text("Partial coverage")
+        expect(page.locator(".condition-grid")).to_contain_text("Outline measured · condition uncertain")
+        expect(page.locator(".condition-grid")).to_contain_text("Unable to assess")
+        expect(page.locator(".condition-grid")).not_to_contain_text("No issue detected")
         expect(page.locator('[data-stage="Corner Analysis"] .stage-status')).to_have_text("Partial")
         expect(page.locator('[data-stage="Projected PSA Grade Calculation"] .stage-status')).to_have_text("Unable to Assess")
     finally:
@@ -1013,14 +1015,7 @@ def test_smart_library_and_report(chromium, app_url):
         context.close()
 
 
-def test_smart_continuous(chromium, app_url):
-    from playwright.sync_api import expect
-    context=chromium.new_context(viewport={"width":390,"height":844})
-    try:
-        page=context.new_page()
-        page.set_default_timeout(8000)
-        page.on("pageerror",lambda error:print(str(error)[:170]))
-        page.add_init_script("""
+FLIP_CAMERA = """
         window.tracks=[];
         Object.defineProperty(navigator,'mediaDevices',{value:{getUserMedia:async()=>{
           const c=document.createElement('canvas'); c.width=1600;c.height=2000;
@@ -1036,7 +1031,17 @@ def test_smart_continuous(chromium, app_url):
           },50);
           return s;
         }}});
-        """)
+        """
+
+
+def test_smart_continuous(chromium, app_url):
+    from playwright.sync_api import expect
+    context=chromium.new_context(viewport={"width":390,"height":844})
+    try:
+        page=context.new_page()
+        page.set_default_timeout(8000)
+        page.on("pageerror",lambda error:print(str(error)[:170]))
+        page.add_init_script(FLIP_CAMERA)
         page.goto(app_url)
         page.click("#mode-smart")
         page.click("#smart-start")
@@ -1939,5 +1944,44 @@ def test_progress_does_not_queue_requests_behind_a_slow_save(chromium, app_url):
                 return [count,cancelled,manager.pollRequest===null];
             } finally { window.fetch=original; }
         }""") == [1, True, True]
+    finally:
+        page.close()
+
+
+@pytest.mark.parametrize("width,status", [(320,"ready_to_analyze"), (375,"stopped"),
+                                         (390,"collecting"), (430,"ready_to_analyze")])
+def test_scan_finish_once(chromium, static_url, width, status):
+    from contextlib import nullcontext
+    page = chromium.new_page(viewport={"width":width, "height":844})
+    submissions = []
+    page.add_init_script(FLIP_CAMERA)
+    page.route("**/api/smart", lambda r:r.fulfill(json={"enabled":True,"default":True}))
+    page.route("**/api/photo/capture-check", lambda r:r.fulfill(json={"accepted":True}))
+    page.route("**/api/smart/check", lambda r:r.fulfill(json={
+        "slots":["back_full","front_full"],"choices":[],"identified":False,
+        "readiness":{"status":status,"photographs":2,"summary":"Checked"},
+        "sides":{s:{"ready":dict(centering=True,corners=True,edges=True,surface=True),
+                    "structure":"visible_outline_only","suggestions":[]} for s in ("front","back")}}))
+    def receive(route):
+        submissions.append(route.request.post_data_buffer)
+        route.fulfill(status=503,json={"detail":"Temporary interruption"})
+    page.route("**/api/analyze*", receive)
+    try:
+        page.goto(static_url)
+        page.click("#smart-start")
+        page.wait_for_function("front_full.files.length===1",timeout=12000)
+        # The request event precedes the route handler reading the multipart body.
+        response = (page.expect_response("**/api/analyze*", timeout=20000)
+                    if status == "ready_to_analyze" else nullcontext())
+        with response:
+            page.evaluate("window.flipped=true")
+            page.wait_for_function("back_full.files.length===1 && !document.querySelector('#guided-camera').open",timeout=15000)
+        assert len(submissions)==int(status=="ready_to_analyze")
+        page.evaluate("window.smartCapture.finishScan()")
+        page.wait_for_timeout(500)
+        assert len(submissions)==int(status=="ready_to_analyze")
+        if submissions:
+            assert all(f'name="{s}"'.encode() in submissions[0] for s in ("front","back"))
+        assert page.evaluate("front_full.files.length===1 && back_full.files.length===1 && tracks[0].readyState==='ended'")
     finally:
         page.close()

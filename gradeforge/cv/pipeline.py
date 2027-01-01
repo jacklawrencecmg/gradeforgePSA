@@ -25,7 +25,7 @@ from .edges import analyze_edges
 from .evidence import write_evidence
 from .exterior import screen_exterior
 from .lighting import build_stack
-from .local_inspection import inspect_corner_crop, native_perimeter_signals
+from .local_inspection import inspect_corner_crop, native_perimeter_signals, full_perimeter_observations
 from .prep import sha256
 from .quality import assess_quality
 from .register import ECC_MAX_RESIDUAL_PX, artwork_features, orb_features, register_artwork, register_ecc, register_orb
@@ -269,6 +269,14 @@ def _full_view(data, side, role, img, det, cw, name=None, reuse_scope=None):
         row["detector_failures"] = [{"component": "centering", "error": cen["failure"]}]
         for key in ("centering_horizontal", "centering_vertical", "centering_uncertainty"):
             row["checks"][key] = {"status": "failed", "reason": cen["failure"]}
+    if row["status"] == "evaluated":
+        try:
+            strips = full_perimeter_observations(img, transform, rect.shape, quality, glare, row["sha256"])
+            if strips:
+                row["source_perimeter"] = strips
+        except PHOTO_ERRORS as exc:
+            row.setdefault("detector_failures", []).append(
+                dict(component="source_perimeter", error=type(exc).__name__))
     outline = _alteration_indicators(det, side, cw, rect.shape[0])
     record(row, "alteration_indicator", len(outline) if outline is not None else None,
            "Retake square-on with all four edges clearly visible.")

@@ -343,10 +343,10 @@
 <script src="/static/photo-upload.js?v=2"></script>
 <link rel="stylesheet" href="/static/guided-camera.css?v=5">
 <script defer src="/static/capture-lighting.js?v=2"></script>
-<script defer src="/static/guided-camera.js?v=17"></script>
-<link rel="stylesheet" href="/static/smart-capture.css?v=1">
+<script defer src="/static/guided-camera.js?v=19"></script>
+<link rel="stylesheet" href="/static/smart-capture.css?v=2">
 <script defer src="/static/capture-draft.js?v=3"></script>
-<script defer src="/static/smart-capture.js?v=12"></script>
+<script defer src="/static/smart-capture.js?v=14"></script>
 <script src="/static/identity.js?v=5" defer></script>
 <script src="/static/twin.js?v=2" defer></script>
 </head>
@@ -362,7 +362,7 @@
         <div class="page-intro">
             <span class="eyebrow">AI-Powered Card Grading</span>
             <h1>Analyze your card<br><span class="gradient-text">before you submit</span></h1>
-            <p>Upload photos of your trading card to receive an estimated PSA grade.</p>
+            <p>Tap Smart Scan, set the card on a clean flat surface, and follow the guides. Flip once. GemGradeIQ takes the photos.</p>
         </div>
 
         <!-- Tab Navigation -->
@@ -381,11 +381,17 @@
                 <input type="hidden" id="ci-analysis-label" name="label" value="">
                 <section id="capture-modes" hidden aria-label="Analysis experience">
                     <div class="capture-switch">
-                        <button type="button" id="mode-smart" aria-pressed="false">Smart Analysis · Beta</button>
-                        <button type="button" id="mode-comprehensive" aria-pressed="true">Comprehensive Analysis</button>
+                        <button type="button" id="mode-smart" aria-pressed="false">Smart Scan</button>
+                        <button type="button" id="mode-comprehensive" aria-pressed="true">Photo upload</button>
                     </div>
                     <p id="mode-description">Provide all recommended photographic views for the most thorough evidence collection available.</p>
                     <div id="smart-panel" hidden>
+                        <div id="scan-experience" role="group" aria-label="Scan setup">
+                            <button type="button" id="scan-flat" aria-pressed="true">Flat surface</button>
+                            <button type="button" id="scan-stand" aria-pressed="false">Card stand</button>
+                        </div>
+                        <p id="scan-experience-note">Place the card on a clean, flat, non-reflective surface. Hold the phone above it. Flip the card once.</p>
+                        <p id="scan-readiness" role="status" hidden></p>
                         <div id="capture-profiles" class="form-group" hidden>
                             <label for="capture-strategy">Capture guidance · Pilot</label>
                             <select id="capture-strategy" aria-describedby="strategy-note">
@@ -398,7 +404,8 @@
                         <p>Selected photos are sent for preliminary checks. Only Analyze Card submits a grading request.</p>
                         <div id="smart-evidence"></div>
                         <p id="smart-guidance" role="status"></p>
-                        <button type="button" id="smart-start" class="btn">Scan Card</button>
+                        <button type="button" id="smart-start" class="btn" aria-describedby="scan-auto-note">Scan Card</button>
+                        <small id="scan-auto-note">When both sides are ready, scanning starts analysis automatically. Your normal credit terms apply.</small>
                         <button type="button" id="smart-more" class="btn" aria-expanded="false">Add more photos</button>
                         <button type="button" id="smart-discard" class="btn" hidden>Discard photos</button>
                         <div>
@@ -1848,11 +1855,29 @@
             if(integrity?.unresolved_features?.length){
                 html+='<details><summary>Characteristics needing more evidence</summary><ul>'+integrity.unresolved_features.map(f=>'<li><strong>'+esc(f.label || f.feature.replaceAll('_',' '))+'</strong> — '+esc(f.reason || 'No verified measurement.')+'</li>').join('')+'</ul></details>';
             }
+            // Use the characteristic builder's supported geometry only. A measured
+            // outline cannot clear appearance checks or establish a grade.
+            const outlines=[];
+            const positions={tl:'top-left',tr:'top-right',bl:'bottom-left',br:'bottom-right'};
+            for(const item of reviewed){
+                const corner=item.group==='corners';
+                if(!corner && item.group!=='edges')continue;
+                const value=corner?item.detail?.radius_mm:item.detail?.roughness_rms_mm;
+                if(!Number.isFinite(value) || value<0)continue;
+                if(!['front','back'].includes(item.side))continue;
+                const position=item.id?.split('_').pop();
+                const label=corner && Object.hasOwn(positions,position)?
+                    (item.side==='front'?'Front':'Back')+' '+positions[position]+' corner':item.label;
+                const metric=corner?'radius':'roughness (RMS)';
+                outlines.push({group:item.group,partial:item.roi_state!=='yes',
+                    text:label+' · '+metric+' '+Number(value.toPrecision(3))+' mm'});
+            }
             html+='<div class="condition-grid">';
             for(const group of ['centering','corners','edges','surface']) {
                 const items=reviewed.filter(c=>c.group===group);
                 const measurements=confidence.categories?.[group];
                 const state=items.some(c=>['block','likely_block','possible'].includes(c.impact))?'Review finding':
+                    outlines.some(o=>o.group===group && o.partial) && !measurements?.evaluated?'Outline measured · condition uncertain':
                     items.some(c=>c.roi_state==='partial')?'Partial coverage':
                     measurements?.evaluated===0?'Unable to assess':
                     measurements?.evaluated<measurements?.total?'Partial coverage':
@@ -1861,6 +1886,11 @@
                 html+='<div><strong>'+group[0].toUpperCase()+group.slice(1)+'</strong><br>'+state+'</div>';
             }
             html+='</div>';
+            if(outlines.length){
+                html+='<details class="outline-measurements"><summary>Corner and edge measurements</summary>'+
+                    '<p>Estimates from image scale. Shape alone does not establish damage.</p>'+
+                    '<ul>'+outlines.map(o=>'<li>'+esc(o.text)+(o.partial?' · Whitening remains uncertain':'')+'</li>').join('')+'</ul></details>';
+            }
             const structure=confidence.categories?.structural_integrity;
             if(structure)html+='<p><strong>Structural integrity</strong> · '+esc(structure.condition || 'Unable to assess')+'. Internal layers require physical inspection.</p>';
             const surface=confidence.categories?.surface;

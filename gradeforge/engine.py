@@ -34,11 +34,11 @@ def _centering_ceilings(std: Standards, front_pct, back_pct, f_unc, b_unc):
             g_whole = int(g)
             lf, lb = std.front_limit(g_whole), std.back_limit(g_whole)
             lf = lf + (std.leeway_pct if (leeway and g_whole >= std.leeway_min_grade) else 0)
-            if fr <= lf and (bk is None or bk <= lb):
+            if (fr is None or fr <= lf) and (bk is None or bk <= lb):
                 return g
         return 5.0
-    cons = ceil(front_pct + f_unc, None if back_pct is None else back_pct + b_unc, False)
-    opt = ceil(front_pct - f_unc, None if back_pct is None else max(0.0, back_pct - b_unc), True)
+    cons = ceil(None if front_pct is None else front_pct + f_unc, None if back_pct is None else back_pct + b_unc, False)
+    opt = ceil(None if front_pct is None else front_pct - f_unc, None if back_pct is None else max(0.0, back_pct - b_unc), True)
     return cons, opt
 
 
