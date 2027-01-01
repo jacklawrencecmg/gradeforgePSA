@@ -4,7 +4,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
-VERSION = "evidence-confidence-1.3"
+VERSION = "evidence-confidence-1.4"
 WEIGHTS = {
     "image_quality": 25, "photo_completeness": 15, "feature_completion": 20,
     "measurement_reliability": 15, "cross_image_consistency": 15,
@@ -55,17 +55,25 @@ def classify(score):
     ) if score >= threshold)
 
 
+def _clipping(glare):
+    fraction = glare.get("clipped_fraction")
+    if isinstance(fraction, (float, int)) and not isinstance(fraction, bool) and 0 <= fraction <= 1:
+        return fraction
+    return None
+
+
 def _quality(side):
     if not side.get("ok"):
         return 0.
     q = side.get("quality") or {}
     glare = (side.get("surface") or {}).get("glare") or {}
+    clipped = _clipping(glare)
     # Smooth, monotone evidence metrics; no card-condition or projected-grade inputs.
     return mean((
         unit(number(q.get("card_width_px")) / 1200),
         unit(number(q.get("sharpness_var")) / 40),
         unit(1 - number(q.get("perspective_skew"), 1) / .15),
-        0. if glare.get("border_overexposed") else unit(1 - number(glare.get("clipped_fraction"), 1) / .20),
+        0. if glare.get("border_overexposed") or clipped is None else unit(1 - clipped / .20),
         mean(bool(v) for v in (q.get("sufficient_for") or {}).values()),
     ))
 
@@ -200,7 +208,15 @@ def _feature(c, sides, finding_index):
     available = not c.get("human_required") and c.get("impact") != "open" and c.get("status") not in (
         "not_assessable", "limited", "failed", "not_measurable", None)
     reasons = list(c.get("notes") or [])
-    findings = [finding_index[f] for f in c.get("findings", []) if f in finding_index]
+    # IDs in legacy records can repeat on the opposite face. Eye appeal
+    # spans both faces, but each face-local finding is still counted once.
+    faces = SIDES if c.get("side") == "both" else (c.get("side"),)
+    findings = [finding_index[face, fid] for fid in dict.fromkeys(c.get("findings", []))
+                for face in faces if (face, fid) in finding_index]
+    outline_key = {"corners": "radius_mm", "edges": "roughness_rms_mm"}.get(group)
+    value = (c.get("detail") or {}).get(outline_key) if outline_key else None
+    has_outline = (side.get("ok") and isinstance(value, (int, float))
+                   and not isinstance(value, bool) and math.isfinite(value) and value >= 0)
     roi = c.get("roi_state")
     reliability = _measurement(side) if group == "centering" else quality
     if c.get("side") in SIDES and not side.get("ok"):
@@ -218,7 +234,7 @@ def _feature(c, sides, finding_index):
         scope = "evaluated"
     elif c.get("human_required"):
         scope = "human_review"
-    elif findings or roi == "partial" or c.get("status") in ("limited", "unresolved"):
+    elif findings or has_outline or roi == "partial" or c.get("status") in ("limited", "unresolved"):
         scope = "partial"
     else:
         scope = "unable_to_assess"
@@ -236,8 +252,8 @@ def _feature(c, sides, finding_index):
         "confidence": pct(reliability) if available else 0.,
         # A ceiling is not an independently measured condition score.
         "condition_score": None, "grade_ceiling": c.get("grade_cap") if available else None,
-        "measurement": c.get("detail") if available or (scope == "partial" and group in ("corners", "edges")) else None,
-        "imperfections": [{"id": f.get("id"), "severity": f.get("severity"),
+        "measurement": c.get("detail") if available or (scope == "partial" and has_outline) else None,
+        "imperfections": [{"id": f.get("id"), "side": f["side"], "severity": f.get("severity"),
                            "classification": f.get("classification"), "measurement": f.get("measurements"),
                            "evidence": f.get("evidence")} for f in findings],
         "evidence": {"side": c.get("side"), "primary_sha256": (side.get("detection") or {}).get("source_sha256"),
@@ -321,8 +337,10 @@ def calculate_confidence(result):
     views = (result.get("photo_analysis") or {}).get("photos", [])
     evidence = _photo_evidence(sides, views)
     gem = result.get("gem") or {}
-    findings = [f for s in sides.values() for f in s.get("findings", []) if f.get("status") != "rejected"]
-    indexed = {f.get("id"): f for f in findings if f.get("id")}
+    indexed = {(face, f["id"]): dict(f, side=face)
+               for face, side in sides.items() if side.get("ok")
+               for f in side.get("findings", [])
+               if f.get("id") and f.get("status") != "rejected" and f.get("side", face) == face}
     features = [_feature(c, sides, indexed) for c in gem.get("characteristics", [])]
     _screen_review_features(features, views, evidence, sides)
     completed = [f for f in features if f["execution_status"] == "evaluated"]
@@ -433,7 +451,7 @@ def calculate_confidence(result):
         eligible=[v for v in views if v.get("side")==side_name and v.get("role")=="primary"
                   and evidence.get((side_name,"primary"),{}).get("usable")]
         glare=(side.get("surface") or {}).get("glare") or {}
-        clipped=glare.get("clipped_fraction")
+        clipped=_clipping(glare)
         optical=(_photo_quality(eligible[0]) if eligible else None)
         categories[side_name+"_surface"]={
             "confidence":pct(min(_quality(side),optical,1-unit(clipped))) if optical is not None and clipped is not None else None,
