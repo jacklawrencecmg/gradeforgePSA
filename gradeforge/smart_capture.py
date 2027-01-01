@@ -58,10 +58,16 @@ def advise(side, result, supplied, profiles):
     # A lighting-stack summary alone cannot certify the individual detector
     # executions. Require actual comparison roles whenever a ledger is present.
     relief_gaps = []
+    contributing_roles = set()
     execution_failed = False
     if source and "checks" in source:
-        directions = {role for role in directions if role != "primary" and
-                      (views.get(role, {}).get("landmark_validation") or {}).get("verified")}
+        # Use the same independent witness gate for choosing a replacement.
+        # Otherwise a directional but unregistered first view can displace
+        # the only verified light when both front slots are occupied.
+        registered = {role for role, row in views.items() if role != "primary"
+                      and (row.get("landmark_validation") or {}).get("verified")}
+        failed_lights.update(set(by_role) - registered)
+        directions.intersection_update(registered)
         for key, feature in (("surface_relief_line", "linear_marks"), ("surface_relief_dipole", "dents")):
             check = source["checks"].get(key, {})
             witnesses = set(check.get("compared_views") or ())
@@ -75,9 +81,15 @@ def advise(side, result, supplied, profiles):
             if (check.get("status") != "evaluated" or check.get("value") is None
                     or "primary" not in witnesses or not witnesses.intersection(directions)):
                 relief_gaps.append(side+"_"+feature)
+            else:
+                contributing_roles.update(witnesses & directions)
 
-    failed_slots = {side+"_"+m["slot"] for m in registration.get("macros", [])
-                    if m.get("slot") and not (m.get("registered") and m.get("slot_valid", True))}
+    def macro_slot(region):
+        # Invert inputs_for, including the generic and surface containers.
+        return "detail" if region == "surface" else side + "_" + (region or "closeup")
+
+    failed_slots = {macro_slot(m.get("slot")) for m in registration.get("macros", [])
+                    if not (m.get("registered") and m.get("slot_valid", True))}
 
     def ask(priority, slot, group, message):
         if slot in failed_slots:
@@ -96,8 +108,7 @@ def advise(side, result, supplied, profiles):
             elif role.startswith("light") and role[5:].isdigit():
                 slot = by_role.get(role)
             else:
-                region = row.get("slot")
-                slot = "detail" if region == "surface" else side + "_" + (region or "closeup")
+                slot = macro_slot(row.get("slot"))
             if not slot or slot not in supplied:
                 continue
             if row.get("duplicate_of"):
@@ -182,7 +193,8 @@ def advise(side, result, supplied, profiles):
     if interrupted:
         limitations.append(f"Some {side} checks were interrupted. Keep your photos for analysis.")
     findings = {f.get("target") for f in result["findings"] if f.get("severity") != "info"
-                and f.get("status") != "rejected" and not f.get("classification","").startswith("artifact")}
+                and f.get("status") not in ("confirmed", "rejected")
+                and not f.get("classification","").startswith("artifact")}
     # An incorrectly assigned supplemental photo remains flagged above. Its
     # mere presence is not a reason to retake an independently covered area.
     for kind, positions in (("corner", ("tl", "tr", "bl", "br")), ("edge", ("top", "right", "left", "bottom"))):
@@ -238,7 +250,10 @@ def advise(side, result, supplied, profiles):
                 failed = next((key for role, key in by_role.items() if role in failed_lights), None)
                 if failed is None:
                     failed = next((key for role, key in by_role.items()
-                                   if not changes.get(role, {}).get("directional")), slot)
+                                   if not changes.get(role, {}).get("directional")), None)
+                if failed is None:
+                    failed = next((key for role, key in by_role.items()
+                                   if role not in contributing_roles), slot)
                 suggestions.append(dict(priority=90, slot=failed, category="surface",
                                         message="Retake the angled front with all four edges visible and move the light sideways."))
             else:
@@ -383,7 +398,9 @@ def scan_choices(match, intelligence):
         level = "set"
     else:
         level = "unknown"
-    return {"choices": choices, "card_ids": card_ids, "thumbnails": thumbnails, "scan_status": level,
+    hints = match.get("partial_identity") if not (wrong_side or choices or evidence.get("conflicts")) else None
+    return {**({"partial_identity": hints} if hints else {}),
+            "choices": choices, "card_ids": card_ids, "thumbnails": thumbnails, "scan_status": level,
             "identified": certain and bool(choices),
             "capture_card": {k: card[k] for k in ("width_mm", "height_mm", "domain", "product", "set")
                              if certain and card.get(k)}}
