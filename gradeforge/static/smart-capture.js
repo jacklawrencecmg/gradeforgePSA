@@ -220,7 +220,7 @@
             set:'Only the set or product was recognized. The back may help.',
             unavailable:'Card scan unavailable. You can still analyze your photos.'
         };
-        status.textContent=messages[result.scan_status] ||
+        status.textContent=(!names.length && partialCardText(result)) || messages[result.scan_status] ||
             (names.length?'Choose a possible match or leave blank.':'No reliable match yet. You can still analyze your photos.');
         el('smart-options').replaceChildren(...names.map(name=>new Option(name,name)));
         const list=el('scan-candidates');

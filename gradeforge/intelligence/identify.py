@@ -7,7 +7,6 @@ import time
 import cv2
 
 from ..card_intelligence import read_rect, read_identity_regions
-from .catalog import FIELDS
 from .references import fingerprint, descriptor, compare
 from .recognition import contains, extract, number_in, numkey
 from .taxonomy import norm
@@ -110,6 +109,19 @@ def _unverified_printing(card, text, parsed, matches):
     if card.get("subset") == "Base" or card.get("parallel") == "Base":
         supported.add("Base")
     return bool(observed - supported or any(not contains(text, flag) for flag in expected - {"Insert"}))
+
+
+def _photo_hints(inputs, visual):
+    """Unverified, parsed fields only. Preserve disagreement, omit labels and raw names."""
+    hints = {}
+    for source in ("front", "back", "front_closeup", "back_closeup"):
+        if visual.get(source.removesuffix("_closeup"), {}).get("usable") is False:
+            continue
+        for field in ("manufacturer", "product", "year", "number"):
+            values = inputs.get(source, {}).get(field, ())
+            if values:
+                hints[field] = list(dict.fromkeys([*hints.get(field, ()), *map(str, values)]))[:12]
+    return hints
 
 
 def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
@@ -223,8 +235,26 @@ def rank(catalog, texts, visual=None, calibration=None, *, neighbors=None):
     fields={k:(0 if k in conflict else 45 if k in different and k in best["matched"] else 90 if k in best["matched"] else None)
             for k in FIELDS_SCORED}
     evidence={k:extract(v,card and card["domain"]) for k,v in texts.items() if v}
+    # An unresolved candidate's domain can change interpretation of collector
+    # fractions. Parse hints independently of manual labels and candidate domains.
+    observed_inputs = ({k:extract(v) for k,v in texts.items() if k in ("front","back") and v}
+                       if card else evidence)
+    hints = _photo_hints(observed_inputs, visual)
+    # Names must originate in reviewed metadata and match a photographic alias.
+    visible = [norm(texts[side]) for side in ("front", "back") if texts.get(side)
+               and visual.get(side, {}).get("usable") is not False]
+    for entry in ranked:
+        if "subject" not in entry["matched"]:
+            continue
+        candidate = entry["identity"]
+        if any(contains(view, a) for view in visible for a in candidate["aliases"]):
+            names = hints.setdefault("subject", [])
+            if candidate["subject"] not in names:
+                names.append(candidate["subject"])
+            if len(names) == 3:
+                break
     # Save only parsed evidence, never arbitrary text or image bytes.
-    return dict(status=status,requires_confirmation=status!="high", revision=1,catalog_version=catalog.version,
+    return dict(status=status,partial_identity=hints,requires_confirmation=status!="high", revision=1,catalog_version=catalog.version,
                 identity=card if score>=low or (card and "subject" in best["matched"]) else None,
                 alternatives=ranked[1:6] if card and score>=low else ranked[:5],
                 unresolved=unresolved, confidence={"identity":score,**fields,"calibrated":False,
@@ -315,6 +345,17 @@ def identify(catalog, jobs, label=""):
             if result["status"] == "high":
                 result["status"] = "moderate"
             result["unresolved"] = list(dict.fromkeys(result["unresolved"] + ["close-up identifiers"]))
+        # Ranking may discard the augmented result when the checklist has no
+        # matching record. Keep parsed observations with their actual source.
+        inputs = dict(result["evidence"]["inputs"])
+        for side, extra in supplemental.items():
+            inputs[side] = extract(texts.get(side, ""))
+            inputs[side+"_closeup"] = extract(extra)
+        result["evidence"]["inputs"] = inputs
+        hints = _photo_hints(inputs, visual)
+        if "subject" in augmented["partial_identity"]:
+            hints["subject"] = augmented["partial_identity"]["subject"]
+        result["partial_identity"] = hints
         result["evidence"]["supplemental_views"] = sorted(s+"_closeup" for s in supplemental)
     if neighbors:
         result["evidence"]["artwork_candidates"] = list(neighbors)

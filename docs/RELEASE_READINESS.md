@@ -40,3 +40,7 @@ PR 30 remains gated on exact revision checks and independent validation.
 No licensed exact Mosaic design template, original incident images or
 independently labeled 300-card population verified here. Borderless ratios,
 real-world detector performance and grade availability targets remain unverified.
+
+Follow-up to merged PR 30 retains model activation, perimeter and lighting gates.
+Require the full suite on the new merge tree. No new calibrated model, reference
+template, optical scale or verified physical outcome data is supplied.

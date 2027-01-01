@@ -368,9 +368,9 @@
     heading.tabIndex = -1;
     host.append(heading,node('p',selected.subject ? title(selected) : 'No reliable checklist match. Add the card details below or try clearer photos of both sides.'));
     const infoLabel=document.createDocumentFragment();
-    const score=rec.confidence.identity;
+    const score=rec.confidence?.identity;
     if (typeof score==='number') infoLabel.append(node('p','Identification evidence · ' + rec.status + ' · ' + score + '/100. This is not a probability.'));
-    if (uncertain) host.append(node('p','Needs review · ' + rec.unresolved.map(pretty).join(', ')));
+    if (uncertain) host.append(node('p','Needs review · ' + (rec.unresolved || []).map(pretty).join(', ')));
     const info = node('dl');
     for (const key of ['manufacturer','year','product','set','number','parallel','finish','rarity','language','insert','edition','tier','autograph','memorabilia']) {
       if (key==='rarity' && (!selected[key] || !selected.variant_id)) continue;
@@ -380,11 +380,13 @@
     info.append(node('dt','Serial numbering'),node('dd',selected.print_run ? (selected.serial_number || '?')+'/'+selected.print_run : 'Unknown'));
 
     const evidence = details('Evidence and inspection profile');
-    evidence.append(infoLabel,info,node('p',rec.methodology),node('p', 'Inspection · '+data.inspection_profile.profiles.join(' · ')));
-    for (const text of data.inspection_profile.instructions) evidence.append(node('p',text));
-    if (data.inspection_profile.review.length) evidence.append(node('p',data.inspection_profile.review.length+' finding(s) need comparison with the manufactured design. No defect has been discarded.'));
+    evidence.append(infoLabel,info,node('p',rec.methodology || ''));
+    const profile=data.inspection_profile;
+    if(profile?.profiles?.length)evidence.append(node('p','Inspection · '+profile.profiles.join(' · ')));
+    for (const text of profile?.instructions || []) evidence.append(node('p',text));
+    if (profile?.review?.length) evidence.append(node('p',profile.review.length+' finding(s) need comparison with the manufactured design. No defect has been discarded.'));
     const scores = node('dl');
-    for (const [k,v] of Object.entries(rec.confidence)) {
+    for (const [k,v] of Object.entries(rec.confidence || {})) {
       if (k==='calibrated' || k==='probability') continue;
       scores.append(node('dt',pretty(k)),node('dd',v==null?'Unavailable':v+'/100'));
     }

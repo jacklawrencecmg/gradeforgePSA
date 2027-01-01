@@ -346,8 +346,8 @@
 <script defer src="/static/guided-camera.js?v=19"></script>
 <link rel="stylesheet" href="/static/smart-capture.css?v=2">
 <script defer src="/static/capture-draft.js?v=3"></script>
-<script defer src="/static/smart-capture.js?v=14"></script>
-<script src="/static/identity.js?v=5" defer></script>
+<script defer src="/static/smart-capture.js?v=15"></script>
+<script src="/static/identity.js?v=6" defer></script>
 <script src="/static/twin.js?v=2" defer></script>
 </head>
 <body class="gg-analysis">
@@ -1775,6 +1775,19 @@
         }
 
         // Display comprehensive PSA data
+        // Keep uncertain OCR separate from catalog selections and pricing inputs.
+        function partialCardText(match) {
+            if(!match || match.identity || match.identified || match.evidence?.conflicts?.length)return '';
+            const hints=match.partial_identity;
+            const fields=['year','manufacturer','product','subject','number'].flatMap(key=>{
+                const values=hints?.[key];
+                if(!Array.isArray(values) || values.length!==1 || typeof values[0]!=='string')return [];
+                const value=values[0].trim().slice(0,70);
+                return value?[key==='number'?'#'+value:value]:[];
+            });
+            return fields.length?'Possible details · '+fields.join(' · ')+'. Exact card unconfirmed.':'';
+        }
+
         function displayPSAData(data,submitted) {
             const result = data;
             const gem = result.gem || {};
@@ -1822,7 +1835,9 @@
             html+='<section class="ggiq-summary"><div class="report-lead">';
             if(result.id && result.front?.ok) html+='<img id="report-front" alt="Front of analyzed card" width="104" hidden>';
             html+='<div><h3>'+esc(headline || result.label || 'Your card')+'</h3>';
-            if(result.identification?.requires_confirmation) html+=card.subject?
+            const partialText=partialCardText(result.identification);
+            if(partialText) html+='<p>'+esc(partialText)+'</p>';
+            else if(result.identification?.requires_confirmation) html+=card.subject?
                 '<p>Possible match · check the identity below.</p>':'<p>Card not identified. You can enter the details below.</p>';
             html+='<div class="ggiq-hero"><div><h3>'+(projected?'Projected PSA Grade':ceilingOnly?'Photo-supported grade ceiling':'Condition assessment')+'</h3>'+
                 (projected?'<strong class="ggiq-grade">'+esc(projection.grade)+'</strong><br>'+esc(names[projection.grade]||''):

@@ -144,3 +144,12 @@ These timings miss the Smart and comprehensive targets and predate
 the single-pass change. Do not infer scan duration, customer retakes,
 PSA accuracy or physical device compatibility. The Adams incident cannot
 be reproduced from the summary alone.
+
+## Post-30 evidence follow-up
+Base 5c8804e. Focused suite of 24 passed locally including a 320 px
+Chromium report with conflicting years, dual-face finding ID collisions,
+clipping validation, outline-only measurements and lighting retake selection.
+An older report without inspection_profile triggered an exception during
+the new browser check. The renderer now omits missing profile details.
+Unverified product hints cannot authorize a template, a grade or a valuation.
+Mosaic coverage uses text controls only. Physical card accuracy remains unknown.
