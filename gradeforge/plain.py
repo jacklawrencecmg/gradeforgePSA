@@ -63,6 +63,31 @@ def _item(f: dict) -> dict:
                          "The software cannot tell whether this is damage or a photo artifact.")}
 
 
+def _open_checks(blockers):
+    """Translate known decision blockers only. Keep raw detector notes internal."""
+    names = {"centering": "centering", "linear_marks": "scratches or lines", "dents": "dents",
+             **{"corner_"+k: v+" corner" for k, v in CORNER_NAMES.items()},
+             **{"edge_"+k: v for k, v in EDGE_NAMES.items()}}
+    gaps = blockers.get("missing_evidence") or []
+    checks = []
+    for side in SIDE:
+        if side+" photo missing or unreadable" in gaps:
+            checks.append(side+" photograph")
+        elif side+" centering could not be measured" in gaps:
+            checks.append(side+" centering")
+    for key in blockers.get("unresolved_characteristics") or []:
+        if not isinstance(key, str):
+            continue
+        side, _, feature = key.partition("_")
+        if side in SIDE and feature in names:
+            checks.append(side+" "+names[feature])
+    checks = list(dict.fromkeys(checks))
+    if not checks:
+        return ""
+    extra = f" and {len(checks)-3} more" if len(checks) > 3 else ""
+    return " Still unresolved — " + ", ".join(checks[:3]) + extra + "."
+
+
 def plain_summary(result: dict) -> dict:
     g = result.get("gem") or {}
     e = g.get("psa10_eligibility", {})
@@ -102,7 +127,9 @@ def plain_summary(result: dict) -> dict:
     for g_id in ("corners", "edges"):
         grp = [c for c in g.get("characteristics", []) if c.get("group") == g_id and c.get("side")]
         clear = [c for c in grp if c["status"] == "clear"]
-        if grp and len(clear) == len(grp):
+        regions = CORNER_NAMES if g_id == "corners" else EDGE_NAMES
+        expected = {f"{side}_{g_id[:-1]}_{position}" for side in SIDE for position in regions}
+        if len(grp) == len(expected) and {c["id"] for c in clear} == expected:
             good.append({"area": g_id.capitalize(), "text": f"No problems found on any of the {len(grp)} {g_id} (front and back) at this photo quality."})
     if not conf and not susp and any(s and s.get("ok") for s in (result.get("front"), result.get("back"))):
         good.append({"area": "Flaws", "text": "The software found no flaws it could measure."})
@@ -120,17 +147,26 @@ def plain_summary(result: dict) -> dict:
         steps.insert(0, {"kind": "review", "title": f"Review the {len(susp)} flagged item{'s' if len(susp) != 1 else ''}",
                          "where_to_upload": [], "how": "Open the Defect map below. For each flag, look at the close-up image and mark it Real damage or Not damage. "
                                                        "Every item you mark updates the result immediately. This is the fastest way to a better answer."})
-    ml = g.get("most_likely", {})
+    ml = g.get("most_likely") or {}
+    blockers = ml.get("decision_blockers") or {}
     if not result.get("analysis_confidence", {}).get("projection_supported", True):
         ml = {}
-        if not conf:
-            headline = "There is not enough verified evidence for a grade."
-            grade_line = "Unassessed regions still need inspection."
+        hi = lo = None
+        headline = "There is not enough verified evidence for a grade."
+        grade_line = "Unassessed regions still need inspection."
     integrity = result.get("integrity") or {}
     confidence = result.get("analysis_confidence") or {}
+    calibration_only = (confidence.get("grade_available") is False and confidence.get("projection_supported")
+                        and (integrity.get("completion_evidence") or {}).get("calibration_only") is True)
     if confidence.get("grade_available") is False:
         ml = {}
         reason = confidence.get("grade_unavailable_reason") or "The available evidence does not establish a single grade."
+        if calibration_only:
+            reason = ("The photo checks are complete. A validated model is needed to predict a grade here. "
+                      "Taking more photos cannot supply that model.")
+            steps = [step for step in steps if step["kind"] != "photo"]
+        else:
+            reason += _open_checks(blockers)
         if reason:
             headline = "Condition assessment available; no predicted grade." if confidence.get("projection_supported") else "No numerical grade yet."
             grade_line = ("Photo-supported ceiling: PSA " + str(hi) + ". This is an upper bound, not a predicted grade. " + reason) if confidence.get("projection_supported") and hi is not None else reason
@@ -139,14 +175,14 @@ def plain_summary(result: dict) -> dict:
         if not confidence.get("projection_supported"):
             hi = lo = None
         followup = integrity.get("next_photo")
-        if followup:
+        if followup and not calibration_only:
             steps.insert(0, {"kind": "photo", "title": "Additional evidence needed",
                              "where_to_upload": [followup["slot"]], "how": followup["message"]})
     if result.get("requested_mode") == "smart":
         # Keep only the director's next photo. Inspection and review remain available.
         steps = [step for step in steps if step["kind"] != "photo"]
         followup = integrity.get("next_photo")
-        if followup:
+        if followup and not calibration_only:
             steps.insert(0, {"kind": "photo", "title": "Additional evidence recommended",
                              "where_to_upload": [followup["slot"]], "how": followup["message"]})
     return {

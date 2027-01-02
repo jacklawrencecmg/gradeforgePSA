@@ -122,6 +122,24 @@ async def _read(upload: UploadFile | None, *, archive=False) -> bytes | None:
     return data or None
 
 
+def _matches_front(front, back):
+    """Conservative flip warning only. Dissimilarity never verifies a reverse."""
+    # Compare rectified artwork, not the common tabletop or card outline.
+    # High correlation alone would reject similar designs. Require local
+    # agreement too, so a distinct printed panel can disprove a match.
+    def artwork(image):
+        small = cv2.resize(image, (192, 269), interpolation=cv2.INTER_AREA)
+        return cv2.GaussianBlur(small, (7, 7), 1.5)[12:-12, 12:-12]
+    reference, candidate = artwork(front), artwork(back)
+    if max(cv2.meanStdDev(reference)[1].ravel()) < 8:
+        return False  # Too little structure to infer a duplicate from appearance.
+    for view in (candidate, cv2.flip(candidate, -1)):
+        similarity = cv2.matchTemplate(reference, view, cv2.TM_CCOEFF_NORMED)[0, 0]
+        if similarity >= .995 and cv2.boxFilter(cv2.absdiff(reference, view), -1, (9, 9)).max() <= 8:
+            return True
+    return False
+
+
 ADMIN_ONLY = ("/api/dataset", "/api/gem", "/api/comparison", "/api/admin")
 HISTORY_RE = re.compile(r"^/api/(?:history|valuation)/([^/]+)(/|$)")
 
@@ -456,6 +474,8 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
         side = "back" if slot.startswith("back_") else "front"
         full = side + "_full"
         files = {slot: data}
+        check_flip = slot == "back_full" and primary is not None
+        front = await _read(primary) if check_flip else None
         if slot != full:
             reference = await _read(primary) if primary else None
             if not reference:
@@ -469,9 +489,25 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
             def remember(_side, rect, quality, checks):
                 primary_view.append((rect, quality, checks))
             identify = scan and cfg.smart_capture and slot == "front_full"
+            inventory = {"front": (front, [], []), "back": inputs} if check_flip else {side: inputs}
+            duplicates = duplicate_roles(inventory)[side]
+            repeated = dict(accepted=False, reason_code="duplicate_front",
+                            reason="This matches the front photo. Flip your card and show the back.")
+            if check_flip and "primary" in duplicates:
+                return repeated
+            front_rect = None
+            if check_flip:
+                from .card_intelligence import _card
+                try:
+                    if not front:
+                        raise ValueError("Empty reference")
+                    front_rect, _ = _card(front, 384)
+                except (ValueError, cv2.error):
+                    return dict(accepted=False, reason_code="front_unavailable",
+                                reason="Front photo unavailable for comparison. Check your front photo.")
             result, _ = analyze_side(*inputs[:1], side, *inputs[1:],
-                duplicates=duplicate_roles({side: inputs})[side], preview_only=True,
-                on_primary=remember if identify else None, reuse_scope=scope)
+                duplicates=duplicates, preview_only=True,
+                on_primary=remember if identify or check_flip else None, reuse_scope=scope)
             if not result.get("ok"):
                 return dict(accepted=False, reason_code="outline", reason=result.get("reason") or "Show all four edges against a contrasting background.")
             quality = result["quality"]
@@ -480,7 +516,9 @@ def create_app(data_dir: str | Path | None = None, settings: Settings | None = N
                 code, reason = full_view(quality, glare)
                 accepted = code == "ready"
                 extra = {}
-                if primary_view:
+                if accepted and check_flip and primary_view and _matches_front(front_rect, primary_view[0][0]):
+                    return repeated
+                if identify and primary_view:
                     from .smart_capture import scan_front
                     try:
                         extra["scan"] = scan_front(store.intelligence, *primary_view[0])

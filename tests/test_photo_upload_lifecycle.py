@@ -1767,8 +1767,12 @@ def test_perimeter_overlay(chromium, static_url, tool, viewport, frame, aspect):
         }""", [*frame, aspect])
         page.locator(".gc-launch").first.click()
         expect(page.locator("#gc-status")).to_contain_text("counterclockwise")
+        rotated = page.evaluate("lastGuide.perimeter.points")
+        assert rotated[1][1] > rotated[0][1] + 3
         page.evaluate("spin=0")
         expect(page.locator("#guided-camera")).to_have_attribute("data-signal", "ready")
+        tracked = page.evaluate("lastGuide.perimeter.points")
+        assert abs(tracked[1][1] - tracked[0][1]) < 2
         ratio = page.evaluate("""()=>{
             const [[a,b],[c,d]]=lastGuide.segments;
             return (b[0]-a[0])/(d[1]-c[1]);
