@@ -444,7 +444,7 @@
   function close() {
     quiet();
     continuous=waiting=switcher.disabled=false;
-    anchor=null;capturedLight=null;
+    anchor=null;signature=null;capturedLight=null;
     stop(); reviewBlob=null; input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
@@ -493,8 +493,7 @@
     const mine=session,target=input;
     waiting=shoot.disabled=switcher.disabled=true;
     locked=meter.value=0;
-    anchor=signature;
-    say('Photo captured. Checking photos…');
+    say('Checking captured photo…');
     photograph().then(async blob=>{
       if(mine!==session)return;
       try {
@@ -527,6 +526,7 @@
             return review(blob,warning);
           }
         }
+        anchor=signature;
         attach(target,blob,verifiedReference,true,scan);
         const next=await window.smartCapture.advance(target);
         if(mine!==session)return;
@@ -776,7 +776,8 @@
       launch.click();
     });
     const area=target.closest('.upload-area');
-    area.querySelector('.upload-placeholder span').textContent='Fit the card to the dotted guide';
+    const placeholder=area.querySelector('.upload-placeholder span');
+    if(placeholder)placeholder.textContent='Fit the card to the dotted guide';
     area.querySelector('.upload-instruction').textContent='Automatic capture';
     const library=document.createElement('button');
     library.type='button'; library.className='gc-library';
