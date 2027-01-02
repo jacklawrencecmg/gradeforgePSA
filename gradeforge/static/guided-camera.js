@@ -441,10 +441,11 @@
     previous=null; locked=0; sample.width=0; meter.value=0; shoot.disabled=true;
   }
   let autoFinish=false, continuous=false, waiting=false, anchor=null, signature;
+  let rejectedCaptures=0;
   function close() {
     quiet();
     continuous=waiting=switcher.disabled=false;
-    anchor=null;signature=null;capturedLight=null;
+    anchor=null;signature=null;capturedLight=null;rejectedCaptures=0;
     stop(); reviewBlob=null; input=null; still.width=0; sample.width=0;
     if(dialog.open) dialog.close();
   }
@@ -489,6 +490,9 @@
     try { navigator.vibrate?.(30); } catch {}
     target.dispatchEvent(new Event('change',{bubbles:true}));
   }
+  function automaticRetryAllowed(warning){
+    return rejectedCaptures<2 && !/unavailable|primary changed/i.test(warning);
+  }
   function advance(reviewOnly=false){
     const mine=session,target=input;
     waiting=shoot.disabled=switcher.disabled=true;
@@ -522,10 +526,18 @@
           finally { clearTimeout(timeout); }
           if(mine!==session)return;
           if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
+          if(warning && continuous && automaticRetryAllowed(warning)){
+            rejectedCaptures++;
+            previous=null; locked=0; lastTime=-1; lastSample=0;
+            waiting=switcher.disabled=false;
+            say(warning);
+            return;
+          }
           if(warning || !continuous){
             return review(blob,warning);
           }
         }
+        rejectedCaptures=0;
         anchor=signature;
         attach(target,blob,verifiedReference,true,scan);
         const next=await window.smartCapture.advance(target);
