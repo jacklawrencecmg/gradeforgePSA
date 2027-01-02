@@ -47,3 +47,15 @@ Hold for automatic capture, follow lighting cues, present the same face
 once then the reverse. Interrupt and resume, confirm retained photos,
 one final request, correct report and one entitlement at most. Repeat
 with a reflective card and stand. Never count simulated streams as hardware.
+
+## Registration recovery checkpoint
+At c027b73 a synthetic 24-photo submission verified 24 originals on the
+first pass and seven on repeat. Seventeen close-ups hit KeyError because
+the transform cache discarded independent landmark validation. Revision
+8609042 preserves that metadata, rejects failed witnesses from reuse and
+reruns local perimeter checks. Three targeted tests passed in 15.96 seconds
+(tests/test_macro_witness_reuse.py and the scoped alignment test in
+tests/test_photo_recovery.py). No thresholds changed. Next verify all
+seven multipart sizes and repeated 24-photo recovery, then inspect the
+new PR artifacts before release. Physical device and labeled card
+validation remain outstanding.
