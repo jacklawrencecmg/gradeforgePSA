@@ -521,7 +521,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                     return dict(ok=False,inliers=0,reason="No independently verified macro registration.",
                                 registration_attempts=attempts)
 
-                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v6") if reuse_key else None
+                key = (*reuse_key,meta["sha256"],slot,"validated_macro_v7") if reuse_key else None
                 match, reused = alignment(key, compute)
                 if reused:
                     meta["alignment_reused"] = True

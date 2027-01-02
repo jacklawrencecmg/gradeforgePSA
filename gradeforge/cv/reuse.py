@@ -7,7 +7,7 @@ from time import monotonic
 _entries = OrderedDict()
 _lock = Lock()
 _FIELDS = ("ok","method","inliers","inlier_ratio","residual_shift_px","to_template",
-           "footprint","polygon","scale","overlap","scale_tried")
+           "footprint","polygon","scale","overlap","scale_tried","landmark_validation")
 
 
 def alignment(key, compute):
@@ -20,7 +20,7 @@ def alignment(key, compute):
         if key in _entries:
             return deepcopy(_entries[key][1]), True
     result=compute()
-    if result.get("ok"):
+    if result.get("ok") and ("landmark_validation" not in result or result["landmark_validation"].get("verified")):
         geometry=deepcopy({k:result[k] for k in _FIELDS if k in result})
         with _lock:
             _entries.pop(key,None)
