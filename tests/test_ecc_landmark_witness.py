@@ -87,3 +87,30 @@ def test_reference_reuse_preserves_independent_validation():
         assert direct == reused
         assert reused["verified"] is expected
     assert set(descriptors) == {"witness_sift", "witness_raw"}
+
+
+def test_sift_match_reuse_rechecks_each_transform(monkeypatch):
+    import gradeforge.cv.register as register
+
+    points = np.float32([(x, y) for x in (10, 30, 50, 70) for y in (10, 30, 50, 70)])
+    descriptors = np.eye(len(points), dtype=np.float32)
+    calls = []
+
+    def features(image, *, enhance=True):
+        calls.append((image, enhance))
+        return points, descriptors
+
+    monkeypatch.setattr(register, "artwork_features", features)
+    template = np.zeros((80, 80, 3), np.uint8)
+    current = template.copy()
+    matches = register.sift_landmark_matches(template, current)
+    correct = register.independent_landmark_validation(
+        template, current, np.eye(3), partial=True, sift_matches=matches)
+    wrong = np.eye(3)
+    wrong[0, 2] = 5
+    invalid = register.independent_landmark_validation(
+        template, current, wrong, partial=True, sift_matches=matches)
+    assert correct["verified"]
+    assert not invalid["verified"]
+    assert invalid["p95_error_px"] == 5
+    assert len(calls) == 2

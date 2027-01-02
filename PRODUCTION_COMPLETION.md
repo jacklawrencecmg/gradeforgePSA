@@ -81,3 +81,21 @@ Diff adds 498 and removes 40 lines across 16 files. No dependency or route
 retirement. Next profile the cold 24-photo case and trace remaining
 unassessed characteristics. Roll back via a reviewed revert through the
 same gated workflow if needed. Audit files accompany the workspace release.
+
+## Comprehensive analysis follow-up
+
+Based on deployed main 96b7c35. The wall-clock front-side profile of the
+24-photo control spent 15.8 seconds in nearest-neighbor descriptor matching,
+8.3 seconds extracting descriptors and 4.3 seconds in direct descriptor
+matching. Fixed-transform validation and refinement requested identical
+SIFT correspondences for the same image pair. The pipeline now computes them
+once per pair and enhancement mode within the current operation. Each proposed
+transform still gets its own geometric verification. Refinement retains its
+disjoint holdout and local perimeter checks. No matches survive the operation.
+
+The baseline 24-photo control assessed 22/31 characteristics. Both faces
+still required review for gloss, staining, print defects and print lines.
+Eye appeal requires grader judgment. The grading decision had sufficient
+evidence for a ceiling of 10 and abstained without a validated outcome model.
+Physical camera testing, authorized card validation and live billing verification
+remain open. The issue tracker and the workflow artifacts are the release record.
