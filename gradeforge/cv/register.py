@@ -298,12 +298,12 @@ def register_artwork(template, moving, features, *, angled=False, diagnostics=No
             'coverage': float((valid > 0).mean())}
 
 
-def independent_landmark_validation(template, moving, transform, *, partial=False, macro_recovery=False, reference_features=None):
+def independent_landmark_validation(template, moving, transform, *, partial=False, macro_recovery=False, reference_features=None, sift_matches=None):
     """Validate the fixed proposal; use unenhanced SIFT as a second witness with unchanged coverage rules."""
-    result = _validate_landmarks(template, moving, transform, partial=partial, reference_features=reference_features)
+    result = _validate_landmarks(template, moving, transform, partial=partial, reference_features=reference_features, sift_matches=sift_matches)
     if result["verified"] or result.get("reason") == "invalid_transform" or (partial and not macro_recovery):
         return result
-    alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False, reference_features=reference_features)
+    alternative = _validate_landmarks(template, moving, transform, partial=partial, enhance=False, reference_features=reference_features, sift_matches=sift_matches)
     if alternative["verified"]:
         return dict(alternative, witness="unenhanced_sift", primary_validation=result)
     if not partial and all(v.get("reason") != "invalid_transform" for v in (result, alternative)):
@@ -418,7 +418,7 @@ def _akaze_landmarks(image):
     return np.float32([key.pt for key in keys]).reshape(-1, 2), desc
 
 
-def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True, detector=None, reference_features=None):
+def _validate_landmarks(template, moving, transform, *, partial=False, enhance=True, detector=None, reference_features=None, sift_matches=None):
     """Check a fixed proposed transform against separately matched SIFT landmarks.
     Diagnostic empirical errors, not calibrated confidence intervals.
     """
@@ -426,21 +426,15 @@ def _validate_landmarks(template, moving, transform, *, partial=False, enhance=T
     if H.shape!=(3,3) or not np.isfinite(H).all() or np.linalg.matrix_rank(H)!=3:
         return dict(verified=False,reason="invalid_transform",landmarks=[])
     features = detector if detector is not None else (artwork_features if enhance else lambda image: artwork_features(image, enhance=False))
-    # Only cache the immutable reference descriptors. Every moving exposure,
-    # reciprocal correspondence and proposed transform is checked independently.
-    cached = None
-    if reference_features is not None and detector is None:
-        cached = reference_features("witness_sift" if enhance else "witness_raw")
-    ref, rd = features(template) if cached is None else cached
-    src,sd=features(moving)
-    if rd is None or sd is None or len(rd)<2 or len(sd)<2:
-        return dict(verified=False,reason="insufficient_landmarks",landmarks=[])
-    matcher=cv2.BFMatcher()
-    def unique(a,b):
-        return {p[0].queryIdx:p[0].trainIdx for p in matcher.knnMatch(a,b,k=2)
-                if len(p)==2 and p[0].distance<.7*p[1].distance}
-    forward,reverse=unique(sd,rd),unique(rd,sd)
-    pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
+    if sift_matches is not None and detector is None:
+        ref, src, pairs = sift_matches(enhance)
+    else:
+        cached = reference_features("witness_sift" if enhance else "witness_raw") if reference_features and detector is None else None
+        ref, rd = features(template) if cached is None else cached
+        src, sd = features(moving)
+        pairs = _mutual_descriptor_pairs(sd, rd)
+    if pairs is None:
+        return dict(verified=False, reason="insufficient_landmarks", landmarks=[])
     # Physical identity is independent of the proposed transform. SIFT may
     # emit multiple orientations at exactly the same location.
     groups = {}
@@ -519,15 +513,46 @@ def heldout_registration_validation(H, source, target, canvas_shape):
                 landmarks=[dict(point=p.tolist(),error_px=float(e)) for p,e in zip(target,errors)])
 
 
-def refine_macro_artwork(template, moving, transform, *, diagnostics=None):
+def _mutual_descriptor_pairs(source, reference):
+    if source is None or reference is None or min(len(source), len(reference)) < 2:
+        return None
+    matcher = cv2.BFMatcher()
+
+    def unique(a, b):
+        return {p[0].queryIdx: p[0].trainIdx for p in matcher.knnMatch(a, b, k=2)
+                if len(p) == 2 and p[0].distance < .7 * p[1].distance}
+
+    forward, reverse = unique(source, reference), unique(reference, source)
+    return [(i, j) for i, j in forward.items() if reverse.get(j) == i]
+
+
+def sift_landmark_matches(template, moving, reference_features=None):
+    """Lazily match one original pair, independently of any proposed transform."""
+    from functools import cache
+
+    @cache
+    def matches(enhance):
+        reference = reference_features("witness_sift" if enhance else "witness_raw") if reference_features else None
+        ref, rd = reference if reference is not None else artwork_features(template, enhance=enhance)
+        src, sd = artwork_features(moving, enhance=enhance)
+        return ref, src, _mutual_descriptor_pairs(sd, rd)
+
+    return matches
+
+
+def refine_macro_artwork(template, moving, transform, *, diagnostics=None, sift_matches=None):
+    sift_matches = sift_matches or sift_landmark_matches(template, moving)
     for enhance in (True, False):
-        candidate = _refine_macro_artwork(template, moving, transform, enhance=enhance, diagnostics=diagnostics)
+        candidate = _refine_macro_artwork(
+            template, moving, transform, enhance=enhance,
+            diagnostics=diagnostics, sift_matches=sift_matches,
+        )
         if candidate is not None:
             return candidate
     return None
 
 
-def _refine_macro_artwork(template, moving, transform, *, enhance, diagnostics=None):
+def _refine_macro_artwork(template, moving, transform, *, enhance, sift_matches, diagnostics=None):
     """Refine a proposal using SIFT matches with disjoint spatial holdout.
     Only bounded corrections are allowed; downstream slot and outline checks remain mandatory.
     """
@@ -536,16 +561,9 @@ def _refine_macro_artwork(template, moving, transform, *, enhance, diagnostics=N
             diagnostics.append(dict(stage='refinement',enhance=enhance,reason=reason,**details))
         return None
     H=np.asarray(transform,float)
-    ref,rd=artwork_features(template, enhance=enhance)
-    src,sd=artwork_features(moving, enhance=enhance)
-    if rd is None or sd is None or min(len(rd),len(sd))<2:
+    ref, src, pairs = sift_matches(enhance)
+    if pairs is None:
         return reject("insufficient_descriptors")
-    matcher=cv2.BFMatcher()
-    def mutual(a,b):
-        return {p[0].queryIdx:p[0].trainIdx for p in matcher.knnMatch(a,b,k=2)
-                if len(p)==2 and p[0].distance<.7*p[1].distance}
-    forward,reverse=mutual(sd,rd),mutual(rd,sd)
-    pairs=[(i,j) for i,j in forward.items() if reverse.get(j)==i]
     if len(pairs)<24:
         return reject("insufficient_mutual_matches", matches=len(pairs))
     a=np.float32([src[i] for i,j in pairs])

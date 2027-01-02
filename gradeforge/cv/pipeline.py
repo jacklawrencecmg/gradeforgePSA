@@ -305,16 +305,17 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features=No
         if match["ok"]:
             valid = (mask > 0) & (match["valid"] > 0)
             row["view_to_card"] = match["to_template"].tolist()
-            from .register import independent_landmark_validation
-            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"], reference_features=get_features)
+            from .register import independent_landmark_validation, sift_landmark_matches
+            sift_matches = sift_landmark_matches(rect, moving, get_features)
+            row["landmark_validation"] = independent_landmark_validation(rect, moving, match["to_template"], sift_matches=sift_matches)
             if not row["landmark_validation"]["verified"]:
                 from .register import refine_macro_artwork
                 attempts = []
-                refined = refine_macro_artwork(rect, moving, match["to_template"], diagnostics=attempts)
+                refined = refine_macro_artwork(rect, moving, match["to_template"], diagnostics=attempts, sift_matches=sift_matches)
                 row["lighting_recovery_attempts"] = attempts
                 if refined is not None:
                     H = refined["to_template"]
-                    witness = independent_landmark_validation(rect, moving, H, reference_features=get_features)
+                    witness = independent_landmark_validation(rect, moving, H, sift_matches=sift_matches)
                     row["lighting_recovery_validation"] = witness
                     if witness["verified"]:
                         h, w = rect.shape[:2]
@@ -327,7 +328,7 @@ def _match_full(row, rect, mask, moving, moving_mask, duplicate, get_features=No
                             grid = np.float32([[[x,y] for x in (0,w/2,w-1) for y in (0,h/2,h-1)]])
                             shift = np.linalg.norm(cv2.perspectiveTransform(grid, final) -
                                                    cv2.perspectiveTransform(grid, match["to_template"]), axis=2)
-                            final_witness = independent_landmark_validation(rect, moving, final, reference_features=get_features)
+                            final_witness = independent_landmark_validation(rect, moving, final, sift_matches=sift_matches)
                             row["lighting_recovery_final"] = {"validation": final_witness, "max_shift_px": float(shift.max()) if np.isfinite(shift).all() else None}
                             if final_witness["verified"] and np.isfinite(shift).all() and shift.max() <= 8:
                                 aligned = cv2.warpPerspective(moving, final, (w,h))
@@ -464,9 +465,10 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                 # running four ORB pyramid levels on the original photograph.
                 large = max(img.shape[:2]) > max(2400, 1.25 * max(rect.shape[:2]))
                 def compute():
-                    from .register import independent_landmark_validation
+                    from .register import independent_landmark_validation, sift_landmark_matches
                     from .local_inspection import validate_perimeter_registration
                     attempts = []
+                    sift_matches = sift_landmark_matches(rect, img, witness_features)
                     wrong_slot_candidate = None
                     methods = ("sift", "orb") if large else ("orb", "sift")
                     for method in methods:
@@ -477,13 +479,13 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             attempts.append(dict(method=method, reason=(candidate or {}).get("reason", "No registration proposal")))
                             continue
                         validation = candidate.get("landmark_validation") or independent_landmark_validation(
-                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, reference_features=witness_features)
+                            rect, img, candidate["to_template"], partial=True, macro_recovery=True, sift_matches=sift_matches)
                         proposal_record = dict(method=method, stage="proposal", reason="Registration proposal generated", proposal=candidate, validation=validation)
                         attempts.append(proposal_record)
                         candidate = dict(candidate, landmark_validation=validation)
                         if method=="orb" and slot and slot.startswith(("corner_", "edge_")) and not validation.get("verified"):
                             from .register import refine_macro_artwork
-                            refined=refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts)
+                            refined=refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts, sift_matches=sift_matches)
                             if refined is not None:
                                 candidate=refined
                                 validation=refined["landmark_validation"]
@@ -503,7 +505,7 @@ def _inspect_macro(item, index, side, rect, mask, get_features, duplicate, reuse
                             if not perimeter["verified"]:
                                 attempts.append(dict(method=method,reason="Perimeter validation failed",perimeter=perimeter))
                                 from .register import refine_macro_artwork
-                                refined = refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts) if candidate.get("method")!="sift_refined" else None
+                                refined = refine_macro_artwork(rect,img,candidate["to_template"], diagnostics=attempts, sift_matches=sift_matches) if candidate.get("method")!="sift_refined" else None
                                 if refined is None or not refined["landmark_validation"]["verified"]:
                                     continue
                                 if not check_slot(slot,refined["footprint"],w,h,refined["polygon"])["ok"]:
