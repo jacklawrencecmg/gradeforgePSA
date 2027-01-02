@@ -246,7 +246,7 @@
         el('smart-name').value=selection || confirmed.slice(0,120);
         if(selection)status.textContent='Your entry is kept. Check it against the suggested matches.';
     }
-    async function check(current,changed){
+    async function check(current,changed,frontOnly=false){
         const request=new FormData();
         const pair=foundation.map(file);
         const inventory=new Map(selected().map(p=>[p.id,file(p.id)]));
@@ -256,7 +256,7 @@
         const both=document.getElementById("guided-camera")?.open || otherChanged || changed?.endsWith("_closeup") || pair.some((v,i)=>v!==baseline[i]) || !changed || !advice.front || !advice.back;
         const slots=[...inventory.keys()].filter(id=>both || side(id)===side(changed)).sort();
         for(const id of slots)request.set(id,inventory.get(id));
-        request.set('identify',both?'1':'0');
+        request.set('identify',both && !frontOnly?'1':'0');
         request.set('finish',el('card_description').value);
         request.set('profiles',profiles.join('|'));
         request.set('experience',experience);
@@ -288,10 +288,22 @@
                 schedule();
                 return;
             }
-            const expectedSides=both?['back','front']:[side(changed)];
+            const expectedSides=frontOnly?['front']:both?['back','front']:[side(changed)];
             if(JSON.stringify(result.slots)!==JSON.stringify(slots) ||
                JSON.stringify(Object.keys(result.sides).sort())!==JSON.stringify(expectedSides))
                 throw Error('Incomplete photo check');
+            if(frontOnly){
+                // An interim face cannot authorize a grade or overwrite a match.
+                const face=result.sides.front;
+                const candidates=face.suggestions.filter(item=>side(item.slot)==='front' &&
+                    photoInputs.includes(el(item.slot)) && !file(item.slot));
+                const stop=result.readiness?.capture_limit_reached || face.suggestions.some(item=>item.priority===100);
+                next=stop ? null : candidates.sort(priority)[0] || null;
+                remaining=stop ? 0 : candidates.length;
+                if(next)requests++;
+                guide.textContent=next?.message || 'Flip the card once and scan the back.';
+                return;
+            }
             if(both){
                 if(pair.some((v,i)=>v!==baseline[i]) || changed?.endsWith("_closeup")){
                     const userName=el('smart-name').value;
@@ -489,14 +501,27 @@
             scanReport=null;
             form.requestSubmit(el('go'));
         },
-        async advance(target){
+        async advance(target, guided=false, stillCurrent=()=>true){
             for(let i=0;i<150 && uploadStates.get(target).status==='pending';i++)
                 await new Promise(resolve=>setTimeout(resolve,60));
-            if(!valid(target))return;
-            if(!active)return;
+            if(!valid(target) || !active || !stillCurrent())return;
             const missing=foundation.find(id=>!file(id));
-            if(missing)return el(missing);
             const current=revision;
+            if(missing){
+                // Before the flip, only commit to more front views when the scan
+                // supports the side assignment. Unknown cards can still proceed.
+                const scan=uploadStates.get(el('front_full')).verdict?.scan;
+                if(guided && missing==='back_full' && strategy!=='quick' &&
+                   scan && scan.scan_status!=='reverse' && (scan.choices?.length || scan.partial_identity?.product?.length) &&
+                   selected().every(p=>side(p.id)==='front' && valid(p))){
+                    busy=true;
+                    refresh();
+                    await check(current,target.id,true);
+                    if(current!==revision || !active || !stillCurrent() || !retry.hidden)return;
+                    if(next)return el(next.slot);
+                }
+                return el(missing);
+            }
             await pending;
             if(current!==revision || scanReport?.capture_limit_reached)return;
             if(active && next && !screeningPause() && !file(next.slot))return el(next.slot);

@@ -8,6 +8,11 @@ window.GemPhotos = (() => {
         input.files=transfer.files;
         input.dispatchEvent(new Event('change',{bubbles:true}));
     }
+    // A reverse full view uses the front only to rule out a repeated face.
+    // Reverse close-ups still register against the reverse full view.
+    function referenceInput(input) {
+        return document.getElementById(input.id.startsWith('back_') && input.id!=='back_full'?'back_full':'front_full');
+    }
     function mount(analysisForm,{
         onStatus, primaryOnly=false, endpoint='/api/photo/capture-check',
         accepted=result=>result.accepted===true,
@@ -33,7 +38,7 @@ window.GemPhotos = (() => {
         function queuedPreflight(body,signal){
             return new Promise((resolve,reject)=>{preflightQueue.push({body,signal,resolve,reject,deadline:performance.now()+15000});drainPreflight();});
         }
-        const referenceFor = input => primaryOnly ? input : document.getElementById(input.id.startsWith('back_')?'back_full':'front_full');
+        const referenceFor = input => primaryOnly ? input : referenceInput(input);
 
         function inspectPhoto(img) {
             const warnings = [];
@@ -265,5 +270,5 @@ window.GemPhotos = (() => {
         });
         return {photoInputs,uploadStates,captureMethods,setupPhoto};
     }
-    return {mount,select};
+    return {mount,select,referenceInput};
 })();

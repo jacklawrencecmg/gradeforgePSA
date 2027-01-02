@@ -169,6 +169,13 @@
       for(const [a,b] of guide.segments){pen.moveTo(...a);pen.lineTo(...b);}
     }
     pen.lineWidth=3; pen.strokeStyle=colors[state] || colors.far; pen.stroke();
+    const tracked=guide.perimeter?.points;
+    if(tracked){
+      pen.save();pen.setLineDash([]);pen.lineWidth=1.5;
+      pen.beginPath();pen.moveTo(...tracked[0]);
+      for(const point of tracked.slice(1))pen.lineTo(...point);
+      pen.closePath();pen.stroke();pen.restore();
+    }
     if(guide.segments.length!==4)return;
     pen.save();
     pen.setLineDash([]);
@@ -263,7 +270,19 @@
     const ratio=(w-left-right)/(h-top-bottom);
     const rotation=Math.atan((t-b+r-l)/4);
     const perspective=Math.max(Math.abs(l+r),Math.abs(t+b));
-    return {margin,ratio,rotation,perspective};
+    // Intersect the four observed scan lines in preview coordinates.
+    // The detector and still image never receive the overlay.
+    function corner(x,dx,y,dy){
+      const X=(x+dx*(y-h/2-dy*w/2))/(1-dx*dy);
+      return [X,y+dy*(X-w/2)];
+    }
+    const points=[corner(left,l,top,t),corner(w-1-right,-r,top,t),
+                  corner(w-1-right,-r,h-1-bottom,-b),corner(left,l,h-1-bottom,-b)];
+    const tracked=ratio>0 && perspective<.35 &&
+      points.every(([x,y])=>x>=0 && x<w && y>=0 && y<h) &&
+      points[0][0]<points[1][0] && points[3][0]<points[2][0] &&
+      points[0][1]<points[3][1] && points[1][1]<points[2][1];
+    return {margin,ratio,rotation,perspective,points:tracked?points:null};
   }
 
   function framing(gray,w,h,guide) {
@@ -359,8 +378,18 @@
       }
       const mean=signature.reduce((a,b)=>a+b)/signature.length;
       signature=signature.map(v=>v-mean);
-      if(anchor && signature.reduce((d,v,i)=>d+Math.abs(v-anchor[i]),0)/signature.length<(sampleLight?.p.kind==='directional'?2:12))
-        return input.id==='back_full'?'Flip your card over.':'Show the next view.';
+      if(anchor){
+        const delta=signature.map((v,i)=>v-anchor[i]);
+        const meanChange=delta.reduce((sum,v)=>sum+Math.abs(v),0)/delta.length;
+        // A small printed panel can distinguish otherwise similar sides.
+        // Require a coherent two-by-two patch. This only admits a frame
+        // to the server's independent comparison with the original front.
+        const reverse=input.id==='back_full';
+        const panel=reverse && delta.some((v,i)=>i%10<9 && i<110 &&
+          [i,i+1,i+10,i+11].every(j=>delta[j]*Math.sign(v)>40));
+        if(!panel && meanChange<(sampleLight?.p.kind==='directional'?2:12))
+          return reverse?'Flip your card over.':'Show the next view.';
+      }
     }
     if(sampleLight?.level==='close')return sampleLight.issue;
     if(!sampleLight && light/count<38) return 'Too dark — add more light.';
@@ -430,7 +459,11 @@
     return issue || resolutionHint(id,guide,1/scale);
   };
 
+  let playbackDeadline, checkController, lastFrameAt=0;
   function stop() {
+    clearTimeout(playbackDeadline);
+    checkController?.abort();
+    checkController=null;
     controls?.stop();controls=null;lighting=null;
     session++;
     switcher.hidden=true;
@@ -509,10 +542,10 @@
           body.set('photo',blob,target.id+'.jpg');
           body.set('slot',target.id);
           if(target.id==='front_full' && window.smartCapture?.active)body.set('scan','1');
-          const primary=document.getElementById(target.id.startsWith('back_')?'back_full':'front_full');
+          const primary=window.GemPhotos.referenceInput(target);
           verifiedReference=primary!==target?primary?.files[0]:undefined;
           if(verifiedReference)body.set('primary',verifiedReference);
-          const abort=new AbortController();
+          const abort=checkController=new AbortController();
           const timeout=setTimeout(()=>abort.abort(),15000);
           let warning='';
           try {
@@ -523,7 +556,7 @@
             if(result.accepted!==true)
               warning=result.reason || 'Card detail is insufficient. Retake this view.';
           } catch { warning='Backend photo check unavailable. Retake or explicitly use this photo for a limited assessment.'; }
-          finally { clearTimeout(timeout); }
+          finally { clearTimeout(timeout); if(checkController===abort)checkController=null; }
           if(mine!==session)return;
           if(primary!==target && primary?.files[0]!==verifiedReference)warning='Primary changed. Retake this view.';
           if(warning && continuous && automaticRetryAllowed(warning)){
@@ -540,7 +573,7 @@
         rejectedCaptures=0;
         anchor=signature;
         attach(target,blob,verifiedReference,true,scan);
-        const next=await window.smartCapture.advance(target);
+        const next=await window.smartCapture.advance(target,autoFinish,()=>mine===session);
         if(mine!==session)return;
         if(!next){
           const submit=autoFinish;
@@ -685,8 +718,9 @@
     return advance(Boolean(issue) || (!continuous && lighting?.p.kind!=='directional'));
   }
   function tick() {
-    if(waiting)return;
     const now=performance.now();
+    if(waiting){lastFrameAt=now;return;}
+    if(now-lastFrameAt>6000){fail();return;}
     if(now-lastSample>rules.maxGap) {
       previous=null; locked=0; meter.value=0;
       if(lastSample) { outline(layout(slotFor(input),lines.width,lines.height),false); feedback('Hold steady.'); }
@@ -694,7 +728,7 @@
     if(!stream || video.readyState<2 || !video.videoWidth || !video.videoHeight) return;
     syncFrame();
     if(video.currentTime===lastTime || (lighting?.issue && now-lastSample<170)) return;
-    lastSample=now;
+    lastFrameAt=lastSample=now;
     lastTime=video.currentTime;
     const w=sample.width, h=sample.height;
     frame.hidden=false; shoot.disabled=false;
@@ -731,7 +765,12 @@
       stream=s; video.muted=true; video.playsInline=true; video.srcObject=s;
       s.getVideoTracks()[0].onended=()=>{if(session===mine) fail();};
       controls=window.captureLighting?.control(s.getVideoTracks()[0],el('#gc-torch'),el('#gc-adjust'));
+      // A granted stream can stall both before and after playback starts.
+      playbackDeadline=setTimeout(()=>{if(session===mine)fail();},8000);
       await video.play();
+      if(session!==mine)return;
+      clearTimeout(playbackDeadline);
+      lastFrameAt=performance.now();
       if(session===mine)reportCamera(s.getVideoTracks()[0],true);
       if(session===mine) listCameras(mine,preferred);
       if(session===mine) timer=setInterval(()=>{try { tick(); } catch { fail(); }},110);
